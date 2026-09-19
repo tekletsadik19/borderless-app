@@ -1,0 +1,98 @@
+// Command quotes-fx is the sole source of exchange rates and quotes.
+// See internal/quotes for the domain logic and internal/server for
+// the gRPC surface.
+package main
+
+import (
+	"context"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
+
+	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/observability"
+
+	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	"github.com/borderless/backend/services/quotes-fx/internal/postgres"
+	"github.com/borderless/backend/services/quotes-fx/internal/quotes"
+	"github.com/borderless/backend/services/quotes-fx/internal/server"
+)
+
+func main() {
+	if err := run(); err != nil {
+		observability.NewLogger("quotes-fx").Error("exiting", "error", err)
+		os.Exit(1)
+	}
+}
+
+// run contains everything that needs its deferred cleanup to actually
+// execute before the process exits — os.Exit skips deferred calls, so
+// main() only ever calls it after run() has already returned and every
+// defer in this function has already fired.
+func run() error {
+	logger := observability.NewLogger("quotes-fx")
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	dsn := config.MustGetEnv("DATABASE_URL")
+
+	pool, err := postgres.NewPool(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	if err := postgres.Migrate(pool); err != nil {
+		return err
+	}
+	logger.Info("migrations applied")
+
+	rateStore := postgres.NewRateStore(pool)
+	quoteStore := postgres.NewQuoteStore(pool)
+	svc := quotes.New(rateStore, quoteStore, uuid.NewString, time.Now)
+
+	grpcServer := grpc.NewServer()
+	quotesv1.RegisterQuotesServiceServer(grpcServer, server.New(svc))
+
+	healthServer := health.NewServer()
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+
+	reflection.Register(grpcServer) // grpcurl/local debugging; harmless in staging, disable before a real prod launch if that ever matters.
+
+	port := config.GetEnvOrDefault("PORT", "8080")
+	var lc net.ListenConfig
+	lis, err := lc.Listen(ctx, "tcp", ":"+port)
+	if err != nil {
+		return err
+	}
+
+	runErr := make(chan error, 1)
+	go func() {
+		logger.Info("starting grpc server", "port", port)
+		if err := grpcServer.Serve(lis); err != nil {
+			runErr <- err
+			return
+		}
+		runErr <- nil
+	}()
+
+	select {
+	case err := <-runErr:
+		return err
+	case <-ctx.Done():
+	}
+
+	logger.Info("shutting down")
+	grpcServer.GracefulStop()
+	return nil
+}

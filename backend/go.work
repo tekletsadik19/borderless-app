@@ -5,6 +5,7 @@ use (
 	./libs
 	./services/ledger
 	./services/partner-adapters
+	./services/quotes-fx
 	./services/service-template
 	./services/transfers
 )

@@ -34,6 +34,7 @@ jobs:
     env:
       LEDGER_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/ledger?sslmode=disable"
       PARTNER_ADAPTERS_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/partner_adapters?sslmode=disable"
+      QUOTES_FX_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/quotes_fx?sslmode=disable"
     steps:
       - uses: actions/checkout@v4
 
@@ -46,10 +47,12 @@ jobs:
             backend/services/*/go.sum
 
       # The postgres service container only creates POSTGRES_DB
-      # (ledger) on startup — partner-adapters needs its own database
-      # on the same instance for its integration tests.
-      - name: create partner_adapters database
-        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
+      # (ledger) on startup — other services need their own database
+      # on the same instance for their integration tests.
+      - name: create additional test databases
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE quotes_fx;"
 
       # go.work's root has no module of its own, so plain "./..." from
       # backend/ doesn't resolve — expand each workspace module's dir.
@@ -117,6 +120,10 @@ jobs:
         working-directory: backend/services/partner-adapters
         run: govulncheck ./...
         continue-on-error: true
+      - name: govulncheck (quotes-fx)
+        working-directory: backend/services/quotes-fx
+        run: govulncheck ./...
+        continue-on-error: true
       - name: govulncheck (gen/go)
         working-directory: backend/gen/go
         run: govulncheck ./...
@@ -142,7 +149,7 @@ jobs:
       - name: gosec
         uses: securego/gosec@master
         with:
-          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/..."
+          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/... ./backend/services/quotes-fx/..."
       - name: upload SARIF to code scanning
         uses: github/codeql-action/upload-sarif@v4
         if: always()
