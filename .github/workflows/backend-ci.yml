@@ -1,0 +1,87 @@
+name: backend-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: |
+            backend/libs/go.sum
+            backend/services/*/go.sum
+
+      # go.work's root has no module of its own, so plain "./..." from
+      # backend/ doesn't resolve — expand each workspace module's dir.
+      - name: go vet
+        working-directory: backend
+        run: go vet $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
+
+      - name: go build
+        working-directory: backend
+        run: go build $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
+
+      - name: go test
+        working-directory: backend
+        run: go test -race -cover $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+      # go.work's root has no module of its own, so plain "./..." from
+      # backend/ doesn't resolve — expand each workspace module's dir.
+      - name: golangci-lint
+        working-directory: backend
+        run: golangci-lint run --timeout=5m $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
+
+  vulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: govulncheck (libs)
+        working-directory: backend/libs
+        run: govulncheck ./...
+      - name: govulncheck (service-template)
+        working-directory: backend/services/service-template
+        run: govulncheck ./...
+
+  gosec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: gosec
+        uses: securego/gosec@master
+        with:
+          args: "-fmt sarif -out gosec-results.sarif ./backend/..."
+      - name: upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: gosec-results.sarif

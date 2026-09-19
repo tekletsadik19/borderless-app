@@ -1,0 +1,49 @@
+# Go
+/backend/**/bin/
+*.test
+*.out
+go.work.sum
+
+# iOS
+ios/**/build/
+ios/**/DerivedData/
+ios/**/*.xcuserstate
+ios/**/xcuserdata/
+ios/**/.build/
+ios/Pods/
+ios/fastlane/report.xml
+ios/fastlane/Preview.html
+ios/fastlane/screenshots
+ios/fastlane/test_output
+
+# Android
+android/**/build/
+android/.gradle/
+android/local.properties
+android/**/*.iml
+android/.idea/
+android/captures/
+
+# Web / Node
+node_modules/
+web/**/dist/
+
+# Terraform
+backend/infra/terraform/.terraform/
+backend/infra/terraform/*.tfstate
+backend/infra/terraform/*.tfstate.backup
+backend/infra/terraform/*.tfvars
+
+# Generated proto code
+proto/gen/
+
+# Secrets / env
+*.env
+.env.local
+**/secrets.yaml
+**/*credentials*.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

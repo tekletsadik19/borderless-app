@@ -1,0 +1,46 @@
+.PHONY: help backend-build backend-test backend-lint backend-vet backend-tidy backend-vulncheck backend-ci new-service
+
+help:
+	@echo "Targets:"
+	@echo "  backend-build      go build every module in backend/go.work"
+	@echo "  backend-test       go test every module in backend/go.work"
+	@echo "  backend-vet        go vet every module in backend/go.work"
+	@echo "  backend-lint       golangci-lint run (requires golangci-lint installed)"
+	@echo "  backend-vulncheck  govulncheck (requires govulncheck installed)"
+	@echo "  backend-tidy       go mod tidy every module in backend/go.work"
+	@echo "  backend-ci         vet + build + test (what CI runs)"
+	@echo "  new-service NAME=x scaffold backend/services/x from service-template"
+
+# go.work's root has no module of its own, so plain "./..." from
+# backend/ doesn't resolve — expand each workspace module's dir instead.
+backend-pkgs = $$(go list -m -f '{{.Dir}}' | sed 's#$$#/...#')
+
+backend-build:
+	cd backend && go build $(backend-pkgs)
+
+backend-test:
+	cd backend && go test $(backend-pkgs)
+
+backend-vet:
+	cd backend && go vet $(backend-pkgs)
+
+backend-lint:
+	cd backend && golangci-lint run $(backend-pkgs)
+
+backend-vulncheck:
+	cd backend && govulncheck $(backend-pkgs)
+
+backend-tidy:
+	cd backend/libs && go mod tidy
+	for d in backend/services/*/; do (cd "$$d" && go mod tidy); done
+
+backend-ci: backend-vet backend-build backend-test
+
+new-service:
+	@if [ -z "$(NAME)" ]; then echo "usage: make new-service NAME=<service-name>"; exit 1; fi
+	@if [ -d "backend/services/$(NAME)" ]; then echo "backend/services/$(NAME) already exists"; exit 1; fi
+	cp -r backend/services/service-template backend/services/$(NAME)
+	sed -i '' 's/service-template/$(NAME)/g' backend/services/$(NAME)/go.mod backend/services/$(NAME)/main.go backend/services/$(NAME)/README.md
+	cd backend/services/$(NAME) && go mod tidy
+	cd backend && go work use ./services/$(NAME)
+	@echo "Created backend/services/$(NAME) — see its README for next steps."

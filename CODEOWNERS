@@ -1,0 +1,25 @@
+# CODEOWNERS
+#
+# Placeholder handles below (@borderless/*) — replace with real GitHub
+# usernames/teams once the org and team structure exist. Until then,
+# this file documents *intended* ownership boundaries even though it
+# can't yet enforce required-reviewer routing on GitHub.
+
+# Default: founder/product owns anything not covered below.
+*                                       @borderless/founder
+
+# Money-critical paths require backend + compliance sign-off.
+/backend/services/ledger/              @borderless/backend-team @borderless/compliance-lead
+/backend/services/transfers/           @borderless/backend-team @borderless/compliance-lead
+/backend/services/partner-adapters/    @borderless/backend-team @borderless/compliance-lead
+/backend/services/compliance/          @borderless/compliance-lead
+/backend/libs/outbox/                  @borderless/backend-team
+/backend/libs/idempotency/             @borderless/backend-team
+/backend/libs/adapters/                @borderless/backend-team
+
+/backend/                              @borderless/backend-team
+/proto/                                @borderless/backend-team
+/ios/                                  @borderless/ios-team
+/android/                              @borderless/android-team
+/backend/infra/                        @borderless/platform-team
+/docs/compliance/                      @borderless/compliance-lead
