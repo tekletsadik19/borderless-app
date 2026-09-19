@@ -1,0 +1,106 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/borderless/backend/services/compliance/internal/compliance"
+)
+
+// Store is the Postgres-backed implementation of compliance.Store.
+type Store struct {
+	pool *pgxpool.Pool
+}
+
+// NewStore returns a Store backed by the given pool.
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{pool: pool}
+}
+
+var _ compliance.Store = (*Store)(nil)
+
+// RecordCheck implements compliance.Store.
+func (s *Store) RecordCheck(ctx context.Context, transferID, userID string, amount compliance.Money, outcome compliance.Outcome) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO transfer_checks (id, transfer_id, user_id, amount_minor_units, currency, outcome)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, uuid.NewString(), transferID, userID, amount.AmountMinorUnits, amount.Currency, string(outcome))
+	if err != nil {
+		return fmt.Errorf("postgres: record check: %w", err)
+	}
+	return nil
+}
+
+// RecentStats implements compliance.Store.
+func (s *Store) RecentStats(ctx context.Context, userID string, since time.Time) (compliance.Stats, error) {
+	var stats compliance.Stats
+	err := s.pool.QueryRow(ctx, `
+		SELECT count(*), COALESCE(sum(amount_minor_units), 0)
+		FROM transfer_checks WHERE user_id = $1 AND created_at >= $2
+	`, userID, since).Scan(&stats.Count, &stats.TotalMinorUnits)
+	if err != nil {
+		return compliance.Stats{}, fmt.Errorf("postgres: recent stats: %w", err)
+	}
+	return stats, nil
+}
+
+// CreateHold implements compliance.Store.
+func (s *Store) CreateHold(ctx context.Context, h compliance.Hold) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO holds (id, transfer_id, user_id, outcome, reason, created_at, estimated_clear_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+	`, h.ID, h.TransferID, h.UserID, string(h.Outcome), h.Reason, h.CreatedAt, h.EstimatedClearBy)
+	if err != nil {
+		return fmt.Errorf("postgres: create hold: %w", err)
+	}
+	return nil
+}
+
+// GetHold implements compliance.Store.
+func (s *Store) GetHold(ctx context.Context, id string) (compliance.Hold, bool, error) {
+	h, err := s.scanOne(ctx, `
+		SELECT id, transfer_id, user_id, outcome, reason, created_at, estimated_clear_by, cleared_at, cleared_by
+		FROM holds WHERE id = $1
+	`, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return compliance.Hold{}, false, nil
+	}
+	if err != nil {
+		return compliance.Hold{}, false, err
+	}
+	return h, true, nil
+}
+
+// ClearHold implements compliance.Store. The WHERE clause makes the
+// currently-HELD check atomic with the update.
+func (s *Store) ClearHold(ctx context.Context, id, clearedBy string, clearedAt time.Time) (compliance.Hold, error) {
+	h, err := s.scanOne(ctx, `
+		UPDATE holds SET outcome = 'APPROVED', cleared_at = $2, cleared_by = $3
+		WHERE id = $1 AND outcome = 'HELD'
+		RETURNING id, transfer_id, user_id, outcome, reason, created_at, estimated_clear_by, cleared_at, cleared_by
+	`, id, clearedAt, clearedBy)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return compliance.Hold{}, compliance.ErrHoldNotClearable
+	}
+	if err != nil {
+		return compliance.Hold{}, err
+	}
+	return h, nil
+}
+
+func (s *Store) scanOne(ctx context.Context, sql string, args ...any) (compliance.Hold, error) {
+	var h compliance.Hold
+	err := s.pool.QueryRow(ctx, sql, args...).Scan(
+		&h.ID, &h.TransferID, &h.UserID, &h.Outcome, &h.Reason, &h.CreatedAt, &h.EstimatedClearBy, &h.ClearedAt, &h.ClearedBy,
+	)
+	if err != nil {
+		return compliance.Hold{}, fmt.Errorf("postgres: scan hold: %w", err)
+	}
+	return h, nil
+}

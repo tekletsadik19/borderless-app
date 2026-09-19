@@ -8,8 +8,8 @@ Raw manifests (no Helm yet) for local dev, consumed by
 - `namespace.yaml` — the `borderless` namespace everything else lives in
 - `postgres.yaml` — one shared Postgres instance for local dev (init
   script provisions the `ledger`, `temporal`, `temporal_visibility`,
-  `partner_adapters`, and `quotes_fx` databases); production is
-  per-service Postgres instances, see
+  `partner_adapters`, `quotes_fx`, and `compliance` databases);
+  production is per-service Postgres instances, see
   `docs/architecture/ARCHITECTURE.md` "Local dev environment strategy"
 - `redpanda-host-fix.yaml` — privileged DaemonSet that raises a
   kind-node-wide kernel limit Redpanda needs (see
@@ -22,7 +22,7 @@ Raw manifests (no Helm yet) for local dev, consumed by
   new service's own manifest is copied from (see
   `backend/infra/tilt/README.md` "Adding a new service to the loop")
 - `ledger.yaml`, `transfers.yaml`, `partner-adapters.yaml`,
-  `quotes-fx.yaml` — the real services
+  `quotes-fx.yaml`, `compliance.yaml` — the real services
 
 ## Staging/prod
 

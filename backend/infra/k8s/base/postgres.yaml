@@ -15,6 +15,7 @@ data:
     SELECT 'CREATE DATABASE temporal_visibility' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'temporal_visibility')\gexec
     SELECT 'CREATE DATABASE partner_adapters' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'partner_adapters')\gexec
     SELECT 'CREATE DATABASE quotes_fx' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'quotes_fx')\gexec
+    SELECT 'CREATE DATABASE compliance' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'compliance')\gexec
 ---
 apiVersion: apps/v1
 kind: Deployment

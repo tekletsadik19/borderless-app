@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package borderless.compliance.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/compliance/v1;compliancev1";
+
+// ComplianceService is a rule-based check the transfer saga runs
+// before releasing funds — see
+// docs/architecture/ARCHITECTURE.md "Transfer saga (Temporal)" step 2
+// and backend/services/compliance/README.md. This is not real AML/KYC
+// (see that README for what's simulated vs. what a real vendor
+// integration would replace).
+service ComplianceService {
+  // CheckTransfer evaluates a prospective transfer against configured
+  // rules (amount threshold, velocity) and either approves it or
+  // holds it. A held transfer's hold_id is used to track and clear it.
+  rpc CheckTransfer(CheckTransferRequest) returns (CheckTransferResponse);
+
+  // ClearHold releases a held transfer, approving it. Operator
+  // tooling only — not called by the sender's own client.
+  rpc ClearHold(ClearHoldRequest) returns (ClearHoldResponse);
+
+  // GetHoldStatus lets the transfer saga poll whether a hold it's
+  // waiting on has been cleared.
+  rpc GetHoldStatus(GetHoldStatusRequest) returns (GetHoldStatusResponse);
+}
+
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+  OUTCOME_APPROVED = 1;
+  OUTCOME_HELD = 2;
+}
+
+message CheckTransferRequest {
+  string transfer_id = 1;
+  string user_id = 2; // the sender
+  borderless.common.v1.Money amount = 3;
+}
+
+message CheckTransferResponse {
+  Outcome outcome = 1;
+  // Set only when outcome == OUTCOME_HELD.
+  string hold_id = 2;
+  // Server-generated, already in plain language — the transfers
+  // service passes this straight through to
+  // transfers.v1.Transfer.plain_language_detail, never inventing its
+  // own copy for a compliance state.
+  string plain_language_reason = 3;
+  // Best-effort ETA (RFC 3339) for when the hold is expected to
+  // clear, shown to the sender per the briefing's "expected timeline"
+  // promise. Empty when outcome == OUTCOME_APPROVED.
+  string estimated_clear_by = 4;
+}
+
+message ClearHoldRequest {
+  string hold_id = 1;
+  // Free-text operator identifier for the audit trail — not yet
+  // backed by real operator auth (see README).
+  string cleared_by = 2;
+}
+
+message ClearHoldResponse {
+  string hold_id = 1;
+  Outcome outcome = 2; // OUTCOME_APPROVED once successfully cleared
+}
+
+message GetHoldStatusRequest {
+  string hold_id = 1;
+}
+
+message GetHoldStatusResponse {
+  string hold_id = 1;
+  Outcome outcome = 2;
+  string plain_language_reason = 3;
+}

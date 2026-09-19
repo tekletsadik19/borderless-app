@@ -3,6 +3,7 @@ go 1.26.6
 use (
 	./gen/go
 	./libs
+	./services/compliance
 	./services/ledger
 	./services/partner-adapters
 	./services/quotes-fx

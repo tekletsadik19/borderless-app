@@ -35,6 +35,7 @@ jobs:
       LEDGER_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/ledger?sslmode=disable"
       PARTNER_ADAPTERS_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/partner_adapters?sslmode=disable"
       QUOTES_FX_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/quotes_fx?sslmode=disable"
+      COMPLIANCE_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/compliance?sslmode=disable"
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +54,7 @@ jobs:
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE quotes_fx;"
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE compliance;"
 
       # go.work's root has no module of its own, so plain "./..." from
       # backend/ doesn't resolve — expand each workspace module's dir.
@@ -124,6 +126,10 @@ jobs:
         working-directory: backend/services/quotes-fx
         run: govulncheck ./...
         continue-on-error: true
+      - name: govulncheck (compliance)
+        working-directory: backend/services/compliance
+        run: govulncheck ./...
+        continue-on-error: true
       - name: govulncheck (gen/go)
         working-directory: backend/gen/go
         run: govulncheck ./...
@@ -149,7 +155,7 @@ jobs:
       - name: gosec
         uses: securego/gosec@master
         with:
-          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/... ./backend/services/quotes-fx/..."
+          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/... ./backend/services/quotes-fx/... ./backend/services/compliance/..."
       - name: upload SARIF to code scanning
         uses: github/codeql-action/upload-sarif@v4
         if: always()

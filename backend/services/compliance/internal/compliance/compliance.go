@@ -1,0 +1,197 @@
+// Package compliance implements a rule-based check the transfer saga
+// runs before releasing funds: amount thresholds and velocity limits,
+// producing either an approval or a hold with a plain-language reason
+// and ETA. This is not real AML/KYC — see this service's README for
+// what a real vendor integration would replace.
+package compliance
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// ErrHoldNotClearable is returned when the given hold ID doesn't
+// exist or is not currently HELD (e.g. already cleared).
+var ErrHoldNotClearable = errors.New("compliance: hold not found or not currently held")
+
+// AmountThresholdMinorUnits is the single-transfer amount (in the
+// transfer's own currency's minor units) above which a transfer is
+// held for review, regardless of the sender's history.
+const AmountThresholdMinorUnits = 100_000 // 1,000.00 in a 2-decimal currency
+
+// VelocityWindow is the rolling window velocity limits are evaluated
+// over.
+const VelocityWindow = 24 * time.Hour
+
+// VelocityMaxCount is the number of transfers a sender may make within
+// VelocityWindow before additional transfers are held.
+const VelocityMaxCount = 3
+
+// VelocityMaxTotalMinorUnits is the cumulative amount a sender may
+// send within VelocityWindow before additional transfers are held.
+const VelocityMaxTotalMinorUnits = 150_000 // 1,500.00
+
+// ReviewWindow is the best-effort ETA communicated to the sender for
+// how long a hold takes to clear — a fixed estimate for this rule-based
+// stub, not a prediction from real case data.
+const ReviewWindow = 2 * time.Hour
+
+// Outcome is the result of a compliance check.
+type Outcome string
+
+// Outcome values.
+const (
+	OutcomeApproved Outcome = "APPROVED"
+	OutcomeHeld     Outcome = "HELD"
+)
+
+// Money is an amount in minor units (e.g. cents), never a float.
+type Money struct {
+	AmountMinorUnits int64
+	Currency         string
+}
+
+// CheckResult is what CheckTransfer returns.
+type CheckResult struct {
+	Outcome             Outcome
+	HoldID              string // set only when Outcome == OutcomeHeld
+	PlainLanguageReason string
+	EstimatedClearBy    time.Time // zero when Outcome == OutcomeApproved
+}
+
+// Hold is a persisted held transfer, from creation through clearing.
+type Hold struct {
+	ID               string
+	TransferID       string
+	UserID           string
+	Outcome          Outcome // HELD, or APPROVED once cleared
+	Reason           string
+	CreatedAt        time.Time
+	EstimatedClearBy time.Time
+	ClearedAt        *time.Time
+	ClearedBy        string
+}
+
+// Stats summarizes a sender's recent transfer activity for velocity
+// checks.
+type Stats struct {
+	Count           int
+	TotalMinorUnits int64
+}
+
+// Store is the persistence boundary. The Postgres implementation
+// lives in this service's internal/postgres package.
+type Store interface {
+	// RecordCheck logs every CheckTransfer call (approved or held) so
+	// future velocity checks can see it — including approved ones,
+	// since velocity is about total activity, not just past holds.
+	RecordCheck(ctx context.Context, transferID, userID string, amount Money, outcome Outcome) error
+
+	// RecentStats returns the sender's transfer count and total amount
+	// since the given time.
+	RecentStats(ctx context.Context, userID string, since time.Time) (Stats, error)
+
+	CreateHold(ctx context.Context, h Hold) error
+	GetHold(ctx context.Context, id string) (Hold, bool, error)
+
+	// ClearHold marks a hold approved, but only if it is currently
+	// HELD — implementations must make this check atomic (a single
+	// conditional UPDATE), not a read-then-write, so a hold can't be
+	// cleared twice or cleared after being cleared already.
+	ClearHold(ctx context.Context, id, clearedBy string, clearedAt time.Time) (Hold, error)
+}
+
+// IDGenerator produces a fresh hold ID.
+type IDGenerator func() string
+
+// Service evaluates and manages compliance checks.
+type Service struct {
+	Store Store
+	NewID IDGenerator
+	Now   func() time.Time
+}
+
+// New returns a Service.
+func New(store Store, newID IDGenerator, now func() time.Time) *Service {
+	return &Service{Store: store, NewID: newID, Now: now}
+}
+
+// CheckTransfer evaluates the transfer against the amount-threshold
+// and velocity rules, records the check for future velocity
+// evaluation, and — if held — creates a Hold row.
+func (s *Service) CheckTransfer(ctx context.Context, transferID, userID string, amount Money) (CheckResult, error) {
+	now := s.Now()
+
+	stats, err := s.Store.RecentStats(ctx, userID, now.Add(-VelocityWindow))
+	if err != nil {
+		return CheckResult{}, fmt.Errorf("compliance: get recent stats: %w", err)
+	}
+
+	outcome, reason := evaluate(amount, stats)
+
+	if err := s.Store.RecordCheck(ctx, transferID, userID, amount, outcome); err != nil {
+		return CheckResult{}, fmt.Errorf("compliance: record check: %w", err)
+	}
+
+	if outcome == OutcomeApproved {
+		return CheckResult{Outcome: OutcomeApproved}, nil
+	}
+
+	clearBy := now.Add(ReviewWindow)
+	hold := Hold{
+		ID:               s.NewID(),
+		TransferID:       transferID,
+		UserID:           userID,
+		Outcome:          OutcomeHeld,
+		Reason:           reason,
+		CreatedAt:        now,
+		EstimatedClearBy: clearBy,
+	}
+	if err := s.Store.CreateHold(ctx, hold); err != nil {
+		return CheckResult{}, fmt.Errorf("compliance: create hold: %w", err)
+	}
+
+	return CheckResult{
+		Outcome:             OutcomeHeld,
+		HoldID:              hold.ID,
+		PlainLanguageReason: reason,
+		EstimatedClearBy:    clearBy,
+	}, nil
+}
+
+// ClearHold releases a held transfer.
+func (s *Service) ClearHold(ctx context.Context, holdID, clearedBy string) (Hold, error) {
+	h, err := s.Store.ClearHold(ctx, holdID, clearedBy, s.Now())
+	if err != nil {
+		return Hold{}, fmt.Errorf("compliance: clear hold: %w", err)
+	}
+	return h, nil
+}
+
+// GetHoldStatus reads back a hold's current state.
+func (s *Service) GetHoldStatus(ctx context.Context, holdID string) (Hold, bool, error) {
+	h, found, err := s.Store.GetHold(ctx, holdID)
+	if err != nil {
+		return Hold{}, false, fmt.Errorf("compliance: get hold: %w", err)
+	}
+	return h, found, nil
+}
+
+// evaluate applies the amount-threshold and velocity rules, in order,
+// returning the first one that trips (each rule has a distinct,
+// plain-language reason — the sender should know *why* a transfer was
+// held, not just that it was).
+func evaluate(amount Money, stats Stats) (Outcome, string) {
+	if amount.AmountMinorUnits > AmountThresholdMinorUnits {
+		return OutcomeHeld, "This transfer is larger than usual, so we're doing a quick review before it goes through."
+	}
+	if stats.Count+1 > VelocityMaxCount {
+		return OutcomeHeld, "You've sent several transfers recently, so we're doing a quick review before this one goes through."
+	}
+	if stats.TotalMinorUnits+amount.AmountMinorUnits > VelocityMaxTotalMinorUnits {
+		return OutcomeHeld, "Your total transfers today are higher than usual, so we're doing a quick review before this one goes through."
+	}
+	return OutcomeApproved, ""
+}
