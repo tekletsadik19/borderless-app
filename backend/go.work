@@ -1,6 +1,7 @@
-go 1.25.1
+go 1.25.13
 
 use (
 	./libs
+	./services/ledger
 	./services/service-template
 )

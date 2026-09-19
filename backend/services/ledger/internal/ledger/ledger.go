@@ -1,0 +1,147 @@
+// Package ledger implements the append-only double-entry ledger — the
+// financial system of record. See
+// docs/architecture/ARCHITECTURE.md "Ledger" and "Idempotency", and
+// migrations/0001_init.up.sql for the schema this package writes to.
+package ledger
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+type OwnerType string
+
+const (
+	OwnerTypeUser     OwnerType = "user"
+	OwnerTypePartner  OwnerType = "partner"
+	OwnerTypeInternal OwnerType = "internal"
+)
+
+type AccountType string
+
+const (
+	AccountTypeWallet     AccountType = "wallet"
+	AccountTypeSettlement AccountType = "settlement"
+	AccountTypeRevenue    AccountType = "revenue"
+	AccountTypeSuspense   AccountType = "suspense"
+)
+
+type Direction string
+
+const (
+	Debit  Direction = "debit"
+	Credit Direction = "credit"
+)
+
+type Account struct {
+	ID          string
+	OwnerType   OwnerType
+	OwnerID     string
+	Currency    string
+	AccountType AccountType
+}
+
+// Entry is one leg of a transaction. AmountMinorUnits is always a
+// positive magnitude — Direction carries the sign, so there is exactly
+// one way to represent a given entry.
+type Entry struct {
+	ID               string
+	TransactionID    string
+	AccountID        string
+	AmountMinorUnits int64
+	Currency         string
+	Direction        Direction
+	IdempotencyKey   string
+}
+
+var (
+	// ErrUnbalancedTransaction is returned by Ledger.Post before any
+	// database round trip when the given entries do not net to zero
+	// per currency — the same invariant the DB's constraint trigger
+	// enforces, checked here first so a caller gets an immediate,
+	// specific error rather than a raw constraint-violation error from
+	// Postgres.
+	ErrUnbalancedTransaction = errors.New("ledger: entries do not balance to zero per currency")
+
+	// ErrNoEntries is returned when Post is called with zero entries —
+	// there is no such thing as a transaction with no legs.
+	ErrNoEntries = errors.New("ledger: transaction must have at least one entry")
+)
+
+// Repository is the persistence boundary for accounts and entries.
+// The Postgres implementation lives in this service's
+// internal/postgres package; Ledger depends only on this interface so
+// its balance-validation logic is unit-testable without a database.
+type Repository interface {
+	CreateAccount(ctx context.Context, account Account) error
+	// PostEntries inserts every entry atomically. An entry whose
+	// (idempotency_key, account_id) pair already exists is silently
+	// skipped (this is what makes a retried post a no-op, not a
+	// duplicate) rather than erroring — callers that need to know
+	// whether a specific entry was newly inserted should not rely on
+	// this method's return alone to detect that; the ledger's
+	// idempotency guarantee only promises "money is never moved
+	// twice", not "the caller is told which retry attempt won".
+	PostEntries(ctx context.Context, entries []Entry) error
+}
+
+// Ledger validates and posts double-entry transactions.
+type Ledger struct {
+	repo Repository
+}
+
+func New(repo Repository) *Ledger {
+	return &Ledger{repo: repo}
+}
+
+// Post validates that entries balance to zero per currency, then
+// writes them atomically via the repository. Validating here, before
+// any database round trip, means a caller's bug (e.g. a fee posted
+// without its offsetting revenue entry) fails fast with a clear error
+// instead of surfacing as an opaque Postgres constraint violation —
+// the database trigger (migrations/0001_init.up.sql) still enforces
+// the same invariant as a backstop against a bug in this validation
+// itself.
+func (l *Ledger) Post(ctx context.Context, entries []Entry) error {
+	if len(entries) == 0 {
+		return ErrNoEntries
+	}
+
+	if err := validateBalanced(entries); err != nil {
+		return err
+	}
+
+	if err := l.repo.PostEntries(ctx, entries); err != nil {
+		return fmt.Errorf("ledger: post entries: %w", err)
+	}
+
+	return nil
+}
+
+func validateBalanced(entries []Entry) error {
+	netByCurrency := make(map[string]int64)
+
+	for _, e := range entries {
+		if e.AmountMinorUnits <= 0 {
+			return fmt.Errorf("%w: entry %s has non-positive amount %d", ErrUnbalancedTransaction, e.ID, e.AmountMinorUnits)
+		}
+
+		switch e.Direction {
+		case Debit:
+			netByCurrency[e.Currency] += e.AmountMinorUnits
+		case Credit:
+			netByCurrency[e.Currency] -= e.AmountMinorUnits
+		default:
+			return fmt.Errorf("ledger: entry %s has invalid direction %q", e.ID, e.Direction)
+		}
+	}
+
+	for currency, net := range netByCurrency {
+		if net != 0 {
+			return fmt.Errorf("%w: currency %s nets to %d minor units", ErrUnbalancedTransaction, currency, net)
+		}
+	}
+
+	return nil
+}
