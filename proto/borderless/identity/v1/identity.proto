@@ -1,0 +1,190 @@
+syntax = "proto3";
+
+package borderless.identity.v1;
+
+import "borderless/common/v1/locale.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/identity/v1;identityv1";
+
+// IdentityService owns onboarding, authentication, device binding and
+// account-security actions (freeze, device list) — see
+// docs/architecture/ARCHITECTURE.md "Backend Architecture" and
+// backend/services/identity-auth/README.md.
+//
+// This service issues the JWTs every other service's gateway
+// interceptor verifies; it does not itself gate access to money
+// operations — RunComplianceCheck and the ledger's own authorization
+// do that.
+service IdentityService {
+  // RequestOtp starts sign-up or login by sending a one-time code to
+  // the given phone number or email.
+  rpc RequestOtp(RequestOtpRequest) returns (RequestOtpResponse);
+
+  // VerifyOtp exchanges a valid OTP for a short-lived pre-auth token,
+  // used to complete either SetPin (new user) or Login (returning
+  // user with a bound device already).
+  rpc VerifyOtp(VerifyOtpRequest) returns (VerifyOtpResponse);
+
+  // SetPin completes onboarding for a new user: sets the PIN (stored
+  // server-side only as a salted hash, never returned or logged) and
+  // registers the calling device, then issues a session.
+  rpc SetPin(SetPinRequest) returns (SetPinResponse);
+
+  // Login authenticates a returning user by PIN or a biometric-backed
+  // device assertion (see RegisterDevice) and issues a session.
+  rpc Login(LoginRequest) returns (LoginResponse);
+
+  // RefreshToken exchanges a valid, non-revoked refresh token for a
+  // new access token. Rejected immediately if the session has been
+  // frozen (see FreezeAccount) — revocation is checked here, not just
+  // relied upon via token expiry.
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+
+  // RegisterDevice binds a device to the account via a hardware-backed
+  // attestation (App Attest on iOS, Play Integrity on Android),
+  // enabling biometric login on that device going forward.
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+
+  // ListDevices returns every device currently bound to the account,
+  // for the account-security screen.
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+
+  // RevokeDevice unbinds a single device (e.g. "remove this device"
+  // from the account-security screen) without freezing the account.
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+
+  // FreezeAccount immediately revokes every session and device for the
+  // account. Takes effect on the next request from any device — this
+  // is a synchronous revocation check in RefreshToken and the
+  // gateway's auth interceptor, not something that waits for a token
+  // to expire.
+  rpc FreezeAccount(FreezeAccountRequest) returns (FreezeAccountResponse);
+}
+
+message RequestOtpRequest {
+  // E.164 phone number or email address.
+  string identifier = 1;
+}
+
+message RequestOtpResponse {
+  // Opaque handle passed to VerifyOtp, scoping the OTP to this request.
+  string otp_request_id = 1;
+
+  // Seconds until the caller may request another OTP for the same
+  // identifier, for client-side rate-limit UI.
+  int32 resend_after_seconds = 2;
+}
+
+message VerifyOtpRequest {
+  string otp_request_id = 1;
+  string code = 2;
+}
+
+message VerifyOtpResponse {
+  // True if this identifier has no account yet — the client should
+  // route to SetPin rather than Login.
+  bool is_new_user = 1;
+
+  // Short-lived token, required by SetPin or Login to prove the OTP
+  // step was completed. Not a session token.
+  string pre_auth_token = 2;
+}
+
+message SetPinRequest {
+  string pre_auth_token = 1;
+  string pin = 2;
+  borderless.common.v1.Language preferred_language = 3;
+  DeviceAttestation device_attestation = 4;
+}
+
+message LoginRequest {
+  oneof credential {
+    PinCredential pin = 1;
+    BiometricCredential biometric = 2;
+  }
+}
+
+message PinCredential {
+  string pre_auth_token = 1;
+  string pin = 2;
+}
+
+message BiometricCredential {
+  string device_id = 1;
+  // Signature produced by the device's hardware-backed key, proving
+  // possession of the key registered in RegisterDevice.
+  bytes assertion = 2;
+}
+
+// AuthSession is embedded in every RPC response that issues or renews
+// a session (SetPin, Login, RefreshToken) — a plain value type, not an
+// RPC response itself, so each of those RPCs still has its own
+// distinct response message per buf's style guide (a response type
+// must not be shared across multiple RPCs).
+message AuthSession {
+  string user_id = 1;
+  string access_token = 2;
+  int32 access_token_expires_in_seconds = 3;
+  string refresh_token = 4;
+}
+
+message SetPinResponse {
+  AuthSession session = 1;
+}
+
+message LoginResponse {
+  AuthSession session = 1;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  AuthSession session = 1;
+}
+
+message DeviceAttestation {
+  // "IOS_APP_ATTEST" or "ANDROID_PLAY_INTEGRITY".
+  string platform = 1;
+  bytes attestation_object = 2;
+  string public_key = 3;
+}
+
+message RegisterDeviceRequest {
+  DeviceAttestation device_attestation = 1;
+  string device_display_name = 2;
+}
+
+message RegisterDeviceResponse {
+  string device_id = 1;
+}
+
+message ListDevicesRequest {}
+
+message Device {
+  string device_id = 1;
+  string display_name = 2;
+  string platform = 3;
+  string last_seen_at = 4; // RFC 3339
+  bool is_current_device = 5;
+}
+
+message ListDevicesResponse {
+  repeated Device devices = 1;
+}
+
+message RevokeDeviceRequest {
+  string device_id = 1;
+}
+
+message RevokeDeviceResponse {}
+
+message FreezeAccountRequest {
+  // Free-text reason, shown back to the user in the account-security
+  // timeline (e.g. "You froze this account", "Frozen after 3 failed
+  // PIN attempts").
+  string reason = 1;
+}
+
+message FreezeAccountResponse {}

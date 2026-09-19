@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package borderless.common.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/common/v1;commonv1";
+
+// Money is an amount in the smallest unit of a currency (cents for EUR,
+// santim for ETB), never a float — this mirrors the ledger's own
+// invariant (see docs/architecture/ARCHITECTURE.md "Money invariants")
+// and must be used for every amount anywhere in this API surface.
+message Money {
+  // ISO 4217 currency code, e.g. "EUR", "ETB".
+  string currency_code = 1;
+
+  // Amount in minor units. For EUR/ETB this is 1/100th of the major
+  // unit. Signed so the same type can represent debits and credits.
+  int64 minor_units = 2;
+}

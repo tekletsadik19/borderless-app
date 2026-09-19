@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package borderless.common.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/common/v1;commonv1";
+
+// Language is the closed set of languages the product ships in at
+// launch (see docs/architecture/ARCHITECTURE.md "i18n"). Adding a
+// language is a proto change, not app config, since copy for every
+// screen must exist before a value here is usable.
+enum Language {
+  LANGUAGE_UNSPECIFIED = 0;
+  LANGUAGE_ENGLISH = 1;
+  LANGUAGE_AMHARIC = 2;
+  LANGUAGE_AFAAN_OROMO = 3;
+  LANGUAGE_TIGRINYA = 4;
+}

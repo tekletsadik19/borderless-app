@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package borderless.recipients.v1;
+
+import "borderless/common/v1/pagination.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/recipients/v1;recipientsv1";
+
+// RecipientsService manages the sender's saved recipients: which
+// wallet/bank rail they receive on, and a name check against the
+// partner's own records before the first send (catches typos before
+// money moves, not after).
+//
+// This service is a thin owner of recipient metadata only — it does
+// not move money and does not talk to partner rails directly; name
+// checks and payouts both go through
+// backend/services/partner-adapters, keeping every partner SDK import
+// confined to that one service (see
+// docs/architecture/ARCHITECTURE.md "Adapter/simulator pattern").
+service RecipientsService {
+  // AddRecipient saves a recipient after a successful name check.
+  rpc AddRecipient(AddRecipientRequest) returns (AddRecipientResponse);
+
+  // CheckRecipientName verifies that the given name matches the
+  // partner rail's own record for the account/wallet reference, before
+  // AddRecipient is called — the client should call this first and
+  // show the confirmed name for the user to approve.
+  rpc CheckRecipientName(CheckRecipientNameRequest) returns (CheckRecipientNameResponse);
+
+  // ListRecipients returns the sender's saved recipients.
+  rpc ListRecipients(ListRecipientsRequest) returns (ListRecipientsResponse);
+
+  // RemoveRecipient deletes a saved recipient. Existing transfer
+  // history referencing this recipient is unaffected.
+  rpc RemoveRecipient(RemoveRecipientRequest) returns (RemoveRecipientResponse);
+}
+
+// PayoutRail is the closed set of receiving rails at launch — see
+// docs/architecture/ARCHITECTURE.md, Wave 1 "Recipients" and the
+// vendor landscape table.
+enum PayoutRail {
+  PAYOUT_RAIL_UNSPECIFIED = 0;
+  PAYOUT_RAIL_TELEBIRR = 1;
+  PAYOUT_RAIL_MPESA = 2;
+  PAYOUT_RAIL_KACHA = 3;
+  PAYOUT_RAIL_YAYA = 4;
+  PAYOUT_RAIL_BANK = 5;
+}
+
+message CheckRecipientNameRequest {
+  PayoutRail rail = 1;
+  // Wallet phone number for mobile-money rails, or account number +
+  // bank code for PAYOUT_RAIL_BANK.
+  string account_reference = 2;
+  string bank_code = 3; // only set when rail == PAYOUT_RAIL_BANK
+}
+
+message CheckRecipientNameResponse {
+  bool found = 1;
+  // The partner's name on record, for the sender to visually confirm
+  // against who they intend to pay — never auto-trusted silently.
+  string resolved_name = 2;
+}
+
+message AddRecipientRequest {
+  PayoutRail rail = 1;
+  string account_reference = 2;
+  string bank_code = 3;
+  string display_name = 4; // as the sender wants to see it, e.g. "Mom"
+  string confirmed_resolved_name = 5; // must match CheckRecipientNameResponse.resolved_name
+}
+
+message AddRecipientResponse {
+  string recipient_id = 1;
+}
+
+message Recipient {
+  string recipient_id = 1;
+  PayoutRail rail = 2;
+  string account_reference = 3;
+  string bank_code = 4;
+  string display_name = 5;
+  string resolved_name = 6;
+  string created_at = 7; // RFC 3339
+}
+
+message ListRecipientsRequest {
+  borderless.common.v1.PageRequest page = 1;
+}
+
+message ListRecipientsResponse {
+  repeated Recipient recipients = 1;
+  borderless.common.v1.PageResponse page = 2;
+}
+
+message RemoveRecipientRequest {
+  string recipient_id = 1;
+}
+
+message RemoveRecipientResponse {}

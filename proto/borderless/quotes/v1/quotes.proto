@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package borderless.quotes.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/quotes/v1;quotesv1";
+
+// QuotesService is the sole source of exchange rates and quotes.
+// Every fee and rate the sender ever sees is computed here, once, so
+// the "exact birr amount before payment" promise
+// (docs/architecture/ARCHITECTURE.md, and the briefing's "Total
+// transparency" feature) can never drift between what's quoted and
+// what a different code path charges.
+service QuotesService {
+  // GetQuote returns a transparent breakdown (fee, FX rate, exact
+  // recipient amount) for a prospective transfer. Does not reserve
+  // the rate — call LockRate to do that once the sender confirms.
+  rpc GetQuote(GetQuoteRequest) returns (GetQuoteResponse);
+
+  // LockRate reserves the rate from a prior GetQuote for a short
+  // window so the transfer saga's pay-in/payout steps use the exact
+  // rate the sender saw, not a rate that moved in the meantime. The
+  // resulting quote_id is passed to transfers.v1.CreateTransfer.
+  rpc LockRate(LockRateRequest) returns (LockRateResponse);
+}
+
+message GetQuoteRequest {
+  // The amount the sender wants to send, in EUR.
+  borderless.common.v1.Money send_amount = 1;
+}
+
+message GetQuoteResponse {
+  string quote_id = 1;
+
+  borderless.common.v1.Money send_amount = 2;
+  borderless.common.v1.Money fee = 3;
+
+  // Mid-market EUR->ETB rate at quote time, disclosed as-is — no
+  // hidden markup folded into it (see ARCHITECTURE.md "Fair pricing").
+  double exchange_rate = 4;
+
+  // Exact amount the recipient will receive, in ETB. Shown and locked
+  // before payment per the briefing's core promise.
+  borderless.common.v1.Money receive_amount = 5;
+
+  // How long this quote_id remains lockable before GetQuote must be
+  // called again.
+  int32 valid_for_seconds = 6;
+}
+
+message LockRateRequest {
+  string quote_id = 1;
+}
+
+message LockRateResponse {
+  string quote_id = 1;
+  // How long the locked rate remains valid for CreateTransfer to
+  // consume before it must be re-quoted.
+  int32 locked_for_seconds = 2;
+}

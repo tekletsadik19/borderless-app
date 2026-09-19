@@ -1,0 +1,156 @@
+syntax = "proto3";
+
+package borderless.transfers.v1;
+
+import "borderless/common/v1/money.proto";
+import "borderless/common/v1/pagination.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/transfers/v1;transfersv1";
+
+// TransfersService is the mobile-facing surface of the Temporal
+// transfer saga (see backend/services/transfers/README.md and
+// docs/architecture/ARCHITECTURE.md "Transfer saga (Temporal)"). It
+// does not implement money movement itself — CreateTransfer starts a
+// workflow execution, and every other RPC here reads or signals that
+// workflow. This service must never expose a workflow's internal
+// activity/retry mechanics to the client, only the plain-language
+// states the briefing promises ("no transfer stuck halfway", "a
+// plain-language status, an expected timeline and a named path to a
+// human").
+service TransfersService {
+  // CreateTransfer starts a new transfer saga against a locked quote
+  // (see quotes.v1.QuotesService.LockRate) and a saved recipient.
+  // Idempotent on idempotency_key: retrying with the same key after a
+  // dropped response returns the original transfer rather than
+  // creating a second one.
+  rpc CreateTransfer(CreateTransferRequest) returns (CreateTransferResponse);
+
+  // GetTransfer returns a point-in-time snapshot — used for the
+  // history/receipts screen. For the live tracker, prefer
+  // StreamTransferStatus.
+  rpc GetTransfer(GetTransferRequest) returns (GetTransferResponse);
+
+  // StreamTransferStatus pushes a StreamTransferStatusResponse every
+  // time the underlying saga's state changes, until the transfer
+  // reaches a terminal state (COMPLETED, FAILED, CANCELLED, REFUNDED)
+  // or the client disconnects. Backs the mobile live transfer tracker.
+  rpc StreamTransferStatus(StreamTransferStatusRequest) returns (stream StreamTransferStatusResponse);
+
+  // ListTransfers returns the sender's transfer history, newest first.
+  rpc ListTransfers(ListTransfersRequest) returns (ListTransfersResponse);
+
+  // CancelTransfer signals the saga to cancel. Only succeeds while the
+  // transfer is still cancellable (before pay-in has settled) — see
+  // CancelTransferResponse.cancelled. Once pay-in has settled, use
+  // RequestRefund instead, which goes through the saga's compensation
+  // path.
+  rpc CancelTransfer(CancelTransferRequest) returns (CancelTransferResponse);
+
+  // RequestRefund signals the saga to run its compensation path
+  // (refund pay-in, reversal ledger entries) for a transfer that has
+  // already collected funds from the sender but not yet completed
+  // payout.
+  rpc RequestRefund(RequestRefundRequest) returns (RequestRefundResponse);
+}
+
+// Status mirrors the transfer saga's steps one-to-one — see
+// docs/architecture/ARCHITECTURE.md "Transfer saga (Temporal)" for the
+// exact workflow shape this enum tracks.
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_QUOTE_RESERVED = 1;
+  STATUS_COMPLIANCE_REVIEW = 2; // saga may be paused on a compliance HOLD
+  STATUS_PAY_IN_PENDING = 3;
+  STATUS_PAY_IN_SETTLED = 4;
+  STATUS_PAYOUT_PENDING = 5;
+  STATUS_COMPLETED = 6; // terminal
+  STATUS_FAILED = 7; // terminal
+  STATUS_CANCELLED = 8; // terminal
+  STATUS_REFUNDED = 9; // terminal
+}
+
+message CreateTransferRequest {
+  string idempotency_key = 1;
+  string quote_id = 2; // from quotes.v1.LockRate
+  string recipient_id = 3; // from recipients.v1.AddRecipient
+  // Free-text or category code, satisfies the "transfer purpose" Wave
+  // 1 feature and AML documentation requirements.
+  string purpose = 4;
+}
+
+message CreateTransferResponse {
+  Transfer transfer = 1;
+}
+
+message GetTransferRequest {
+  string transfer_id = 1;
+}
+
+message GetTransferResponse {
+  Transfer transfer = 1;
+}
+
+message StreamTransferStatusRequest {
+  string transfer_id = 1;
+}
+
+message StreamTransferStatusResponse {
+  Transfer transfer = 1;
+}
+
+message Transfer {
+  string transfer_id = 1;
+  Status status = 2;
+
+  // Server-generated, already localized to the user's preferred
+  // language (see identity.v1.SetPinRequest.preferred_language) —
+  // the client displays these strings directly, never derives its own
+  // copy from the Status enum. This is what makes "plain-language
+  // review status" a backend guarantee rather than a per-client
+  // reimplementation.
+  string plain_language_status = 3;
+  string plain_language_detail = 4;
+
+  borderless.common.v1.Money send_amount = 5;
+  borderless.common.v1.Money receive_amount = 6;
+  string recipient_id = 7;
+
+  // RFC 3339. Set once known; absent while still in early saga steps.
+  string estimated_completion_at = 8;
+
+  // True once a named human-escalation path exists for this transfer
+  // (e.g. during a compliance hold) — drives the "human escalation
+  // promise" UI affordance.
+  bool human_escalation_available = 9;
+
+  string created_at = 10; // RFC 3339
+}
+
+message ListTransfersRequest {
+  borderless.common.v1.PageRequest page = 1;
+}
+
+message ListTransfersResponse {
+  repeated Transfer transfers = 1;
+  borderless.common.v1.PageResponse page = 2;
+}
+
+message CancelTransferRequest {
+  string transfer_id = 1;
+}
+
+message CancelTransferResponse {
+  bool cancelled = 1;
+  // Set when cancelled is false, e.g. "already past the point where
+  // this transfer can be cancelled — request a refund instead."
+  string reason = 2;
+}
+
+message RequestRefundRequest {
+  string transfer_id = 1;
+  string reason = 2;
+}
+
+message RequestRefundResponse {
+  Transfer transfer = 1;
+}

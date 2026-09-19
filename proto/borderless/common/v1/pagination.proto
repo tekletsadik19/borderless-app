@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package borderless.common.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/common/v1;commonv1";
+
+// PageRequest is embedded in any list RPC's request message.
+message PageRequest {
+  // Opaque cursor from a previous PageResponse.next_page_token, or
+  // empty for the first page. Cursor-based, not offset-based, so
+  // pagination stays stable while new rows (e.g. new transfers) are
+  // being inserted concurrently.
+  string page_token = 1;
+
+  // Maximum rows to return. Server may clamp to a service-defined max.
+  int32 page_size = 2;
+}
+
+// PageResponse is embedded in any list RPC's response message.
+message PageResponse {
+  // Pass back as PageRequest.page_token to fetch the next page. Empty
+  // when there are no more results.
+  string next_page_token = 1;
+}
