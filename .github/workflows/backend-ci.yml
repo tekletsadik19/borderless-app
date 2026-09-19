@@ -94,18 +94,30 @@ jobs:
       - name: govulncheck (ledger)
         working-directory: backend/services/ledger
         run: govulncheck ./...
+      # GO-2026-6443 (grpc-go DoS panic) has no stable fix yet — see
+      # backend/services/transfers/README.md "Known accepted
+      # vulnerability". continue-on-error so that documented, currently
+      # unfixable finding doesn't block every push; still visible in
+      # the step's own output. Remove continue-on-error once
+      # google.golang.org/grpc ships a stable v1.85.0+.
       - name: govulncheck (transfers)
         working-directory: backend/services/transfers
         run: govulncheck ./...
+        continue-on-error: true
       - name: govulncheck (gen/go)
         working-directory: backend/gen/go
         run: govulncheck ./...
 
   gosec:
     runs-on: ubuntu-latest
-    # The default GITHUB_TOKEN has no security-events scope — without
-    # this, the SARIF upload step fails with "Resource not accessible
-    # by integration" even though gosec itself ran fine.
+    # security-events: write is necessary but not sufficient here —
+    # SARIF upload to GitHub code scanning also requires GitHub
+    # Advanced Security, which isn't enabled on this private repo (a
+    # paid feature, off by default). Until/unless that changes, the
+    # upload step is continue-on-error so a private-repo limitation
+    # doesn't fail CI on every push; the gosec step itself still fails
+    # this job on real findings, and the SARIF is kept as a
+    # downloadable artifact either way.
     permissions:
       contents: read
       security-events: write
@@ -118,8 +130,15 @@ jobs:
         uses: securego/gosec@master
         with:
           args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/..."
-      - name: upload SARIF
+      - name: upload SARIF to code scanning
         uses: github/codeql-action/upload-sarif@v4
         if: always()
+        continue-on-error: true
         with:
           sarif_file: gosec-results.sarif
+      - name: upload SARIF as artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gosec-results
+          path: gosec-results.sarif
