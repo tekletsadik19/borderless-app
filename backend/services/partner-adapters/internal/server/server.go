@@ -1,0 +1,224 @@
+// Package server implements partneradaptersv1.PartnerAdaptersServiceServer,
+// wiring the adapter registry, simulated adapters, and the transaction
+// record store together. This is the only place that decides which
+// adapter implementation handles a given (capability, partner_id) —
+// callers only ever see the resulting Money/status/simulated flag.
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	commonv1 "github.com/borderless/backend/gen/go/common/v1"
+	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	"github.com/borderless/backend/libs/adapters"
+	"github.com/borderless/backend/services/partner-adapters/internal/postgres"
+	"github.com/borderless/backend/services/partner-adapters/internal/registry"
+	"github.com/borderless/backend/services/partner-adapters/internal/simulated"
+)
+
+// Server implements partneradaptersv1.PartnerAdaptersServiceServer.
+//
+// Phase 2 scope (GitHub issue #9): every capability resolves to its
+// simulated implementation regardless of the registry's configured
+// mode — LIVE_SANDBOX/LIVE_PROD adapters don't exist yet. Mode
+// resolution already runs on every call (see the Registry.Mode calls
+// in InitiatePayIn/InitiatePayout below) so wiring in a real adapter
+// later is a change to what those calls branch into, not to this
+// type's exported surface.
+type Server struct {
+	partneradaptersv1.UnimplementedPartnerAdaptersServiceServer
+
+	Registry      *registry.Registry
+	RegistryStore registry.Store
+	Transactions  *postgres.TransactionsStore
+}
+
+// New returns a Server wired to the given registry and transaction store.
+func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore) *Server {
+	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions}
+}
+
+var _ partneradaptersv1.PartnerAdaptersServiceServer = (*Server)(nil)
+
+// InitiatePayIn resolves the requested partner's pay-in adapter (today,
+// always the simulated one), calls it, and persists the result.
+func (s *Server) InitiatePayIn(ctx context.Context, req *partneradaptersv1.InitiatePayInRequest) (*partneradaptersv1.InitiatePayInResponse, error) {
+	if req.GetIdempotencyKey() == "" || req.GetPartnerId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "idempotency_key and partner_id are required")
+	}
+
+	// Mode is resolved even though every mode maps to the same
+	// simulated adapter today — see the Server type doc.
+	if _, err := s.Registry.Mode(ctx, registry.CapabilityPayIn, req.GetPartnerId()); err != nil {
+		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+	}
+
+	adapter := simulated.NewPayInAdapter(s.RegistryStore)
+	result, callErr := adapter.InitiatePayIn(ctx, adapters.PayInRequest{
+		IdempotencyKey: req.GetIdempotencyKey(),
+		TransferID:     req.GetTransferId(),
+		PartnerID:      req.GetPartnerId(),
+		Amount:         toDomainMoney(req.GetAmount()),
+	})
+	if callErr != nil && result.PayInID == "" {
+		// Context cancellation or a registry failure — not a business
+		// outcome to persist, just propagate it.
+		return nil, status.Errorf(codes.Internal, "initiate pay-in: %v", callErr)
+	}
+
+	rec, err := s.Transactions.InsertPayIn(ctx, postgres.PayInRecord{
+		ID:               uuid.NewString(),
+		IdempotencyKey:   req.GetIdempotencyKey(),
+		PartnerID:        req.GetPartnerId(),
+		TransferID:       req.GetTransferId(),
+		AmountMinorUnits: req.GetAmount().GetMinorUnits(),
+		Currency:         req.GetAmount().GetCurrencyCode(),
+		Status:           string(result.Status),
+		Simulated:        result.Simulated,
+		FailureReason:    failureReason(callErr),
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "persist pay-in: %v", err)
+	}
+
+	return &partneradaptersv1.InitiatePayInResponse{
+		PayInId:       rec.ID,
+		Status:        toProtoPayInStatus(rec.Status),
+		Simulated:     rec.Simulated,
+		FailureReason: rec.FailureReason,
+	}, nil
+}
+
+// GetPayInStatus reads back a previously persisted pay-in record — it
+// never re-calls the adapter, since InitiatePayIn already resolved a
+// terminal status synchronously.
+func (s *Server) GetPayInStatus(ctx context.Context, req *partneradaptersv1.GetPayInStatusRequest) (*partneradaptersv1.GetPayInStatusResponse, error) {
+	rec, err := s.Transactions.GetPayIn(ctx, req.GetPayInId())
+	if errors.Is(err, postgres.ErrNotFound) {
+		return nil, status.Errorf(codes.NotFound, "pay-in %s not found", req.GetPayInId())
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "get pay-in: %v", err)
+	}
+
+	return &partneradaptersv1.GetPayInStatusResponse{
+		PayInId:       rec.ID,
+		Status:        toProtoPayInStatus(rec.Status),
+		Simulated:     rec.Simulated,
+		FailureReason: rec.FailureReason,
+	}, nil
+}
+
+// InitiatePayout resolves the requested partner's payout adapter
+// (today, always the simulated one), calls it, and persists the result.
+func (s *Server) InitiatePayout(ctx context.Context, req *partneradaptersv1.InitiatePayoutRequest) (*partneradaptersv1.InitiatePayoutResponse, error) {
+	if req.GetIdempotencyKey() == "" || req.GetPartnerId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "idempotency_key and partner_id are required")
+	}
+
+	if _, err := s.Registry.Mode(ctx, registry.CapabilityPayout, req.GetPartnerId()); err != nil {
+		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+	}
+
+	adapter := simulated.NewPayoutAdapter(s.RegistryStore)
+	result, callErr := adapter.InitiatePayout(ctx, adapters.PayoutRequest{
+		IdempotencyKey: req.GetIdempotencyKey(),
+		TransferID:     req.GetTransferId(),
+		PartnerID:      req.GetPartnerId(),
+		RecipientRef:   req.GetRecipientRef(),
+		Amount:         toDomainMoney(req.GetAmount()),
+	})
+	if callErr != nil && result.PayoutID == "" {
+		return nil, status.Errorf(codes.Internal, "initiate payout: %v", callErr)
+	}
+
+	rec, err := s.Transactions.InsertPayout(ctx, postgres.PayoutRecord{
+		ID:               uuid.NewString(),
+		IdempotencyKey:   req.GetIdempotencyKey(),
+		PartnerID:        req.GetPartnerId(),
+		TransferID:       req.GetTransferId(),
+		RecipientRef:     req.GetRecipientRef(),
+		AmountMinorUnits: req.GetAmount().GetMinorUnits(),
+		Currency:         req.GetAmount().GetCurrencyCode(),
+		Status:           string(result.Status),
+		Simulated:        result.Simulated,
+		FailureReason:    failureReason(callErr),
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "persist payout: %v", err)
+	}
+
+	return &partneradaptersv1.InitiatePayoutResponse{
+		PayoutId:      rec.ID,
+		Status:        toProtoPayoutStatus(rec.Status),
+		Simulated:     rec.Simulated,
+		FailureReason: rec.FailureReason,
+	}, nil
+}
+
+// GetPayoutStatus reads back a previously persisted payout record.
+func (s *Server) GetPayoutStatus(ctx context.Context, req *partneradaptersv1.GetPayoutStatusRequest) (*partneradaptersv1.GetPayoutStatusResponse, error) {
+	rec, err := s.Transactions.GetPayout(ctx, req.GetPayoutId())
+	if errors.Is(err, postgres.ErrNotFound) {
+		return nil, status.Errorf(codes.NotFound, "payout %s not found", req.GetPayoutId())
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "get payout: %v", err)
+	}
+
+	return &partneradaptersv1.GetPayoutStatusResponse{
+		PayoutId:      rec.ID,
+		Status:        toProtoPayoutStatus(rec.Status),
+		Simulated:     rec.Simulated,
+		FailureReason: rec.FailureReason,
+	}, nil
+}
+
+func toDomainMoney(m *commonv1.Money) adapters.Money {
+	return adapters.Money{AmountMinorUnits: m.GetMinorUnits(), Currency: m.GetCurrencyCode()}
+}
+
+func failureReason(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, simulated.ErrPartnerUnreachable):
+		return "PARTNER_UNREACHABLE"
+	case errors.Is(err, simulated.ErrDeclined):
+		return "DECLINED"
+	default:
+		return fmt.Sprintf("UNKNOWN: %v", err)
+	}
+}
+
+func toProtoPayInStatus(s string) partneradaptersv1.PayInStatus {
+	switch s {
+	case string(adapters.PayInStatusPending):
+		return partneradaptersv1.PayInStatus_PAY_IN_STATUS_PENDING
+	case string(adapters.PayInStatusSettled):
+		return partneradaptersv1.PayInStatus_PAY_IN_STATUS_SETTLED
+	case string(adapters.PayInStatusFailed):
+		return partneradaptersv1.PayInStatus_PAY_IN_STATUS_FAILED
+	default:
+		return partneradaptersv1.PayInStatus_PAY_IN_STATUS_UNSPECIFIED
+	}
+}
+
+func toProtoPayoutStatus(s string) partneradaptersv1.PayoutStatus {
+	switch s {
+	case string(adapters.PayoutStatusPending):
+		return partneradaptersv1.PayoutStatus_PAYOUT_STATUS_PENDING
+	case string(adapters.PayoutStatusPaid):
+		return partneradaptersv1.PayoutStatus_PAYOUT_STATUS_PAID
+	case string(adapters.PayoutStatusFailed):
+		return partneradaptersv1.PayoutStatus_PAYOUT_STATUS_FAILED
+	default:
+		return partneradaptersv1.PayoutStatus_PAYOUT_STATUS_UNSPECIFIED
+	}
+}

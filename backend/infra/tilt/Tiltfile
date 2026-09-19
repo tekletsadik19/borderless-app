@@ -27,6 +27,7 @@ k8s_yaml([
     "../k8s/base/temporal.yaml",
     "../k8s/base/ledger.yaml",
     "../k8s/base/transfers.yaml",
+    "../k8s/base/partner-adapters.yaml",
 ])
 
 k8s_resource("postgres", labels=["infra"])
@@ -85,6 +86,25 @@ k8s_resource(
     labels=["services"],
     resource_deps=["temporal"],
     port_forwards=["8082:8080"],
+)
+
+docker_build(
+    "borderless/partner-adapters",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/partner-adapters/Dockerfile",
+    build_args = {"SERVICE": "partner-adapters"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/partner-adapters",
+    ],
+)
+k8s_resource(
+    "partner-adapters",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8083:8080"],
 )
 
 # service-template itself is never deployed (see its own manifest's

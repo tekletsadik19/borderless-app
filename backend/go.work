@@ -4,6 +4,7 @@ use (
 	./gen/go
 	./libs
 	./services/ledger
+	./services/partner-adapters
 	./services/service-template
 	./services/transfers
 )

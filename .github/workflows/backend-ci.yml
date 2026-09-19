@@ -33,6 +33,7 @@ jobs:
           --health-retries 10
     env:
       LEDGER_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/ledger?sslmode=disable"
+      PARTNER_ADAPTERS_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/partner_adapters?sslmode=disable"
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +44,12 @@ jobs:
             backend/libs/go.sum
             backend/gen/go/go.sum
             backend/services/*/go.sum
+
+      # The postgres service container only creates POSTGRES_DB
+      # (ledger) on startup — partner-adapters needs its own database
+      # on the same instance for its integration tests.
+      - name: create partner_adapters database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
 
       # go.work's root has no module of its own, so plain "./..." from
       # backend/ doesn't resolve — expand each workspace module's dir.
@@ -75,7 +82,8 @@ jobs:
 
   # NOTE: as services move from placeholder to real Go modules (via
   # `make new-service`), add their directory to the govulncheck and
-  # gosec steps below alongside service-template, ledger, and transfers.
+  # gosec steps below alongside service-template, ledger, transfers,
+  # and partner-adapters.
   vulncheck:
     runs-on: ubuntu-latest
     steps:
@@ -96,12 +104,17 @@ jobs:
         run: govulncheck ./...
       # GO-2026-6443 (grpc-go DoS panic) has no stable fix yet — see
       # backend/services/transfers/README.md "Known accepted
-      # vulnerability". continue-on-error so that documented, currently
+      # vulnerability" (partner-adapters' README points at the same
+      # note). continue-on-error so that documented, currently
       # unfixable finding doesn't block every push; still visible in
-      # the step's own output. Remove continue-on-error once
-      # google.golang.org/grpc ships a stable v1.85.0+.
+      # the step's own output. Remove continue-on-error on both steps
+      # once google.golang.org/grpc ships a stable v1.85.0+.
       - name: govulncheck (transfers)
         working-directory: backend/services/transfers
+        run: govulncheck ./...
+        continue-on-error: true
+      - name: govulncheck (partner-adapters)
+        working-directory: backend/services/partner-adapters
         run: govulncheck ./...
         continue-on-error: true
       - name: govulncheck (gen/go)
@@ -129,7 +142,7 @@ jobs:
       - name: gosec
         uses: securego/gosec@master
         with:
-          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/..."
+          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/..."
       - name: upload SARIF to code scanning
         uses: github/codeql-action/upload-sarif@v4
         if: always()

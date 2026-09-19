@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package borderless.partneradapters.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/partneradapters/v1;partneradaptersv1";
+
+// PartnerAdaptersService is the sole owner of every external partner
+// integration (SEPA, cards, telebirr, M-Pesa, Kacha, Yaya, KYC
+// vendor, Ethiopian bank) — no other service ever imports a partner
+// SDK directly. Every capability defaults to a simulated
+// implementation until a real partner contract and sandbox
+// credentials exist; the caller never knows which is active, only
+// that the response's `simulated` field says so. See
+// docs/architecture/ARCHITECTURE.md "Adapter/simulator pattern" and
+// backend/services/partner-adapters/README.md.
+service PartnerAdaptersService {
+  // InitiatePayIn collects funds from the sender (SEPA Instant, card,
+  // bank transfer).
+  rpc InitiatePayIn(InitiatePayInRequest) returns (InitiatePayInResponse);
+  rpc GetPayInStatus(GetPayInStatusRequest) returns (GetPayInStatusResponse);
+
+  // InitiatePayout delivers funds to the recipient on the receiving
+  // side (telebirr, M-Pesa, Kacha, Yaya, bank).
+  rpc InitiatePayout(InitiatePayoutRequest) returns (InitiatePayoutResponse);
+  rpc GetPayoutStatus(GetPayoutStatusRequest) returns (GetPayoutStatusResponse);
+}
+
+// PayInStatus is the lifecycle state of a pay-in.
+enum PayInStatus {
+  PAY_IN_STATUS_UNSPECIFIED = 0;
+  PAY_IN_STATUS_PENDING = 1;
+  PAY_IN_STATUS_SETTLED = 2;
+  PAY_IN_STATUS_FAILED = 3;
+}
+
+// PayoutStatus is the lifecycle state of a payout.
+enum PayoutStatus {
+  PAYOUT_STATUS_UNSPECIFIED = 0;
+  PAYOUT_STATUS_PENDING = 1;
+  PAYOUT_STATUS_PAID = 2;
+  PAYOUT_STATUS_FAILED = 3;
+}
+
+message InitiatePayInRequest {
+  string idempotency_key = 1;
+  string transfer_id = 2;
+  // Which pay-in partner to use, e.g. "sepa_demo_bank". Resolved
+  // against the adapter registry's (capability, partner_id) -> mode
+  // mapping — the caller names a partner, never a mode.
+  string partner_id = 3;
+  borderless.common.v1.Money amount = 4;
+}
+
+message InitiatePayInResponse {
+  string pay_in_id = 1;
+  PayInStatus status = 2;
+  // True when this response came from a simulated adapter rather than
+  // a real partner. Propagated to audit logs and demo-build UI badges
+  // — see ARCHITECTURE.md "demo builds are visibly labeled, cannot
+  // move real money".
+  bool simulated = 3;
+  // Set only when status is PAY_IN_STATUS_FAILED — a stable reason
+  // code (e.g. "PARTNER_UNREACHABLE", "DECLINED"), not free text, so
+  // callers can branch on it.
+  string failure_reason = 4;
+}
+
+message GetPayInStatusRequest {
+  string pay_in_id = 1;
+}
+
+message GetPayInStatusResponse {
+  string pay_in_id = 1;
+  PayInStatus status = 2;
+  bool simulated = 3;
+  string failure_reason = 4;
+}
+
+message InitiatePayoutRequest {
+  string idempotency_key = 1;
+  string transfer_id = 2;
+  // Which payout partner to use: "telebirr", "mpesa", "kacha", "yaya",
+  // or "bank".
+  string partner_id = 3;
+  string recipient_ref = 4; // wallet phone number, or account number for "bank"
+  borderless.common.v1.Money amount = 5;
+}
+
+message InitiatePayoutResponse {
+  string payout_id = 1;
+  PayoutStatus status = 2;
+  bool simulated = 3;
+  string failure_reason = 4;
+}
+
+message GetPayoutStatusRequest {
+  string payout_id = 1;
+}
+
+message GetPayoutStatusResponse {
+  string payout_id = 1;
+  PayoutStatus status = 2;
+  bool simulated = 3;
+  string failure_reason = 4;
+}
