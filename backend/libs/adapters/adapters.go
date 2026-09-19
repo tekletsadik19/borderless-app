@@ -91,9 +91,9 @@ type PayInAdapter interface {
 type VerificationOutcome string
 
 const (
-	VerificationApproved      VerificationOutcome = "APPROVED"
-	VerificationRejected      VerificationOutcome = "REJECTED"
-	VerificationManualReview  VerificationOutcome = "MANUAL_REVIEW"
+	VerificationApproved     VerificationOutcome = "APPROVED"
+	VerificationRejected     VerificationOutcome = "REJECTED"
+	VerificationManualReview VerificationOutcome = "MANUAL_REVIEW"
 )
 
 type VerificationRequest struct {

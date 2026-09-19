@@ -13,7 +13,9 @@ help:
 
 # go.work's root has no module of its own, so plain "./..." from
 # backend/ doesn't resolve — expand each workspace module's dir instead.
-backend-pkgs = $$(go list -m -f '{{.Dir}}' | sed 's#$$#/...#')
+# (awk, not sed: sed's typical "s#...#...#" delimiter is a comment
+# character to Make and gets stripped out of this variable's value.)
+backend-pkgs = $$(go list -m -f '{{.Dir}}' | awk '{print $$0"/..."}')
 
 backend-build:
 	cd backend && go build $(backend-pkgs)

@@ -53,6 +53,9 @@ jobs:
         working-directory: backend
         run: golangci-lint run --timeout=5m $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
 
+  # NOTE: as services move from placeholder to real Go modules (via
+  # `make new-service`), add their directory to the govulncheck and
+  # gosec steps below alongside service-template.
   vulncheck:
     runs-on: ubuntu-latest
     steps:
@@ -79,7 +82,7 @@ jobs:
       - name: gosec
         uses: securego/gosec@master
         with:
-          args: "-fmt sarif -out gosec-results.sarif ./backend/..."
+          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/..."
       - name: upload SARIF
         uses: github/codeql-action/upload-sarif@v3
         if: always()
