@@ -1,0 +1,44 @@
+# Local-dev-only: Redpanda's Seastar engine needs more AIO contexts
+# than most Docker Desktop VMs allow by default
+# (/proc/sys/fs/aio-max-nr), and that limit is a single value shared
+# by the whole VM kernel, not namespaced per-container — so it can't
+# be set on Redpanda's own pod spec. This DaemonSet runs once per kind
+# node with a privileged container to raise it, so `tilt up` works on
+# a fresh cluster without a manual host-level step. See
+# backend/infra/tilt/README.md for how this was diagnosed (Redpanda's
+# pod crash-looped with "Could not setup Async I/O" until this ran).
+#
+# Never deployed to staging/prod — GKE nodes are provisioned with an
+# adequate aio-max-nr already, and this DaemonSet's privileged
+# securityContext has no place outside a local kind cluster.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: redpanda-host-fix
+  namespace: borderless
+spec:
+  selector:
+    matchLabels: { app: redpanda-host-fix }
+  template:
+    metadata:
+      labels: { app: redpanda-host-fix }
+    spec:
+      hostPID: true
+      enableServiceLinks: false
+      containers:
+        - name: redpanda-host-fix
+          image: busybox:1.36
+          securityContext:
+            privileged: true
+          command:
+            - sh
+            - -c
+            - |
+              echo 1048576 > /proc/sys/fs/aio-max-nr
+              echo "fs.aio-max-nr set to $(cat /proc/sys/fs/aio-max-nr)"
+              sleep infinity
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "[ \"$(cat /proc/sys/fs/aio-max-nr)\" -ge 1048576 ]"]
+            initialDelaySeconds: 1
+            periodSeconds: 5

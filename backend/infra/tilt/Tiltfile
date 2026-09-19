@@ -1,0 +1,95 @@
+# Local dev loop for the whole simulated platform. `tilt up` from the
+# repo root brings up Postgres, Redpanda, Temporal (+ UI), Redis, and
+# every backend service, matching the real GKE target environment
+# closely enough that "works locally, breaks in the cluster" surprises
+# don't happen — see docs/architecture/ARCHITECTURE.md "Local dev
+# environment strategy" for why this is Tilt+kind, not docker-compose.
+#
+# Prerequisites: docker, kind, tilt (see root README.md). Then:
+#   kind create cluster --config backend/infra/tilt/kind-config.yaml --name borderless
+#   tilt up -f backend/infra/tilt/Tiltfile
+#
+# `tilt ci -f backend/infra/tilt/Tiltfile` runs the same thing
+# non-interactively and exits after everything is healthy — used by
+# CI/scripted smoke tests, not meant for daily dev use.
+
+# All docker_build calls use the repo root as build context (Dockerfiles
+# expect this — see backend/services/service-template/Dockerfile) even
+# though this Tiltfile lives under backend/infra/tilt/.
+repo_root = "../../.."
+
+k8s_yaml([
+    "../k8s/base/namespace.yaml",
+    "../k8s/base/redpanda-host-fix.yaml",
+    "../k8s/base/postgres.yaml",
+    "../k8s/base/redpanda.yaml",
+    "../k8s/base/redis.yaml",
+    "../k8s/base/temporal.yaml",
+    "../k8s/base/ledger.yaml",
+    "../k8s/base/transfers.yaml",
+])
+
+k8s_resource("postgres", labels=["infra"])
+k8s_resource("redpanda-host-fix", labels=["infra"])
+k8s_resource(
+    "redpanda",
+    labels=["infra"],
+    resource_deps=["redpanda-host-fix"],
+)
+k8s_resource("redis", labels=["infra"])
+k8s_resource(
+    "temporal",
+    labels=["infra"],
+    resource_deps=["postgres"],
+)
+k8s_resource(
+    "temporal-ui",
+    labels=["infra"],
+    resource_deps=["temporal"],
+    port_forwards=["8233:8080"],
+)
+
+docker_build(
+    "borderless/ledger",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/ledger/Dockerfile",
+    build_args = {"SERVICE": "ledger"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/ledger",
+    ],
+)
+k8s_resource(
+    "ledger",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8081:8080"],
+)
+
+docker_build(
+    "borderless/transfers",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/transfers/Dockerfile",
+    build_args = {"SERVICE": "transfers"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/transfers",
+    ],
+)
+k8s_resource(
+    "transfers",
+    labels=["services"],
+    resource_deps=["temporal"],
+    port_forwards=["8082:8080"],
+)
+
+# service-template itself is never deployed (see its own manifest's
+# comment) — intentionally not built or applied here. Adding a new
+# service via `make new-service` (from the repo root) and copying
+# ledger's or transfers' k8s_resource block above is the documented
+# path to wiring a new service into this Tiltfile — see this
+# directory's README.

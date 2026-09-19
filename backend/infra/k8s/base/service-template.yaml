@@ -1,0 +1,41 @@
+# Not deployed on its own — this is the manifest every new service's
+# own manifest starts from (see backend/services/service-template/README.md
+# "Using this template for a new service" and this directory's README).
+# Copy this file to <service-name>.yaml, rename every "service-template"
+# occurrence, and add whatever env vars the service needs (see
+# ledger.yaml / transfers.yaml for real examples).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-template
+  namespace: borderless
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: service-template }
+  template:
+    metadata:
+      labels: { app: service-template }
+    spec:
+      enableServiceLinks: false # avoid k8s auto-injecting <SVC>_PORT env vars that collide with app config parsing (bit us on temporal-ui)
+      containers:
+        - name: service-template
+          image: borderless/service-template
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-template
+  namespace: borderless
+spec:
+  selector: { app: service-template }
+  ports:
+    - port: 8080
+      targetPort: 8080
