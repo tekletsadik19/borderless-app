@@ -22,7 +22,7 @@ Greenfield — scaffolding stage. No services are implemented yet; see `docs/arc
 
 ## Prerequisites (not yet installed on this machine)
 
-- [buf](https://buf.build) — proto linting/codegen (`brew install bufbuild/buf/buf`)
+- [buf](https://buf.build) — proto linting/codegen. Installed via `go install github.com/bufbuild/buf/cmd/buf@latest` (or `brew install bufbuild/buf/buf`); make sure `$(go env GOPATH)/bin` is on your `PATH`.
 - [Tilt](https://tilt.dev) + [kind](https://kind.sigs.k8s.io) — local Kubernetes dev loop (`brew install tilt-dev/tap/tilt kind`)
 - Go 1.25+ (already installed)
 - Xcode (for `ios/`), Android Studio (for `android/`)
