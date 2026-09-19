@@ -25,6 +25,17 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		observability.NewLogger("ledger").Error("exiting", "error", err)
+		os.Exit(1)
+	}
+}
+
+// run contains everything that needs its deferred cleanup to actually
+// execute before the process exits — os.Exit skips deferred calls, so
+// main() only ever calls it after run() has already returned and every
+// defer in this function has already fired.
+func run() error {
 	logger := observability.NewLogger("ledger")
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -34,14 +45,12 @@ func main() {
 
 	pool, err := postgres.NewPool(ctx, dsn)
 	if err != nil {
-		logger.Error("failed to connect to database", "error", err)
-		os.Exit(1)
+		return err
 	}
 	defer pool.Close()
 
 	if err := postgres.Migrate(pool); err != nil {
-		logger.Error("failed to apply migrations", "error", err)
-		os.Exit(1)
+		return err
 	}
 	logger.Info("migrations applied")
 
@@ -66,23 +75,29 @@ func main() {
 	server := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,
+		// Required (gosec G112): an unbounded header-read timeout lets
+		// a slow client hold a connection open indefinitely (Slowloris).
+		ReadHeaderTimeout: 5 * time.Second,
 	}
 
+	serverErr := make(chan error, 1)
 	go func() {
 		logger.Info("starting server", "port", port)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("server error", "error", err)
-			os.Exit(1)
+			serverErr <- err
+			return
 		}
+		serverErr <- nil
 	}()
 
-	<-ctx.Done()
+	select {
+	case err := <-serverErr:
+		return err
+	case <-ctx.Done():
+	}
 
 	logger.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		logger.Error("graceful shutdown failed", "error", err)
-		os.Exit(1)
-	}
+	return server.Shutdown(shutdownCtx)
 }

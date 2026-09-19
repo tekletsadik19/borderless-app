@@ -15,6 +15,9 @@ import "context"
 // registry, driven by config/feature flags — never hardcoded.
 type Mode string
 
+// Adapter modes, in the order a partner integration moves through
+// them: build and demo against the simulator, validate against the
+// partner's sandbox, then go live.
 const (
 	ModeSimulated   Mode = "SIMULATED"
 	ModeLiveSandbox Mode = "LIVE_SANDBOX"
@@ -37,14 +40,17 @@ type PayoutRequest struct {
 	Amount         Money
 }
 
+// PayoutStatus is the lifecycle state of a PayoutRequest.
 type PayoutStatus string
 
+// PayoutStatus values a PayoutAdapter reports.
 const (
 	PayoutStatusPending PayoutStatus = "PENDING"
 	PayoutStatusPaid    PayoutStatus = "PAID"
 	PayoutStatusFailed  PayoutStatus = "FAILED"
 )
 
+// PayoutResult is what a PayoutAdapter returns for InitiatePayout.
 type PayoutResult struct {
 	PayoutID  string
 	Status    PayoutStatus
@@ -68,14 +74,17 @@ type PayInRequest struct {
 	Amount         Money
 }
 
+// PayInStatus is the lifecycle state of a PayInRequest.
 type PayInStatus string
 
+// PayInStatus values a PayInAdapter reports.
 const (
 	PayInStatusPending PayInStatus = "PENDING"
 	PayInStatusSettled PayInStatus = "SETTLED"
 	PayInStatusFailed  PayInStatus = "FAILED"
 )
 
+// PayInResult is what a PayInAdapter returns for InitiatePayIn.
 type PayInResult struct {
 	PayInID   string
 	Status    PayInStatus
@@ -88,19 +97,24 @@ type PayInAdapter interface {
 	GetPayInStatus(ctx context.Context, payInID string) (PayInStatus, error)
 }
 
+// VerificationOutcome is the result of a KYC identity verification check.
 type VerificationOutcome string
 
+// VerificationOutcome values an IdentityVerificationPort reports.
 const (
 	VerificationApproved     VerificationOutcome = "APPROVED"
 	VerificationRejected     VerificationOutcome = "REJECTED"
 	VerificationManualReview VerificationOutcome = "MANUAL_REVIEW"
 )
 
+// VerificationRequest is submitted to an IdentityVerificationPort.
 type VerificationRequest struct {
 	UserID       string
 	DocumentRefs []string // opaque references to uploaded ID/selfie objects
 }
 
+// VerificationResult is what an IdentityVerificationPort returns for
+// SubmitVerification.
 type VerificationResult struct {
 	VerificationID string
 	Outcome        VerificationOutcome
@@ -113,6 +127,7 @@ type IdentityVerificationPort interface {
 	SubmitVerification(ctx context.Context, req VerificationRequest) (VerificationResult, error)
 }
 
+// BillPaymentRequest is submitted to a BillerAdapter.
 type BillPaymentRequest struct {
 	IdempotencyKey string
 	BillerID       string
@@ -120,6 +135,7 @@ type BillPaymentRequest struct {
 	Amount         Money
 }
 
+// BillPaymentResult is what a BillerAdapter returns for PayBill.
 type BillPaymentResult struct {
 	PaymentID string
 	Status    PayoutStatus

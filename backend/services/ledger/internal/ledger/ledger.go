@@ -10,16 +10,20 @@ import (
 	"fmt"
 )
 
+// OwnerType is who an Account belongs to.
 type OwnerType string
 
+// OwnerType values.
 const (
 	OwnerTypeUser     OwnerType = "user"
 	OwnerTypePartner  OwnerType = "partner"
 	OwnerTypeInternal OwnerType = "internal"
 )
 
+// AccountType is what an Account is for.
 type AccountType string
 
+// AccountType values.
 const (
 	AccountTypeWallet     AccountType = "wallet"
 	AccountTypeSettlement AccountType = "settlement"
@@ -27,13 +31,17 @@ const (
 	AccountTypeSuspense   AccountType = "suspense"
 )
 
+// Direction is which side of a double-entry pair an Entry is.
 type Direction string
 
+// Direction values.
 const (
 	Debit  Direction = "debit"
 	Credit Direction = "credit"
 )
 
+// Account is one ledger account: a user's EUR wallet, a partner's ETB
+// settlement account, the platform's fee-revenue account, etc.
 type Account struct {
 	ID          string
 	OwnerType   OwnerType
@@ -91,6 +99,7 @@ type Ledger struct {
 	repo Repository
 }
 
+// New returns a Ledger backed by the given Repository.
 func New(repo Repository) *Ledger {
 	return &Ledger{repo: repo}
 }

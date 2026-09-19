@@ -103,6 +103,12 @@ jobs:
 
   gosec:
     runs-on: ubuntu-latest
+    # The default GITHUB_TOKEN has no security-events scope — without
+    # this, the SARIF upload step fails with "Resource not accessible
+    # by integration" even though gosec itself ran fine.
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -113,7 +119,7 @@ jobs:
         with:
           args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/..."
       - name: upload SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: gosec-results.sarif

@@ -15,12 +15,14 @@ type Repository struct {
 	pool *pgxpool.Pool
 }
 
+// NewRepository returns a Repository backed by the given pool.
 func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
 var _ ledger.Repository = (*Repository)(nil)
 
+// CreateAccount inserts a new account.
 func (r *Repository) CreateAccount(ctx context.Context, account ledger.Account) error {
 	const q = `
 		INSERT INTO accounts (id, owner_type, owner_id, currency, account_type)

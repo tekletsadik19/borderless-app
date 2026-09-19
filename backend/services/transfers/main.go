@@ -26,6 +26,17 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		observability.NewLogger("transfers").Error("exiting", "error", err)
+		os.Exit(1)
+	}
+}
+
+// run contains everything that needs its deferred cleanup to actually
+// execute before the process exits — os.Exit skips deferred calls, so
+// main() only ever calls it after run() has already returned and every
+// defer in this function has already fired.
+func run() error {
 	logger := observability.NewLogger("transfers")
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -34,8 +45,7 @@ func main() {
 	temporalHost := config.GetEnvOrDefault("TEMPORAL_HOST_PORT", "localhost:7233")
 	temporalClient, err := client.Dial(client.Options{HostPort: temporalHost})
 	if err != nil {
-		logger.Error("failed to connect to temporal", "error", err)
-		os.Exit(1)
+		return err
 	}
 	defer temporalClient.Close()
 
@@ -48,13 +58,15 @@ func main() {
 	w.RegisterWorkflow(saga.TransferWorkflow)
 	w.RegisterActivity(&saga.Activities{})
 
-	go func() {
-		logger.Info("starting temporal worker", "task_queue", server.TaskQueue)
-		if err := w.Run(worker.InterruptCh()); err != nil {
-			logger.Error("worker stopped with error", "error", err)
-			os.Exit(1)
-		}
-	}()
+	// Start (non-blocking) + defer Stop, not Run(interruptCh) — Run's
+	// own signal handling would race with the ctx-based shutdown below
+	// over which one wins first. See the Worker interface's doc: "Users
+	// are encouraged to use Start() instead ... if they plan to
+	// manually Stop()."
+	if err := w.Start(); err != nil {
+		return err
+	}
+	defer w.Stop()
 
 	grpcServer := grpc.NewServer()
 	transfersv1.RegisterTransfersServiceServer(grpcServer, server.New(temporalClient))
@@ -66,22 +78,31 @@ func main() {
 	reflection.Register(grpcServer) // grpcurl/local debugging; harmless in staging, disable before a real prod launch if that ever matters.
 
 	port := config.GetEnvOrDefault("PORT", "8080")
-	lis, err := net.Listen("tcp", ":"+port)
+	var lc net.ListenConfig
+	lis, err := lc.Listen(ctx, "tcp", ":"+port)
 	if err != nil {
-		logger.Error("failed to listen", "error", err)
-		os.Exit(1)
+		return err
 	}
 
+	logger.Info("started temporal worker", "task_queue", server.TaskQueue)
+
+	runErr := make(chan error, 1)
 	go func() {
 		logger.Info("starting grpc server", "port", port)
 		if err := grpcServer.Serve(lis); err != nil {
-			logger.Error("grpc server error", "error", err)
-			os.Exit(1)
+			runErr <- err
+			return
 		}
+		runErr <- nil
 	}()
 
-	<-ctx.Done()
+	select {
+	case err := <-runErr:
+		return err
+	case <-ctx.Done():
+	}
 
 	logger.Info("shutting down")
 	grpcServer.GracefulStop()
+	return nil
 }

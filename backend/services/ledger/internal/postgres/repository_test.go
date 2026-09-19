@@ -52,14 +52,14 @@ func mustIdempotencyKey(t *testing.T) string {
 	return string(k)
 }
 
-func newTestAccount(t *testing.T, repo *Repository, ownerType ledger.OwnerType, currency string, accountType ledger.AccountType) string {
+func newTestAccount(t *testing.T, repo *Repository, ownerType ledger.OwnerType, accountType ledger.AccountType) string {
 	t.Helper()
 
 	id := mustIdempotencyKey(t)
 	err := repo.CreateAccount(context.Background(), ledger.Account{
 		ID:          id,
 		OwnerType:   ownerType,
-		Currency:    currency,
+		Currency:    "EUR", // every test transaction so far is EUR-only; add a param back if that changes
 		AccountType: accountType,
 	})
 	if err != nil {
@@ -75,8 +75,8 @@ func TestRepository_PostEntries_BalancedTransaction_Persists(t *testing.T) {
 	repo := NewRepository(pool)
 	l := ledger.New(repo)
 
-	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, "EUR", ledger.AccountTypeWallet)
-	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, "EUR", ledger.AccountTypeSettlement)
+	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, ledger.AccountTypeWallet)
+	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, ledger.AccountTypeSettlement)
 
 	txID := mustIdempotencyKey(t)
 	idemBase := mustIdempotencyKey(t)
@@ -106,8 +106,8 @@ func TestRepository_PostEntries_RetriedIdempotencyKey_DoesNotDuplicate(t *testin
 	repo := NewRepository(pool)
 	l := ledger.New(repo)
 
-	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, "EUR", ledger.AccountTypeWallet)
-	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, "EUR", ledger.AccountTypeSettlement)
+	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, ledger.AccountTypeWallet)
+	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, ledger.AccountTypeSettlement)
 
 	txID := mustIdempotencyKey(t)
 	idemBase := mustIdempotencyKey(t)
@@ -143,8 +143,8 @@ func TestRepository_UnbalancedInsert_RejectedByDatabase(t *testing.T) {
 
 	repo := NewRepository(pool)
 
-	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, "EUR", ledger.AccountTypeWallet)
-	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, "EUR", ledger.AccountTypeSettlement)
+	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, ledger.AccountTypeWallet)
+	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, ledger.AccountTypeSettlement)
 
 	txID := mustIdempotencyKey(t)
 	idemBase := mustIdempotencyKey(t)

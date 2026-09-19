@@ -45,6 +45,7 @@ type Server struct {
 	Temporal client.Client
 }
 
+// New returns a Server backed by the given Temporal client.
 func New(temporalClient client.Client) *Server {
 	return &Server{Temporal: temporalClient}
 }
@@ -96,6 +97,7 @@ func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTran
 	return &transfersv1.CreateTransferResponse{Transfer: transfer}, nil
 }
 
+// GetTransfer returns a point-in-time snapshot of the transfer's status.
 func (s *Server) GetTransfer(ctx context.Context, req *transfersv1.GetTransferRequest) (*transfersv1.GetTransferResponse, error) {
 	if req.GetTransferId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "transfer_id is required")
@@ -109,6 +111,8 @@ func (s *Server) GetTransfer(ctx context.Context, req *transfersv1.GetTransferRe
 	return &transfersv1.GetTransferResponse{Transfer: transfer}, nil
 }
 
+// StreamTransferStatus pushes the transfer's status every time it
+// changes until it reaches a terminal state or the client disconnects.
 func (s *Server) StreamTransferStatus(req *transfersv1.StreamTransferStatusRequest, stream transfersv1.TransfersService_StreamTransferStatusServer) error {
 	if req.GetTransferId() == "" {
 		return status.Error(codes.InvalidArgument, "transfer_id is required")

@@ -27,6 +27,7 @@ type Input struct {
 // surface. internal/server is responsible for mapping between the two.
 type Status string
 
+// Status values, one per saga step.
 const (
 	StatusQuoteReserved    Status = "STATUS_QUOTE_RESERVED"
 	StatusComplianceReview Status = "STATUS_COMPLIANCE_REVIEW"
