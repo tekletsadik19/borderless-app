@@ -1,4 +1,4 @@
-.PHONY: help backend-build backend-test backend-lint backend-vet backend-tidy backend-vulncheck backend-ci new-service
+.PHONY: help backend-build backend-test backend-lint backend-vet backend-tidy backend-vulncheck backend-ci new-service proto-gen
 
 help:
 	@echo "Targets:"
@@ -10,6 +10,7 @@ help:
 	@echo "  backend-tidy       go mod tidy every module in backend/go.work"
 	@echo "  backend-ci         vet + build + test (what CI runs)"
 	@echo "  new-service NAME=x scaffold backend/services/x from service-template"
+	@echo "  proto-gen          regenerate backend/gen/go from proto/ (requires buf)"
 
 # go.work's root has no module of its own, so plain "./..." from
 # backend/ doesn't resolve — expand each workspace module's dir instead.
@@ -37,6 +38,16 @@ backend-tidy:
 	for d in backend/services/*/; do (cd "$$d" && go mod tidy); done
 
 backend-ci: backend-vet backend-build backend-test
+
+# See backend/gen/go/README.md for why paths=source_relative is not
+# used and why the Go output is committed rather than generated in CI.
+proto-gen:
+	cd proto && buf generate
+	find backend/gen/go -mindepth 1 -maxdepth 1 ! -name go.mod ! -name go.sum ! -name README.md -exec rm -rf {} +
+	cp -r proto/gen/go/github.com/borderless/backend/gen/go/. backend/gen/go/
+	rm -rf proto/gen
+	cd backend/gen/go && go mod tidy
+	@echo "Regenerated backend/gen/go — review the diff and commit alongside the .proto change."
 
 new-service:
 	@if [ -z "$(NAME)" ]; then echo "usage: make new-service NAME=<service-name>"; exit 1; fi

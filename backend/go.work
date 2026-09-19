@@ -1,7 +1,9 @@
-go 1.25.13
+go 1.26.6
 
 use (
+	./gen/go
 	./libs
 	./services/ledger
 	./services/service-template
+	./services/transfers
 )

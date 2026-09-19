@@ -3,12 +3,16 @@ managed:
   enabled: true
 plugins:
   # Go: service<->service gRPC and the api-gateway's server-side types.
+  # No paths=source_relative: output is laid out by each file's
+  # go_package option (github.com/borderless/backend/gen/go/<domain>/v1),
+  # which is also the import path other generated files use to
+  # reference each other — source-relative output would mirror
+  # proto/borderless/<domain>/v1 instead (an extra "borderless/"
+  # directory segment) and not match those imports on disk.
   - remote: buf.build/protocolbuffers/go
     out: gen/go
-    opt: paths=source_relative
   - remote: buf.build/grpc/go
     out: gen/go
-    opt: paths=source_relative
 
   # Swift: mobile client for iOS, via Connect.
   - remote: buf.build/connectrpc/swift

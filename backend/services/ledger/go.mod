@@ -2,7 +2,7 @@ module github.com/borderless/backend/services/ledger
 
 go 1.25.11
 
-toolchain go1.25.13
+toolchain go1.26.6
 
 require (
 	github.com/borderless/backend/libs v0.0.0

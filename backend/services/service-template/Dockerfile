@@ -6,14 +6,24 @@
 #   docker build -f backend/services/service-template/Dockerfile \
 #     --build-arg SERVICE=service-template -t borderless/service-template .
 
-FROM golang:1.25-alpine AS build
+FROM golang:1.26-alpine AS build
 ARG SERVICE
 WORKDIR /src
 
-# Cache module downloads across services by copying the whole go.work
-# workspace before service-specific source.
-COPY backend/go.work backend/go.work.sum* ./backend/
+# GOWORK=off: without it, Go walks up from WORKDIR looking for
+# backend/go.work and, if found, tries to load *every* module it
+# lists — including services we deliberately don't copy into this
+# image. With it off, the build uses only this service's own go.mod
+# and its "replace ... => ../../X" directives, which is exactly the
+# libs/ and gen/go/ this Dockerfile copies in and nothing else — a
+# real single-service build, not the whole monorepo.
+ENV GOWORK=off
+
+# backend/gen/go (generated proto code) is copied unconditionally
+# since most services will eventually depend on it for their gRPC
+# surface — an unused copy costs nothing.
 COPY backend/libs ./backend/libs
+COPY backend/gen/go ./backend/gen/go
 COPY backend/services/${SERVICE} ./backend/services/${SERVICE}
 
 WORKDIR /src/backend/services/${SERVICE}
