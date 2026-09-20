@@ -12,11 +12,13 @@ final class AppModel {
     private(set) var session: StoredSession?
     private(set) var onboarding: OnboardingViewModel!
     private(set) var unlockFailed = false
+    private(set) var send: SendViewModel
 
     private let store: any SessionStore
     private let biometrics: any BiometricAuthenticator
     private let identity: any IdentityClient
     private let permissions: any PermissionsClient
+    private let sendDependencies: SendDependencies
     private let splashDuration: Duration
 
     /// The language the UI is shown in: the onboarding choice until an
@@ -30,12 +32,15 @@ final class AppModel {
         biometrics: any BiometricAuthenticator,
         identity: any IdentityClient,
         permissions: any PermissionsClient = GrantingPermissionsClient(),
+        sendDependencies: SendDependencies = .stubs(),
         splashDuration: Duration = .milliseconds(900)
     ) {
         self.store = store
         self.biometrics = biometrics
         self.identity = identity
         self.permissions = permissions
+        self.sendDependencies = sendDependencies
+        send = SendViewModel(deps: sendDependencies)
         self.splashDuration = splashDuration
         onboarding = makeOnboarding()
     }
@@ -77,6 +82,7 @@ final class AppModel {
         session = nil
         unlockFailed = false
         onboarding = makeOnboarding()
+        send = SendViewModel(deps: sendDependencies)
         phase = .onboarding
     }
 

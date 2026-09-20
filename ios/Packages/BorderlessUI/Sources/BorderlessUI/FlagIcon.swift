@@ -76,6 +76,17 @@ public struct FlagIcon: View {
                 hex(0xC8102E).frame(width: size * 0.18, height: size)
                 hex(0xC8102E).frame(width: size, height: size * 0.18)
             }
+        case "EU":
+            ZStack {
+                hex(0x003399)
+                ForEach(0..<12, id: \.self) { index in
+                    let angle = Double(index) / 12 * 2 * .pi
+                    Image(systemName: "star.fill")
+                        .font(.system(size: size * 0.12))
+                        .foregroundStyle(hex(0xFFCC00))
+                        .position(x: size / 2 + CGFloat(sin(angle)) * size * 0.3, y: size / 2 - CGFloat(cos(angle)) * size * 0.3)
+                }
+            }
         case "ET":
             ZStack {
                 bands([hex(0x078930), hex(0xFCDD09), hex(0xDA121A)], vertical: false)

@@ -1,0 +1,94 @@
+import Foundation
+
+/// How the money reaches the recipient. Mirrors `recipients.v1.PayoutRail`.
+public enum PayoutRail: String, CaseIterable, Sendable, Identifiable {
+    case telebirr, mpesa, kacha, yaya, bank
+
+    public var id: String { rawValue }
+
+    /// Provider names are proper nouns, shown the same in every language.
+    public var displayName: String {
+        switch self {
+        case .telebirr: "telebirr"
+        case .mpesa: "M-Pesa"
+        case .kacha: "Kacha"
+        case .yaya: "Yaya"
+        case .bank: "Bank"
+        }
+    }
+
+    /// The registry id `partner-adapters` uses for this rail.
+    public var partnerID: String { rawValue }
+}
+
+public struct Recipient: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let rail: PayoutRail
+    public let accountReference: String
+    /// What the sender calls them ("Mom").
+    public let displayName: String
+    /// The name the payout network has on file, confirmed by the sender.
+    public let resolvedName: String
+
+    public init(id: String, rail: PayoutRail, accountReference: String, displayName: String, resolvedName: String) {
+        self.id = id
+        self.rail = rail
+        self.accountReference = accountReference
+        self.displayName = displayName
+        self.resolvedName = resolvedName
+    }
+}
+
+public enum RecipientError: Error, Equatable, Sendable {
+    case nameMismatch
+    case network
+}
+
+public protocol RecipientsClient: Sendable {
+    func list() async throws -> [Recipient]
+    /// The registered holder of an account, or nil when the network has no such account.
+    func checkName(rail: PayoutRail, accountReference: String) async throws -> String?
+    func add(rail: PayoutRail, accountReference: String, displayName: String, confirmedResolvedName: String) async throws -> Recipient
+}
+
+/// In-memory stand-in. Names are derived from the account number so the
+/// same number always resolves to the same person; numbers ending in
+/// `00` are "unknown accounts", to exercise the not-found path.
+public actor StubRecipientsClient: RecipientsClient {
+    private static let names = ["Abebe Kebede", "Selam Tesfaye", "Tigist Alemu", "Dawit Bekele", "Hana Girma", "Yonas Haile", "Meron Assefa"]
+
+    private let latency: Duration
+    private var recipients: [Recipient] = []
+
+    public init(latency: Duration = .milliseconds(350), seed: [Recipient] = []) {
+        self.latency = latency
+        recipients = seed
+    }
+
+    public static func resolvedName(for reference: String) -> String? {
+        let digits = reference.filter(\.isNumber)
+        guard digits.count >= 9, !digits.hasSuffix("00") else { return nil }
+        return names[digits.reduce(0) { $0 + Int(String($1))! } % names.count]
+    }
+
+    public func list() async throws -> [Recipient] {
+        try await Task.sleep(for: latency)
+        return recipients
+    }
+
+    public func checkName(rail: PayoutRail, accountReference: String) async throws -> String? {
+        try await Task.sleep(for: latency)
+        return Self.resolvedName(for: accountReference)
+    }
+
+    public func add(rail: PayoutRail, accountReference: String, displayName: String, confirmedResolvedName: String) async throws -> Recipient {
+        try await Task.sleep(for: latency)
+        guard Self.resolvedName(for: accountReference) == confirmedResolvedName else { throw RecipientError.nameMismatch }
+        let recipient = Recipient(
+            id: UUID().uuidString, rail: rail, accountReference: accountReference,
+            displayName: displayName, resolvedName: confirmedResolvedName
+        )
+        recipients.append(recipient)
+        return recipient
+    }
+}

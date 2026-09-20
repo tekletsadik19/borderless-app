@@ -8,13 +8,13 @@ import SwiftUI
 public struct ScreenScaffold<Content: View, Footer: View>: View {
     public static var horizontalMargin: CGFloat { BSpacing.lg }
 
-    private let title: LocalizedStringKey
+    private let title: LocalizedStringKey?
     private let subtitle: LocalizedStringKey?
     private let content: Content
     private let footer: Footer
 
     public init(
-        title: LocalizedStringKey,
+        title: LocalizedStringKey?,
         subtitle: LocalizedStringKey? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
@@ -27,15 +27,17 @@ public struct ScreenScaffold<Content: View, Footer: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: BSpacing.lg) {
-            VStack(alignment: .leading, spacing: BSpacing.xs) {
-                Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
-                if let subtitle {
-                    Text(subtitle).bFont(.body).foregroundStyle(BColor.textSecondary)
+            if let title {
+                VStack(alignment: .leading, spacing: BSpacing.xs) {
+                    Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+                    if let subtitle {
+                        Text(subtitle).bFont(.body).foregroundStyle(BColor.textSecondary)
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
 
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,6 +54,13 @@ public struct ScreenScaffold<Content: View, Footer: View>: View {
                 .background(BColor.background)
         }
         .background(BColor.background.ignoresSafeArea())
+    }
+}
+
+public extension ScreenScaffold {
+    /// A screen with no heading block (the content is the headline).
+    init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(title: nil, subtitle: nil, content: content, footer: footer)
     }
 }
 

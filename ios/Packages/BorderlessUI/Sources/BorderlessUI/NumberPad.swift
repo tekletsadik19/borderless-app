@@ -5,10 +5,21 @@ import UIKit
 /// keyboard (no autocorrect, no keyboard cache, no third-party keyboards).
 /// Plain large digits with light haptics, no key backgrounds.
 public struct NumberPad: View {
+    private let rowHeight: CGFloat
+    private let onDecimal: (() -> Void)?
     private let onDigit: (Int) -> Void
     private let onDelete: () -> Void
 
-    public init(onDigit: @escaping (Int) -> Void, onDelete: @escaping () -> Void) {
+    /// Pass `onDecimal` to show a decimal-point key in the empty corner
+    /// (amount entry); `rowHeight` lets dense screens use a shorter pad.
+    public init(
+        rowHeight: CGFloat = 72,
+        onDecimal: (() -> Void)? = nil,
+        onDigit: @escaping (Int) -> Void,
+        onDelete: @escaping () -> Void
+    ) {
+        self.rowHeight = rowHeight
+        self.onDecimal = onDecimal
         self.onDigit = onDigit
         self.onDelete = onDelete
     }
@@ -21,7 +32,11 @@ public struct NumberPad: View {
                 }
             }
             HStack(spacing: 0) {
-                Color.clear.frame(maxWidth: .infinity, minHeight: 72)
+                if let onDecimal {
+                    key(Locale.current.decimalSeparator ?? ".", action: onDecimal)
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, minHeight: rowHeight)
+                }
                 key("0") { onDigit(0) }
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -30,7 +45,7 @@ public struct NumberPad: View {
                     Image(systemName: "delete.left")
                         .font(.system(size: 24, weight: .regular))
                         .foregroundStyle(BColor.textPrimary)
-                        .frame(maxWidth: .infinity, minHeight: 72)
+                        .frame(maxWidth: .infinity, minHeight: rowHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScaleStyle())
@@ -47,7 +62,7 @@ public struct NumberPad: View {
             Text(label)
                 .bFont(.keypad)
                 .foregroundStyle(BColor.textPrimary)
-                .frame(maxWidth: .infinity, minHeight: 72)
+                .frame(maxWidth: .infinity, minHeight: rowHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())

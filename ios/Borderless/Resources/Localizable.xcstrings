@@ -1484,6 +1484,1238 @@
           }
         }
       }
+    },
+    "You send": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You send"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሚልኩት"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan ergitu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እትሰድዶ"
+          }
+        }
+      }
+    },
+    "They receive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They receive"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሚደርሳቸው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan isaan argatan"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝበጽሖም"
+          }
+        }
+      }
+    },
+    "Fee": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fee"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍያ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffaltii"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍሊት"
+          }
+        }
+      }
+    },
+    "Exchange rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange rate"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የመለወጫ ተመን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sadarkaa jijjiirraa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናይ ምቕያር ዋጋ"
+          }
+        }
+      }
+    },
+    "Enter an amount to see exactly what arrives.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an amount to see exactly what arrives."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሚደርሰውን በትክክል ለማየት መጠን ያስገቡ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maallaqa kan ga'u sirriitti arguuf hanga galchi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝበጽሕ ብልክዕ ንምርኣይ መጠን የእቱ።"
+          }
+        }
+      }
+    },
+    "Updating…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating…"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በማዘመን ላይ…"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haaromsaa jira…"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይሕደስ ኣሎ…"
+          }
+        }
+      }
+    },
+    "Who are you sending to?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who are you sending to?"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ለማን ይልካሉ?"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eenyuutti ergitu?"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ንመን ትሰድድ?"
+          }
+        }
+      }
+    },
+    "Add new recipient": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add new recipient"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "አዲስ ተቀባይ ያክሉ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simataa haaraa dabali"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሓድሽ ተቐባሊ ወስኽ"
+          }
+        }
+      }
+    },
+    "No recipients yet. Add the person you're sending to.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recipients yet. Add the person you're sending to."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እስካሁን ተቀባይ የለም። የሚልኩለትን ሰው ያክሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ammaaf simataan hin jiru. Nama itti ergitu dabali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክሳብ ሕጂ ተቐባሊ የለን። ዝሰድደሉ ሰብ ወስኽ።"
+          }
+        }
+      }
+    },
+    "Add recipient": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add recipient"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተቀባይ ያክሉ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simataa dabali"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተቐባሊ ወስኽ"
+          }
+        }
+      }
+    },
+    "Account number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account number"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሂሳብ ቁጥር"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lakkoofsa herregaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቁጽሪ ሕሳብ"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በመፈተሽ ላይ…"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakatta'aa jira…"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይመርመር ኣሎ…"
+          }
+        }
+      }
+    },
+    "Name on the account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name on the account"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በሂሳቡ ላይ ያለ ስም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maqaa herregaa irra jiru"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኣብ ሕሳብ ዘሎ ስም"
+          }
+        }
+      }
+    },
+    "What do you call them?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you call them?"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ምን ብለው ይጠሯቸዋል?"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maal jettanii waamtu?"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እንታይ ኢልካ ትጽውዖ?"
+          }
+        }
+      }
+    },
+    "For example: Mom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example: Mom"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ለምሳሌ፦ እማዬ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fakkeenyaaf: Haadha"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ንኣብነት፦ ኣደይ"
+          }
+        }
+      }
+    },
+    "Save and continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and continue"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "አስቀምጥና ቀጥል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olkaa'ii itti fufi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዓቅብን ቀጽልን"
+          }
+        }
+      }
+    },
+    "Review your transfer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review your transfer"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝውውርዎን ይመልከቱ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabarsa kee ilaali"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ምስዳድካ ገምግም"
+          }
+        }
+      }
+    },
+    "Amount converted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount converted"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የተለወጠ መጠን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanga jijjiirame"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝተቐየረ መጠን"
+          }
+        }
+      }
+    },
+    "Rate locked for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate locked for %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተመኑ ለ%@ ተቆልፏል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sadarkaan %@ tiif cufameera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዋጋ ን%@ ተዓጽዩ"
+          }
+        }
+      }
+    },
+    "Rate expired": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate expired"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተመኑ አልፏል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sadarkaan darbeera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዋጋ ሓሊፉ"
+          }
+        }
+      }
+    },
+    "Send %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ላክ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ergi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ስደድ"
+          }
+        }
+      }
+    },
+    "Getting things ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting things ready"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ነገሮችን እያዘጋጀን ነው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wantoota qopheessaa jirra"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ነገራት የዳልው ኣለና"
+          }
+        }
+      }
+    },
+    "We're setting up your transfer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We're setting up your transfer."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝውውርዎን እያዘጋጀን ነው።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabarsa kee qopheessaa jirra."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ምስዳድካ የዳልው ኣለና።"
+          }
+        }
+      }
+    },
+    "Running a quick safety check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running a quick safety check"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፈጣን የደህንነት ፍተሻ እያደረግን ነው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakatta'iinsa nageenyaa saffisaa gochaa jirra"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቅልጡፍ ምርመራ ድሕንነት የካይድ ኣለና"
+          }
+        }
+      }
+    },
+    "This is routine. Larger amounts can take a little longer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is routine. Larger amounts can take a little longer."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይህ የተለመደ ነው። ትልቅ መጠን ትንሽ ሊዘገይ ይችላል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun idileedha. Hanga guddaan xiqqoo turuu danda'a."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እዚ ልሙድ እዩ። ዓቢ መጠን ቁሩብ ክደንጉይ ይኽእል።"
+          }
+        }
+      }
+    },
+    "Collecting your payment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collecting your payment"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍያዎን እየሰበሰብን ነው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffaltii kee sassaabaa jirra"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍሊትካ ንእክብ ኣለና"
+          }
+        }
+      }
+    },
+    "We're taking the money from your account.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We're taking the money from your account."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘቡን ከሂሳብዎ እየወሰድን ነው።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maallaqa herrega kee irraa fudhachaa jirra."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብ ካብ ሕሳብካ ንወስድ ኣለና።"
+          }
+        }
+      }
+    },
+    "Payment received": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment received"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍያ ተቀብለናል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffaltiin nu qaqqabeera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍሊት ተቐቢልና"
+          }
+        }
+      }
+    },
+    "Your money is on its way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your money is on its way."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብዎ በመንገድ ላይ ነው።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maallaqni kee karaarra jira."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብካ ኣብ መገዲ ኣሎ።"
+          }
+        }
+      }
+    },
+    "Sending to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ወደ %@ በመላክ ላይ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gara %@ ergaa jira"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናብ %@ ይስደድ ኣሎ"
+          }
+        }
+      }
+    },
+    "Your money is being paid out now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your money is being paid out now."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብዎ አሁን እየተከፈለ ነው።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maallaqni kee amma kaffalamaa jira."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብካ ሕጂ ይኽፈል ኣሎ።"
+          }
+        }
+      }
+    },
+    "Delivered": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delivered"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ደርሷል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ga'eera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በጺሑ"
+          }
+        }
+      }
+    },
+    "%@ has received %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has received %@."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ ተቀብለዋል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ fudhateera."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ ተቐቢሉ።"
+          }
+        }
+      }
+    },
+    "Couldn't complete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't complete"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ማጠናቀቅ አልተቻለም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xumuruu hin dandeenye"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክውዳእ ኣይተኻእለን"
+          }
+        }
+      }
+    },
+    "The payout didn't go through. Your money has been returned to you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The payout didn't go through. Your money has been returned to you."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍያው አልተሳካም። ገንዘብዎ ተመልሶልዎታል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffaltiin hin milkoofne. Maallaqni kee sitti deebi'eera."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እቲ ክፍሊት ኣይሰለጠን። ገንዘብካ ተመሊሱልካ።"
+          }
+        }
+      }
+    },
+    "Safety check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety check"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የደህንነት ፍተሻ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakatta'iinsa nageenyaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ምርመራ ድሕንነት"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተጠናቋል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xumurameera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተወዲኡ"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝጋ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cufi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዕጸው"
+          }
+        }
+      }
+    },
+    "Latest transfer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest transfer"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የቅርብ ጊዜ ዝውውር"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabarsa dhiyoo"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናይ ቀረባ ምስዳድ"
+          }
+        }
+      }
+    },
+    "On its way": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On its way"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በመንገድ ላይ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karaarra"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኣብ መገዲ"
+          }
+        }
+      }
+    },
+    "The minimum amount is €5.00.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The minimum amount is €5.00."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዝቅተኛው መጠን €5.00 ነው።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanga gadi aanaan €5.00 dha."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ትሕቲኡ መጠን €5.00 እዩ።"
+          }
+        }
+      }
+    },
+    "The rate expired. We've updated it. Check the amount and continue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rate expired. We've updated it. Check the amount and continue."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተመኑ አልፎ ነበር። አዘምነነዋል። መጠኑን ተመልክተው ይቀጥሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sadarkaan darbeera. Haaromsineerra. Hanga ilaalii itti fufi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዋጋ ሓሊፉ ነይሩ። ኣሐዲስናዮ። መጠን ርኣይካ ቀጽል።"
+          }
+        }
+      }
+    },
+    "We couldn't find that account. Check the number and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't find that account. Check the number and try again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ያንን ሂሳብ ማግኘት አልቻልንም። ቁጥሩን ያረጋግጡና እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herrega sana argachuu hin dandeenye. Lakkoofsa mirkaneessiitii irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እቲ ሕሳብ ክንረኽቦ ኣይከኣልናን። ቁጽሪ ኣረጋግጽካ ደጊምካ ፈትን።"
+          }
+        }
+      }
+    },
+    "The name on the account changed. Check the details and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name on the account changed. Check the details and try again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በሂሳቡ ላይ ያለው ስም ተቀይሯል። ዝርዝሩን ያረጋግጡና እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maqaan herregaa irra jiru jijjiirameera. Bal'ina mirkaneessiitii irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኣብ ሕሳብ ዘሎ ስም ተቐይሩ። ዝርዝር ኣረጋግጽካ ደጊምካ ፈትን።"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

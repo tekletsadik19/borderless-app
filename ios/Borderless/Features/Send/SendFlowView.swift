@@ -1,0 +1,72 @@
+import BorderlessNetworking
+import BorderlessUI
+import SwiftUI
+
+/// The Send flow, presented full screen from the Send tab or Home.
+struct SendFlowView: View {
+    let model: SendViewModel
+    let onClose: () -> Void
+
+    var body: some View {
+        let state = model.state
+        VStack(spacing: 0) {
+            topBar(state)
+            Group {
+                switch state.step {
+                case .amount: AmountView(model: model)
+                case .recipients: RecipientsView(model: model)
+                case .addRecipient: AddRecipientView(model: model)
+                case .review: ReviewView(model: model)
+                case .tracking: TrackerView(model: model, onDone: onClose)
+                }
+            }
+        }
+        .background(BColor.background.ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.2), value: state.step)
+    }
+
+    private func topBar(_ state: SendState) -> some View {
+        HStack {
+            Button {
+                if state.step == .amount || state.step == .tracking { onClose() } else { model.send(.back) }
+            } label: {
+                Image(systemName: state.step == .amount || state.step == .tracking ? "xmark" : "chevron.backward")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(BColor.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(state.step == .amount || state.step == .tracking ? "Close" : "Back"))
+            .padding(.leading, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin - 16)
+            Spacer()
+        }
+        .frame(height: 52)
+    }
+}
+
+extension SendState.Failure {
+    var message: LocalizedStringKey {
+        switch self {
+        case .amountTooSmall: "The minimum amount is €5.00."
+        case .quoteExpired: "The rate expired. We've updated it. Check the amount and continue."
+        case .network: "Something went wrong. Check your connection and try again."
+        case .nameNotFound: "We couldn't find that account. Check the number and try again."
+        case .nameMismatch: "The name on the account changed. Check the details and try again."
+        }
+    }
+}
+
+struct SendFailureBanner: View {
+    let failure: SendState.Failure?
+
+    var body: some View {
+        if let failure {
+            Text(failure.message)
+                .bFont(.callout)
+                .foregroundStyle(BColor.danger)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+}
