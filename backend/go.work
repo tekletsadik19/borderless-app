@@ -4,6 +4,7 @@ use (
 	./gen/go
 	./libs
 	./services/compliance
+	./services/identity-auth
 	./services/ledger
 	./services/partner-adapters
 	./services/quotes-fx

@@ -1,0 +1,369 @@
+package postgres
+
+import (
+	"context"
+	"crypto/ed25519"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/borderless/backend/services/identity-auth/internal/auth"
+)
+
+// Store implements auth.Store. Every security-relevant transition
+// (spend, rotate, lock, freeze) is one conditional statement or one
+// transaction, never a read followed by a write.
+type Store struct {
+	pool *pgxpool.Pool
+}
+
+var _ auth.Store = (*Store)(nil)
+
+// NewStore wraps a pool.
+func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+func (s *Store) withTx(ctx context.Context, fn func(pgx.Tx) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("postgres: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("postgres: commit: %w", err)
+	}
+	return nil
+}
+
+const otpCols = `id, identifier, code_hash, expires_at, attempts, consumed, created_at`
+
+func scanOTP(row pgx.Row) (auth.OTPRequest, bool, error) {
+	var r auth.OTPRequest
+	err := row.Scan(&r.ID, &r.Identifier, &r.CodeHash, &r.ExpiresAt, &r.Attempts, &r.Consumed, &r.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.OTPRequest{}, false, nil
+	}
+	return r, err == nil, err
+}
+
+// LatestOTPRequest returns the newest OTP request for an identifier.
+func (s *Store) LatestOTPRequest(ctx context.Context, identifier string) (auth.OTPRequest, bool, error) {
+	return scanOTP(s.pool.QueryRow(ctx,
+		`SELECT `+otpCols+` FROM otp_requests WHERE identifier = $1 ORDER BY created_at DESC LIMIT 1`, identifier))
+}
+
+// CreateOTPRequest inserts an OTP request.
+func (s *Store) CreateOTPRequest(ctx context.Context, r auth.OTPRequest) error {
+	_, err := s.pool.Exec(ctx,
+		`INSERT INTO otp_requests (`+otpCols+`) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+		r.ID, r.Identifier, r.CodeHash, r.ExpiresAt, r.Attempts, r.Consumed, r.CreatedAt)
+	return err
+}
+
+// GetOTPRequest fetches an OTP request by ID.
+func (s *Store) GetOTPRequest(ctx context.Context, id string) (auth.OTPRequest, bool, error) {
+	return scanOTP(s.pool.QueryRow(ctx, `SELECT `+otpCols+` FROM otp_requests WHERE id = $1`, id))
+}
+
+// RecordOTPFailure atomically increments and returns the attempt count.
+func (s *Store) RecordOTPFailure(ctx context.Context, id string) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx,
+		`UPDATE otp_requests SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts`, id).Scan(&n)
+	return n, err
+}
+
+// ConsumeOTPRequest marks an unexpired, unused request as used.
+func (s *Store) ConsumeOTPRequest(ctx context.Context, id string, now time.Time) (bool, error) {
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE otp_requests SET consumed = true WHERE id = $1 AND NOT consumed AND expires_at >= $2`, id, now)
+	return tag.RowsAffected() == 1, err
+}
+
+// CreatePreAuth stores a pre-auth token hash.
+func (s *Store) CreatePreAuth(ctx context.Context, p auth.PreAuth) error {
+	_, err := s.pool.Exec(ctx,
+		`INSERT INTO pre_auth_tokens (token_hash, identifier, is_new_user, expires_at) VALUES ($1,$2,$3,$4)`,
+		p.TokenHash, p.Identifier, p.IsNewUser, p.ExpiresAt)
+	return err
+}
+
+// GetPreAuth returns an unexpired, unspent pre-auth token.
+func (s *Store) GetPreAuth(ctx context.Context, h []byte, now time.Time) (auth.PreAuth, bool, error) {
+	p := auth.PreAuth{TokenHash: h}
+	err := s.pool.QueryRow(ctx,
+		`SELECT identifier, is_new_user, expires_at FROM pre_auth_tokens
+		 WHERE token_hash = $1 AND spent_at IS NULL AND expires_at >= $2`, h, now).
+		Scan(&p.Identifier, &p.IsNewUser, &p.ExpiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.PreAuth{}, false, nil
+	}
+	return p, err == nil, err
+}
+
+// SpendPreAuth atomically spends a pre-auth token exactly once.
+func (s *Store) SpendPreAuth(ctx context.Context, h []byte, now time.Time) (bool, error) {
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE pre_auth_tokens SET spent_at = $2 WHERE token_hash = $1 AND spent_at IS NULL AND expires_at >= $2`, h, now)
+	return tag.RowsAffected() == 1, err
+}
+
+const userCols = `id, identifier, pin_hash, language, status, locked_until`
+
+func scanUser(row pgx.Row) (auth.User, bool, error) {
+	var u auth.User
+	err := row.Scan(&u.ID, &u.Identifier, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.User{}, false, nil
+	}
+	return u, err == nil, err
+}
+
+// UserByIdentifier looks a user up by phone/email.
+func (s *Store) UserByIdentifier(ctx context.Context, identifier string) (auth.User, bool, error) {
+	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier = $1`, identifier))
+}
+
+// UserByID looks a user up by ID.
+func (s *Store) UserByID(ctx context.Context, id string) (auth.User, bool, error) {
+	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE id = $1`, id))
+}
+
+// CreateAccount persists user, device, session and refresh token atomically.
+func (s *Store) CreateAccount(ctx context.Context, a auth.NewAccount) error {
+	return s.withTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO users (id, identifier, pin_hash, language, status) VALUES ($1,$2,$3,$4,$5)`,
+			a.User.ID, a.User.Identifier, a.User.PinHash, a.User.Language, a.User.Status); err != nil {
+			return fmt.Errorf("postgres: insert user: %w", err)
+		}
+		d := a.Device
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO devices (id, user_id, platform, display_name, public_key, last_seen_at) VALUES ($1,$2,$3,$4,$5,$6)`,
+			d.ID, a.User.ID, d.Platform, d.DisplayName, []byte(d.PublicKey), d.LastSeenAt); err != nil {
+			return fmt.Errorf("postgres: insert device: %w", err)
+		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO sessions (id, user_id, device_id) VALUES ($1,$2,$3)`,
+			a.Session.ID, a.User.ID, d.ID); err != nil {
+			return fmt.Errorf("postgres: insert session: %w", err)
+		}
+		return insertRefresh(ctx, tx, a.Refresh)
+	})
+}
+
+// RecordPinFailure atomically counts a failure and locks on reaching max.
+func (s *Store) RecordPinFailure(ctx context.Context, userID string, max int, lockFor time.Duration, now time.Time) (*time.Time, error) {
+	var until *time.Time
+	err := s.pool.QueryRow(ctx,
+		`UPDATE users SET
+		   pin_failures = CASE WHEN pin_failures + 1 >= $2 THEN 0 ELSE pin_failures + 1 END,
+		   locked_until = CASE WHEN pin_failures + 1 >= $2 THEN $3::timestamptz ELSE locked_until END
+		 WHERE id = $1 RETURNING CASE WHEN pin_failures = 0 THEN locked_until END`,
+		userID, max, now.Add(lockFor)).Scan(&until)
+	return until, err
+}
+
+// ResetPinFailures clears the failure counter and any lock.
+func (s *Store) ResetPinFailures(ctx context.Context, userID string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE users SET pin_failures = 0, locked_until = NULL WHERE id = $1`, userID)
+	return err
+}
+
+func insertRefresh(ctx context.Context, tx pgx.Tx, t auth.RefreshToken) error {
+	_, err := tx.Exec(ctx,
+		`INSERT INTO refresh_tokens (id, session_id, token_hash, expires_at) VALUES ($1,$2,$3,$4)`,
+		t.ID, t.SessionID, t.TokenHash, t.ExpiresAt)
+	if err != nil {
+		return fmt.Errorf("postgres: insert refresh token: %w", err)
+	}
+	return nil
+}
+
+// CreateSession inserts a session and its first refresh token.
+func (s *Store) CreateSession(ctx context.Context, sess auth.Session, first auth.RefreshToken) error {
+	return s.withTx(ctx, func(tx pgx.Tx) error {
+		var dev *string
+		if sess.DeviceID != "" {
+			dev = &sess.DeviceID
+		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO sessions (id, user_id, device_id) VALUES ($1,$2,$3)`, sess.ID, sess.UserID, dev); err != nil {
+			return fmt.Errorf("postgres: insert session: %w", err)
+		}
+		return insertRefresh(ctx, tx, first)
+	})
+}
+
+// GetSession fetches a session.
+func (s *Store) GetSession(ctx context.Context, id string) (auth.Session, bool, error) {
+	var sess auth.Session
+	var dev *string
+	err := s.pool.QueryRow(ctx, `SELECT id, user_id, device_id, revoked_at FROM sessions WHERE id = $1`, id).
+		Scan(&sess.ID, &sess.UserID, &dev, &sess.RevokedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.Session{}, false, nil
+	}
+	if dev != nil {
+		sess.DeviceID = *dev
+	}
+	return sess, err == nil, err
+}
+
+// RevokeSession revokes a session (idempotent).
+func (s *Store) RevokeSession(ctx context.Context, id string, now time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE sessions SET revoked_at = COALESCE(revoked_at, $2) WHERE id = $1`, id, now)
+	return err
+}
+
+// GetRefreshToken fetches a refresh token by hash.
+func (s *Store) GetRefreshToken(ctx context.Context, h []byte) (auth.RefreshToken, bool, error) {
+	t := auth.RefreshToken{TokenHash: h}
+	err := s.pool.QueryRow(ctx,
+		`SELECT id, session_id, expires_at, rotated_at FROM refresh_tokens WHERE token_hash = $1`, h).
+		Scan(&t.ID, &t.SessionID, &t.ExpiresAt, &t.RotatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.RefreshToken{}, false, nil
+	}
+	return t, err == nil, err
+}
+
+// RotateRefreshToken marks old rotated and inserts next; false on reuse.
+func (s *Store) RotateRefreshToken(ctx context.Context, oldID string, next auth.RefreshToken, now time.Time) (bool, error) {
+	ok := false
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx,
+			`UPDATE refresh_tokens SET rotated_at = $2 WHERE id = $1 AND rotated_at IS NULL`, oldID, now)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return nil
+		}
+		ok = true
+		return insertRefresh(ctx, tx, next)
+	})
+	return ok && err == nil, err
+}
+
+const deviceCols = `id, user_id, platform, display_name, public_key, last_seen_at, revoked_at`
+
+func scanDevice(row pgx.Row) (auth.Device, error) {
+	var d auth.Device
+	var pk []byte
+	err := row.Scan(&d.ID, &d.UserID, &d.Platform, &d.DisplayName, &pk, &d.LastSeenAt, &d.RevokedAt)
+	d.PublicKey = ed25519.PublicKey(pk)
+	return d, err
+}
+
+// CreateDevice binds a device. A public key already bound (to anyone)
+// is rejected by the unique index.
+func (s *Store) CreateDevice(ctx context.Context, d auth.Device) (auth.Device, error) {
+	_, err := s.pool.Exec(ctx,
+		`INSERT INTO devices (`+deviceCols+`) VALUES ($1,$2,$3,$4,$5,$6,NULL)`,
+		d.ID, d.UserID, d.Platform, d.DisplayName, []byte(d.PublicKey), d.LastSeenAt)
+	if err != nil {
+		return auth.Device{}, fmt.Errorf("postgres: insert device: %w", err)
+	}
+	return d, nil
+}
+
+// GetDevice fetches a device.
+func (s *Store) GetDevice(ctx context.Context, id string) (auth.Device, bool, error) {
+	d, err := scanDevice(s.pool.QueryRow(ctx, `SELECT `+deviceCols+` FROM devices WHERE id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.Device{}, false, nil
+	}
+	return d, err == nil, err
+}
+
+// ListDevices returns a user's non-revoked devices.
+func (s *Store) ListDevices(ctx context.Context, userID string) ([]auth.Device, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT `+deviceCols+` FROM devices WHERE user_id = $1 AND revoked_at IS NULL ORDER BY last_seen_at DESC, id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []auth.Device
+	for rows.Next() {
+		d, err := scanDevice(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// RevokeDevice revokes a device and every session bound to it.
+func (s *Store) RevokeDevice(ctx context.Context, userID, deviceID string, now time.Time) (bool, error) {
+	ok := false
+	err := s.withTx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx,
+			`UPDATE devices SET revoked_at = $3 WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, deviceID, userID, now)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return nil
+		}
+		ok = true
+		_, err = tx.Exec(ctx,
+			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $2) WHERE device_id = $1`, deviceID, now)
+		return err
+	})
+	return ok && err == nil, err
+}
+
+// TouchDevice updates last-seen.
+func (s *Store) TouchDevice(ctx context.Context, id string, now time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE devices SET last_seen_at = $2 WHERE id = $1`, id, now)
+	return err
+}
+
+// CreateChallenge stores a login challenge.
+func (s *Store) CreateChallenge(ctx context.Context, c auth.Challenge) error {
+	_, err := s.pool.Exec(ctx,
+		`INSERT INTO login_challenges (id, device_id, bytes, expires_at) VALUES ($1,$2,$3,$4)`,
+		c.ID, c.DeviceID, c.Bytes, c.ExpiresAt)
+	return err
+}
+
+// ConsumeChallenge atomically spends an unexpired challenge for the device.
+func (s *Store) ConsumeChallenge(ctx context.Context, id, deviceID string, now time.Time) (auth.Challenge, bool, error) {
+	c := auth.Challenge{ID: id, DeviceID: deviceID}
+	err := s.pool.QueryRow(ctx,
+		`UPDATE login_challenges SET used_at = $3
+		 WHERE id = $1 AND device_id = $2 AND used_at IS NULL AND expires_at >= $3
+		 RETURNING bytes, expires_at`, id, deviceID, now).Scan(&c.Bytes, &c.ExpiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return auth.Challenge{}, false, nil
+	}
+	return c, err == nil, err
+}
+
+// FreezeUser freezes the account and revokes all sessions and devices.
+func (s *Store) FreezeUser(ctx context.Context, userID string, now time.Time) error {
+	return s.withTx(ctx, func(tx pgx.Tx) error {
+		for _, q := range []string{
+			`UPDATE users SET status = 'FROZEN' WHERE id = $1`,
+			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $2) WHERE user_id = $1`,
+			`UPDATE devices SET revoked_at = COALESCE(revoked_at, $2) WHERE user_id = $1`,
+		} {
+			args := []any{userID}
+			if q != `UPDATE users SET status = 'FROZEN' WHERE id = $1` {
+				args = append(args, now)
+			}
+			if _, err := tx.Exec(ctx, q, args...); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

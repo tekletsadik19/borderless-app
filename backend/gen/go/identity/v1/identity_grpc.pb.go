@@ -19,15 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	IdentityService_RequestOtp_FullMethodName     = "/borderless.identity.v1.IdentityService/RequestOtp"
-	IdentityService_VerifyOtp_FullMethodName      = "/borderless.identity.v1.IdentityService/VerifyOtp"
-	IdentityService_SetPin_FullMethodName         = "/borderless.identity.v1.IdentityService/SetPin"
-	IdentityService_Login_FullMethodName          = "/borderless.identity.v1.IdentityService/Login"
-	IdentityService_RefreshToken_FullMethodName   = "/borderless.identity.v1.IdentityService/RefreshToken"
-	IdentityService_RegisterDevice_FullMethodName = "/borderless.identity.v1.IdentityService/RegisterDevice"
-	IdentityService_ListDevices_FullMethodName    = "/borderless.identity.v1.IdentityService/ListDevices"
-	IdentityService_RevokeDevice_FullMethodName   = "/borderless.identity.v1.IdentityService/RevokeDevice"
-	IdentityService_FreezeAccount_FullMethodName  = "/borderless.identity.v1.IdentityService/FreezeAccount"
+	IdentityService_RequestOtp_FullMethodName           = "/borderless.identity.v1.IdentityService/RequestOtp"
+	IdentityService_VerifyOtp_FullMethodName            = "/borderless.identity.v1.IdentityService/VerifyOtp"
+	IdentityService_SetPin_FullMethodName               = "/borderless.identity.v1.IdentityService/SetPin"
+	IdentityService_Login_FullMethodName                = "/borderless.identity.v1.IdentityService/Login"
+	IdentityService_CreateLoginChallenge_FullMethodName = "/borderless.identity.v1.IdentityService/CreateLoginChallenge"
+	IdentityService_RefreshToken_FullMethodName         = "/borderless.identity.v1.IdentityService/RefreshToken"
+	IdentityService_RegisterDevice_FullMethodName       = "/borderless.identity.v1.IdentityService/RegisterDevice"
+	IdentityService_ListDevices_FullMethodName          = "/borderless.identity.v1.IdentityService/ListDevices"
+	IdentityService_RevokeDevice_FullMethodName         = "/borderless.identity.v1.IdentityService/RevokeDevice"
+	IdentityService_FreezeAccount_FullMethodName        = "/borderless.identity.v1.IdentityService/FreezeAccount"
 )
 
 // IdentityServiceClient is the client API for IdentityService service.
@@ -58,6 +59,11 @@ type IdentityServiceClient interface {
 	// Login authenticates a returning user by PIN or a biometric-backed
 	// device assertion (see RegisterDevice) and issues a session.
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
+	// CreateLoginChallenge issues a single-use, short-lived random
+	// challenge the device must sign with its hardware-backed key to log
+	// in biometrically. Without a server-issued challenge a captured
+	// assertion could be replayed.
+	CreateLoginChallenge(ctx context.Context, in *CreateLoginChallengeRequest, opts ...grpc.CallOption) (*CreateLoginChallengeResponse, error)
 	// RefreshToken exchanges a valid, non-revoked refresh token for a
 	// new access token. Rejected immediately if the session has been
 	// frozen (see FreezeAccount) — revocation is checked here, not just
@@ -123,6 +129,16 @@ func (c *identityServiceClient) Login(ctx context.Context, in *LoginRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LoginResponse)
 	err := c.cc.Invoke(ctx, IdentityService_Login_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *identityServiceClient) CreateLoginChallenge(ctx context.Context, in *CreateLoginChallengeRequest, opts ...grpc.CallOption) (*CreateLoginChallengeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateLoginChallengeResponse)
+	err := c.cc.Invoke(ctx, IdentityService_CreateLoginChallenge_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -207,6 +223,11 @@ type IdentityServiceServer interface {
 	// Login authenticates a returning user by PIN or a biometric-backed
 	// device assertion (see RegisterDevice) and issues a session.
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
+	// CreateLoginChallenge issues a single-use, short-lived random
+	// challenge the device must sign with its hardware-backed key to log
+	// in biometrically. Without a server-issued challenge a captured
+	// assertion could be replayed.
+	CreateLoginChallenge(context.Context, *CreateLoginChallengeRequest) (*CreateLoginChallengeResponse, error)
 	// RefreshToken exchanges a valid, non-revoked refresh token for a
 	// new access token. Rejected immediately if the session has been
 	// frozen (see FreezeAccount) — revocation is checked here, not just
@@ -249,6 +270,9 @@ func (UnimplementedIdentityServiceServer) SetPin(context.Context, *SetPinRequest
 }
 func (UnimplementedIdentityServiceServer) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Login not implemented")
+}
+func (UnimplementedIdentityServiceServer) CreateLoginChallenge(context.Context, *CreateLoginChallengeRequest) (*CreateLoginChallengeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateLoginChallenge not implemented")
 }
 func (UnimplementedIdentityServiceServer) RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RefreshToken not implemented")
@@ -354,6 +378,24 @@ func _IdentityService_Login_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(IdentityServiceServer).Login(ctx, req.(*LoginRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IdentityService_CreateLoginChallenge_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateLoginChallengeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServiceServer).CreateLoginChallenge(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityService_CreateLoginChallenge_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServiceServer).CreateLoginChallenge(ctx, req.(*CreateLoginChallengeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -470,6 +512,10 @@ var IdentityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Login",
 			Handler:    _IdentityService_Login_Handler,
+		},
+		{
+			MethodName: "CreateLoginChallenge",
+			Handler:    _IdentityService_CreateLoginChallenge_Handler,
 		},
 		{
 			MethodName: "RefreshToken",

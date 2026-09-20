@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package borderless.identity.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/identity/v1;identityv1";
+
+// TokenIntrospectionService lets other backend services (the API
+// gateway first) ask identity whether an access token is currently
+// valid, in the style of RFC 7662. Signature and expiry alone are not
+// enough: a frozen account or revoked session must stop working on the
+// very next request, not when the token's TTL runs out, so the
+// authoritative answer needs a session/account lookup that only
+// identity can perform. Internal service-to-service API only.
+service TokenIntrospectionService {
+  rpc IntrospectToken(IntrospectTokenRequest) returns (IntrospectTokenResponse);
+}
+
+message IntrospectTokenRequest {
+  string access_token = 1;
+}
+
+message IntrospectTokenResponse {
+  // False for any token that is malformed, badly signed, expired,
+  // belongs to a revoked session, or belongs to a frozen account. No
+  // reason is given: callers must treat every inactive result the same
+  // way (reject), and a reason would help an attacker probe.
+  bool active = 1;
+  string user_id = 2;
+  string session_id = 3;
+  string device_id = 4; // empty when the session was PIN-only
+  string expires_at = 5; // RFC 3339
+}

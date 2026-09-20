@@ -1,0 +1,166 @@
+package postgres
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"os"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/borderless/backend/services/identity-auth/internal/auth"
+)
+
+func newTestStore(t *testing.T) *Store {
+	t.Helper()
+	dsn := os.Getenv("IDENTITY_AUTH_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("IDENTITY_AUTH_TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := NewPool(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := Migrate(pool); err != nil {
+		t.Fatal(err)
+	}
+	return NewStore(pool)
+}
+
+func newAccount(t *testing.T) auth.NewAccount {
+	t.Helper()
+	pub, _, _ := ed25519.GenerateKey(rand.Reader)
+	u := auth.User{ID: uuid.NewString(), Identifier: "+3161" + uuid.NewString()[:8], PinHash: "h", Status: auth.StatusActive}
+	sid := uuid.NewString()
+	return auth.NewAccount{
+		User:    u,
+		Device:  auth.Device{ID: uuid.NewString(), Platform: "IOS_APP_ATTEST", DisplayName: "iPhone", PublicKey: pub, LastSeenAt: time.Now()},
+		Session: auth.Session{ID: sid},
+		Refresh: auth.RefreshToken{ID: uuid.NewString(), SessionID: sid, TokenHash: []byte(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)},
+	}
+}
+
+func TestAccountLifecycleAndFreeze(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	a := newAccount(t)
+	if err := s.CreateAccount(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	dup := newAccount(t)
+	dup.User.Identifier = a.User.Identifier
+	if err := s.CreateAccount(ctx, dup); err == nil {
+		t.Fatal("duplicate identifier must fail")
+	}
+	if _, ok, _ := s.UserByID(ctx, dup.User.ID); ok {
+		t.Fatal("failed CreateAccount must leave no partial rows")
+	}
+	if err := s.FreezeUser(ctx, a.User.ID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	u, _, _ := s.UserByID(ctx, a.User.ID)
+	sess, _, _ := s.GetSession(ctx, a.Session.ID)
+	devs, _ := s.ListDevices(ctx, a.User.ID)
+	if u.Status != auth.StatusFrozen || sess.RevokedAt == nil || len(devs) != 0 {
+		t.Fatalf("freeze incomplete: %+v %+v %d", u, sess, len(devs))
+	}
+}
+
+func TestRefreshRotationIsSingleUseUnderRace(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	a := newAccount(t)
+	if err := s.CreateAccount(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	wins := 0
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			next := auth.RefreshToken{ID: uuid.NewString(), SessionID: a.Session.ID, TokenHash: []byte(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)}
+			ok, err := s.RotateRefreshToken(ctx, a.Refresh.ID, next, time.Now())
+			if err != nil {
+				t.Error(err)
+			}
+			if ok {
+				mu.Lock()
+				wins++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if wins != 1 {
+		t.Fatalf("exactly one rotation must win, got %d", wins)
+	}
+}
+
+func TestSingleUseSpends(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	now := time.Now()
+	h := []byte(uuid.NewString())
+	if err := s.CreatePreAuth(ctx, auth.PreAuth{TokenHash: h, Identifier: "x", ExpiresAt: now.Add(time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := s.SpendPreAuth(ctx, h, now)
+	second, _ := s.SpendPreAuth(ctx, h, now)
+	if !first || second {
+		t.Fatalf("pre-auth spend: first=%v second=%v", first, second)
+	}
+	if _, ok, _ := s.GetPreAuth(ctx, h, now); ok {
+		t.Fatal("spent pre-auth must not be retrievable")
+	}
+
+	a := newAccount(t)
+	_ = s.CreateAccount(ctx, a)
+	c := auth.Challenge{ID: uuid.NewString(), DeviceID: a.Device.ID, Bytes: []byte("abc"), ExpiresAt: now.Add(time.Minute)}
+	_ = s.CreateChallenge(ctx, c)
+	if _, ok, _ := s.ConsumeChallenge(ctx, c.ID, uuid.NewString(), now); ok {
+		t.Fatal("challenge must be bound to its device")
+	}
+	if _, ok, _ := s.ConsumeChallenge(ctx, c.ID, a.Device.ID, now); !ok {
+		t.Fatal("first consume must succeed")
+	}
+	if _, ok, _ := s.ConsumeChallenge(ctx, c.ID, a.Device.ID, now); ok {
+		t.Fatal("challenge replay must fail")
+	}
+}
+
+func TestPinLockoutAndDeviceRevocation(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	a := newAccount(t)
+	_ = s.CreateAccount(ctx, a)
+	now := time.Now()
+	for i := 1; i < 3; i++ {
+		if until, err := s.RecordPinFailure(ctx, a.User.ID, 3, time.Minute, now); err != nil || until != nil {
+			t.Fatalf("failure %d: until=%v err=%v", i, until, err)
+		}
+	}
+	until, err := s.RecordPinFailure(ctx, a.User.ID, 3, time.Minute, now)
+	if err != nil || until == nil {
+		t.Fatalf("third failure must lock: %v %v", until, err)
+	}
+	_ = s.ResetPinFailures(ctx, a.User.ID)
+	if u, _, _ := s.UserByID(ctx, a.User.ID); u.LockedUntil != nil {
+		t.Fatal("reset must clear the lock")
+	}
+
+	if ok, _ := s.RevokeDevice(ctx, uuid.NewString(), a.Device.ID, now); ok {
+		t.Fatal("another user must not revoke this device")
+	}
+	if ok, _ := s.RevokeDevice(ctx, a.User.ID, a.Device.ID, now); !ok {
+		t.Fatal("owner revoke must succeed")
+	}
+	if sess, _, _ := s.GetSession(ctx, a.Session.ID); sess.RevokedAt == nil {
+		t.Fatal("revoking a device must revoke its sessions")
+	}
+	if _, err := s.CreateDevice(ctx, auth.Device{ID: uuid.NewString(), UserID: a.User.ID, PublicKey: a.Device.PublicKey, LastSeenAt: now}); err == nil {
+		t.Fatal("a public key may be bound only once")
+	}
+}

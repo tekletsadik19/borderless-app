@@ -34,6 +34,12 @@ service IdentityService {
   // device assertion (see RegisterDevice) and issues a session.
   rpc Login(LoginRequest) returns (LoginResponse);
 
+  // CreateLoginChallenge issues a single-use, short-lived random
+  // challenge the device must sign with its hardware-backed key to log
+  // in biometrically. Without a server-issued challenge a captured
+  // assertion could be replayed.
+  rpc CreateLoginChallenge(CreateLoginChallengeRequest) returns (CreateLoginChallengeResponse);
+
   // RefreshToken exchanges a valid, non-revoked refresh token for a
   // new access token. Rejected immediately if the session has been
   // frozen (see FreezeAccount) — revocation is checked here, not just
@@ -111,9 +117,25 @@ message PinCredential {
 
 message BiometricCredential {
   string device_id = 1;
-  // Signature produced by the device's hardware-backed key, proving
-  // possession of the key registered in RegisterDevice.
+  // Signature over the challenge issued by CreateLoginChallenge,
+  // produced by the device's hardware-backed key, proving possession
+  // of the key registered in RegisterDevice.
   bytes assertion = 2;
+  // The challenge_id returned by CreateLoginChallenge. Single use.
+  string challenge_id = 3;
+}
+
+message CreateLoginChallengeRequest {
+  string device_id = 1;
+}
+
+message CreateLoginChallengeResponse {
+  string challenge_id = 1;
+  // Random bytes the device signs (Ed25519 in the simulated
+  // attestation scheme; the platform's assertion format once real
+  // App Attest / Play Integrity verifiers exist).
+  bytes challenge = 2;
+  int32 expires_in_seconds = 3;
 }
 
 // AuthSession is embedded in every RPC response that issues or renews
