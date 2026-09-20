@@ -21,8 +21,13 @@ final class AppModelTests: XCTestCase {
             store: store,
             biometrics: FakeBiometrics(result: biometrics),
             identity: StubIdentityClient(latency: .zero),
+            permissions: GrantingPermissionsClient(),
             splashDuration: .zero
         )
+    }
+
+    private func saved(language: AppLanguage = .english, biometrics: Bool = true) -> StoredSession {
+        StoredSession(userID: "u1", languageRaw: language.rawValue, biometricsEnabled: biometrics)
     }
 
     func testFirstLaunchGoesToOnboarding() async {
@@ -32,18 +37,26 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .onboarding)
     }
 
-    func testReturningUserIsLockedWithTheirLanguage() async {
+    func testReturningUserWithFaceIDIsLockedInTheirLanguage() async {
         let store = MemoryStore()
-        store.value = StoredSession(userID: "u1", languageRaw: AppLanguage.amharic.rawValue)
+        store.value = saved(language: .amharic)
         let model = makeModel(store: store)
         await model.start()
         XCTAssertEqual(model.phase, .locked)
         XCTAssertEqual(model.language, .amharic)
     }
 
+    func testUserWhoDeclinedFaceIDOpensStraightIntoTheApp() async {
+        let store = MemoryStore()
+        store.value = saved(biometrics: false)
+        let model = makeModel(store: store)
+        await model.start()
+        XCTAssertEqual(model.phase, .main)
+    }
+
     func testUnlockSucceedsOnlyWithBiometrics() async {
         let store = MemoryStore()
-        store.value = StoredSession(userID: "u1", languageRaw: 1)
+        store.value = saved()
 
         let denied = makeModel(store: store, biometrics: .cancelled)
         await denied.start()
@@ -66,7 +79,7 @@ final class AppModelTests: XCTestCase {
 
     func testSignOutClearsSessionAndRestartsOnboarding() async {
         let store = MemoryStore()
-        store.value = StoredSession(userID: "u1", languageRaw: 2)
+        store.value = saved(language: .amharic)
         let model = makeModel(store: store)
         await model.start()
         await model.unlock(reason: "test")
@@ -78,7 +91,7 @@ final class AppModelTests: XCTestCase {
 
     func testLanguageChangeIsPersisted() async {
         let store = MemoryStore()
-        store.value = StoredSession(userID: "u1", languageRaw: 1)
+        store.value = saved()
         let model = makeModel(store: store)
         await model.start()
         model.changeLanguage(.tigrinya)
@@ -86,26 +99,62 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.language, .tigrinya)
     }
 
-    func testCompletingOnboardingSavesSessionAndEntersApp() async throws {
+    func testLanguageChosenOnWelcomeAppliesToTheWholeApp() async {
+        let model = makeModel(store: MemoryStore())
+        await model.start()
+        model.onboarding.send(.selectLanguage(.afaanOromo))
+        XCTAssertEqual(model.language, .afaanOromo)
+    }
+
+    func testNewAccountFlowEndsInTheAppWithSavedSession() async throws {
         let store = MemoryStore()
         let model = makeModel(store: store)
         await model.start()
         let vm = model.onboarding!
-        vm.send(.getStarted)
-        vm.send(.selectLanguage(.afaanOromo))
-        vm.send(.continueFromLanguage)
-        vm.send(.identifierChanged("+31612345678"))
-        vm.send(.submitIdentifier)
-        try await waitFor { vm.state.step == .otp }
-        vm.send(.codeChanged(StubIdentityClient.validCode))
-        vm.send(.submitCode)
-        try await waitFor { vm.state.step == .createPIN }
-        for digit in [4, 8, 2, 9, 1, 5, 4, 8, 2, 9, 1, 5] { vm.send(.pinDigit(digit)) }
-        try await waitFor(timeout: 3) { model.phase == .main }
+        try await createAccount(vm, model: model)
         XCTAssertEqual(store.value?.language, .afaanOromo)
+        XCTAssertEqual(store.value?.biometricsEnabled, true)
+        XCTAssertEqual(model.phase, .main)
     }
 
-    private func waitFor(timeout: TimeInterval = 2, _ condition: @MainActor () -> Bool) async throws {
+    func testReturningUserOnANewDeviceLogsInWithTheirPasscode() async throws {
+        let store = MemoryStore()
+        let model = makeModel(store: store)
+        await model.start()
+        try await createAccount(model.onboarding, model: model)
+        model.signOut()
+
+        let vm = model.onboarding!
+        vm.send(.getStarted(.logIn))
+        vm.send(.phoneChanged("612345678"))
+        vm.send(.submitPhone)
+        try await waitFor { vm.state.step == .code }
+        vm.send(.codeChanged(StubIdentityClient.validCode))
+        vm.send(.submitCode)
+        try await waitFor { vm.state.step == .enterPasscode }
+        XCTAssertFalse(vm.state.isNewUser)
+        for digit in [4, 8, 2, 9, 1, 5] { vm.send(.passcodeDigit(digit)) }
+        try await waitFor { vm.state.step == .biometrics }
+    }
+
+    private func createAccount(_ vm: OnboardingViewModel, model: AppModel) async throws {
+        vm.send(.selectLanguage(.afaanOromo))
+        vm.send(.getStarted(.signUp))
+        vm.send(.phoneChanged("612345678"))
+        vm.send(.submitPhone)
+        try await waitFor { vm.state.step == .code }
+        vm.send(.codeChanged(StubIdentityClient.validCode))
+        vm.send(.submitCode)
+        try await waitFor { vm.state.step == .createPasscode }
+        for digit in [4, 8, 2, 9, 1, 5, 4, 8, 2, 9, 1, 5] { vm.send(.passcodeDigit(digit)) }
+        try await waitFor { vm.state.step == .biometrics }
+        vm.send(.enableBiometrics)
+        try await waitFor { vm.state.step == .notifications }
+        vm.send(.enableNotifications)
+        try await waitFor { model.phase == .main }
+    }
+
+    private func waitFor(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition() {
             if Date() > deadline { XCTFail("timed out"); return }

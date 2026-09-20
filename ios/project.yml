@@ -42,7 +42,9 @@ targets:
   BorderlessTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [BorderlessTests]
+    sources:
+      - path: BorderlessTests
+        excludes: ["__Snapshots__/**"]
     dependencies:
       - target: Borderless
       - package: SnapshotTesting
@@ -51,9 +53,19 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.borderless.BorderlessTests
         GENERATE_INFOPLIST_FILE: YES
+  BorderlessUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [BorderlessUITests]
+    dependencies:
+      - target: Borderless
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.borderless.BorderlessUITests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Borderless:
     build: { targets: { Borderless: all } }
     test:
-      targets: [BorderlessTests]
+      targets: [BorderlessTests, BorderlessUITests]
       gatherCoverageData: true

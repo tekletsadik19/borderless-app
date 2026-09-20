@@ -9,7 +9,6 @@ final class AppModel {
     enum Phase: Equatable { case launching, onboarding, locked, main }
 
     private(set) var phase: Phase = .launching
-    private(set) var language: AppLanguage?
     private(set) var session: StoredSession?
     private(set) var onboarding: OnboardingViewModel!
     private(set) var unlockFailed = false
@@ -17,17 +16,26 @@ final class AppModel {
     private let store: any SessionStore
     private let biometrics: any BiometricAuthenticator
     private let identity: any IdentityClient
+    private let permissions: any PermissionsClient
     private let splashDuration: Duration
+
+    /// The language the UI is shown in: the onboarding choice until an
+    /// account exists, then the saved one.
+    var language: AppLanguage {
+        phase == .onboarding || session == nil ? onboarding.state.language : (session?.language ?? .english)
+    }
 
     init(
         store: any SessionStore,
         biometrics: any BiometricAuthenticator,
         identity: any IdentityClient,
+        permissions: any PermissionsClient = GrantingPermissionsClient(),
         splashDuration: Duration = .milliseconds(900)
     ) {
         self.store = store
         self.biometrics = biometrics
         self.identity = identity
+        self.permissions = permissions
         self.splashDuration = splashDuration
         onboarding = makeOnboarding()
     }
@@ -37,8 +45,7 @@ final class AppModel {
         try? await Task.sleep(for: splashDuration)
         if let saved = store.load() {
             session = saved
-            language = saved.language
-            phase = .locked
+            phase = saved.biometricsEnabled ? .locked : .main
         } else {
             phase = .onboarding
         }
@@ -56,34 +63,33 @@ final class AppModel {
     }
 
     func changeLanguage(_ new: AppLanguage) {
-        language = new
         if var current = session {
             current.languageRaw = new.rawValue
             session = current
             try? store.save(current)
+        } else {
+            onboarding.send(.selectLanguage(new))
         }
     }
 
     func signOut() {
         store.clear()
         session = nil
-        language = nil
         unlockFailed = false
         onboarding = makeOnboarding()
         phase = .onboarding
     }
 
-    private func finishOnboarding(_ authSession: AuthSession, language chosen: AppLanguage) {
-        let saved = StoredSession(userID: authSession.userID, languageRaw: chosen.rawValue)
+    private func finishOnboarding(_ authSession: AuthSession, language chosen: AppLanguage, biometricsEnabled: Bool) {
+        let saved = StoredSession(userID: authSession.userID, languageRaw: chosen.rawValue, biometricsEnabled: biometricsEnabled)
         try? store.save(saved)
         session = saved
-        language = chosen
         phase = .main
     }
 
     private func makeOnboarding() -> OnboardingViewModel {
-        OnboardingViewModel(identity: identity) { [weak self] session, language in
-            self?.finishOnboarding(session, language: language)
+        OnboardingViewModel(identity: identity, permissions: permissions) { [weak self] session, language, biometrics in
+            self?.finishOnboarding(session, language: language, biometricsEnabled: biometrics)
         }
     }
 }

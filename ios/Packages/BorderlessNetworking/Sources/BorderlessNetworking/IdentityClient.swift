@@ -32,6 +32,7 @@ public struct AuthSession: Equatable, Sendable {
 /// which does not say why a credential was rejected.
 public enum IdentityError: Error, Equatable, Sendable {
     case invalidCode
+    case wrongPIN
     case weakPIN
     case tooManyAttempts
     case network
@@ -43,5 +44,8 @@ public enum IdentityError: Error, Equatable, Sendable {
 public protocol IdentityClient: Sendable {
     func requestOTP(identifier: String) async throws -> OTPChallenge
     func verifyOTP(requestID: String, code: String) async throws -> OTPVerification
+    /// New account: spends the pre-auth token to set the PIN and open a session.
     func setPIN(preAuthToken: String, pin: String, language: AppLanguage) async throws -> AuthSession
+    /// Existing account on a new device: spends the pre-auth token to log in with the PIN.
+    func loginPIN(preAuthToken: String, pin: String) async throws -> AuthSession
 }

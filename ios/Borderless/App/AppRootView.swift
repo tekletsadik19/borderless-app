@@ -18,7 +18,7 @@ struct AppRootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: model.phase)
-        .environment(\.locale, Locale(identifier: model.language?.localeIdentifier ?? Locale.current.identifier))
+        .environment(\.locale, Locale(identifier: model.language.localeIdentifier))
         .task { await model.start() }
     }
 }

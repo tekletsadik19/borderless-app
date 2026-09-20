@@ -16,16 +16,35 @@ copy reviewed by native speakers (current strings are a first draft).
 ## Startup flow
 
 ```
-launch -> splash -> no session: welcome carousel -> language -> phone/email
-                              -> OTP -> create PIN -> confirm PIN -> app
-                 -> session:    lock screen (Face ID / passcode) -> app
+launch -> splash
+  no session:  welcome (hero, language chip) -> Create account | Log in
+               -> phone + country -> code (resend countdown)
+               -> new user:  create passcode -> confirm
+                  returning: enter passcode
+               -> Face ID opt-in -> notifications opt-in -> app
+  session:     lock screen (Face ID / device passcode) -> app
+               (straight in if the user declined Face ID)
 app: Home | Send | Recipients | Settings (language, sign out)
 ```
 
-The session (user id + language, no secrets) lives in the Keychain; unlock
-is biometric because the server only accepts a PIN together with a fresh
-one-time code. To try the lock screen in the Simulator: finish onboarding,
-relaunch, then Features > Face ID > Enrolled and Matching Face.
+Language is a chip on the welcome screen (defaults to the device language,
+else English), not a forced step. The session (user id, language, Face ID
+flag; no secrets) lives in the Keychain. Unlock is biometric because the
+server accepts a PIN only together with a fresh one-time code. Not built:
+"Continue with Apple/Google" (needs backend token verification and Apple
+credentials).
+
+Try it: the stub accepts code `123456` for any number. Sign out, then Log in
+with the same number to exercise the returning-user passcode path.
+
+## Look and feel
+
+- One layout for every screen (`ScreenScaffold`): fixed top bar, heading,
+  content, and a footer pinned above the keyboard.
+- One type scale and palette from `design/tokens.json`. Amharic and Tigrinya
+  use bundled Noto Sans Ethiopic (OFL, subset) so both scripts share a sans
+  voice; without it iOS falls back to a serif face.
+- Flags are vector drawings (`FlagIcon`), not emoji.
 
 ## Layout
 
@@ -47,7 +66,8 @@ fastlane/                       test lane (works), beta lane (skeleton)
 
 ```
 make ios-project     # generate the Xcode project (needs: brew install xcodegen)
-make ios-test        # build + all tests on the iPhone 16 simulator
+make ios-test        # unit + snapshot tests on the iPhone 16 simulator
+make ios-ui-test     # drive the real app end to end, screenshots in the xcresult
 make tokens          # regenerate design tokens after editing design/tokens.json
 make proto-gen       # regenerate Connect-Swift (and Go) from proto/
 ```

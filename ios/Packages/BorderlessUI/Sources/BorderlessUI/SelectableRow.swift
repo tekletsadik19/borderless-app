@@ -20,7 +20,7 @@ public struct SelectableRow: View {
             HStack(spacing: BSpacing.md) {
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
                     Text(title)
-                        .bFont(.title)
+                        .bFont(.headline)
                         .foregroundStyle(BColor.textPrimary)
                     if let subtitle {
                         Text(subtitle).bFont(.callout).foregroundStyle(BColor.textSecondary)
@@ -40,7 +40,7 @@ public struct SelectableRow: View {
                 .frame(width: 26, height: 26)
             }
             .padding(.vertical, BSpacing.md)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

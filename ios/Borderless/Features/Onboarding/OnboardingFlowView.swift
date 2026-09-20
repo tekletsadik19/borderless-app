@@ -2,36 +2,70 @@ import BorderlessNetworking
 import BorderlessUI
 import SwiftUI
 
+extension AppLanguage {
+    /// Shown in the language's own script whatever the UI language is.
+    var option: LanguageOption {
+        switch self {
+        case .english: LanguageOption(id: "en", nativeName: "English", englishName: "English")
+        case .amharic: LanguageOption(id: "am", nativeName: "አማርኛ", englishName: "Amharic")
+        case .afaanOromo: LanguageOption(id: "om", nativeName: "Afaan Oromoo", englishName: "Oromo")
+        case .tigrinya: LanguageOption(id: "ti", nativeName: "ትግርኛ", englishName: "Tigrinya")
+        }
+    }
+}
+
 struct OnboardingFlowView: View {
-    @State var model: OnboardingViewModel
+    let model: OnboardingViewModel
 
     var body: some View {
         let state = model.state
-        VStack(spacing: 0) {
-            header(state)
-            Group {
-                switch state.step {
-                case .welcome: WelcomeStepView(model: model)
-                case .language: LanguageStepView(model: model)
-                case .identifier: IdentifierStepView(model: model)
-                case .otp: OTPStepView(model: model)
-                case .createPIN, .confirmPIN: PinStepView(model: model)
-                case .done: DoneStepView()
+        Group {
+            if state.step == .welcome {
+                WelcomeView(model: model)
+            } else {
+                VStack(spacing: 0) {
+                    topBar(state)
+                    screen(for: state.step)
                 }
+                .background(BColor.background.ignoresSafeArea())
             }
-            .transition(.opacity)
         }
-        .padding(.horizontal, BSpacing.lg)
-        .padding(.bottom, BSpacing.md)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BColor.background.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.2), value: state.step)
-        .environment(\.locale, Locale(identifier: state.language?.localeIdentifier ?? Locale.current.identifier))
     }
 
-    private func header(_ state: OnboardingState) -> some View {
-        HStack(spacing: BSpacing.md) {
-            if state.progress != nil {
+    @ViewBuilder
+    private func screen(for step: OnboardingState.Step) -> some View {
+        switch step {
+        case .welcome: EmptyView()
+        case .phone: PhoneView(model: model)
+        case .code: CodeView(model: model)
+        case .createPasscode, .confirmPasscode, .enterPasscode: PasscodeView(model: model)
+        case .biometrics:
+            OptInView(
+                symbol: "faceid",
+                title: "Turn on Face ID",
+                subtitle: "Unlock Borderless in a blink and keep your money safe.",
+                primary: "Turn on Face ID",
+                isLoading: model.state.isLoading,
+                onPrimary: { model.send(.enableBiometrics) },
+                onSkip: { model.send(.skipBiometrics) }
+            )
+        case .notifications:
+            OptInView(
+                symbol: "bell.badge.fill",
+                title: "Stay in the loop",
+                subtitle: "Get notified the moment your money arrives.",
+                primary: "Allow notifications",
+                isLoading: model.state.isLoading,
+                onPrimary: { model.send(.enableNotifications) },
+                onSkip: { model.send(.skipNotifications) }
+            )
+        }
+    }
+
+    private func topBar(_ state: OnboardingState) -> some View {
+        HStack {
+            if state.showsBack {
                 Button { model.send(.back) } label: {
                     Image(systemName: "chevron.backward")
                         .font(.system(size: 20, weight: .semibold))
@@ -40,47 +74,15 @@ struct OnboardingFlowView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text("Back"))
-                .opacity(state.step == .otp || state.step == .identifier || state.step == .confirmPIN || state.step == .language ? 1 : 0)
-                if let progress = state.progress {
-                    StepProgress(current: progress, total: OnboardingState.progressSteps)
-                }
-                Color.clear.frame(width: 44, height: 44)
+                .padding(.leading, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin - 16)
             }
+            Spacer()
         }
         .frame(height: 52)
     }
 }
 
-/// Shared title/subtitle block so every step reads the same.
-struct StepHeading: View {
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: BSpacing.xs) {
-            Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
-            if let subtitle {
-                Text(subtitle).bFont(.body).foregroundStyle(BColor.textSecondary)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
-extension OnboardingState.Failure {
-    var message: LocalizedStringKey {
-        switch self {
-        case .invalidCode: "That code isn't right. Try again."
-        case .weakPIN: "That PIN is too easy to guess. Choose another."
-        case .pinMismatch: "The PINs don't match. Start again."
-        case .tooManyAttempts: "Too many attempts. Wait a bit and try again."
-        case .network: "Something went wrong. Check your connection and try again."
-        }
-    }
-}
-
+/// Inline validation / server error, shown right under the field it concerns.
 struct FailureBanner: View {
     let failure: OnboardingState.Failure?
 
@@ -92,6 +94,19 @@ struct FailureBanner: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+}
+
+extension OnboardingState.Failure {
+    var message: LocalizedStringKey {
+        switch self {
+        case .invalidCode: "That code isn't right. Try again."
+        case .weakPasscode: "That passcode is too easy to guess. Choose another."
+        case .passcodeMismatch: "The passcodes don't match. Start again."
+        case .wrongPasscode: "That passcode isn't right. Try again."
+        case .tooManyAttempts: "Too many attempts. Wait a bit and try again."
+        case .network: "Something went wrong. Check your connection and try again."
         }
     }
 }

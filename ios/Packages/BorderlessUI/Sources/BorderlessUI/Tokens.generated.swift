@@ -13,6 +13,10 @@ public enum BColor {
     public static let separator = Color(light: 0xE5E7EB, dark: 0x2C2C2E)
     public static let danger = Color(light: 0xD92D20, dark: 0xFF6B60)
     public static let success = Color(light: 0x0B6B4F, dark: 0x3EC495)
+    public static let hero = Color(light: 0x0B0B0F, dark: 0x0B0B0F)
+    public static let onHero = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
+    public static let onHeroSecondary = Color(light: 0xA1A1AA, dark: 0xA1A1AA)
+    public static let heroSurface = Color(light: 0x1F1F26, dark: 0x1F1F26)
 }
 
 public enum BSpacing {
@@ -33,12 +37,12 @@ public enum BRadius {
 }
 
 public enum BTypography {
-    public static let display = (size: CGFloat(44), weight: Font.Weight.bold)
-    public static let largeTitle = (size: CGFloat(34), weight: Font.Weight.bold)
-    public static let title = (size: CGFloat(24), weight: Font.Weight.semibold)
+    public static let display = (size: CGFloat(40), weight: Font.Weight.semibold)
+    public static let largeTitle = (size: CGFloat(30), weight: Font.Weight.semibold)
+    public static let title = (size: CGFloat(22), weight: Font.Weight.semibold)
     public static let headline = (size: CGFloat(17), weight: Font.Weight.semibold)
     public static let body = (size: CGFloat(17), weight: Font.Weight.regular)
     public static let callout = (size: CGFloat(15), weight: Font.Weight.regular)
     public static let caption = (size: CGFloat(13), weight: Font.Weight.regular)
-    public static let keypad = (size: CGFloat(32), weight: Font.Weight.medium)
+    public static let keypad = (size: CGFloat(30), weight: Font.Weight.regular)
 }

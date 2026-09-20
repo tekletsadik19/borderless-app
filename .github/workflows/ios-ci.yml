@@ -39,6 +39,7 @@ jobs:
         run: |
           xcodebuild test \
             -project Borderless.xcodeproj -scheme Borderless \
+            -only-testing:BorderlessTests \
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -resultBundlePath TestResults.xcresult
 

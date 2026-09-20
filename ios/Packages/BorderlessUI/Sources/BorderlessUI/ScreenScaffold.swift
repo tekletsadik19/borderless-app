@@ -1,0 +1,62 @@
+import SwiftUI
+
+/// The one layout every full screen uses, so titles, margins and the
+/// bottom action sit in exactly the same place from screen to screen.
+///
+///   top bar (fixed 52pt)  ->  heading  ->  content  ->  footer pinned to
+///   the bottom safe area (it rides above the keyboard automatically).
+public struct ScreenScaffold<Content: View, Footer: View>: View {
+    public static var horizontalMargin: CGFloat { BSpacing.lg }
+
+    private let title: LocalizedStringKey
+    private let subtitle: LocalizedStringKey?
+    private let content: Content
+    private let footer: Footer
+
+    public init(
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.content = content()
+        self.footer = footer()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: BSpacing.lg) {
+            VStack(alignment: .leading, spacing: BSpacing.xs) {
+                Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+                if let subtitle {
+                    Text(subtitle).bFont(.body).foregroundStyle(BColor.textSecondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Self.horizontalMargin)
+        .padding(.top, BSpacing.xs)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            footer
+                .padding(.horizontal, Self.horizontalMargin)
+                .padding(.top, BSpacing.sm)
+                .padding(.bottom, BSpacing.md)
+                .frame(maxWidth: .infinity)
+                .background(BColor.background)
+        }
+        .background(BColor.background.ignoresSafeArea())
+    }
+}
+
+public extension ScreenScaffold where Footer == EmptyView {
+    init(title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) {
+        self.init(title: title, subtitle: subtitle, content: content, footer: { EmptyView() })
+    }
+}

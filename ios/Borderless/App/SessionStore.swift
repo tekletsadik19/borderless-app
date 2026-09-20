@@ -8,6 +8,9 @@ import Security
 struct StoredSession: Codable, Equatable {
     let userID: String
     var languageRaw: Int32
+    /// When false the user declined Face ID; the session opens straight
+    /// into the app and sensitive actions must ask again (step-up).
+    var biometricsEnabled: Bool
 
     var language: AppLanguage { AppLanguage(rawValue: languageRaw) ?? .english }
 }

@@ -16,16 +16,17 @@ struct LockedView: View {
                 .frame(width: 72, height: 72)
                 .overlay(Text("B").font(.system(size: 40, weight: .bold)).foregroundStyle(BColor.onInk))
                 .accessibilityHidden(true)
-            StepHeading(title: "Welcome back", subtitle: "Use Face ID or your device passcode.")
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, BSpacing.lg)
+            VStack(spacing: BSpacing.xs) {
+                Text("Welcome back").bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+                Text("Use Face ID or your device passcode.").bFont(.body).foregroundStyle(BColor.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, BSpacing.lg)
             Spacer()
             VStack(spacing: BSpacing.sm) {
                 PrimaryButton("Unlock") { Task { await unlock() } }
-                Button("Sign in again") { model.signOut() }
-                    .bFont(.headline)
-                    .foregroundStyle(BColor.textPrimary)
-                    .frame(minHeight: 44)
+                PrimaryButton("Sign in again", style: .secondary) { model.signOut() }
             }
             .padding(.horizontal, BSpacing.lg)
         }

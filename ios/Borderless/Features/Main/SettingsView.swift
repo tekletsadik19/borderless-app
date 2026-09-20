@@ -12,7 +12,7 @@ struct SettingsView: View {
                 Text("Language").bFont(.headline).foregroundStyle(BColor.textSecondary)
                 LanguagePickerView(
                     options: AppLanguage.allCases.map(\.option),
-                    selection: model.language?.option.id
+                    selection: model.language.option.id
                 ) { option in
                     if let language = AppLanguage.allCases.first(where: { $0.option.id == option.id }) {
                         model.changeLanguage(language)

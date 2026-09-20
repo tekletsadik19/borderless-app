@@ -69,6 +69,11 @@ tokens-check: ## Fail if generated token code is stale (used by CI)
 ios-project: ## Generate ios/Borderless.xcodeproj from ios/project.yml (needs xcodegen)
 	cd ios && xcodegen generate
 
-ios-test: ios-project ## Build and test the iOS app on the iPhone 16 simulator
-	cd ios && xcodebuild test -project Borderless.xcodeproj -scheme Borderless \
+ios-test: ios-project ## Unit + snapshot tests on the iPhone 16 simulator
+	cd ios && xcodebuild test -project Borderless.xcodeproj -scheme Borderless -only-testing:BorderlessTests \
 	  -destination 'platform=iOS Simulator,name=iPhone 16' -quiet
+
+ios-ui-test: ios-project ## Drive the real app end to end; screenshots land in the xcresult (iPhone 17 = iOS 26)
+	cd ios && rm -rf UITestResults.xcresult && xcodebuild test -project Borderless.xcodeproj -scheme Borderless \
+	  -only-testing:BorderlessUITests -destination 'platform=iOS Simulator,name=iPhone 17' \
+	  -resultBundlePath UITestResults.xcresult -quiet

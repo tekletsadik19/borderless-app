@@ -1,113 +1,149 @@
 import BorderlessNetworking
+import Foundation
 
-/// Everything the onboarding screens render, and nothing else. Changed
-/// only by `OnboardingState.reduce`, which is a pure function, so every
-/// transition, including the illegal ones, is unit-tested without a UI.
+/// Everything the onboarding screens render, changed only by
+/// `OnboardingState.reduce`, a pure function, so every transition
+/// (including the illegal ones) is unit-tested without a UI.
+///
+/// Flow:  welcome -> phone -> code -> ( new user: create -> confirm
+///                                    | returning: enter passcode )
+///        -> Face ID opt-in -> notifications opt-in -> app
 struct OnboardingState: Equatable {
-    enum Step: Equatable { case welcome, language, identifier, otp, createPIN, confirmPIN, done }
-
-    enum Failure: Equatable {
-        case invalidCode, weakPIN, pinMismatch, tooManyAttempts, network
+    enum Step: Equatable {
+        case welcome, phone, code, createPasscode, confirmPasscode, enterPasscode, biometrics, notifications
     }
 
+    enum Intent: Equatable { case signUp, logIn }
+
+    enum Failure: Equatable {
+        case invalidCode, weakPasscode, passcodeMismatch, wrongPasscode, tooManyAttempts, network
+    }
+
+    static let codeLength = 6
+    static let phoneDigitRange = 6...12
+
     var step: Step = .welcome
-    var language: AppLanguage?
-    var identifier = ""
+    var intent: Intent = .signUp
+    var language: AppLanguage = .deviceDefault
+    var country: Country = .deviceDefault
+    var phone = ""
     var otpRequestID: String?
+    var otpSentAt: Date?
+    var resendAfter: Duration = .seconds(45)
     var code = ""
     var preAuthToken: String?
-    var pin = ""
-    var confirmPIN = ""
+    var isNewUser = true
+    var passcode = ""
+    var confirmPasscode = ""
+    var session: AuthSession?
+    var biometricsEnabled = false
     var isLoading = false
     var failure: Failure?
 
-    static let codeLength = 6
+    /// E.164, dropping the national trunk "0" people habitually type.
+    var e164: String { "+\(country.dialCode)\(phone.drop { $0 == "0" })" }
+    /// "+31 612 345 678": grouped for reading, never for sending.
+    var displayPhone: String {
+        let digits = Array(phone.drop { $0 == "0" })
+        let groups = stride(from: 0, to: digits.count, by: 3).map { String(digits[$0..<min($0 + 3, digits.count)]) }
+        return (["+\(country.dialCode)"] + groups).joined(separator: " ")
+    }
+    var canSubmitPhone: Bool { Self.phoneDigitRange.contains(phone.count) && !isLoading }
+    var canSubmitCode: Bool { code.count == Self.codeLength && !isLoading }
 
-    /// 1-based position in the progress bar; nil where none is shown.
-    static let progressSteps = 5
-    var progress: Int? {
+    var showsBack: Bool {
         switch step {
-        case .welcome, .done: nil
-        case .language: 1
-        case .identifier: 2
-        case .otp: 3
-        case .createPIN: 4
-        case .confirmPIN: 5
+        case .welcome, .biometrics, .notifications: false
+        default: true
         }
     }
 
-    var canContinueFromLanguage: Bool { language != nil }
-    var canSubmitIdentifier: Bool { Self.isPlausibleIdentifier(identifier) && !isLoading }
-    var canSubmitCode: Bool { code.count == Self.codeLength && !isLoading }
-
-    /// A loose shape check (an "@", or 8+ digits). The server is the
-    /// judge; this only stops obviously empty input.
-    static func isPlausibleIdentifier(_ raw: String) -> Bool {
-        let value = raw.trimmingCharacters(in: .whitespaces)
-        if value.contains("@") { return value.count >= 5 }
-        return value.filter(\.isNumber).count >= 8
+    func resendRemaining(now: Date) -> Duration {
+        guard let sent = otpSentAt else { return .zero }
+        let elapsed = Duration.seconds(now.timeIntervalSince(sent))
+        return max(.zero, resendAfter - elapsed)
     }
 }
 
 enum OnboardingAction: Equatable {
-    case getStarted
+    case getStarted(OnboardingState.Intent)
     case selectLanguage(AppLanguage)
-    case continueFromLanguage
-    case identifierChanged(String)
-    case submitIdentifier
-    case otpRequested(Result<OTPChallenge, IdentityError>)
+    case selectCountry(Country)
+    case phoneChanged(String)
+    case submitPhone
+    case otpRequested(Result<OTPChallenge, IdentityError>, at: Date)
+    case resendCode(now: Date)
     case codeChanged(String)
     case submitCode
     case otpVerified(Result<OTPVerification, IdentityError>)
-    case pinDigit(Int)
-    case pinDelete
-    case pinSet(Result<AuthSession, IdentityError>)
+    case passcodeDigit(Int)
+    case passcodeDelete
+    case accountCreated(Result<AuthSession, IdentityError>)
+    case loggedIn(Result<AuthSession, IdentityError>)
+    case enableBiometrics
+    case skipBiometrics
+    case biometricsResolved(Bool)
+    case enableNotifications
+    case skipNotifications
+    case notificationsResolved
     case back
 }
 
-/// Work the reducer asks the view model to perform. The result comes
-/// back as another action.
+/// Work the reducer asks the view model to perform; the outcome returns
+/// as another action.
 enum OnboardingEffect: Equatable {
     case requestOTP(identifier: String)
     case verifyOTP(requestID: String, code: String)
-    case setPIN(preAuthToken: String, pin: String, language: AppLanguage)
+    case setPasscode(preAuthToken: String, passcode: String, language: AppLanguage)
+    case logIn(preAuthToken: String, passcode: String)
+    case requestBiometrics
+    case requestNotifications
+    case finish(AuthSession, AppLanguage, biometricsEnabled: Bool)
 }
 
 extension OnboardingState {
     static func reduce(_ state: inout OnboardingState, _ action: OnboardingAction) -> OnboardingEffect? {
         switch action {
-        case .getStarted:
-            state.step = .language
+        case .getStarted(let intent):
+            state.intent = intent
+            state.step = .phone
 
         case .selectLanguage(let language):
             state.language = language
 
-        case .continueFromLanguage:
-            guard state.canContinueFromLanguage else { return nil }
-            state.step = .identifier
+        case .selectCountry(let country):
+            state.country = country
 
-        case .identifierChanged(let value):
-            state.identifier = value
+        case .phoneChanged(let value):
+            state.phone = String(value.filter { $0.isASCII && $0.isNumber }.prefix(phoneDigitRange.upperBound))
             state.failure = nil
 
-        case .submitIdentifier:
-            guard state.canSubmitIdentifier else { return nil }
+        case .submitPhone:
+            guard state.canSubmitPhone else { return nil }
             state.isLoading = true
             state.failure = nil
-            return .requestOTP(identifier: state.identifier.trimmingCharacters(in: .whitespaces))
+            return .requestOTP(identifier: state.e164)
 
-        case .otpRequested(.success(let challenge)):
+        case .otpRequested(.success(let challenge), let date):
             state.isLoading = false
             state.otpRequestID = challenge.requestID
+            state.otpSentAt = date
+            state.resendAfter = challenge.resendAfter
             state.code = ""
-            state.step = .otp
+            state.step = .code
 
-        case .otpRequested(.failure(let error)):
+        case .otpRequested(.failure(let error), _):
             state.isLoading = false
             state.failure = Failure(error)
 
+        case .resendCode(let now):
+            guard state.step == .code, !state.isLoading, state.resendRemaining(now: now) == .zero else { return nil }
+            state.isLoading = true
+            state.failure = nil
+            return .requestOTP(identifier: state.e164)
+
         case .codeChanged(let value):
-            state.code = String(value.filter(\.isASCII).filter(\.isNumber).prefix(Self.codeLength))
+            state.code = String(value.filter { $0.isASCII && $0.isNumber }.prefix(codeLength))
             state.failure = nil
 
         case .submitCode:
@@ -119,81 +155,125 @@ extension OnboardingState {
         case .otpVerified(.success(let verification)):
             state.isLoading = false
             state.preAuthToken = verification.preAuthToken
-            state.pin = ""
-            state.confirmPIN = ""
-            state.step = .createPIN
+            state.isNewUser = verification.isNewUser
+            state.passcode = ""
+            state.confirmPasscode = ""
+            state.step = verification.isNewUser ? .createPasscode : .enterPasscode
 
         case .otpVerified(.failure(let error)):
             state.isLoading = false
             state.code = ""
             state.failure = Failure(error)
 
-        case .pinDigit(let digit):
-            guard !state.isLoading, (0...9).contains(digit) else { return nil }
-            state.failure = nil
-            switch state.step {
-            case .createPIN:
-                guard state.pin.count < PinPolicy.length else { return nil }
-                state.pin.append(String(digit))
-                if state.pin.count == PinPolicy.length {
-                    if PinPolicy.isAcceptable(state.pin) {
-                        state.step = .confirmPIN
-                    } else {
-                        state.pin = ""
-                        state.failure = .weakPIN
-                    }
-                }
-            case .confirmPIN:
-                guard state.confirmPIN.count < PinPolicy.length else { return nil }
-                state.confirmPIN.append(String(digit))
-                if state.confirmPIN.count == PinPolicy.length {
-                    guard state.confirmPIN == state.pin else {
-                        state.pin = ""
-                        state.confirmPIN = ""
-                        state.step = .createPIN
-                        state.failure = .pinMismatch
-                        return nil
-                    }
-                    guard let token = state.preAuthToken, let language = state.language else { return nil }
-                    state.isLoading = true
-                    return .setPIN(preAuthToken: token, pin: state.pin, language: language)
-                }
-            default:
-                return nil
-            }
+        case .passcodeDigit(let digit):
+            return reduceDigit(&state, digit)
 
-        case .pinDelete:
+        case .passcodeDelete:
             guard !state.isLoading else { return nil }
             state.failure = nil
             switch state.step {
-            case .createPIN: _ = state.pin.popLast()
-            case .confirmPIN: _ = state.confirmPIN.popLast()
+            case .createPasscode, .enterPasscode: _ = state.passcode.popLast()
+            case .confirmPasscode: _ = state.confirmPasscode.popLast()
             default: return nil
             }
 
-        case .pinSet(.success):
+        case .accountCreated(.success(let session)), .loggedIn(.success(let session)):
             state.isLoading = false
-            state.step = .done
+            state.session = session
+            state.step = .biometrics
 
-        case .pinSet(.failure(let error)):
+        case .accountCreated(.failure(let error)):
             state.isLoading = false
-            state.pin = ""
-            state.confirmPIN = ""
-            state.step = .createPIN
+            state.passcode = ""
+            state.confirmPasscode = ""
+            state.step = .createPasscode
             state.failure = Failure(error)
+
+        case .loggedIn(.failure(let error)):
+            state.isLoading = false
+            state.passcode = ""
+            state.failure = Failure(error)
+
+        case .enableBiometrics:
+            guard state.step == .biometrics, !state.isLoading else { return nil }
+            state.isLoading = true
+            return .requestBiometrics
+
+        case .skipBiometrics:
+            guard state.step == .biometrics else { return nil }
+            state.biometricsEnabled = false
+            state.step = .notifications
+
+        case .biometricsResolved(let enabled):
+            state.isLoading = false
+            state.biometricsEnabled = enabled
+            state.step = .notifications
+
+        case .enableNotifications:
+            guard state.step == .notifications, !state.isLoading else { return nil }
+            state.isLoading = true
+            return .requestNotifications
+
+        case .skipNotifications, .notificationsResolved:
+            guard state.step == .notifications, let session = state.session else { return nil }
+            state.isLoading = false
+            return .finish(session, state.language, biometricsEnabled: state.biometricsEnabled)
 
         case .back:
             guard !state.isLoading else { return nil }
             state.failure = nil
             switch state.step {
-            case .language: state.step = .welcome
-            case .identifier: state.step = .language
-            case .otp: state.step = .identifier
-            case .confirmPIN:
-                state.confirmPIN = ""
-                state.step = .createPIN
+            case .phone: state.step = .welcome
+            case .code: state.step = .phone
+            case .createPasscode, .enterPasscode: state.step = .code
+            case .confirmPasscode:
+                state.confirmPasscode = ""
+                state.step = .createPasscode
             default: return nil
             }
+        }
+        return nil
+    }
+
+    private static func reduceDigit(_ state: inout OnboardingState, _ digit: Int) -> OnboardingEffect? {
+        guard !state.isLoading, (0...9).contains(digit) else { return nil }
+        state.failure = nil
+        switch state.step {
+        case .createPasscode:
+            guard state.passcode.count < PinPolicy.length else { return nil }
+            state.passcode.append(String(digit))
+            guard state.passcode.count == PinPolicy.length else { return nil }
+            if PinPolicy.isAcceptable(state.passcode) {
+                state.step = .confirmPasscode
+            } else {
+                state.passcode = ""
+                state.failure = .weakPasscode
+            }
+
+        case .confirmPasscode:
+            guard state.confirmPasscode.count < PinPolicy.length else { return nil }
+            state.confirmPasscode.append(String(digit))
+            guard state.confirmPasscode.count == PinPolicy.length else { return nil }
+            guard state.confirmPasscode == state.passcode else {
+                state.passcode = ""
+                state.confirmPasscode = ""
+                state.step = .createPasscode
+                state.failure = .passcodeMismatch
+                return nil
+            }
+            guard let token = state.preAuthToken else { return nil }
+            state.isLoading = true
+            return .setPasscode(preAuthToken: token, passcode: state.passcode, language: state.language)
+
+        case .enterPasscode:
+            guard state.passcode.count < PinPolicy.length else { return nil }
+            state.passcode.append(String(digit))
+            guard state.passcode.count == PinPolicy.length, let token = state.preAuthToken else { return nil }
+            state.isLoading = true
+            return .logIn(preAuthToken: token, passcode: state.passcode)
+
+        default:
+            return nil
         }
         return nil
     }
@@ -203,7 +283,8 @@ private extension OnboardingState.Failure {
     init(_ error: IdentityError) {
         switch error {
         case .invalidCode: self = .invalidCode
-        case .weakPIN: self = .weakPIN
+        case .wrongPIN: self = .wrongPasscode
+        case .weakPIN: self = .weakPasscode
         case .tooManyAttempts: self = .tooManyAttempts
         case .network: self = .network
         }
