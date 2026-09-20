@@ -56,7 +56,7 @@ struct ReviewView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let remaining = state.lockRemaining(now: context.date)
             HStack(spacing: BSpacing.xs) {
-                Image(systemName: remaining == .zero ? "exclamationmark.triangle.fill" : "lock.fill")
+                Ph(remaining == .zero ? .warning : .lock, .fill, size: 18)
                     .foregroundStyle(remaining == .zero ? BColor.danger : BColor.accent)
                 if remaining == .zero {
                     Text("Rate expired").bFont(.callout).foregroundStyle(BColor.danger)

@@ -81,8 +81,9 @@ public struct FlagIcon: View {
                 hex(0x003399)
                 ForEach(0..<12, id: \.self) { index in
                     let angle = Double(index) / 12 * 2 * .pi
-                    Image(systemName: "star.fill")
-                        .font(.system(size: size * 0.12))
+                    Image(ph: .star, .fill)
+                        .resizable().scaledToFit()
+                        .frame(width: size * 0.13, height: size * 0.13)
                         .foregroundStyle(hex(0xFFCC00))
                         .position(x: size / 2 + CGFloat(sin(angle)) * size * 0.3, y: size / 2 - CGFloat(cos(angle)) * size * 0.3)
                 }
@@ -91,7 +92,7 @@ public struct FlagIcon: View {
             ZStack {
                 bands([hex(0x078930), hex(0xFCDD09), hex(0xDA121A)], vertical: false)
                 Circle().fill(hex(0x0F47AF)).frame(width: size * 0.46, height: size * 0.46)
-                Image(systemName: "star.fill").font(.system(size: size * 0.24)).foregroundStyle(hex(0xFCDD09))
+                Image(ph: .star, .fill).resizable().scaledToFit().frame(width: size * 0.26, height: size * 0.26).foregroundStyle(hex(0xFCDD09))
             }
         default:
             ZStack {

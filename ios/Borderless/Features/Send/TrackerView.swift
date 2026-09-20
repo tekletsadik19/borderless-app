@@ -53,15 +53,15 @@ struct TrackerView: View {
 
     @ViewBuilder
     private func statusIcon(_ status: TransferStatus) -> some View {
-        let (symbol, color): (String, Color) = switch status {
-        case .completed: ("checkmark", BColor.accent)
-        case .failed, .refunded, .cancelled: ("arrow.uturn.backward", BColor.danger)
-        default: ("paperplane.fill", BColor.ink)
+        let (icon, color): (PhIcon, Color) = switch status {
+        case .completed: (.check, BColor.accent)
+        case .failed, .refunded, .cancelled: (.arrowUUpLeft, BColor.danger)
+        default: (.paperPlaneTilt, BColor.ink)
         }
         Circle().fill(color.opacity(0.12)).frame(width: 72, height: 72)
             .overlay {
                 if status.isTerminal {
-                    Image(systemName: symbol).font(.system(size: 28, weight: .bold)).foregroundStyle(color)
+                    Ph(icon, .bold, size: 30).foregroundStyle(color)
                 } else {
                     ProgressView().controlSize(.large)
                 }
@@ -119,8 +119,8 @@ struct TrackerView: View {
                     Circle().fill(fill(mark)).frame(width: 28, height: 28)
                     Circle().strokeBorder(mark == .pending ? BColor.separator : Color.clear, lineWidth: 2).frame(width: 28, height: 28)
                     switch mark {
-                    case .done: Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(BColor.onInk)
-                    case .failed: Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(BColor.onInk)
+                    case .done: Ph(.check, .bold, size: 14).foregroundStyle(BColor.onInk)
+                    case .failed: Ph(.x, .bold, size: 14).foregroundStyle(BColor.onInk)
                     case .active: Circle().fill(BColor.onInk).frame(width: 8, height: 8)
                     case .pending: EmptyView()
                     }

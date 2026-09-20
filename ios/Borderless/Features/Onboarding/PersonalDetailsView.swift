@@ -62,7 +62,7 @@ struct PersonalDetailsView: View {
                                 FlagIcon(regionCode: draft.country.regionCode, size: 28)
                                 Text(draft.country.localizedName).bFont(.headline).foregroundStyle(BColor.textPrimary)
                                 Spacer()
-                                Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(BColor.textSecondary)
+                                Ph(.caretDown, .bold, size: 12).foregroundStyle(BColor.textSecondary)
                             }
                             .padding(.horizontal, BSpacing.md)
                             .frame(height: BSize.field)

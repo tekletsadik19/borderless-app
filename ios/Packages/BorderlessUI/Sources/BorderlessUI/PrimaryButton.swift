@@ -7,14 +7,16 @@ public struct PrimaryButton: View {
 
     private let title: LocalizedStringKey
     private let style: Style
+    private let icon: PhIcon?
     private let systemImage: String?
     private let isLoading: Bool
     private let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
-    public init(_ title: LocalizedStringKey, style: Style = .primary, systemImage: String? = nil, isLoading: Bool = false, action: @escaping () -> Void) {
+    public init(_ title: LocalizedStringKey, style: Style = .primary, icon: PhIcon? = nil, systemImage: String? = nil, isLoading: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.style = style
+        self.icon = icon
         self.systemImage = systemImage
         self.isLoading = isLoading
         self.action = action
@@ -24,6 +26,8 @@ public struct PrimaryButton: View {
         Button(action: action) {
             ZStack {
                 HStack(spacing: BSpacing.xs) {
+                    if let icon { Ph(icon, .fill, size: 20) }
+                    // SF Symbols only where Apple requires its own artwork (the Apple logo).
                     if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .semibold)) }
                     Text(title).bFont(.headline)
                 }

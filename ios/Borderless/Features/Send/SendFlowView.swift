@@ -30,8 +30,7 @@ struct SendFlowView: View {
             Button {
                 if state.step == .amount || state.step == .tracking { onClose() } else { model.send(.back) }
             } label: {
-                Image(systemName: state.step == .amount || state.step == .tracking ? "xmark" : "chevron.backward")
-                    .font(.system(size: 20, weight: .semibold))
+                Ph(state.step == .amount || state.step == .tracking ? .x : .caretLeft, .bold, size: 20)
                     .foregroundStyle(BColor.textPrimary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())

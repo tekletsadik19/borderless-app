@@ -44,8 +44,7 @@ public struct NumberPad: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onDelete()
                 } label: {
-                    Image(systemName: "delete.left")
-                        .font(.system(size: 24, weight: .regular))
+                    Ph(.backspace, .regular, size: 26)
                         .foregroundStyle(BColor.textPrimary)
                         .frame(maxWidth: .infinity).frame(height: rowHeight)
                         .contentShape(Rectangle())

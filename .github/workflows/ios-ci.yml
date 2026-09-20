@@ -7,12 +7,14 @@ on:
       - "ios/**"
       - "design/**"
       - "tools/tokens/**"
+      - "tools/icons/**"
       - ".github/workflows/ios-ci.yml"
   pull_request:
     paths:
       - "ios/**"
       - "design/**"
       - "tools/tokens/**"
+      - "tools/icons/**"
       - ".github/workflows/ios-ci.yml"
 
 jobs:
@@ -23,6 +25,9 @@ jobs:
 
       - name: design tokens are up to date
         run: python3 tools/tokens/generate.py --check
+
+      - name: icons are up to date
+        run: python3 tools/icons/generate.py --check
 
       - name: install xcodegen
         run: brew install xcodegen

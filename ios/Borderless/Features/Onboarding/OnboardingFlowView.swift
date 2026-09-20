@@ -49,7 +49,7 @@ struct OnboardingFlowView: View {
         case .kycResult: KycResultView(model: model)
         case .biometrics:
             OptInView(
-                symbol: "faceid",
+                icon: .scanSmiley,
                 title: "Turn on Face ID",
                 subtitle: "Unlock Borderless in a blink and keep your money safe.",
                 primary: "Turn on Face ID",
@@ -59,7 +59,7 @@ struct OnboardingFlowView: View {
             )
         case .notifications:
             OptInView(
-                symbol: "bell.badge.fill",
+                icon: .bellRinging,
                 title: "Stay in the loop",
                 subtitle: "Get notified the moment your money arrives.",
                 primary: "Allow notifications",
@@ -74,8 +74,7 @@ struct OnboardingFlowView: View {
         HStack {
             if state.showsBack {
                 Button { model.send(.back) } label: {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 20, weight: .semibold))
+                    Ph(.caretLeft, .bold, size: 20)
                         .foregroundStyle(BColor.textPrimary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())

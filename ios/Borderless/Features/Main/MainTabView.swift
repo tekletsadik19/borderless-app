@@ -11,19 +11,25 @@ struct MainTabView: View {
 
     enum Tab: Hashable { case home, send, recipients, settings }
 
+    /// Regular when idle, fill when selected: the same convention as the
+    /// system tab bar, from one icon family that also ships on Android.
+    private func tabLabel(_ title: LocalizedStringKey, _ icon: PhIcon, selected: Bool) -> some View {
+        Label { Text(title) } icon: { Image(phTab: icon, selected ? .fill : .regular) }
+    }
+
     var body: some View {
         TabView(selection: $selection) {
             HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, onSend: { showsSend = true })
-                .tabItem { Label("Home", systemImage: "house.fill") }
+                .tabItem { tabLabel("Home", .house, selected: selection == .home) }
                 .tag(Tab.home)
             Color.clear
-                .tabItem { Label("Send", systemImage: "paperplane.fill") }
+                .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
             ComingSoonView(title: "Recipients")
-                .tabItem { Label("Recipients", systemImage: "person.2.fill") }
+                .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model)
-                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                .tabItem { tabLabel("Settings", .gear, selected: selection == .settings) }
                 .tag(Tab.settings)
         }
         .tint(BColor.ink)
@@ -52,8 +58,7 @@ struct HomeView: View {
                 Text("Home").bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
                 Button(action: onSend) {
                     VStack(alignment: .leading, spacing: BSpacing.md) {
-                        Image(systemName: "paperplane.fill")
-                            .font(.system(size: 22, weight: .semibold))
+                        Ph(.paperPlaneTilt, .fill, size: 24)
                             .foregroundStyle(BColor.onInk)
                         Text("Send money to Ethiopia").bFont(.title).foregroundStyle(BColor.onInk)
                             .multilineTextAlignment(.leading)
@@ -101,8 +106,7 @@ struct HomeView: View {
 
     private var verificationBanner: some View {
         HStack(alignment: .top, spacing: BSpacing.sm) {
-            Image(systemName: verification == .pending ? "clock.fill" : "person.text.rectangle")
-                .font(.system(size: 20, weight: .medium))
+            Ph(verification == .pending ? .clock : .identificationCard, verification == .pending ? .fill : .regular, size: 24)
                 .foregroundStyle(BColor.ink)
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: BSpacing.xxs) {

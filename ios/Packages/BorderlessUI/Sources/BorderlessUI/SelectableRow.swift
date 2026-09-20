@@ -32,8 +32,7 @@ public struct SelectableRow: View {
                     Circle().fill(isSelected ? BColor.ink : Color.clear)
                     Circle().strokeBorder(isSelected ? BColor.ink : BColor.separator, lineWidth: 1.5)
                     if isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
+                        Ph(.check, .bold, size: 14)
                             .foregroundStyle(BColor.onInk)
                     }
                 }

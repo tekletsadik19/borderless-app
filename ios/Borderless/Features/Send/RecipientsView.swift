@@ -41,7 +41,7 @@ struct RecipientsView: View {
                 Text(recipient.maskedAccount).bFont(.callout).foregroundStyle(BColor.textSecondary)
             }
             Spacer()
-            Image(systemName: "chevron.forward").font(.system(size: 14, weight: .semibold)).foregroundStyle(BColor.textSecondary)
+            Ph(.caretRight, .bold, size: 14).foregroundStyle(BColor.textSecondary)
         }
         .frame(minHeight: BSize.row)
         .contentShape(Rectangle())
@@ -50,7 +50,7 @@ struct RecipientsView: View {
     private var addRow: some View {
         HStack(spacing: BSpacing.sm) {
             Circle().fill(BColor.ink).frame(width: BSize.avatar, height: BSize.avatar)
-                .overlay(Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(BColor.onInk))
+                .overlay(Ph(.plus, .bold, size: 18).foregroundStyle(BColor.onInk))
             Text("Add new recipient").bFont(.headline).foregroundStyle(BColor.textPrimary)
             Spacer()
         }
@@ -119,7 +119,7 @@ struct AddRecipientView: View {
             }
         case .found(let name):
             HStack(spacing: BSpacing.sm) {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(BColor.accent)
+                Ph(.checkCircle, .fill, size: 26).foregroundStyle(BColor.accent)
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
                     Text(name).bFont(.headline).foregroundStyle(BColor.textPrimary)
                     Text("Name on the account").bFont(.caption).foregroundStyle(BColor.textSecondary)

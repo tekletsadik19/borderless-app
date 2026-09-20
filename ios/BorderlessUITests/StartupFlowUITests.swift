@@ -134,3 +134,16 @@ final class StartupFlowUITests: XCTestCase {
         shot("07-home-needs-verification")
     }
 }
+
+final class LaunchPerformanceUITests: XCTestCase {
+    /// Cold launch to first interactive screen. Run with `make ios-ui-test`; the
+    /// average is printed in the test log. Watch for regressions after adding
+    /// startup work.
+    func testColdLaunchTime() throws {
+        measure(metrics: [XCTApplicationLaunchMetric()]) {
+            let app = XCUIApplication()
+            app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_FAKE_PERMISSIONS", "-UITEST_FAKE_APPLE"]
+            app.launch()
+        }
+    }
+}

@@ -77,3 +77,9 @@ ios-ui-test: ios-project ## Drive the real app end to end; screenshots land in t
 	cd ios && rm -rf UITestResults.xcresult && xcodebuild test -project Borderless.xcodeproj -scheme Borderless \
 	  -only-testing:BorderlessUITests -destination 'platform=iOS Simulator,name=iPhone 17' \
 	  -resultBundlePath UITestResults.xcresult -quiet
+
+icons: ## Fetch any new Phosphor icons in design/icons/icons.json and regenerate platform code
+	python3 tools/icons/generate.py --fetch
+
+icons-check: ## Fail if generated icon code is stale (used by CI)
+	python3 tools/icons/generate.py --check

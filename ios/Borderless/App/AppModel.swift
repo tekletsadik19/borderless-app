@@ -39,7 +39,7 @@ final class AppModel {
         kyc: any KycClient = StubKycClient(latency: .zero),
         apple: any AppleAuthorizer = FakeAppleAuthorizer(),
         sendDependencies: SendDependencies = .stubs(),
-        splashDuration: Duration = .milliseconds(900)
+        splashDuration: Duration = .zero
     ) {
         self.store = store
         self.biometrics = biometrics
@@ -56,7 +56,8 @@ final class AppModel {
 
     func start() async {
         guard phase == .launching else { return }
-        try? await Task.sleep(for: splashDuration)
+        // Deliberately no artificial delay: launch is as fast as the Keychain read.
+        if splashDuration > .zero { try? await Task.sleep(for: splashDuration) }
         if let saved = store.load() {
             session = saved
             phase = saved.biometricsEnabled ? .locked : .main

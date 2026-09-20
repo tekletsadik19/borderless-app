@@ -35,6 +35,8 @@ struct BorderlessApp: App {
         return SystemPermissionsClient()
     }
 
+    init() { LaunchTimer.report("app-init") }
+
     var body: some Scene {
         WindowGroup {
             AppRootView(model: model)

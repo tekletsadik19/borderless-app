@@ -4,7 +4,7 @@ import SwiftUI
 /// One layout for the two permission asks (Face ID, notifications): an
 /// icon, a reason, a primary action and a quiet "Not now".
 struct OptInView: View {
-    let symbol: String
+    let icon: PhIcon
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
     let primary: LocalizedStringKey
@@ -17,7 +17,7 @@ struct OptInView: View {
             Circle()
                 .fill(BColor.surface)
                 .frame(width: 148, height: 148)
-                .overlay(Image(systemName: symbol).font(.system(size: 64, weight: .medium)).foregroundStyle(BColor.ink))
+                .overlay(Ph(icon, .regular, size: 64).foregroundStyle(BColor.ink))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(true)
         } footer: {

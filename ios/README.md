@@ -60,6 +60,12 @@ with the same number to exercise the returning-user and forgot-passcode paths.
 - One type scale and palette from `design/tokens.json`. Amharic and Tigrinya
   use bundled Noto Sans Ethiopic (OFL, subset) so both scripts share a sans
   voice; without it iOS falls back to a serif face.
+- Icons are **Phosphor** (MIT, one family for iOS and Android, six weights),
+  not SF Symbols. Declare icons in `design/icons/icons.json` and run
+  `make icons`: it vendors the SVGs, builds the asset catalog and the
+  `PhIcon` enum. Use `Ph(.house, .fill, size: 24)`. Convention: bold for small
+  UI glyphs, regular for illustrations, fill for the selected tab. The one
+  exception is Apple's own logo on the Sign in with Apple button.
 - Flags are vector drawings (`FlagIcon`), not emoji.
 
 ## Layout
@@ -85,6 +91,7 @@ make ios-project     # generate the Xcode project (needs: brew install xcodegen)
 make ios-test        # unit + snapshot tests on the iPhone 16 simulator
 make ios-ui-test     # drive the real app end to end, screenshots in the xcresult
 make tokens          # regenerate design tokens after editing design/tokens.json
+make icons           # fetch/regenerate Phosphor icons after editing design/icons/icons.json
 make proto-gen       # regenerate Connect-Swift (and Go) from proto/
 ```
 

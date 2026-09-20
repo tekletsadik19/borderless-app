@@ -19,7 +19,7 @@ struct PhoneView: View {
                         HStack(spacing: BSpacing.xxs) {
                             FlagIcon(regionCode: state.country.regionCode, size: 28)
                             Text("+\(state.country.dialCode)").bFont(.headline).foregroundStyle(BColor.textPrimary)
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(BColor.textSecondary)
+                            Ph(.caretDown, .bold, size: 12).foregroundStyle(BColor.textSecondary)
                         }
                         .padding(.horizontal, BSpacing.sm)
                         .frame(height: BSize.field)
@@ -86,7 +86,7 @@ struct CountryPicker: View {
                         Text(country.localizedName).bFont(.body).foregroundStyle(BColor.textPrimary)
                         Spacer()
                         Text("+\(country.dialCode)").bFont(.body).foregroundStyle(BColor.textSecondary).monospacedDigit()
-                        if country == selection { Image(systemName: "checkmark").foregroundStyle(BColor.ink) }
+                        if country == selection { Ph(.check, .bold, size: 16).foregroundStyle(BColor.ink) }
                     }
                     .frame(minHeight: 44)
                 }

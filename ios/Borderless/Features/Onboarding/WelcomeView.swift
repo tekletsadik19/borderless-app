@@ -10,15 +10,15 @@ struct WelcomeView: View {
     @State private var showsLanguages = false
 
     private struct Page {
-        let symbol: String
+        let icon: PhIcon
         let title: LocalizedStringKey
         let subtitle: LocalizedStringKey
     }
 
     private let pages = [
-        Page(symbol: "paperplane.fill", title: "Send money home", subtitle: "Fast transfers from Europe to Ethiopia, in a few taps."),
-        Page(symbol: "eye.fill", title: "See every fee upfront", subtitle: "No hidden markups. You see exactly what arrives before you pay."),
-        Page(symbol: "location.fill", title: "Follow it live", subtitle: "Track every transfer in plain words, right up to the moment it arrives."),
+        Page(icon: .paperPlaneTilt, title: "Send money home", subtitle: "Fast transfers from Europe to Ethiopia, in a few taps."),
+        Page(icon: .eye, title: "See every fee upfront", subtitle: "No hidden markups. You see exactly what arrives before you pay."),
+        Page(icon: .navigationArrow, title: "Follow it live", subtitle: "Track every transfer in plain words, right up to the moment it arrives."),
     ]
 
     var body: some View {
@@ -44,7 +44,7 @@ struct WelcomeView: View {
                         Circle()
                             .fill(BColor.heroSurface)
                             .frame(width: 172, height: 172)
-                            .overlay(Image(systemName: item.symbol).font(.system(size: 64, weight: .semibold)).foregroundStyle(BColor.onHero))
+                            .overlay(Ph(item.icon, .regular, size: 64).foregroundStyle(BColor.onHero))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: BSpacing.xs) {
@@ -98,9 +98,9 @@ struct WelcomeView: View {
     private func languageChip(_ language: AppLanguage) -> some View {
         Button { showsLanguages = true } label: {
             HStack(spacing: BSpacing.xxs) {
-                Image(systemName: "globe").font(.system(size: 15, weight: .semibold))
+                Ph(.globe, .bold, size: 16)
                 Text(language.option.nativeName).font(.system(size: 15, weight: .semibold))
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                Ph(.caretDown, .bold, size: 12)
             }
             .foregroundStyle(BColor.onHero)
             .padding(.horizontal, BSpacing.sm)

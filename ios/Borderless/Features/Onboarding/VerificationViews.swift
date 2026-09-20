@@ -12,9 +12,9 @@ struct KycIntroView: View {
     var body: some View {
         ScreenScaffold(title: "Verify your identity", subtitle: "It takes about 2 minutes. You'll need your passport or ID card. We must confirm who you are before you can send money.") {
             VStack(alignment: .leading, spacing: BSpacing.md) {
-                bullet("person.text.rectangle", "A photo of your ID")
-                bullet("faceid", "A quick selfie")
-                bullet("lock.shield", "Your photos are encrypted and only used to verify you")
+                bullet(.identificationCard, "A photo of your ID")
+                bullet(.scanSmiley, "A quick selfie")
+                bullet(.shieldCheck, "Your photos are encrypted and only used to verify you")
             }
             .padding(.top, BSpacing.sm)
         } footer: {
@@ -25,10 +25,10 @@ struct KycIntroView: View {
         }
     }
 
-    private func bullet(_ symbol: String, _ text: LocalizedStringKey) -> some View {
+    private func bullet(_ icon: PhIcon, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: BSpacing.sm) {
             Circle().fill(BColor.surface).frame(width: BSize.avatar, height: BSize.avatar)
-                .overlay(Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(BColor.ink))
+                .overlay(Ph(icon, .regular, size: 20).foregroundStyle(BColor.ink))
             Text(text).bFont(.body).foregroundStyle(BColor.textPrimary).fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
@@ -39,11 +39,11 @@ struct KycIntroView: View {
 struct KycDocumentTypeView: View {
     let model: OnboardingViewModel
 
-    private func symbol(_ type: KycDocumentType) -> String {
+    private func icon(_ type: KycDocumentType) -> PhIcon {
         switch type {
-        case .passport: "person.text.rectangle"
-        case .idCard: "creditcard"
-        case .residencePermit: "doc.text"
+        case .passport: .identificationCard
+        case .idCard: .creditCard
+        case .residencePermit: .fileText
         }
     }
 
@@ -63,10 +63,10 @@ struct KycDocumentTypeView: View {
                     Button { model.send(.documentSelected(type)) } label: {
                         HStack(spacing: BSpacing.sm) {
                             Circle().fill(BColor.surface).frame(width: BSize.avatar, height: BSize.avatar)
-                                .overlay(Image(systemName: symbol(type)).font(.system(size: 18, weight: .medium)).foregroundStyle(BColor.ink))
+                                .overlay(Ph(icon(type), .regular, size: 20).foregroundStyle(BColor.ink))
                             Text(title(type)).bFont(.headline).foregroundStyle(BColor.textPrimary)
                             Spacer()
-                            Image(systemName: "chevron.forward").font(.system(size: 14, weight: .semibold)).foregroundStyle(BColor.textSecondary)
+                            Ph(.caretRight, .bold, size: 14).foregroundStyle(BColor.textSecondary)
                         }
                         .frame(minHeight: BSize.row)
                         .contentShape(Rectangle())
@@ -101,7 +101,7 @@ struct KycCaptureView: View {
             }
             .padding(.top, BSpacing.md)
         } footer: {
-            PrimaryButton("Take photo", systemImage: "camera.fill", isLoading: state.isLoading) { capture() }
+            PrimaryButton("Take photo", icon: .camera, isLoading: state.isLoading) { capture() }
         }
         .fullScreenCover(isPresented: $showsCamera) {
             CameraPicker(front: isSelfie) { data in
@@ -117,11 +117,11 @@ struct KycCaptureView: View {
             if isSelfie {
                 Circle().strokeBorder(BColor.ink, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
                     .frame(width: 240, height: 240)
-                    .overlay(Image(systemName: "person.fill").font(.system(size: 88)).foregroundStyle(BColor.separator))
+                    .overlay(Ph(.user, .fill, size: 88).foregroundStyle(BColor.separator))
             } else {
                 RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.ink, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
                     .aspectRatio(1.58, contentMode: .fit)
-                    .overlay(Image(systemName: "person.text.rectangle").font(.system(size: 64)).foregroundStyle(BColor.separator))
+                    .overlay(Ph(.identificationCard, .regular, size: 64).foregroundStyle(BColor.separator))
             }
         }
         .frame(maxWidth: .infinity)
@@ -210,15 +210,15 @@ struct KycResultView: View {
     var body: some View {
         let state = model.state
         let outcome = state.kycOutcome
-        let (symbol, color): (String, Color) = switch outcome {
-        case .approved: ("checkmark", BColor.accent)
-        case .needsReview: ("clock.fill", BColor.ink)
-        case .rejected, nil: ("exclamationmark", BColor.danger)
+        let (icon, weight, color): (PhIcon, PhWeight, Color) = switch outcome {
+        case .approved: (.check, .bold, BColor.accent)
+        case .needsReview: (.clock, .fill, BColor.ink)
+        case .rejected, nil: (.warningCircle, .bold, BColor.danger)
         }
         ScreenScaffold(title: nil) {
             VStack(alignment: .leading, spacing: BSpacing.lg) {
                 Circle().fill(color.opacity(0.12)).frame(width: 72, height: 72)
-                    .overlay(Image(systemName: symbol).font(.system(size: 28, weight: .bold)).foregroundStyle(color))
+                    .overlay(Ph(icon, weight, size: 30).foregroundStyle(color))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: BSpacing.xs) {
                     Text(title(outcome)).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
