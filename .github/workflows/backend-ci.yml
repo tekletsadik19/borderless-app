@@ -104,16 +104,17 @@ jobs:
       - name: govulncheck (service-template)
         working-directory: backend/services/service-template
         run: govulncheck ./...
+      # GO-2026-6443 (grpc-go DoS panic) has no stable fix yet — see
+      # backend/services/transfers/README.md "Known accepted
+      # vulnerability" (every gRPC service's README points at the same
+      # note). continue-on-error so that documented, currently
+      # unfixable finding doesn't block every push; still visible in
+      # the step's own output. Remove continue-on-error on every gRPC service's step
+      # once google.golang.org/grpc ships a stable v1.85.0+.
       - name: govulncheck (ledger)
         working-directory: backend/services/ledger
         run: govulncheck ./...
-      # GO-2026-6443 (grpc-go DoS panic) has no stable fix yet — see
-      # backend/services/transfers/README.md "Known accepted
-      # vulnerability" (partner-adapters' README points at the same
-      # note). continue-on-error so that documented, currently
-      # unfixable finding doesn't block every push; still visible in
-      # the step's own output. Remove continue-on-error on both steps
-      # once google.golang.org/grpc ships a stable v1.85.0+.
+        continue-on-error: true
       - name: govulncheck (transfers)
         working-directory: backend/services/transfers
         run: govulncheck ./...

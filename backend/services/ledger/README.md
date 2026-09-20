@@ -88,3 +88,10 @@ grpcurl -plaintext localhost:8080 list
   activity retry) must be able to safely resend the exact same entries
   and get the same successful result, not an error it has to
   special-case.
+
+## Known accepted vulnerability
+
+Now that the ledger serves gRPC, it inherits the same advisory as the
+other gRPC services — `govulncheck` flags `GO-2026-6443` (grpc-go server
+panic) with no stable fix released yet. See
+`backend/services/transfers/README.md` for the full note.
