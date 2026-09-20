@@ -25,6 +25,17 @@ service IdentityService {
   // user with a bound device already).
   rpc VerifyOtp(VerifyOtpRequest) returns (VerifyOtpResponse);
 
+  // VerifyAppleIdentity is the Sign in with Apple counterpart of
+  // VerifyOtp: it verifies Apple's identity token and returns the same
+  // kind of single-use pre-auth token, so SetPin (new account) and Login
+  // (returning account) work unchanged afterwards.
+  rpc VerifyAppleIdentity(VerifyAppleIdentityRequest) returns (VerifyAppleIdentityResponse);
+
+  // ResetPin lets a returning user who forgot their PIN choose a new one
+  // after re-verifying (OTP or Apple). It ends every existing session,
+  // clears any PIN lockout, and opens a fresh session.
+  rpc ResetPin(ResetPinRequest) returns (ResetPinResponse);
+
   // SetPin completes onboarding for a new user: sets the PIN (stored
   // server-side only as a salted hash, never returned or logged) and
   // registers the calling device, then issues a session.
@@ -94,6 +105,31 @@ message VerifyOtpResponse {
   // Short-lived token, required by SetPin or Login to prove the OTP
   // step was completed. Not a session token.
   string pre_auth_token = 2;
+}
+
+message VerifyAppleIdentityRequest {
+  // The identity token (a JWT) from ASAuthorizationAppleIDCredential.
+  string identity_token = 1;
+  // The raw nonce the app generated. The app sends its SHA-256 (hex) to
+  // Apple; the token's "nonce" claim must equal that, which proves the
+  // token was minted for this sign-in attempt and cannot be replayed.
+  string nonce = 2;
+}
+
+message VerifyAppleIdentityResponse {
+  // True if this Apple account has no Borderless account yet.
+  bool is_new_user = 1;
+  string pre_auth_token = 2;
+}
+
+message ResetPinRequest {
+  // From VerifyOtp or VerifyAppleIdentity for an existing account.
+  string pre_auth_token = 1;
+  string new_pin = 2;
+}
+
+message ResetPinResponse {
+  AuthSession session = 1;
 }
 
 message SetPinRequest {

@@ -99,6 +99,8 @@ func (s *Server) mapErr(err error) error {
 		return status.Error(codes.PermissionDenied, "account frozen")
 	case errors.Is(err, auth.ErrNotFound):
 		return status.Error(codes.NotFound, "not found")
+	case errors.Is(err, auth.ErrUnsupported):
+		return status.Error(codes.Unimplemented, "this sign-in method is not available")
 	default:
 		s.Logger.Error("internal error", "error", err)
 		return status.Error(codes.Internal, "internal error")
@@ -137,6 +139,24 @@ func (s *Server) VerifyOtp(ctx context.Context, req *identityv1.VerifyOtpRequest
 		return nil, s.mapErr(err)
 	}
 	return &identityv1.VerifyOtpResponse{IsNewUser: isNew, PreAuthToken: pre}, nil
+}
+
+// VerifyAppleIdentity implements identityv1.IdentityServiceServer.
+func (s *Server) VerifyAppleIdentity(ctx context.Context, req *identityv1.VerifyAppleIdentityRequest) (*identityv1.VerifyAppleIdentityResponse, error) {
+	pre, isNew, err := s.Auth.VerifyApple(ctx, req.GetIdentityToken(), req.GetNonce())
+	if err != nil {
+		return nil, s.mapErr(err)
+	}
+	return &identityv1.VerifyAppleIdentityResponse{IsNewUser: isNew, PreAuthToken: pre}, nil
+}
+
+// ResetPin implements identityv1.IdentityServiceServer.
+func (s *Server) ResetPin(ctx context.Context, req *identityv1.ResetPinRequest) (*identityv1.ResetPinResponse, error) {
+	t, err := s.Auth.ResetPin(ctx, req.GetPreAuthToken(), req.GetNewPin())
+	if err != nil {
+		return nil, s.mapPinErr(err)
+	}
+	return &identityv1.ResetPinResponse{Session: session(t)}, nil
 }
 
 // SetPin implements identityv1.IdentityServiceServer.

@@ -164,3 +164,34 @@ func TestPinLockoutAndDeviceRevocation(t *testing.T) {
 		t.Fatal("a public key may be bound only once")
 	}
 }
+
+func TestResetPinReplacesHashAndRevokesEverySessionAtomically(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	a := newAccount(t)
+	if err := s.CreateAccount(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	second := auth.Session{ID: uuid.NewString(), UserID: a.User.ID}
+	if err := s.CreateSession(ctx, second, auth.RefreshToken{ID: uuid.NewString(), SessionID: second.ID, TokenHash: []byte(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	for range 3 {
+		_, _ = s.RecordPinFailure(ctx, a.User.ID, 3, time.Minute, now)
+	}
+	if err := s.ResetPin(ctx, a.User.ID, "new-hash", now); err != nil {
+		t.Fatal(err)
+	}
+	u, _, _ := s.UserByID(ctx, a.User.ID)
+	if u.PinHash != "new-hash" || u.LockedUntil != nil {
+		t.Fatalf("reset must set the hash and clear the lock: %+v", u)
+	}
+	for _, id := range []string{a.Session.ID, second.ID} {
+		if sess, _, _ := s.GetSession(ctx, id); sess.RevokedAt == nil {
+			t.Fatalf("session %s must be revoked", id)
+		}
+	}
+	if devs, _ := s.ListDevices(ctx, a.User.ID); len(devs) != 1 {
+		t.Fatal("a passcode reset must not unbind the user's devices")
+	}
+}

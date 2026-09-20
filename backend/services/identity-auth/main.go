@@ -24,6 +24,7 @@ import (
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
 	"github.com/borderless/backend/services/identity-auth/internal/otp"
@@ -95,6 +96,14 @@ func run() error {
 	logger.Info("migrations applied")
 
 	svc := auth.New(postgres.NewStore(pool), token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
+	// Sign in with Apple is optional: it needs the app's bundle ID as the
+	// expected audience. Without it the RPC answers Unimplemented.
+	if clientID := os.Getenv("APPLE_CLIENT_ID"); clientID != "" {
+		svc.Apple = &apple.Verifier{Keys: apple.NewJWKSKeys(), ClientID: clientID}
+		logger.Info("sign in with apple enabled", "audience", clientID)
+	} else {
+		logger.Info("sign in with apple disabled (APPLE_CLIENT_ID not set)")
+	}
 	srv := server.New(svc, logger)
 
 	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(srv.AuthInterceptor))

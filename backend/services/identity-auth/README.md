@@ -24,7 +24,16 @@ to start unless `AUTH_ENV=development` (see "Configuration").
    `CreateLoginChallenge` then `Login` with the device's signature.
 4. `RefreshToken` rotates the refresh token. Presenting an already-used
    refresh token is treated as theft: the whole session is revoked.
-5. `FreezeAccount` revokes every session and device at once; access
+5. `VerifyAppleIdentity` is an alternative to steps 1-2: Sign in with Apple
+   yields the same kind of pre-auth token (account id `apple:<subject>`,
+   separate from any phone account), so `SetPin` / `Login` are unchanged.
+   The token's nonce claim must be the SHA-256 (hex) of the raw nonce the
+   app sends, RS256 is pinned, and audience must equal `APPLE_CLIENT_ID`
+   (the bundle ID). Without `APPLE_CLIENT_ID` the RPC answers Unimplemented.
+6. `ResetPin` (forgot passcode): after OTP or Apple verification of an
+   existing account, sets a new PIN, clears any lockout, revokes **every**
+   existing session (devices stay bound) and opens a fresh session.
+7. `FreezeAccount` revokes every session and device at once; access
    tokens stop working on the next request (see below).
 
 ## Security design
@@ -46,6 +55,7 @@ internal/pin/        PIN policy + argon2id hash/verify
 internal/otp/        code generation, keyed hashing, Sender port (LogSender for dev)
 internal/attest/     Verifier port; SimulatedVerifier (proof of possession only)
 internal/token/      EdDSA JWT issue/verify
+internal/apple/      Sign in with Apple token verification + cached JWKS
 internal/auth/       domain service + Store port (unit-tested with an in-memory store)
 internal/postgres/   pool, embedded migrations, Store implementation
 internal/server/     gRPC handlers, auth interceptor, error mapping
@@ -58,6 +68,7 @@ internal/server/     gRPC handlers, auth interceptor, error mapping
 | `DATABASE_URL` | yes | Postgres DSN |
 | `OTP_HMAC_SECRET` | yes | at least 32 bytes |
 | `JWT_PRIVATE_KEY_PEM` | outside dev | PKCS#8 Ed25519 private key |
+| `APPLE_CLIENT_ID` | no | app bundle ID; enables Sign in with Apple |
 | `AUTH_ENV` | dev only | `development` enables ephemeral key, logged OTPs, simulated attestation |
 | `PORT` | no | default 8080 |
 

@@ -21,6 +21,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	IdentityService_RequestOtp_FullMethodName           = "/borderless.identity.v1.IdentityService/RequestOtp"
 	IdentityService_VerifyOtp_FullMethodName            = "/borderless.identity.v1.IdentityService/VerifyOtp"
+	IdentityService_VerifyAppleIdentity_FullMethodName  = "/borderless.identity.v1.IdentityService/VerifyAppleIdentity"
+	IdentityService_ResetPin_FullMethodName             = "/borderless.identity.v1.IdentityService/ResetPin"
 	IdentityService_SetPin_FullMethodName               = "/borderless.identity.v1.IdentityService/SetPin"
 	IdentityService_Login_FullMethodName                = "/borderless.identity.v1.IdentityService/Login"
 	IdentityService_CreateLoginChallenge_FullMethodName = "/borderless.identity.v1.IdentityService/CreateLoginChallenge"
@@ -52,6 +54,15 @@ type IdentityServiceClient interface {
 	// used to complete either SetPin (new user) or Login (returning
 	// user with a bound device already).
 	VerifyOtp(ctx context.Context, in *VerifyOtpRequest, opts ...grpc.CallOption) (*VerifyOtpResponse, error)
+	// VerifyAppleIdentity is the Sign in with Apple counterpart of
+	// VerifyOtp: it verifies Apple's identity token and returns the same
+	// kind of single-use pre-auth token, so SetPin (new account) and Login
+	// (returning account) work unchanged afterwards.
+	VerifyAppleIdentity(ctx context.Context, in *VerifyAppleIdentityRequest, opts ...grpc.CallOption) (*VerifyAppleIdentityResponse, error)
+	// ResetPin lets a returning user who forgot their PIN choose a new one
+	// after re-verifying (OTP or Apple). It ends every existing session,
+	// clears any PIN lockout, and opens a fresh session.
+	ResetPin(ctx context.Context, in *ResetPinRequest, opts ...grpc.CallOption) (*ResetPinResponse, error)
 	// SetPin completes onboarding for a new user: sets the PIN (stored
 	// server-side only as a salted hash, never returned or logged) and
 	// registers the calling device, then issues a session.
@@ -109,6 +120,26 @@ func (c *identityServiceClient) VerifyOtp(ctx context.Context, in *VerifyOtpRequ
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(VerifyOtpResponse)
 	err := c.cc.Invoke(ctx, IdentityService_VerifyOtp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *identityServiceClient) VerifyAppleIdentity(ctx context.Context, in *VerifyAppleIdentityRequest, opts ...grpc.CallOption) (*VerifyAppleIdentityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifyAppleIdentityResponse)
+	err := c.cc.Invoke(ctx, IdentityService_VerifyAppleIdentity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *identityServiceClient) ResetPin(ctx context.Context, in *ResetPinRequest, opts ...grpc.CallOption) (*ResetPinResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResetPinResponse)
+	err := c.cc.Invoke(ctx, IdentityService_ResetPin_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -216,6 +247,15 @@ type IdentityServiceServer interface {
 	// used to complete either SetPin (new user) or Login (returning
 	// user with a bound device already).
 	VerifyOtp(context.Context, *VerifyOtpRequest) (*VerifyOtpResponse, error)
+	// VerifyAppleIdentity is the Sign in with Apple counterpart of
+	// VerifyOtp: it verifies Apple's identity token and returns the same
+	// kind of single-use pre-auth token, so SetPin (new account) and Login
+	// (returning account) work unchanged afterwards.
+	VerifyAppleIdentity(context.Context, *VerifyAppleIdentityRequest) (*VerifyAppleIdentityResponse, error)
+	// ResetPin lets a returning user who forgot their PIN choose a new one
+	// after re-verifying (OTP or Apple). It ends every existing session,
+	// clears any PIN lockout, and opens a fresh session.
+	ResetPin(context.Context, *ResetPinRequest) (*ResetPinResponse, error)
 	// SetPin completes onboarding for a new user: sets the PIN (stored
 	// server-side only as a salted hash, never returned or logged) and
 	// registers the calling device, then issues a session.
@@ -264,6 +304,12 @@ func (UnimplementedIdentityServiceServer) RequestOtp(context.Context, *RequestOt
 }
 func (UnimplementedIdentityServiceServer) VerifyOtp(context.Context, *VerifyOtpRequest) (*VerifyOtpResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method VerifyOtp not implemented")
+}
+func (UnimplementedIdentityServiceServer) VerifyAppleIdentity(context.Context, *VerifyAppleIdentityRequest) (*VerifyAppleIdentityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyAppleIdentity not implemented")
+}
+func (UnimplementedIdentityServiceServer) ResetPin(context.Context, *ResetPinRequest) (*ResetPinResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetPin not implemented")
 }
 func (UnimplementedIdentityServiceServer) SetPin(context.Context, *SetPinRequest) (*SetPinResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetPin not implemented")
@@ -342,6 +388,42 @@ func _IdentityService_VerifyOtp_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(IdentityServiceServer).VerifyOtp(ctx, req.(*VerifyOtpRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IdentityService_VerifyAppleIdentity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyAppleIdentityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServiceServer).VerifyAppleIdentity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityService_VerifyAppleIdentity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServiceServer).VerifyAppleIdentity(ctx, req.(*VerifyAppleIdentityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IdentityService_ResetPin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetPinRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServiceServer).ResetPin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityService_ResetPin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServiceServer).ResetPin(ctx, req.(*ResetPinRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -504,6 +586,14 @@ var IdentityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "VerifyOtp",
 			Handler:    _IdentityService_VerifyOtp_Handler,
+		},
+		{
+			MethodName: "VerifyAppleIdentity",
+			Handler:    _IdentityService_VerifyAppleIdentity_Handler,
+		},
+		{
+			MethodName: "ResetPin",
+			Handler:    _IdentityService_ResetPin_Handler,
 		},
 		{
 			MethodName: "SetPin",

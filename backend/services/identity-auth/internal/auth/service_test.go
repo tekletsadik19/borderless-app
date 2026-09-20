@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/otp"
 	"github.com/borderless/backend/services/identity-auth/internal/token"
@@ -550,5 +551,145 @@ func TestRegisterDevice_ForgedAttestationRejected(t *testing.T) {
 	forged := attest.Attestation{Platform: attest.PlatformAndroid, PublicKey: a.pub, Object: ed25519.Sign(b.priv, attest.AttestedStatement(attest.PlatformAndroid, a.pub))}
 	if _, err := w.svc.RegisterDevice(context.Background(), tk.UserID, forged, "x"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("RegisterDevice(forged) error = %v, want ErrInvalidCredentials", err)
+	}
+}
+
+// ---- forgot passcode ----
+
+func (w *world) resetPreAuth() string {
+	w.t.Helper()
+	w.advance(ResendCooldown + time.Second)
+	pre, isNew := w.preAuth(testIdentifier)
+	if isNew {
+		w.t.Fatal("expected an existing user")
+	}
+	return pre
+}
+
+func TestResetPin_SetsNewPinAndEndsOldSessions(t *testing.T) {
+	w := newWorld(t)
+	old, _ := w.onboard()
+	ctx := context.Background()
+
+	tk, err := w.svc.ResetPin(ctx, w.resetPreAuth(), "907153")
+	if err != nil {
+		t.Fatalf("ResetPin() error = %v", err)
+	}
+	if w.active(old.AccessToken) {
+		t.Fatal("the old session must be revoked by a reset")
+	}
+	if _, err := w.svc.Refresh(ctx, old.RefreshToken); err == nil {
+		t.Fatal("the old refresh token must stop working")
+	}
+	if !w.active(tk.AccessToken) {
+		t.Fatal("the new session must work")
+	}
+	if _, err := w.svc.LoginPIN(ctx, w.resetPreAuth(), goodPIN); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("old PIN must no longer work, got %v", err)
+	}
+	if _, err := w.svc.LoginPIN(ctx, w.resetPreAuth(), "907153"); err != nil {
+		t.Fatalf("new PIN must work, got %v", err)
+	}
+}
+
+func TestResetPin_ClearsALockout(t *testing.T) {
+	w := newWorld(t)
+	w.onboard()
+	ctx := context.Background()
+	pre := w.resetPreAuth()
+	for range MaxPinAttempts {
+		_, _ = w.svc.LoginPIN(ctx, pre, "000000")
+	}
+	if _, err := w.svc.LoginPIN(ctx, pre, goodPIN); !errors.Is(err, ErrLocked) {
+		t.Fatalf("expected the account to be locked, got %v", err)
+	}
+	if _, err := w.svc.ResetPin(ctx, w.resetPreAuth(), "907153"); err != nil {
+		t.Fatalf("ResetPin() must work on a locked account: %v", err)
+	}
+	if _, err := w.svc.LoginPIN(ctx, w.resetPreAuth(), "907153"); err != nil {
+		t.Fatalf("login after reset must work: %v", err)
+	}
+}
+
+func TestResetPin_Refusals(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+
+	newUserPre, isNew := w.preAuth(testIdentifier)
+	if !isNew {
+		t.Fatal("expected a new user")
+	}
+	if _, err := w.svc.ResetPin(ctx, newUserPre, "907153"); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("a new user has nothing to reset, got %v", err)
+	}
+	d := newDevice(t)
+	if _, err := w.svc.SetPin(ctx, SetPinInput{PreAuthToken: newUserPre, PIN: goodPIN, Attestation: d.attestation(), DeviceName: "iPhone"}); err != nil {
+		t.Fatal(err)
+	}
+
+	pre := w.resetPreAuth()
+	if _, err := w.svc.ResetPin(ctx, pre, "123456"); err == nil {
+		t.Fatal("a weak PIN must be refused")
+	}
+	if _, err := w.svc.ResetPin(ctx, pre, "907153"); err != nil {
+		t.Fatalf("the token must survive a rejected weak PIN: %v", err)
+	}
+	if _, err := w.svc.ResetPin(ctx, pre, "864209"); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("a spent token must not work twice, got %v", err)
+	}
+
+	u, ok, err := w.store.UserByIdentifier(ctx, testIdentifier)
+	if err != nil || !ok {
+		t.Fatalf("user lookup: %v %v", ok, err)
+	}
+	if err := w.svc.Freeze(ctx, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.ResetPin(ctx, w.resetPreAuth(), "864209"); !errors.Is(err, ErrAccountFrozen) {
+		t.Fatalf("a frozen account must not be reset around, got %v", err)
+	}
+}
+
+// ---- Sign in with Apple ----
+
+type fakeApple struct{ subject string }
+
+func (f fakeApple) Verify(_ context.Context, token, _ string) (apple.Identity, error) {
+	if token != "good-token" {
+		return apple.Identity{}, apple.ErrInvalid
+	}
+	return apple.Identity{Subject: f.subject}, nil
+}
+
+func TestVerifyApple(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+
+	if _, _, err := w.svc.VerifyApple(ctx, "good-token", "n"); !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("with no verifier configured want ErrUnsupported, got %v", err)
+	}
+	w.svc.Apple = fakeApple{subject: "001.abc"}
+	if _, _, err := w.svc.VerifyApple(ctx, "bad-token", "n"); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("a bad token must be ErrInvalidCredentials, got %v", err)
+	}
+
+	pre, isNew, err := w.svc.VerifyApple(ctx, "good-token", "n")
+	if err != nil || !isNew {
+		t.Fatalf("first sign in: new=%v err=%v", isNew, err)
+	}
+	d := newDevice(t)
+	if _, err := w.svc.SetPin(ctx, SetPinInput{PreAuthToken: pre, PIN: goodPIN, Attestation: d.attestation(), DeviceName: "iPhone"}); err != nil {
+		t.Fatalf("SetPin after Apple: %v", err)
+	}
+
+	pre2, isNew2, err := w.svc.VerifyApple(ctx, "good-token", "n")
+	if err != nil || isNew2 {
+		t.Fatalf("returning Apple user: new=%v err=%v", isNew2, err)
+	}
+	if _, err := w.svc.LoginPIN(ctx, pre2, goodPIN); err != nil {
+		t.Fatalf("LoginPIN after Apple: %v", err)
+	}
+	if _, isNewPhone := w.preAuth(testIdentifier); !isNewPhone {
+		t.Fatal("a phone account must be separate from the Apple account")
 	}
 }

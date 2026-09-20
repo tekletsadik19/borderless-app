@@ -53,6 +53,9 @@ var (
 	// ErrNotFound is returned when the caller references one of their
 	// own resources (a device) that does not exist.
 	ErrNotFound = errors.New("auth: not found")
+	// ErrUnsupported is returned when an optional sign-in method (Sign in
+	// with Apple) is not configured on this deployment.
+	ErrUnsupported = errors.New("auth: not supported")
 )
 
 // User is an account.
@@ -172,6 +175,9 @@ type Store interface {
 	// if not locked).
 	RecordPinFailure(ctx context.Context, userID string, max int, lockFor time.Duration, now time.Time) (*time.Time, error)
 	ResetPinFailures(ctx context.Context, userID string) error
+	// ResetPin atomically replaces the PIN hash, clears any failure count
+	// and lockout, and revokes every session the user has.
+	ResetPin(ctx context.Context, userID, pinHash string, now time.Time) error
 
 	CreateSession(ctx context.Context, s Session, first RefreshToken) error
 	GetSession(ctx context.Context, id string) (Session, bool, error)

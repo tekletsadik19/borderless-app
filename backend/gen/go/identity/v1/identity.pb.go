@@ -230,6 +230,212 @@ func (x *VerifyOtpResponse) GetPreAuthToken() string {
 	return ""
 }
 
+type VerifyAppleIdentityRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The identity token (a JWT) from ASAuthorizationAppleIDCredential.
+	IdentityToken string `protobuf:"bytes,1,opt,name=identity_token,json=identityToken,proto3" json:"identity_token,omitempty"`
+	// The raw nonce the app generated. The app sends its SHA-256 (hex) to
+	// Apple; the token's "nonce" claim must equal that, which proves the
+	// token was minted for this sign-in attempt and cannot be replayed.
+	Nonce         string `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyAppleIdentityRequest) Reset() {
+	*x = VerifyAppleIdentityRequest{}
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyAppleIdentityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyAppleIdentityRequest) ProtoMessage() {}
+
+func (x *VerifyAppleIdentityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyAppleIdentityRequest.ProtoReflect.Descriptor instead.
+func (*VerifyAppleIdentityRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *VerifyAppleIdentityRequest) GetIdentityToken() string {
+	if x != nil {
+		return x.IdentityToken
+	}
+	return ""
+}
+
+func (x *VerifyAppleIdentityRequest) GetNonce() string {
+	if x != nil {
+		return x.Nonce
+	}
+	return ""
+}
+
+type VerifyAppleIdentityResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True if this Apple account has no Borderless account yet.
+	IsNewUser     bool   `protobuf:"varint,1,opt,name=is_new_user,json=isNewUser,proto3" json:"is_new_user,omitempty"`
+	PreAuthToken  string `protobuf:"bytes,2,opt,name=pre_auth_token,json=preAuthToken,proto3" json:"pre_auth_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyAppleIdentityResponse) Reset() {
+	*x = VerifyAppleIdentityResponse{}
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyAppleIdentityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyAppleIdentityResponse) ProtoMessage() {}
+
+func (x *VerifyAppleIdentityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyAppleIdentityResponse.ProtoReflect.Descriptor instead.
+func (*VerifyAppleIdentityResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *VerifyAppleIdentityResponse) GetIsNewUser() bool {
+	if x != nil {
+		return x.IsNewUser
+	}
+	return false
+}
+
+func (x *VerifyAppleIdentityResponse) GetPreAuthToken() string {
+	if x != nil {
+		return x.PreAuthToken
+	}
+	return ""
+}
+
+type ResetPinRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// From VerifyOtp or VerifyAppleIdentity for an existing account.
+	PreAuthToken  string `protobuf:"bytes,1,opt,name=pre_auth_token,json=preAuthToken,proto3" json:"pre_auth_token,omitempty"`
+	NewPin        string `protobuf:"bytes,2,opt,name=new_pin,json=newPin,proto3" json:"new_pin,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPinRequest) Reset() {
+	*x = ResetPinRequest{}
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPinRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPinRequest) ProtoMessage() {}
+
+func (x *ResetPinRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPinRequest.ProtoReflect.Descriptor instead.
+func (*ResetPinRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ResetPinRequest) GetPreAuthToken() string {
+	if x != nil {
+		return x.PreAuthToken
+	}
+	return ""
+}
+
+func (x *ResetPinRequest) GetNewPin() string {
+	if x != nil {
+		return x.NewPin
+	}
+	return ""
+}
+
+type ResetPinResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *AuthSession           `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPinResponse) Reset() {
+	*x = ResetPinResponse{}
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPinResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPinResponse) ProtoMessage() {}
+
+func (x *ResetPinResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPinResponse.ProtoReflect.Descriptor instead.
+func (*ResetPinResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ResetPinResponse) GetSession() *AuthSession {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
 type SetPinRequest struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	PreAuthToken      string                 `protobuf:"bytes,1,opt,name=pre_auth_token,json=preAuthToken,proto3" json:"pre_auth_token,omitempty"`
@@ -242,7 +448,7 @@ type SetPinRequest struct {
 
 func (x *SetPinRequest) Reset() {
 	*x = SetPinRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[4]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -254,7 +460,7 @@ func (x *SetPinRequest) String() string {
 func (*SetPinRequest) ProtoMessage() {}
 
 func (x *SetPinRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[4]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -267,7 +473,7 @@ func (x *SetPinRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPinRequest.ProtoReflect.Descriptor instead.
 func (*SetPinRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{4}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SetPinRequest) GetPreAuthToken() string {
@@ -311,7 +517,7 @@ type LoginRequest struct {
 
 func (x *LoginRequest) Reset() {
 	*x = LoginRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[5]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -323,7 +529,7 @@ func (x *LoginRequest) String() string {
 func (*LoginRequest) ProtoMessage() {}
 
 func (x *LoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[5]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -336,7 +542,7 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
 func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{5}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LoginRequest) GetCredential() isLoginRequest_Credential {
@@ -390,7 +596,7 @@ type PinCredential struct {
 
 func (x *PinCredential) Reset() {
 	*x = PinCredential{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[6]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -402,7 +608,7 @@ func (x *PinCredential) String() string {
 func (*PinCredential) ProtoMessage() {}
 
 func (x *PinCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[6]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -415,7 +621,7 @@ func (x *PinCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinCredential.ProtoReflect.Descriptor instead.
 func (*PinCredential) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{6}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PinCredential) GetPreAuthToken() string {
@@ -447,7 +653,7 @@ type BiometricCredential struct {
 
 func (x *BiometricCredential) Reset() {
 	*x = BiometricCredential{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[7]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -459,7 +665,7 @@ func (x *BiometricCredential) String() string {
 func (*BiometricCredential) ProtoMessage() {}
 
 func (x *BiometricCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[7]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -472,7 +678,7 @@ func (x *BiometricCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BiometricCredential.ProtoReflect.Descriptor instead.
 func (*BiometricCredential) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{7}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BiometricCredential) GetDeviceId() string {
@@ -505,7 +711,7 @@ type CreateLoginChallengeRequest struct {
 
 func (x *CreateLoginChallengeRequest) Reset() {
 	*x = CreateLoginChallengeRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[8]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -517,7 +723,7 @@ func (x *CreateLoginChallengeRequest) String() string {
 func (*CreateLoginChallengeRequest) ProtoMessage() {}
 
 func (x *CreateLoginChallengeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[8]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -530,7 +736,7 @@ func (x *CreateLoginChallengeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLoginChallengeRequest.ProtoReflect.Descriptor instead.
 func (*CreateLoginChallengeRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{8}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateLoginChallengeRequest) GetDeviceId() string {
@@ -554,7 +760,7 @@ type CreateLoginChallengeResponse struct {
 
 func (x *CreateLoginChallengeResponse) Reset() {
 	*x = CreateLoginChallengeResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[9]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +772,7 @@ func (x *CreateLoginChallengeResponse) String() string {
 func (*CreateLoginChallengeResponse) ProtoMessage() {}
 
 func (x *CreateLoginChallengeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[9]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +785,7 @@ func (x *CreateLoginChallengeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLoginChallengeResponse.ProtoReflect.Descriptor instead.
 func (*CreateLoginChallengeResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{9}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateLoginChallengeResponse) GetChallengeId() string {
@@ -620,7 +826,7 @@ type AuthSession struct {
 
 func (x *AuthSession) Reset() {
 	*x = AuthSession{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[10]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -632,7 +838,7 @@ func (x *AuthSession) String() string {
 func (*AuthSession) ProtoMessage() {}
 
 func (x *AuthSession) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[10]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -645,7 +851,7 @@ func (x *AuthSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthSession.ProtoReflect.Descriptor instead.
 func (*AuthSession) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{10}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AuthSession) GetUserId() string {
@@ -685,7 +891,7 @@ type SetPinResponse struct {
 
 func (x *SetPinResponse) Reset() {
 	*x = SetPinResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[11]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -697,7 +903,7 @@ func (x *SetPinResponse) String() string {
 func (*SetPinResponse) ProtoMessage() {}
 
 func (x *SetPinResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[11]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -710,7 +916,7 @@ func (x *SetPinResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPinResponse.ProtoReflect.Descriptor instead.
 func (*SetPinResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{11}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SetPinResponse) GetSession() *AuthSession {
@@ -729,7 +935,7 @@ type LoginResponse struct {
 
 func (x *LoginResponse) Reset() {
 	*x = LoginResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[12]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -741,7 +947,7 @@ func (x *LoginResponse) String() string {
 func (*LoginResponse) ProtoMessage() {}
 
 func (x *LoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[12]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -754,7 +960,7 @@ func (x *LoginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginResponse.ProtoReflect.Descriptor instead.
 func (*LoginResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{12}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *LoginResponse) GetSession() *AuthSession {
@@ -773,7 +979,7 @@ type RefreshTokenRequest struct {
 
 func (x *RefreshTokenRequest) Reset() {
 	*x = RefreshTokenRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[13]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -785,7 +991,7 @@ func (x *RefreshTokenRequest) String() string {
 func (*RefreshTokenRequest) ProtoMessage() {}
 
 func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[13]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -798,7 +1004,7 @@ func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenRequest.ProtoReflect.Descriptor instead.
 func (*RefreshTokenRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{13}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RefreshTokenRequest) GetRefreshToken() string {
@@ -817,7 +1023,7 @@ type RefreshTokenResponse struct {
 
 func (x *RefreshTokenResponse) Reset() {
 	*x = RefreshTokenResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[14]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -829,7 +1035,7 @@ func (x *RefreshTokenResponse) String() string {
 func (*RefreshTokenResponse) ProtoMessage() {}
 
 func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[14]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -842,7 +1048,7 @@ func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenResponse.ProtoReflect.Descriptor instead.
 func (*RefreshTokenResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{14}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RefreshTokenResponse) GetSession() *AuthSession {
@@ -864,7 +1070,7 @@ type DeviceAttestation struct {
 
 func (x *DeviceAttestation) Reset() {
 	*x = DeviceAttestation{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[15]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -876,7 +1082,7 @@ func (x *DeviceAttestation) String() string {
 func (*DeviceAttestation) ProtoMessage() {}
 
 func (x *DeviceAttestation) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[15]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -889,7 +1095,7 @@ func (x *DeviceAttestation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceAttestation.ProtoReflect.Descriptor instead.
 func (*DeviceAttestation) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{15}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeviceAttestation) GetPlatform() string {
@@ -923,7 +1129,7 @@ type RegisterDeviceRequest struct {
 
 func (x *RegisterDeviceRequest) Reset() {
 	*x = RegisterDeviceRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[16]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -935,7 +1141,7 @@ func (x *RegisterDeviceRequest) String() string {
 func (*RegisterDeviceRequest) ProtoMessage() {}
 
 func (x *RegisterDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[16]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -948,7 +1154,7 @@ func (x *RegisterDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterDeviceRequest.ProtoReflect.Descriptor instead.
 func (*RegisterDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{16}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RegisterDeviceRequest) GetDeviceAttestation() *DeviceAttestation {
@@ -974,7 +1180,7 @@ type RegisterDeviceResponse struct {
 
 func (x *RegisterDeviceResponse) Reset() {
 	*x = RegisterDeviceResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[17]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -986,7 +1192,7 @@ func (x *RegisterDeviceResponse) String() string {
 func (*RegisterDeviceResponse) ProtoMessage() {}
 
 func (x *RegisterDeviceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[17]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -999,7 +1205,7 @@ func (x *RegisterDeviceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterDeviceResponse.ProtoReflect.Descriptor instead.
 func (*RegisterDeviceResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{17}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RegisterDeviceResponse) GetDeviceId() string {
@@ -1017,7 +1223,7 @@ type ListDevicesRequest struct {
 
 func (x *ListDevicesRequest) Reset() {
 	*x = ListDevicesRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[18]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1029,7 +1235,7 @@ func (x *ListDevicesRequest) String() string {
 func (*ListDevicesRequest) ProtoMessage() {}
 
 func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[18]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1042,7 +1248,7 @@ func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDevicesRequest.ProtoReflect.Descriptor instead.
 func (*ListDevicesRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{18}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{22}
 }
 
 type Device struct {
@@ -1058,7 +1264,7 @@ type Device struct {
 
 func (x *Device) Reset() {
 	*x = Device{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[19]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1070,7 +1276,7 @@ func (x *Device) String() string {
 func (*Device) ProtoMessage() {}
 
 func (x *Device) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[19]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1083,7 +1289,7 @@ func (x *Device) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Device.ProtoReflect.Descriptor instead.
 func (*Device) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{19}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Device) GetDeviceId() string {
@@ -1130,7 +1336,7 @@ type ListDevicesResponse struct {
 
 func (x *ListDevicesResponse) Reset() {
 	*x = ListDevicesResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[20]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +1348,7 @@ func (x *ListDevicesResponse) String() string {
 func (*ListDevicesResponse) ProtoMessage() {}
 
 func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[20]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +1361,7 @@ func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDevicesResponse.ProtoReflect.Descriptor instead.
 func (*ListDevicesResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{20}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListDevicesResponse) GetDevices() []*Device {
@@ -1174,7 +1380,7 @@ type RevokeDeviceRequest struct {
 
 func (x *RevokeDeviceRequest) Reset() {
 	*x = RevokeDeviceRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[21]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1392,7 @@ func (x *RevokeDeviceRequest) String() string {
 func (*RevokeDeviceRequest) ProtoMessage() {}
 
 func (x *RevokeDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[21]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1405,7 @@ func (x *RevokeDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDeviceRequest.ProtoReflect.Descriptor instead.
 func (*RevokeDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{21}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RevokeDeviceRequest) GetDeviceId() string {
@@ -1217,7 +1423,7 @@ type RevokeDeviceResponse struct {
 
 func (x *RevokeDeviceResponse) Reset() {
 	*x = RevokeDeviceResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[22]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1229,7 +1435,7 @@ func (x *RevokeDeviceResponse) String() string {
 func (*RevokeDeviceResponse) ProtoMessage() {}
 
 func (x *RevokeDeviceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[22]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1242,7 +1448,7 @@ func (x *RevokeDeviceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDeviceResponse.ProtoReflect.Descriptor instead.
 func (*RevokeDeviceResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{22}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{26}
 }
 
 type FreezeAccountRequest struct {
@@ -1257,7 +1463,7 @@ type FreezeAccountRequest struct {
 
 func (x *FreezeAccountRequest) Reset() {
 	*x = FreezeAccountRequest{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[23]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1269,7 +1475,7 @@ func (x *FreezeAccountRequest) String() string {
 func (*FreezeAccountRequest) ProtoMessage() {}
 
 func (x *FreezeAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[23]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1282,7 +1488,7 @@ func (x *FreezeAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FreezeAccountRequest.ProtoReflect.Descriptor instead.
 func (*FreezeAccountRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{23}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *FreezeAccountRequest) GetReason() string {
@@ -1300,7 +1506,7 @@ type FreezeAccountResponse struct {
 
 func (x *FreezeAccountResponse) Reset() {
 	*x = FreezeAccountResponse{}
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[24]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1312,7 +1518,7 @@ func (x *FreezeAccountResponse) String() string {
 func (*FreezeAccountResponse) ProtoMessage() {}
 
 func (x *FreezeAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_identity_v1_identity_proto_msgTypes[24]
+	mi := &file_borderless_identity_v1_identity_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1325,7 +1531,7 @@ func (x *FreezeAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FreezeAccountResponse.ProtoReflect.Descriptor instead.
 func (*FreezeAccountResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{24}
+	return file_borderless_identity_v1_identity_proto_rawDescGZIP(), []int{28}
 }
 
 var File_borderless_identity_v1_identity_proto protoreflect.FileDescriptor
@@ -1345,7 +1551,18 @@ const file_borderless_identity_v1_identity_proto_rawDesc = "" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"Y\n" +
 	"\x11VerifyOtpResponse\x12\x1e\n" +
 	"\vis_new_user\x18\x01 \x01(\bR\tisNewUser\x12$\n" +
-	"\x0epre_auth_token\x18\x02 \x01(\tR\fpreAuthToken\"\xf0\x01\n" +
+	"\x0epre_auth_token\x18\x02 \x01(\tR\fpreAuthToken\"Y\n" +
+	"\x1aVerifyAppleIdentityRequest\x12%\n" +
+	"\x0eidentity_token\x18\x01 \x01(\tR\ridentityToken\x12\x14\n" +
+	"\x05nonce\x18\x02 \x01(\tR\x05nonce\"c\n" +
+	"\x1bVerifyAppleIdentityResponse\x12\x1e\n" +
+	"\vis_new_user\x18\x01 \x01(\bR\tisNewUser\x12$\n" +
+	"\x0epre_auth_token\x18\x02 \x01(\tR\fpreAuthToken\"P\n" +
+	"\x0fResetPinRequest\x12$\n" +
+	"\x0epre_auth_token\x18\x01 \x01(\tR\fpreAuthToken\x12\x17\n" +
+	"\anew_pin\x18\x02 \x01(\tR\x06newPin\"Q\n" +
+	"\x10ResetPinResponse\x12=\n" +
+	"\asession\x18\x01 \x01(\v2#.borderless.identity.v1.AuthSessionR\asession\"\xf0\x01\n" +
 	"\rSetPinRequest\x12$\n" +
 	"\x0epre_auth_token\x18\x01 \x01(\tR\fpreAuthToken\x12\x10\n" +
 	"\x03pin\x18\x02 \x01(\tR\x03pin\x12M\n" +
@@ -1407,11 +1624,14 @@ const file_borderless_identity_v1_identity_proto_rawDesc = "" +
 	"\x14RevokeDeviceResponse\".\n" +
 	"\x14FreezeAccountRequest\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\"\x17\n" +
-	"\x15FreezeAccountResponse2\xa8\b\n" +
+	"\x15FreezeAccountResponse2\x87\n" +
+	"\n" +
 	"\x0fIdentityService\x12c\n" +
 	"\n" +
 	"RequestOtp\x12).borderless.identity.v1.RequestOtpRequest\x1a*.borderless.identity.v1.RequestOtpResponse\x12`\n" +
-	"\tVerifyOtp\x12(.borderless.identity.v1.VerifyOtpRequest\x1a).borderless.identity.v1.VerifyOtpResponse\x12W\n" +
+	"\tVerifyOtp\x12(.borderless.identity.v1.VerifyOtpRequest\x1a).borderless.identity.v1.VerifyOtpResponse\x12~\n" +
+	"\x13VerifyAppleIdentity\x122.borderless.identity.v1.VerifyAppleIdentityRequest\x1a3.borderless.identity.v1.VerifyAppleIdentityResponse\x12]\n" +
+	"\bResetPin\x12'.borderless.identity.v1.ResetPinRequest\x1a(.borderless.identity.v1.ResetPinResponse\x12W\n" +
 	"\x06SetPin\x12%.borderless.identity.v1.SetPinRequest\x1a&.borderless.identity.v1.SetPinResponse\x12T\n" +
 	"\x05Login\x12$.borderless.identity.v1.LoginRequest\x1a%.borderless.identity.v1.LoginResponse\x12\x81\x01\n" +
 	"\x14CreateLoginChallenge\x123.borderless.identity.v1.CreateLoginChallengeRequest\x1a4.borderless.identity.v1.CreateLoginChallengeResponse\x12i\n" +
@@ -1434,70 +1654,79 @@ func file_borderless_identity_v1_identity_proto_rawDescGZIP() []byte {
 	return file_borderless_identity_v1_identity_proto_rawDescData
 }
 
-var file_borderless_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_borderless_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_borderless_identity_v1_identity_proto_goTypes = []any{
 	(*RequestOtpRequest)(nil),            // 0: borderless.identity.v1.RequestOtpRequest
 	(*RequestOtpResponse)(nil),           // 1: borderless.identity.v1.RequestOtpResponse
 	(*VerifyOtpRequest)(nil),             // 2: borderless.identity.v1.VerifyOtpRequest
 	(*VerifyOtpResponse)(nil),            // 3: borderless.identity.v1.VerifyOtpResponse
-	(*SetPinRequest)(nil),                // 4: borderless.identity.v1.SetPinRequest
-	(*LoginRequest)(nil),                 // 5: borderless.identity.v1.LoginRequest
-	(*PinCredential)(nil),                // 6: borderless.identity.v1.PinCredential
-	(*BiometricCredential)(nil),          // 7: borderless.identity.v1.BiometricCredential
-	(*CreateLoginChallengeRequest)(nil),  // 8: borderless.identity.v1.CreateLoginChallengeRequest
-	(*CreateLoginChallengeResponse)(nil), // 9: borderless.identity.v1.CreateLoginChallengeResponse
-	(*AuthSession)(nil),                  // 10: borderless.identity.v1.AuthSession
-	(*SetPinResponse)(nil),               // 11: borderless.identity.v1.SetPinResponse
-	(*LoginResponse)(nil),                // 12: borderless.identity.v1.LoginResponse
-	(*RefreshTokenRequest)(nil),          // 13: borderless.identity.v1.RefreshTokenRequest
-	(*RefreshTokenResponse)(nil),         // 14: borderless.identity.v1.RefreshTokenResponse
-	(*DeviceAttestation)(nil),            // 15: borderless.identity.v1.DeviceAttestation
-	(*RegisterDeviceRequest)(nil),        // 16: borderless.identity.v1.RegisterDeviceRequest
-	(*RegisterDeviceResponse)(nil),       // 17: borderless.identity.v1.RegisterDeviceResponse
-	(*ListDevicesRequest)(nil),           // 18: borderless.identity.v1.ListDevicesRequest
-	(*Device)(nil),                       // 19: borderless.identity.v1.Device
-	(*ListDevicesResponse)(nil),          // 20: borderless.identity.v1.ListDevicesResponse
-	(*RevokeDeviceRequest)(nil),          // 21: borderless.identity.v1.RevokeDeviceRequest
-	(*RevokeDeviceResponse)(nil),         // 22: borderless.identity.v1.RevokeDeviceResponse
-	(*FreezeAccountRequest)(nil),         // 23: borderless.identity.v1.FreezeAccountRequest
-	(*FreezeAccountResponse)(nil),        // 24: borderless.identity.v1.FreezeAccountResponse
-	(v1.Language)(0),                     // 25: borderless.common.v1.Language
+	(*VerifyAppleIdentityRequest)(nil),   // 4: borderless.identity.v1.VerifyAppleIdentityRequest
+	(*VerifyAppleIdentityResponse)(nil),  // 5: borderless.identity.v1.VerifyAppleIdentityResponse
+	(*ResetPinRequest)(nil),              // 6: borderless.identity.v1.ResetPinRequest
+	(*ResetPinResponse)(nil),             // 7: borderless.identity.v1.ResetPinResponse
+	(*SetPinRequest)(nil),                // 8: borderless.identity.v1.SetPinRequest
+	(*LoginRequest)(nil),                 // 9: borderless.identity.v1.LoginRequest
+	(*PinCredential)(nil),                // 10: borderless.identity.v1.PinCredential
+	(*BiometricCredential)(nil),          // 11: borderless.identity.v1.BiometricCredential
+	(*CreateLoginChallengeRequest)(nil),  // 12: borderless.identity.v1.CreateLoginChallengeRequest
+	(*CreateLoginChallengeResponse)(nil), // 13: borderless.identity.v1.CreateLoginChallengeResponse
+	(*AuthSession)(nil),                  // 14: borderless.identity.v1.AuthSession
+	(*SetPinResponse)(nil),               // 15: borderless.identity.v1.SetPinResponse
+	(*LoginResponse)(nil),                // 16: borderless.identity.v1.LoginResponse
+	(*RefreshTokenRequest)(nil),          // 17: borderless.identity.v1.RefreshTokenRequest
+	(*RefreshTokenResponse)(nil),         // 18: borderless.identity.v1.RefreshTokenResponse
+	(*DeviceAttestation)(nil),            // 19: borderless.identity.v1.DeviceAttestation
+	(*RegisterDeviceRequest)(nil),        // 20: borderless.identity.v1.RegisterDeviceRequest
+	(*RegisterDeviceResponse)(nil),       // 21: borderless.identity.v1.RegisterDeviceResponse
+	(*ListDevicesRequest)(nil),           // 22: borderless.identity.v1.ListDevicesRequest
+	(*Device)(nil),                       // 23: borderless.identity.v1.Device
+	(*ListDevicesResponse)(nil),          // 24: borderless.identity.v1.ListDevicesResponse
+	(*RevokeDeviceRequest)(nil),          // 25: borderless.identity.v1.RevokeDeviceRequest
+	(*RevokeDeviceResponse)(nil),         // 26: borderless.identity.v1.RevokeDeviceResponse
+	(*FreezeAccountRequest)(nil),         // 27: borderless.identity.v1.FreezeAccountRequest
+	(*FreezeAccountResponse)(nil),        // 28: borderless.identity.v1.FreezeAccountResponse
+	(v1.Language)(0),                     // 29: borderless.common.v1.Language
 }
 var file_borderless_identity_v1_identity_proto_depIdxs = []int32{
-	25, // 0: borderless.identity.v1.SetPinRequest.preferred_language:type_name -> borderless.common.v1.Language
-	15, // 1: borderless.identity.v1.SetPinRequest.device_attestation:type_name -> borderless.identity.v1.DeviceAttestation
-	6,  // 2: borderless.identity.v1.LoginRequest.pin:type_name -> borderless.identity.v1.PinCredential
-	7,  // 3: borderless.identity.v1.LoginRequest.biometric:type_name -> borderless.identity.v1.BiometricCredential
-	10, // 4: borderless.identity.v1.SetPinResponse.session:type_name -> borderless.identity.v1.AuthSession
-	10, // 5: borderless.identity.v1.LoginResponse.session:type_name -> borderless.identity.v1.AuthSession
-	10, // 6: borderless.identity.v1.RefreshTokenResponse.session:type_name -> borderless.identity.v1.AuthSession
-	15, // 7: borderless.identity.v1.RegisterDeviceRequest.device_attestation:type_name -> borderless.identity.v1.DeviceAttestation
-	19, // 8: borderless.identity.v1.ListDevicesResponse.devices:type_name -> borderless.identity.v1.Device
-	0,  // 9: borderless.identity.v1.IdentityService.RequestOtp:input_type -> borderless.identity.v1.RequestOtpRequest
-	2,  // 10: borderless.identity.v1.IdentityService.VerifyOtp:input_type -> borderless.identity.v1.VerifyOtpRequest
-	4,  // 11: borderless.identity.v1.IdentityService.SetPin:input_type -> borderless.identity.v1.SetPinRequest
-	5,  // 12: borderless.identity.v1.IdentityService.Login:input_type -> borderless.identity.v1.LoginRequest
-	8,  // 13: borderless.identity.v1.IdentityService.CreateLoginChallenge:input_type -> borderless.identity.v1.CreateLoginChallengeRequest
-	13, // 14: borderless.identity.v1.IdentityService.RefreshToken:input_type -> borderless.identity.v1.RefreshTokenRequest
-	16, // 15: borderless.identity.v1.IdentityService.RegisterDevice:input_type -> borderless.identity.v1.RegisterDeviceRequest
-	18, // 16: borderless.identity.v1.IdentityService.ListDevices:input_type -> borderless.identity.v1.ListDevicesRequest
-	21, // 17: borderless.identity.v1.IdentityService.RevokeDevice:input_type -> borderless.identity.v1.RevokeDeviceRequest
-	23, // 18: borderless.identity.v1.IdentityService.FreezeAccount:input_type -> borderless.identity.v1.FreezeAccountRequest
-	1,  // 19: borderless.identity.v1.IdentityService.RequestOtp:output_type -> borderless.identity.v1.RequestOtpResponse
-	3,  // 20: borderless.identity.v1.IdentityService.VerifyOtp:output_type -> borderless.identity.v1.VerifyOtpResponse
-	11, // 21: borderless.identity.v1.IdentityService.SetPin:output_type -> borderless.identity.v1.SetPinResponse
-	12, // 22: borderless.identity.v1.IdentityService.Login:output_type -> borderless.identity.v1.LoginResponse
-	9,  // 23: borderless.identity.v1.IdentityService.CreateLoginChallenge:output_type -> borderless.identity.v1.CreateLoginChallengeResponse
-	14, // 24: borderless.identity.v1.IdentityService.RefreshToken:output_type -> borderless.identity.v1.RefreshTokenResponse
-	17, // 25: borderless.identity.v1.IdentityService.RegisterDevice:output_type -> borderless.identity.v1.RegisterDeviceResponse
-	20, // 26: borderless.identity.v1.IdentityService.ListDevices:output_type -> borderless.identity.v1.ListDevicesResponse
-	22, // 27: borderless.identity.v1.IdentityService.RevokeDevice:output_type -> borderless.identity.v1.RevokeDeviceResponse
-	24, // 28: borderless.identity.v1.IdentityService.FreezeAccount:output_type -> borderless.identity.v1.FreezeAccountResponse
-	19, // [19:29] is the sub-list for method output_type
-	9,  // [9:19] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	14, // 0: borderless.identity.v1.ResetPinResponse.session:type_name -> borderless.identity.v1.AuthSession
+	29, // 1: borderless.identity.v1.SetPinRequest.preferred_language:type_name -> borderless.common.v1.Language
+	19, // 2: borderless.identity.v1.SetPinRequest.device_attestation:type_name -> borderless.identity.v1.DeviceAttestation
+	10, // 3: borderless.identity.v1.LoginRequest.pin:type_name -> borderless.identity.v1.PinCredential
+	11, // 4: borderless.identity.v1.LoginRequest.biometric:type_name -> borderless.identity.v1.BiometricCredential
+	14, // 5: borderless.identity.v1.SetPinResponse.session:type_name -> borderless.identity.v1.AuthSession
+	14, // 6: borderless.identity.v1.LoginResponse.session:type_name -> borderless.identity.v1.AuthSession
+	14, // 7: borderless.identity.v1.RefreshTokenResponse.session:type_name -> borderless.identity.v1.AuthSession
+	19, // 8: borderless.identity.v1.RegisterDeviceRequest.device_attestation:type_name -> borderless.identity.v1.DeviceAttestation
+	23, // 9: borderless.identity.v1.ListDevicesResponse.devices:type_name -> borderless.identity.v1.Device
+	0,  // 10: borderless.identity.v1.IdentityService.RequestOtp:input_type -> borderless.identity.v1.RequestOtpRequest
+	2,  // 11: borderless.identity.v1.IdentityService.VerifyOtp:input_type -> borderless.identity.v1.VerifyOtpRequest
+	4,  // 12: borderless.identity.v1.IdentityService.VerifyAppleIdentity:input_type -> borderless.identity.v1.VerifyAppleIdentityRequest
+	6,  // 13: borderless.identity.v1.IdentityService.ResetPin:input_type -> borderless.identity.v1.ResetPinRequest
+	8,  // 14: borderless.identity.v1.IdentityService.SetPin:input_type -> borderless.identity.v1.SetPinRequest
+	9,  // 15: borderless.identity.v1.IdentityService.Login:input_type -> borderless.identity.v1.LoginRequest
+	12, // 16: borderless.identity.v1.IdentityService.CreateLoginChallenge:input_type -> borderless.identity.v1.CreateLoginChallengeRequest
+	17, // 17: borderless.identity.v1.IdentityService.RefreshToken:input_type -> borderless.identity.v1.RefreshTokenRequest
+	20, // 18: borderless.identity.v1.IdentityService.RegisterDevice:input_type -> borderless.identity.v1.RegisterDeviceRequest
+	22, // 19: borderless.identity.v1.IdentityService.ListDevices:input_type -> borderless.identity.v1.ListDevicesRequest
+	25, // 20: borderless.identity.v1.IdentityService.RevokeDevice:input_type -> borderless.identity.v1.RevokeDeviceRequest
+	27, // 21: borderless.identity.v1.IdentityService.FreezeAccount:input_type -> borderless.identity.v1.FreezeAccountRequest
+	1,  // 22: borderless.identity.v1.IdentityService.RequestOtp:output_type -> borderless.identity.v1.RequestOtpResponse
+	3,  // 23: borderless.identity.v1.IdentityService.VerifyOtp:output_type -> borderless.identity.v1.VerifyOtpResponse
+	5,  // 24: borderless.identity.v1.IdentityService.VerifyAppleIdentity:output_type -> borderless.identity.v1.VerifyAppleIdentityResponse
+	7,  // 25: borderless.identity.v1.IdentityService.ResetPin:output_type -> borderless.identity.v1.ResetPinResponse
+	15, // 26: borderless.identity.v1.IdentityService.SetPin:output_type -> borderless.identity.v1.SetPinResponse
+	16, // 27: borderless.identity.v1.IdentityService.Login:output_type -> borderless.identity.v1.LoginResponse
+	13, // 28: borderless.identity.v1.IdentityService.CreateLoginChallenge:output_type -> borderless.identity.v1.CreateLoginChallengeResponse
+	18, // 29: borderless.identity.v1.IdentityService.RefreshToken:output_type -> borderless.identity.v1.RefreshTokenResponse
+	21, // 30: borderless.identity.v1.IdentityService.RegisterDevice:output_type -> borderless.identity.v1.RegisterDeviceResponse
+	24, // 31: borderless.identity.v1.IdentityService.ListDevices:output_type -> borderless.identity.v1.ListDevicesResponse
+	26, // 32: borderless.identity.v1.IdentityService.RevokeDevice:output_type -> borderless.identity.v1.RevokeDeviceResponse
+	28, // 33: borderless.identity.v1.IdentityService.FreezeAccount:output_type -> borderless.identity.v1.FreezeAccountResponse
+	22, // [22:34] is the sub-list for method output_type
+	10, // [10:22] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_borderless_identity_v1_identity_proto_init() }
@@ -1505,7 +1734,7 @@ func file_borderless_identity_v1_identity_proto_init() {
 	if File_borderless_identity_v1_identity_proto != nil {
 		return
 	}
-	file_borderless_identity_v1_identity_proto_msgTypes[5].OneofWrappers = []any{
+	file_borderless_identity_v1_identity_proto_msgTypes[9].OneofWrappers = []any{
 		(*LoginRequest_Pin)(nil),
 		(*LoginRequest_Biometric)(nil),
 	}
@@ -1515,7 +1744,7 @@ func file_borderless_identity_v1_identity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_identity_v1_identity_proto_rawDesc), len(file_borderless_identity_v1_identity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

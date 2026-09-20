@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/otp"
 	"github.com/borderless/backend/services/identity-auth/internal/pin"
@@ -24,6 +25,8 @@ type Service struct {
 	OTP    otp.Hasher
 	Sender otp.Sender
 	Attest attest.Verifier
+	// Apple verifies Sign in with Apple tokens; nil disables that method.
+	Apple  AppleVerifier
 	Now    func() time.Time
 	NewID  func() string
 	Random func(n int) ([]byte, error)
@@ -63,6 +66,11 @@ func (s *Service) newOpaqueToken() (raw string, hash []byte, err error) {
 	}
 	raw = base64.RawURLEncoding.EncodeToString(b)
 	return raw, hashToken(raw), nil
+}
+
+// AppleVerifier validates a Sign in with Apple identity token.
+type AppleVerifier interface {
+	Verify(ctx context.Context, idToken, rawNonce string) (apple.Identity, error)
 }
 
 // RequestOTP issues a one-time code for identifier and delivers it. It
@@ -119,7 +127,15 @@ func (s *Service) VerifyOTP(ctx context.Context, requestID, code string) (preAut
 		return "", false, ErrInvalidCredentials
 	}
 
-	_, exists, err := s.Store.UserByIdentifier(ctx, req.Identifier)
+	return s.issuePreAuth(ctx, req.Identifier, now)
+}
+
+// issuePreAuth mints the single-use token that proves an identifier was
+// just verified, by whichever method. Every verification path ends here,
+// so SetPin, LoginPIN and ResetPin never care how the user proved who
+// they are.
+func (s *Service) issuePreAuth(ctx context.Context, identifier string, now time.Time) (string, bool, error) {
+	_, exists, err := s.Store.UserByIdentifier(ctx, identifier)
 	if err != nil {
 		return "", false, err
 	}
@@ -128,11 +144,68 @@ func (s *Service) VerifyOTP(ctx context.Context, requestID, code string) (preAut
 		return "", false, err
 	}
 	if err := s.Store.CreatePreAuth(ctx, PreAuth{
-		TokenHash: hash, Identifier: req.Identifier, IsNewUser: !exists, ExpiresAt: now.Add(PreAuthTTL),
+		TokenHash: hash, Identifier: identifier, IsNewUser: !exists, ExpiresAt: now.Add(PreAuthTTL),
 	}); err != nil {
 		return "", false, err
 	}
 	return raw, !exists, nil
+}
+
+// VerifyApple is the Sign in with Apple counterpart of VerifyOTP. The
+// account identifier is "apple:<subject>"; it never collides with a
+// phone or email, so the two methods make separate accounts (linking them
+// is a deliberate future feature, not an accident of string matching).
+func (s *Service) VerifyApple(ctx context.Context, idToken, rawNonce string) (preAuth string, isNewUser bool, err error) {
+	if s.Apple == nil {
+		return "", false, ErrUnsupported
+	}
+	identity, err := s.Apple.Verify(ctx, idToken, rawNonce)
+	if err != nil {
+		return "", false, ErrInvalidCredentials
+	}
+	return s.issuePreAuth(ctx, "apple:"+identity.Subject, s.Now())
+}
+
+// ResetPin lets a returning user who forgot their PIN set a new one after
+// re-verifying. It ends every other session (a thief holding an old one
+// loses it), clears the lockout, and opens a fresh PIN-only session.
+func (s *Service) ResetPin(ctx context.Context, preAuthToken, newPIN string) (Tokens, error) {
+	now := s.Now()
+
+	// Validate first so a weak PIN doesn't burn the single-use token.
+	if err := pin.Validate(newPIN); err != nil {
+		return Tokens{}, err
+	}
+	pre, found, err := s.Store.GetPreAuth(ctx, hashToken(preAuthToken), now)
+	if err != nil {
+		return Tokens{}, err
+	}
+	if !found || pre.IsNewUser {
+		return Tokens{}, ErrInvalidCredentials
+	}
+	user, found, err := s.Store.UserByIdentifier(ctx, pre.Identifier)
+	if err != nil {
+		return Tokens{}, err
+	}
+	if !found {
+		return Tokens{}, ErrInvalidCredentials
+	}
+	if user.Status == StatusFrozen {
+		return Tokens{}, ErrAccountFrozen
+	}
+	pinHash, err := pin.Hash(newPIN)
+	if err != nil {
+		return Tokens{}, err
+	}
+	if ok, err := s.Store.SpendPreAuth(ctx, hashToken(preAuthToken), now); err != nil {
+		return Tokens{}, err
+	} else if !ok {
+		return Tokens{}, ErrInvalidCredentials
+	}
+	if err := s.Store.ResetPin(ctx, user.ID, pinHash, now); err != nil {
+		return Tokens{}, err
+	}
+	return s.openSession(ctx, user.ID, "")
 }
 
 // SetPinInput is everything onboarding needs beyond the pre-auth token.

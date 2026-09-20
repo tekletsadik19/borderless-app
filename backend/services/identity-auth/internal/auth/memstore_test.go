@@ -169,6 +169,23 @@ func (m *memStore) ResetPinFailures(_ context.Context, userID string) error {
 	return nil
 }
 
+func (m *memStore) ResetPin(_ context.Context, userID, pinHash string, now time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u := m.users[userID]
+	u.PinHash = pinHash
+	u.LockedUntil = nil
+	m.users[userID] = u
+	m.failures[userID] = 0
+	for id, sess := range m.sessions {
+		if sess.UserID == userID && sess.RevokedAt == nil {
+			sess.RevokedAt = &now
+			m.sessions[id] = sess
+		}
+	}
+	return nil
+}
+
 func (m *memStore) CreateSession(_ context.Context, s Session, first RefreshToken) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

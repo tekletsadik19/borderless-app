@@ -175,6 +175,19 @@ func (s *Store) ResetPinFailures(ctx context.Context, userID string) error {
 	return err
 }
 
+// ResetPin replaces the PIN hash and revokes every session, atomically.
+func (s *Store) ResetPin(ctx context.Context, userID, pinHash string, now time.Time) error {
+	return s.withTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx,
+			`UPDATE users SET pin_hash = $2, pin_failures = 0, locked_until = NULL WHERE id = $1`, userID, pinHash); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx,
+			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $2) WHERE user_id = $1`, userID, now)
+		return err
+	})
+}
+
 func insertRefresh(ctx context.Context, tx pgx.Tx, t auth.RefreshToken) error {
 	_, err := tx.Exec(ctx,
 		`INSERT INTO refresh_tokens (id, session_id, token_hash, expires_at) VALUES ($1,$2,$3,$4)`,
