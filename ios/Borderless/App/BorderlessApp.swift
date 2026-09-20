@@ -3,11 +3,15 @@ import SwiftUI
 
 @main
 struct BorderlessApp: App {
-    private let environment = AppEnvironment.live
+    @State private var model = AppModel(
+        store: KeychainSessionStore(),
+        biometrics: LocalBiometricAuthenticator(),
+        identity: StubIdentityClient()
+    )
 
     var body: some Scene {
         WindowGroup {
-            OnboardingFlowView(model: OnboardingViewModel(identity: environment.identity))
+            AppRootView(model: model)
         }
     }
 }

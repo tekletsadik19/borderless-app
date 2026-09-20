@@ -44,6 +44,22 @@ final class OnboardingSnapshotTests: XCTestCase {
         }
     }
 
+    func testSignedInShellAndLockInAmharic() {
+        let store = InMemoryStoreForSnapshots()
+        let model = AppModel(store: store, biometrics: DeniedBiometrics(), identity: StubIdentityClient(latency: .zero), splashDuration: .zero)
+        for (view, name) in [
+            (AnyView(HomeView().environment(\.locale, Locale(identifier: "am"))), "home.am"),
+            (AnyView(SettingsView(model: model).environment(\.locale, Locale(identifier: "am"))), "settings.am"),
+        ] {
+            let hosted = view.frame(width: size.width, height: size.height)
+            assertSnapshot(
+                of: UIHostingController(rootView: hosted),
+                as: .image(on: .init(safeArea: .init(top: 47, left: 0, bottom: 34, right: 0), size: size, traits: .init()), precision: 1, perceptualPrecision: 0.98),
+                named: name
+            )
+        }
+    }
+
     func testLanguageStepInEveryLanguage() {
         for language in AppLanguage.allCases {
             snapshot(OnboardingState(step: .language, language: language), named: language.localeIdentifier)
@@ -73,4 +89,14 @@ final class OnboardingSnapshotTests: XCTestCase {
             )
         }
     }
+}
+
+private final class InMemoryStoreForSnapshots: SessionStore, @unchecked Sendable {
+    func load() -> StoredSession? { nil }
+    func save(_ session: StoredSession) throws {}
+    func clear() {}
+}
+
+private struct DeniedBiometrics: BiometricAuthenticator {
+    func authenticate(reason: String) async -> BiometricResult { .cancelled }
 }

@@ -13,6 +13,20 @@ Wiring the real backend is issue #15. Not yet done: fastlane `beta`
 Ethiopic font; verify on device before deciding), Amharic/Oromo/Tigrinya
 copy reviewed by native speakers (current strings are a first draft).
 
+## Startup flow
+
+```
+launch -> splash -> no session: welcome carousel -> language -> phone/email
+                              -> OTP -> create PIN -> confirm PIN -> app
+                 -> session:    lock screen (Face ID / passcode) -> app
+app: Home | Send | Recipients | Settings (language, sign out)
+```
+
+The session (user id + language, no secrets) lives in the Keychain; unlock
+is biometric because the server only accepts a PIN together with a fresh
+one-time code. To try the lock screen in the Simulator: finish onboarding,
+relaunch, then Features > Face ID > Enrolled and Matching Face.
+
 ## Layout
 
 ```
