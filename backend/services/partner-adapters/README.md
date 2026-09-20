@@ -67,6 +67,23 @@ terminal status delivered later via `backend/libs/outbox` + Kafka) is
 a reasonable follow-up once the `transfers` saga actually needs to
 observe a `PENDING` state, but isn't needed yet.
 
+## Ops control panel
+
+Force a named partner scenario without SQL or code: open
+`http://localhost:8090` (Tilt forwards it), enter the admin token, pick
+a partner, the step (pay-in or payout), what should happen (partner
+down, declined, or very slow), and for how long. It ends by itself when
+the time is up, or immediately with "Stop now". Optionally limit it to
+one transfer (pay-in) or recipient (payout).
+
+It is a small JSON API + embedded page (`internal/ops`) writing the same
+`scenario_overrides` table the simulated adapters read, on its own port
+(`OPS_PORT`, default 8090). It is off unless `OPS_ADMIN_TOKEN` (16+
+chars) is set; every API call needs `Authorization: Bearer <token>`.
+Overrides are capped at 24h and kept (expired) as an audit trail.
+Not covered yet: "next N transactions" limits, and compliance-hold
+forcing (owned by the compliance service).
+
 ## Running the tests
 
 Unit tests (no database needed):

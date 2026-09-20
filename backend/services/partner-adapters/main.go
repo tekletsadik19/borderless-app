@@ -7,10 +7,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -21,6 +24,7 @@ import (
 	"github.com/borderless/backend/libs/observability"
 
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	"github.com/borderless/backend/services/partner-adapters/internal/ops"
 	"github.com/borderless/backend/services/partner-adapters/internal/postgres"
 	"github.com/borderless/backend/services/partner-adapters/internal/registry"
 	"github.com/borderless/backend/services/partner-adapters/internal/server"
@@ -76,6 +80,29 @@ func run() error {
 		return err
 	}
 
+	// Ops control panel on its own port so it can be firewalled
+	// separately from the service-to-service gRPC port. Disabled unless
+	// an admin token is configured: never an unauthenticated panel.
+	var opsServer *http.Server
+	if token := os.Getenv("OPS_ADMIN_TOKEN"); token != "" {
+		if len(token) < 16 {
+			return errors.New("OPS_ADMIN_TOKEN must be at least 16 characters")
+		}
+		opsServer = &http.Server{
+			Addr:              ":" + config.GetEnvOrDefault("OPS_PORT", "8090"),
+			Handler:           ops.New(registryStore, token),
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			logger.Info("starting ops control panel", "addr", opsServer.Addr)
+			if err := opsServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Error("ops control panel stopped", "error", err)
+			}
+		}()
+	} else {
+		logger.Info("ops control panel disabled (OPS_ADMIN_TOKEN not set)")
+	}
+
 	runErr := make(chan error, 1)
 	go func() {
 		logger.Info("starting grpc server", "port", port)
@@ -93,6 +120,11 @@ func run() error {
 	}
 
 	logger.Info("shutting down")
+	if opsServer != nil {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = opsServer.Shutdown(shutdownCtx)
+	}
 	grpcServer.GracefulStop()
 	return nil
 }

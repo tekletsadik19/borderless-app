@@ -185,3 +185,43 @@ func TestTransactionsStore_InsertPayout_RetriedIdempotencyKey_ReturnsOriginal(t 
 		t.Fatalf("retried InsertPayout() returned a different record (ID %s vs %s) — idempotency is broken", second.ID, first.ID)
 	}
 }
+
+func TestRegistryStore_ListAndClearScenario(t *testing.T) {
+	ctx := context.Background()
+	store := NewRegistryStore(testPool(t))
+	partner := "p-" + uuid.NewString()[:8]
+
+	live, expired := uuid.NewString(), uuid.NewString()
+	if err := store.SetScenario(ctx, live, "PAYOUT", partner, "*", "DOWN", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetScenario(ctx, expired, "PAYOUT", partner, "*", "DOWN", time.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	count := func() int {
+		all, err := store.ListActiveScenarios(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, o := range all {
+			if o.PartnerID == partner {
+				n++
+			}
+		}
+		return n
+	}
+	if count() != 1 {
+		t.Fatal("only the unexpired override may be listed")
+	}
+	if ok, err := store.ClearScenario(ctx, expired); err != nil || ok {
+		t.Fatalf("clearing an expired override = %v, %v; want false", ok, err)
+	}
+	if ok, err := store.ClearScenario(ctx, live); err != nil || !ok {
+		t.Fatalf("ClearScenario() = %v, %v", ok, err)
+	}
+	if _, found, _ := store.ActiveScenario(ctx, "PAYOUT", partner, "x"); found || count() != 0 {
+		t.Fatal("cleared override must stop applying immediately")
+	}
+}

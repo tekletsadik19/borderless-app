@@ -18,8 +18,12 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/partner_adapters?sslmode=disable" }
+            # Local dev token for the ops control panel. Real environments
+            # inject a secret; the panel stays disabled when unset.
+            - { name: OPS_ADMIN_TOKEN, value: "local-dev-ops-token" }
           ports:
             - { containerPort: 8080 }
+            - { containerPort: 8090 }
           # gRPC health protocol (see main.go), not HTTP /healthz —
           # same reasoning as transfers.yaml.
           readinessProbe:
@@ -35,5 +39,5 @@ metadata:
 spec:
   selector: { app: partner-adapters }
   ports:
-    - port: 8080
-      targetPort: 8080
+    - { name: grpc, port: 8080, targetPort: 8080 }
+    - { name: ops, port: 8090, targetPort: 8090 }

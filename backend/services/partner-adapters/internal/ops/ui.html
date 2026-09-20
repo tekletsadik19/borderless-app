@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borderless Simulator Control Panel</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#14181f; --muted:#5b6472; --line:#dde1e8; --brand:#0b6b4f; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1216; --card:#181c22; --ink:#eef0f3; --muted:#9aa3b0; --line:#2a303a; --brand:#3ec495; --bad:#ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 12px; }
+  p.sub { color:var(--muted); margin:0 0 20px; }
+  .banner { background:#fff4d6; color:#5c4400; border:1px solid #f0d78c; border-radius:10px; padding:10px 12px; margin-bottom:16px; font-size:14px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  small { color:var(--muted); font-weight:400; }
+  input, select, button { font:inherit; width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  button { background:var(--brand); color:#fff; border:0; font-weight:600; cursor:pointer; margin-top:16px; }
+  button.link { background:none; color:var(--bad); width:auto; margin:0; padding:4px 8px; border:1px solid var(--line); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:520px){ .row{grid-template-columns:1fr;} }
+  .item { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; } .item b { display:block; } .item span { color:var(--muted); font-size:14px; }
+  #msg { min-height:1.4em; margin-top:10px; font-size:14px; } .err { color:var(--bad); } .ok { color:var(--brand); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Simulator control panel</h1>
+  <p class="sub">Force a partner to misbehave for a short time, then it goes back to normal by itself.</p>
+  <div class="banner">Simulated partners only. Nothing here can move real money.</div>
+
+  <section id="login">
+    <label for="token">Admin token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="Paste the token you were given">
+    <button id="signin">Sign in</button>
+  </section>
+
+  <div id="app" hidden>
+    <section>
+      <h2>Make something go wrong</h2>
+      <form id="form">
+        <div class="row">
+          <div><label for="partner">Partner</label>
+            <input id="partner" list="partners" required placeholder="e.g. telebirr">
+            <datalist id="partners"><option value="telebirr"><option value="mpesa"><option value="kacha"><option value="yaya"><option value="sepa"><option value="card"></datalist></div>
+          <div><label for="capability">Which step</label>
+            <select id="capability"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="scenario">What happens</label><select id="scenario"></select></div>
+          <div><label for="ttl">For how long <small>(minutes)</small></label><input id="ttl" type="number" min="1" value="15" required></div>
+        </div>
+        <label for="target">Only for one transfer or recipient <small>(leave blank for everyone)</small></label>
+        <input id="target" placeholder="Transfer ID or recipient reference">
+        <button type="submit">Start scenario</button>
+        <div id="msg" role="status"></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Active right now</h2>
+      <div id="list"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const PLAIN = { DOWN: "Partner is down", DECLINED: "Payment is declined", DELAYED: "Partner is very slow" };
+const STEP = { PAYIN: "Collecting money (pay-in)", PAYOUT: "Paying out" };
+let token = "";
+try { token = sessionStorage.getItem("ops-token") || ""; } catch (e) {}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer " + token, "Content-Type": "application/json" } });
+  if (res.status === 401) { showLogin("That token was not accepted."); throw new Error("unauthorized"); }
+  if (res.status === 204) return null;
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || "Something went wrong");
+  return body;
+}
+function say(text, cls) { const m = $("msg"); m.textContent = text; m.className = cls || ""; }
+function showLogin(text) { $("app").hidden = true; $("login").hidden = false; if (text) { $("token").value = ""; $("token").placeholder = text; } }
+
+function opt(sel, value, label) { const o = document.createElement("option"); o.value = value; o.textContent = label; sel.appendChild(o); }
+
+async function start() {
+  const o = await api("/api/options");
+  $("capability").replaceChildren(); $("scenario").replaceChildren();
+  o.capabilities.forEach((c) => opt($("capability"), c, STEP[c] || c));
+  o.scenarios.forEach((s) => opt($("scenario"), s, PLAIN[s] || s));
+  $("ttl").max = o.max_ttl_minutes;
+  $("login").hidden = true; $("app").hidden = false;
+  await refresh();
+}
+
+async function refresh() {
+  const items = await api("/api/scenarios");
+  const list = $("list"); list.replaceChildren();
+  if (!items.length) { const p = document.createElement("span"); p.textContent = "Nothing is being forced. Everything behaves normally."; list.appendChild(p); return; }
+  for (const it of items) {
+    const row = document.createElement("div"); row.className = "item";
+    const left = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = it.partner_id + ": " + (PLAIN[it.scenario] || it.scenario);
+    const s = document.createElement("span");
+    const who = it.target_ref === "*" ? "everyone" : it.target_ref;
+    s.textContent = (STEP[it.capability] || it.capability) + " for " + who + ", ends " + new Date(it.expires_at).toLocaleTimeString();
+    left.append(b, s);
+    const btn = document.createElement("button"); btn.className = "link"; btn.textContent = "Stop now";
+    btn.onclick = async () => { try { await api("/api/scenarios/" + encodeURIComponent(it.id), { method: "DELETE" }); await refresh(); } catch (e) { say(e.message, "err"); } };
+    row.append(left, btn); list.appendChild(row);
+  }
+}
+
+$("signin").onclick = async () => {
+  token = $("token").value.trim();
+  try { await start(); try { sessionStorage.setItem("ops-token", token); } catch (e) {} } catch (e) { /* login screen already shown */ }
+};
+$("form").onsubmit = async (ev) => {
+  ev.preventDefault(); say("");
+  try {
+    await api("/api/scenarios", { method: "POST", body: JSON.stringify({
+      partner_id: $("partner").value, capability: $("capability").value, scenario: $("scenario").value,
+      ttl_minutes: parseInt($("ttl").value, 10), target_ref: $("target").value }) });
+    say("Started. It will stop by itself.", "ok"); await refresh();
+  } catch (e) { say(e.message, "err"); }
+};
+setInterval(() => { if (!$("app").hidden) refresh().catch(() => {}); }, 15000);
+if (token) start().catch(() => showLogin());
+</script>
+</body>
+</html>

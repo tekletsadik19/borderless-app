@@ -110,7 +110,7 @@ k8s_resource(
     "partner-adapters",
     labels=["services"],
     resource_deps=["postgres"],
-    port_forwards=["8083:8080"],
+    port_forwards=["8083:8080", "8090:8090"], # 8090 = ops control panel UI (http://localhost:8090, token: local-dev-ops-token),
 )
 
 docker_build(
