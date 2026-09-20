@@ -3,15 +3,15 @@
 import SwiftUI
 
 public enum BColor {
-    public static let brand = Color(light: 0x0B6B4F, dark: 0x3EC495)
-    public static let onBrand = Color(light: 0xFFFFFF, dark: 0x06281D)
-    public static let background = Color(light: 0xF6F7F9, dark: 0x0F1216)
-    public static let surface = Color(light: 0xFFFFFF, dark: 0x181C22)
-    public static let textPrimary = Color(light: 0x14181F, dark: 0xEEF0F3)
-    public static let textSecondary = Color(light: 0x5B6472, dark: 0x9AA3B0)
-    public static let separator = Color(light: 0xDDE1E8, dark: 0x2A303A)
-    public static let danger = Color(light: 0xB3261E, dark: 0xFF8A80)
-    public static let warning = Color(light: 0x8A5A00, dark: 0xF2C14E)
+    public static let ink = Color(light: 0x0B0B0F, dark: 0xFFFFFF)
+    public static let onInk = Color(light: 0xFFFFFF, dark: 0x000000)
+    public static let accent = Color(light: 0x0B6B4F, dark: 0x3EC495)
+    public static let background = Color(light: 0xFFFFFF, dark: 0x000000)
+    public static let surface = Color(light: 0xF2F3F5, dark: 0x1C1C1E)
+    public static let textPrimary = Color(light: 0x0B0B0F, dark: 0xFFFFFF)
+    public static let textSecondary = Color(light: 0x6B7280, dark: 0x9CA3AF)
+    public static let separator = Color(light: 0xE5E7EB, dark: 0x2C2C2E)
+    public static let danger = Color(light: 0xD92D20, dark: 0xFF6B60)
     public static let success = Color(light: 0x0B6B4F, dark: 0x3EC495)
 }
 
@@ -27,16 +27,18 @@ public enum BSpacing {
 
 public enum BRadius {
     public static let sm: CGFloat = 8
-    public static let md: CGFloat = 12
-    public static let lg: CGFloat = 16
+    public static let md: CGFloat = 16
+    public static let lg: CGFloat = 24
     public static let pill: CGFloat = 999
 }
 
 public enum BTypography {
-    public static let largeTitle = (size: CGFloat(32), weight: Font.Weight.bold)
-    public static let title = (size: CGFloat(22), weight: Font.Weight.semibold)
+    public static let display = (size: CGFloat(44), weight: Font.Weight.bold)
+    public static let largeTitle = (size: CGFloat(34), weight: Font.Weight.bold)
+    public static let title = (size: CGFloat(24), weight: Font.Weight.semibold)
     public static let headline = (size: CGFloat(17), weight: Font.Weight.semibold)
     public static let body = (size: CGFloat(17), weight: Font.Weight.regular)
     public static let callout = (size: CGFloat(15), weight: Font.Weight.regular)
     public static let caption = (size: CGFloat(13), weight: Font.Weight.regular)
+    public static let keypad = (size: CGFloat(32), weight: Font.Weight.medium)
 }

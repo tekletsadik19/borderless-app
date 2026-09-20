@@ -560,6 +560,62 @@
           }
         }
       }
+    },
+    "Send money home, simply.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send money home, simply."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብ ወደ ሀገር ቤት በቀላሉ ይላኩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maallaqa gara mana ofiitti salphaatti ergi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብ ናብ ዓዲ ብቐሊሉ ስደድ።"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get started"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ጀምር"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jalqabi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ጀምር"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

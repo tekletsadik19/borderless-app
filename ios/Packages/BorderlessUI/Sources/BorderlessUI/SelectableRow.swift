@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A tappable row with a trailing checkmark, used for single-choice lists.
+/// A plain list row with a trailing checkmark for single-choice lists.
+/// No card chrome: rows sit on the page and are separated by hairlines.
 public struct SelectableRow: View {
     private let title: String
     private let subtitle: String?
@@ -18,24 +19,29 @@ public struct SelectableRow: View {
         Button(action: action) {
             HStack(spacing: BSpacing.md) {
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                    Text(title).bFont(.headline).foregroundStyle(BColor.textPrimary)
+                    Text(title)
+                        .bFont(.title)
+                        .foregroundStyle(BColor.textPrimary)
                     if let subtitle {
                         Text(subtitle).bFont(.callout).foregroundStyle(BColor.textSecondary)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: BSpacing.sm)
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? BColor.brand : BColor.separator)
+                ZStack {
+                    Circle().fill(isSelected ? BColor.ink : Color.clear)
+                    Circle().strokeBorder(isSelected ? BColor.ink : BColor.separator, lineWidth: 1.5)
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(BColor.onInk)
+                    }
+                }
+                .frame(width: 26, height: 26)
             }
-            .padding(BSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-            .overlay(
-                RoundedRectangle(cornerRadius: BRadius.md)
-                    .strokeBorder(isSelected ? BColor.brand : BColor.separator, lineWidth: isSelected ? 2 : 1)
-            )
+            .padding(.vertical, BSpacing.md)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

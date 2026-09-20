@@ -4,13 +4,13 @@ import BorderlessNetworking
 /// only by `OnboardingState.reduce`, which is a pure function, so every
 /// transition, including the illegal ones, is unit-tested without a UI.
 struct OnboardingState: Equatable {
-    enum Step: Equatable { case language, identifier, otp, createPIN, confirmPIN, done }
+    enum Step: Equatable { case welcome, language, identifier, otp, createPIN, confirmPIN, done }
 
     enum Failure: Equatable {
         case invalidCode, weakPIN, pinMismatch, tooManyAttempts, network
     }
 
-    var step: Step = .language
+    var step: Step = .welcome
     var language: AppLanguage?
     var identifier = ""
     var otpRequestID: String?
@@ -22,6 +22,19 @@ struct OnboardingState: Equatable {
     var failure: Failure?
 
     static let codeLength = 6
+
+    /// 1-based position in the progress bar; nil where none is shown.
+    static let progressSteps = 5
+    var progress: Int? {
+        switch step {
+        case .welcome, .done: nil
+        case .language: 1
+        case .identifier: 2
+        case .otp: 3
+        case .createPIN: 4
+        case .confirmPIN: 5
+        }
+    }
 
     var canContinueFromLanguage: Bool { language != nil }
     var canSubmitIdentifier: Bool { Self.isPlausibleIdentifier(identifier) && !isLoading }
@@ -37,6 +50,7 @@ struct OnboardingState: Equatable {
 }
 
 enum OnboardingAction: Equatable {
+    case getStarted
     case selectLanguage(AppLanguage)
     case continueFromLanguage
     case identifierChanged(String)
@@ -62,6 +76,9 @@ enum OnboardingEffect: Equatable {
 extension OnboardingState {
     static func reduce(_ state: inout OnboardingState, _ action: OnboardingAction) -> OnboardingEffect? {
         switch action {
+        case .getStarted:
+            state.step = .language
+
         case .selectLanguage(let language):
             state.language = language
 
@@ -169,6 +186,7 @@ extension OnboardingState {
             guard !state.isLoading else { return nil }
             state.failure = nil
             switch state.step {
+            case .language: state.step = .welcome
             case .identifier: state.step = .language
             case .otp: state.step = .identifier
             case .confirmPIN:

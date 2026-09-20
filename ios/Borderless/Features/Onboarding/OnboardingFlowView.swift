@@ -11,6 +11,7 @@ struct OnboardingFlowView: View {
             header(state)
             Group {
                 switch state.step {
+                case .welcome: WelcomeStepView(model: model)
                 case .language: LanguageStepView(model: model)
                 case .identifier: IdentifierStepView(model: model)
                 case .otp: OTPStepView(model: model)
@@ -21,28 +22,32 @@ struct OnboardingFlowView: View {
             .transition(.opacity)
         }
         .padding(.horizontal, BSpacing.lg)
-        .padding(.bottom, BSpacing.lg)
+        .padding(.bottom, BSpacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(BColor.background.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.2), value: state.step)
         .environment(\.locale, Locale(identifier: state.language?.localeIdentifier ?? Locale.current.identifier))
     }
 
-    @ViewBuilder
     private func header(_ state: OnboardingState) -> some View {
-        HStack {
-            if [.identifier, .otp, .confirmPIN].contains(state.step) {
+        HStack(spacing: BSpacing.md) {
+            if state.progress != nil {
                 Button { model.send(.back) } label: {
                     Image(systemName: "chevron.backward")
-                        .font(.title3.weight(.semibold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(BColor.textPrimary)
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text("Back"))
+                .opacity(state.step == .otp || state.step == .identifier || state.step == .confirmPIN || state.step == .language ? 1 : 0)
+                if let progress = state.progress {
+                    StepProgress(current: progress, total: OnboardingState.progressSteps)
+                }
+                Color.clear.frame(width: 44, height: 44)
             }
-            Spacer()
         }
-        .frame(height: 44)
+        .frame(height: 52)
     }
 }
 

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The single full-width call to action on a screen.
+/// The single full-width call to action on a screen: an ink pill, the
+/// highest-contrast element so the next step is never ambiguous.
 public struct PrimaryButton: View {
     private let title: LocalizedStringKey
     private let isLoading: Bool
@@ -17,13 +18,24 @@ public struct PrimaryButton: View {
         Button(action: action) {
             ZStack {
                 Text(title).bFont(.headline).opacity(isLoading ? 0 : 1)
-                if isLoading { ProgressView().tint(BColor.onBrand) }
+                if isLoading { ProgressView().tint(BColor.onInk) }
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(BColor.onBrand)
-            .background(BColor.brand.opacity(isEnabled ? 1 : 0.4), in: RoundedRectangle(cornerRadius: BRadius.md))
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .padding(.horizontal, BSpacing.md)
+            .foregroundStyle(BColor.onInk)
+            .background(BColor.ink.opacity(isEnabled ? 1 : 0.18), in: Capsule())
         }
+        .buttonStyle(PressScaleStyle())
         .disabled(isLoading)
         .accessibilityAddTraits(isLoading ? .updatesFrequently : [])
+    }
+}
+
+/// Subtle press feedback shared by tappable controls.
+struct PressScaleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

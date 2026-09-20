@@ -5,7 +5,7 @@ import SwiftUI
 /// should wrap rather than truncate: pair this with `.fixedSize(horizontal: false, vertical: true)`
 /// where a line must show in full.
 public struct BFont: ViewModifier {
-    public enum Style { case largeTitle, title, headline, body, callout, caption }
+    public enum Style { case display, largeTitle, title, headline, body, callout, caption, keypad }
 
     private let style: Style
     @ScaledMetric private var size: CGFloat
@@ -21,12 +21,14 @@ public struct BFont: ViewModifier {
 
     private static func token(_ style: Style) -> (size: CGFloat, weight: Font.Weight) {
         switch style {
+        case .display: BTypography.display
         case .largeTitle: BTypography.largeTitle
         case .title: BTypography.title
         case .headline: BTypography.headline
         case .body: BTypography.body
         case .callout: BTypography.callout
         case .caption: BTypography.caption
+        case .keypad: BTypography.keypad
         }
     }
 }

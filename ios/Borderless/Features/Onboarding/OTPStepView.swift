@@ -9,25 +9,27 @@ struct OTPStepView: View {
         let state = model.state
         VStack(alignment: .leading, spacing: BSpacing.lg) {
             StepHeading(title: "Enter the code", subtitle: "Sent to \(state.identifier)")
-            TextField(
-                "000000",
-                text: Binding(get: { state.code }, set: { model.send(.codeChanged($0)) })
-            )
-            .textContentType(.oneTimeCode)
-            .keyboardType(.numberPad)
-            .focused($focused)
-            .multilineTextAlignment(.center)
-            .font(.system(size: 32, weight: .semibold, design: .monospaced))
-            .padding(BSpacing.md)
-            .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-            .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.separator))
+            ZStack {
+                OTPBoxes(code: state.code, length: OnboardingState.codeLength, hasError: state.failure != nil)
+                // The real input: invisible, owns focus and the one-time-code autofill.
+                TextField("", text: Binding(get: { state.code }, set: { model.send(.codeChanged($0)) }))
+                    .textContentType(.oneTimeCode)
+                    .keyboardType(.numberPad)
+                    .focused($focused)
+                    .foregroundStyle(.clear)
+                    .tint(.clear)
+                    .opacity(0.02)
+                    .accessibilityLabel(Text("Enter the code"))
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
             .onChange(of: state.code) { _, code in
                 if code.count == OnboardingState.codeLength { model.send(.submitCode) }
             }
             FailureBanner(failure: state.failure)
             Button("Resend code") { model.send(.submitIdentifier) }
-                .bFont(.callout)
-                .foregroundStyle(BColor.brand)
+                .bFont(.headline)
+                .foregroundStyle(BColor.textPrimary)
                 .disabled(state.isLoading)
             Spacer()
             PrimaryButton("Continue", isLoading: state.isLoading) { model.send(.submitCode) }

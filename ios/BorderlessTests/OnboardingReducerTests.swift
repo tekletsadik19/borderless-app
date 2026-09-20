@@ -15,8 +15,19 @@ final class OnboardingReducerTests: XCTestCase {
         return last
     }
 
-    func testCannotLeaveLanguageStepWithoutChoosing() {
+    func testWelcomeLeadsToLanguageAndBack() {
         var state = OnboardingState()
+        XCTAssertEqual(state.step, .welcome)
+        XCTAssertNil(state.progress)
+        _ = reduce(&state, .getStarted)
+        XCTAssertEqual(state.step, .language)
+        XCTAssertEqual(state.progress, 1)
+        _ = reduce(&state, .back)
+        XCTAssertEqual(state.step, .welcome)
+    }
+
+    func testCannotLeaveLanguageStepWithoutChoosing() {
+        var state = OnboardingState(step: .language)
         XCTAssertNil(reduce(&state, .continueFromLanguage))
         XCTAssertEqual(state.step, .language)
         _ = reduce(&state, .selectLanguage(.amharic), .continueFromLanguage)

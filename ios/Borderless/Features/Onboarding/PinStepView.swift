@@ -13,10 +13,10 @@ struct PinStepView: View {
                 title: isConfirming ? "Confirm your PIN" : "Create your PIN",
                 subtitle: isConfirming ? nil : "Choose 6 digits you'll remember. Avoid 123456 or 111111."
             )
-            PinDots(length: 6, filled: isConfirming ? state.confirmPIN.count : state.pin.count)
-                .padding(.top, BSpacing.md)
+            PinDots(length: 6, filled: isConfirming ? state.confirmPIN.count : state.pin.count, hasError: state.failure != nil)
+                .padding(.top, BSpacing.lg)
             FailureBanner(failure: state.failure)
-            Spacer()
+            Spacer(minLength: BSpacing.md)
             NumberPad(onDigit: { model.send(.pinDigit($0)) }, onDelete: { model.send(.pinDelete) })
                 .disabled(state.isLoading)
         }

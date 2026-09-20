@@ -38,6 +38,12 @@ final class OnboardingSnapshotTests: XCTestCase {
         )
     }
 
+    func testWelcomeInEveryLanguage() {
+        for language in AppLanguage.allCases {
+            snapshot(OnboardingState(step: .welcome, language: language), named: language.localeIdentifier)
+        }
+    }
+
     func testLanguageStepInEveryLanguage() {
         for language in AppLanguage.allCases {
             snapshot(OnboardingState(step: .language, language: language), named: language.localeIdentifier)

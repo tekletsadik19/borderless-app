@@ -5,7 +5,7 @@ Native iOS app (Swift/SwiftUI, iOS 17+). Architecture: see
 
 ## Status
 
-Scaffold (issue #7): design tokens, onboarding flow (language, phone or
+Scaffold (issue #7): design tokens, onboarding flow (welcome, language, phone or
 email, OTP, PIN create and confirm) against a **stub** identity client,
 generated Connect-Swift clients for every proto, unit and snapshot tests.
 Wiring the real backend is issue #15. Not yet done: fastlane `beta`

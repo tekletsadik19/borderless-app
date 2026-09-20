@@ -18,10 +18,14 @@ struct IdentifierStepView: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($focused)
-            .bFont(.body)
-            .padding(BSpacing.md)
+            .bFont(.title)
+            .padding(.horizontal, BSpacing.md)
+            .frame(minHeight: 64)
             .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-            .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.separator))
+            .overlay(
+                RoundedRectangle(cornerRadius: BRadius.md)
+                    .strokeBorder(state.failure == nil ? (focused ? BColor.ink : Color.clear) : BColor.danger, lineWidth: 2)
+            )
             .submitLabel(.continue)
             .onSubmit { model.send(.submitIdentifier) }
             FailureBanner(failure: state.failure)
