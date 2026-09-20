@@ -30,10 +30,11 @@ final class OnboardingSnapshotTests: XCTestCase {
         let view = OnboardingFlowView(model: model)
             .environment(\.locale, Locale(identifier: state.language.localeIdentifier))
             .environment(\.dynamicTypeSize, dynamicType)
+            .environment(\.autofocusFields, false)
             .frame(width: size.width, height: size.height)
         assertSnapshot(
             of: UIHostingController(rootView: view),
-            as: .image(on: .init(safeArea: .init(top: 47, left: 0, bottom: 34, right: 0), size: size, traits: .init()), precision: 1, perceptualPrecision: 0.98),
+            as: .image(on: .init(safeArea: .init(top: 47, left: 0, bottom: 34, right: 0), size: size, traits: .init(userInterfaceStyle: .light)), precision: 1, perceptualPrecision: 0.98),
             named: name, testName: testName
         )
     }
@@ -54,6 +55,10 @@ final class OnboardingSnapshotTests: XCTestCase {
 
     func testPasscodeWithError() {
         forEachLanguage { OnboardingState(step: .createPasscode, language: $0, passcode: "48", failure: .weakPasscode) }
+    }
+
+    func testConfirmPasscode() {
+        forEachLanguage { OnboardingState(step: .confirmPasscode, language: $0, passcode: "482915", confirmPasscode: "48") }
     }
 
     func testFaceIDOptIn() { forEachLanguage { OnboardingState(step: .biometrics, language: $0) } }

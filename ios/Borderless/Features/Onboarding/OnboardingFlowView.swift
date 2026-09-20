@@ -40,6 +40,13 @@ struct OnboardingFlowView: View {
         case .phone: PhoneView(model: model)
         case .code: CodeView(model: model)
         case .createPasscode, .confirmPasscode, .enterPasscode: PasscodeView(model: model)
+        case .personalDetails: PersonalDetailsView(model: model)
+        case .kycIntro: KycIntroView(model: model)
+        case .kycDocumentType: KycDocumentTypeView(model: model)
+        case .kycCaptureDocument: KycCaptureView(model: model, isSelfie: false)
+        case .kycSelfie: KycCaptureView(model: model, isSelfie: true)
+        case .kycChecking: KycCheckingView()
+        case .kycResult: KycResultView(model: model)
         case .biometrics:
             OptInView(
                 symbol: "faceid",
@@ -78,7 +85,7 @@ struct OnboardingFlowView: View {
             }
             Spacer()
         }
-        .frame(height: 52)
+        .frame(height: BSize.topBar)
     }
 }
 
@@ -107,6 +114,7 @@ extension OnboardingState.Failure {
         case .wrongPasscode: "That passcode isn't right. Try again."
         case .tooManyAttempts: "Too many attempts. Wait a bit and try again."
         case .network: "Something went wrong. Check your connection and try again."
+        case .appleFailed: "Sign in with Apple didn't work. Try again or use your phone number."
         }
     }
 }

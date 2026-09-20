@@ -36,13 +36,22 @@ public enum BRadius {
     public static let pill: CGFloat = 999
 }
 
+public enum BSize {
+    public static let field: CGFloat = 48
+    public static let button: CGFloat = 52
+    public static let row: CGFloat = 60
+    public static let avatar: CGFloat = 40
+    public static let topBar: CGFloat = 48
+    public static let keypadRow: CGFloat = 60
+}
+
 public enum BTypography {
-    public static let display = (size: CGFloat(40), weight: Font.Weight.semibold)
-    public static let largeTitle = (size: CGFloat(30), weight: Font.Weight.semibold)
-    public static let title = (size: CGFloat(22), weight: Font.Weight.semibold)
-    public static let headline = (size: CGFloat(17), weight: Font.Weight.semibold)
-    public static let body = (size: CGFloat(17), weight: Font.Weight.regular)
-    public static let callout = (size: CGFloat(15), weight: Font.Weight.regular)
-    public static let caption = (size: CGFloat(13), weight: Font.Weight.regular)
-    public static let keypad = (size: CGFloat(30), weight: Font.Weight.regular)
+    public static let display = (size: CGFloat(36), weight: Font.Weight.semibold)
+    public static let largeTitle = (size: CGFloat(28), weight: Font.Weight.semibold)
+    public static let title = (size: CGFloat(20), weight: Font.Weight.semibold)
+    public static let headline = (size: CGFloat(16), weight: Font.Weight.semibold)
+    public static let body = (size: CGFloat(16), weight: Font.Weight.regular)
+    public static let callout = (size: CGFloat(14), weight: Font.Weight.regular)
+    public static let caption = (size: CGFloat(12), weight: Font.Weight.regular)
+    public static let keypad = (size: CGFloat(28), weight: Font.Weight.regular)
 }

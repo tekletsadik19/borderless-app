@@ -20,7 +20,7 @@ def rgb(hex_: str) -> str:
 
 
 def swift() -> str:
-    c, sp, rd, ty = TOKENS["color"], TOKENS["spacing"], TOKENS["radius"], TOKENS["typography"]
+    c, sp, rd, ty, sz = TOKENS["color"], TOKENS["spacing"], TOKENS["radius"], TOKENS["typography"], TOKENS["size"]
     out = [HEADER, "import SwiftUI\n", "public enum BColor {"]
     for name, v in c.items():
         out.append(f"    public static let {name} = Color(light: {rgb(v['light'])}, dark: {rgb(v['dark'])})")
@@ -28,6 +28,8 @@ def swift() -> str:
     out += [f"    public static let {k}: CGFloat = {v}" for k, v in sp.items()]
     out += ["}\n", "public enum BRadius {"]
     out += [f"    public static let {k}: CGFloat = {v}" for k, v in rd.items()]
+    out += ["}\n", "public enum BSize {"]
+    out += [f"    public static let {k}: CGFloat = {v}" for k, v in sz.items()]
     out += ["}\n", "public enum BTypography {"]
     for k, v in ty.items():
         out.append(f"    public static let {k} = (size: CGFloat({v['size']}), weight: Font.Weight.{v['weight']})")

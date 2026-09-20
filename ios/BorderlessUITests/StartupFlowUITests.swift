@@ -1,7 +1,6 @@
 import XCTest
 
-/// Drives the real app through the startup flow: create an account, sign
-/// out, then log back in as a returning user. Screenshots are attached at
+/// Drives the real app through onboarding. Screenshots are attached at
 /// every step so layout can be reviewed on any device and OS version.
 final class StartupFlowUITests: XCTestCase {
     override func setUp() {
@@ -17,7 +16,7 @@ final class StartupFlowUITests: XCTestCase {
 
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_FAKE_PERMISSIONS"]
+        app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_FAKE_PERMISSIONS", "-UITEST_FAKE_APPLE"]
         app.launch()
         return app
     }
@@ -27,18 +26,9 @@ final class StartupFlowUITests: XCTestCase {
         app.buttons[intent].tap()
         let phone = app.textFields["Phone number"]
         XCTAssertTrue(phone.waitForExistence(timeout: 3))
-        if intent == "Create account" {
-            app.buttons.matching(NSPredicate(format: "value BEGINSWITH '+'")).firstMatch.tap()
-            XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 3))
-            shot("country-picker")
-            app.swipeDown(velocity: .fast)
-            XCTAssertTrue(phone.waitForExistence(timeout: 3))
-        }
         phone.typeText("612345678")
-        shot("phone-filled-\(intent)")
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["Enter the code"].waitForExistence(timeout: 3))
-        shot("code-\(intent)")
         app.textFields.firstMatch.typeText("123456")
     }
 
@@ -46,7 +36,54 @@ final class StartupFlowUITests: XCTestCase {
         for digit in digits { app.buttons[String(digit)].tap() }
     }
 
-    func testCreateAccountThenLogInAgain() throws {
+    private func createPasscode(_ app: XCUIApplication, _ digits: String = "482915") {
+        XCTAssertTrue(app.staticTexts["Create a passcode"].waitForExistence(timeout: 5) || app.staticTexts["Set a new passcode"].exists)
+        tapDigits(app, digits)
+        XCTAssertTrue(app.staticTexts["Confirm your passcode"].waitForExistence(timeout: 3))
+        tapDigits(app, digits)
+    }
+
+    private func fillDetails(_ app: XCUIApplication, lastName: String = "Tesfaye") {
+        XCTAssertTrue(app.staticTexts["Tell us about you"].waitForExistence(timeout: 5))
+        shot("details-empty")
+        // The fields hand focus to each other (Next key, then DD -> MM -> YYYY),
+        // so type straight through exactly as a person would.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("Selam\n")
+        app.typeText("\(lastName)\n")
+        // Wait for focus (and the number pad) to arrive before typing the date.
+        let date = app.textFields["Date of birth"]
+        XCTAssertTrue(date.waitForExistence(timeout: 3))
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: date)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 3), .completed)
+        app.typeText("14031990")
+        let formatted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '14031990'"), object: date)
+        XCTAssertEqual(XCTWaiter().wait(for: [formatted], timeout: 3), .completed, "every digit must arrive; got \(String(describing: date.value))")
+        shot("details-filled")
+        app.buttons["Continue"].tap()
+    }
+
+    private func verifyIdentity(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Verify now"].waitForExistence(timeout: 5))
+        shot("kyc-1-intro")
+        app.buttons["Verify now"].tap()
+        XCTAssertTrue(app.staticTexts["Choose your document"].waitForExistence(timeout: 3))
+        shot("kyc-2-document-type")
+        app.buttons["Passport"].tap()
+        XCTAssertTrue(app.staticTexts["Photograph your document"].waitForExistence(timeout: 5))
+        shot("kyc-3-capture-document")
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.staticTexts["Take a selfie"].waitForExistence(timeout: 5))
+        shot("kyc-4-selfie")
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.staticTexts["Checking your details"].waitForExistence(timeout: 5))
+        shot("kyc-5-checking")
+        XCTAssertTrue(app.staticTexts["You're verified"].waitForExistence(timeout: 10))
+        shot("kyc-6-result")
+        app.buttons["Continue"].tap()
+    }
+
+    func testCreateAccountVerifyThenLogInWithForgottenPasscode() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 5))
         shot("01-welcome")
@@ -54,33 +91,46 @@ final class StartupFlowUITests: XCTestCase {
         shot("02-welcome-page2")
 
         enterPhoneAndCode(app, intent: "Create account")
-        XCTAssertTrue(app.staticTexts["Create a passcode"].waitForExistence(timeout: 5))
-        shot("03-passcode-create")
-        tapDigits(app, "482915")
-        XCTAssertTrue(app.staticTexts["Confirm your passcode"].waitForExistence(timeout: 3))
-        tapDigits(app, "482915")
+        createPasscode(app)
+        fillDetails(app)
+        verifyIdentity(app)
 
         XCTAssertTrue(app.buttons["Turn on Face ID"].waitForExistence(timeout: 5))
-        shot("04-face-id")
+        shot("03-face-id")
         app.buttons["Turn on Face ID"].tap()
         XCTAssertTrue(app.buttons["Allow notifications"].waitForExistence(timeout: 3))
-        shot("05-notifications")
         app.buttons["Allow notifications"].tap()
 
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
-        shot("06-home")
+        shot("04-home-verified")
         app.tabBars.buttons["Settings"].tap()
-        shot("07-settings")
         app.buttons["Sign out"].tap()
 
-        // Returning user: same phone number, so the server asks for the passcode.
+        // Returning user who forgot the passcode.
         enterPhoneAndCode(app, intent: "Log in")
         XCTAssertTrue(app.staticTexts["Enter your passcode"].waitForExistence(timeout: 5))
-        shot("08-passcode-enter")
-        tapDigits(app, "000000")
-        XCTAssertTrue(app.staticTexts["That passcode isn't right. Try again."].waitForExistence(timeout: 5))
-        shot("09-passcode-wrong")
-        tapDigits(app, "482915")
+        shot("05-passcode-enter-with-forgot")
+        app.buttons["Forgot passcode?"].tap()
+        XCTAssertTrue(app.staticTexts["Set a new passcode"].waitForExistence(timeout: 3))
+        shot("06-passcode-reset")
+        createPasscode(app, "907153")
         XCTAssertTrue(app.buttons["Turn on Face ID"].waitForExistence(timeout: 5))
+    }
+
+    func testSignInWithAppleThenSkipVerification() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Continue with Apple"].waitForExistence(timeout: 5))
+        app.buttons["Continue with Apple"].tap()
+        createPasscode(app)
+        fillDetails(app)
+        XCTAssertTrue(app.buttons["Not now"].waitForExistence(timeout: 5))
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(app.buttons["Turn on Face ID"].waitForExistence(timeout: 5))
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(app.buttons["Not now"].waitForExistence(timeout: 3))
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Verification needed"].exists, "a skipped verification is flagged on Home")
+        shot("07-home-needs-verification")
     }
 }

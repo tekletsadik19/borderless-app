@@ -4,6 +4,7 @@ import SwiftUI
 struct PhoneView: View {
     let model: OnboardingViewModel
     @FocusState private var focused: Bool
+    @Environment(\.autofocusFields) private var autofocus
     @State private var showsCountries = false
 
     var body: some View {
@@ -21,7 +22,7 @@ struct PhoneView: View {
                             Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(BColor.textSecondary)
                         }
                         .padding(.horizontal, BSpacing.sm)
-                        .frame(height: 60)
+                        .frame(height: BSize.field)
                         .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
                     }
                     .accessibilityLabel(Text(state.country.localizedName))
@@ -31,10 +32,10 @@ struct PhoneView: View {
                         .textContentType(.telephoneNumber)
                         .keyboardType(.numberPad)
                         .focused($focused)
-                        .bFont(.headline)
+                        .bFont(.body)
                         .monospacedDigit()
                         .padding(.horizontal, BSpacing.md)
-                        .frame(height: 60)
+                        .frame(height: BSize.field)
                         .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
                         .overlay(
                             RoundedRectangle(cornerRadius: BRadius.md)
@@ -54,7 +55,7 @@ struct PhoneView: View {
                     .disabled(!state.canSubmitPhone)
             }
         }
-        .onAppear { focused = true }
+        .onAppear { focused = autofocus }
         .sheet(isPresented: $showsCountries) {
             CountryPicker(selection: state.country) { country in
                 model.send(.selectCountry(country))

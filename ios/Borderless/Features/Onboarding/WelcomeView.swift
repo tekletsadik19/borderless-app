@@ -36,7 +36,7 @@ struct WelcomeView: View {
                 Spacer()
                 languageChip(state.language)
             }
-            .frame(height: 52)
+            .frame(height: BSize.topBar)
 
             TabView(selection: $page) {
                 ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
@@ -65,9 +65,19 @@ struct WelcomeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, BSpacing.md)
 
-            VStack(spacing: BSpacing.sm) {
-                PrimaryButton("Create account", style: .onDark) { model.send(.getStarted(.signUp)) }
+            if state.failure != nil {
+                Text(state.failure?.message ?? "")
+                    .bFont(.callout)
+                    .foregroundStyle(BColor.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, BSpacing.xs)
+            }
+            VStack(spacing: BSpacing.xs) {
+                PrimaryButton("Continue with Apple", style: .onDark, systemImage: "apple.logo", isLoading: state.isLoading) { model.signInWithApple() }
+                PrimaryButton("Create account", style: .heroSecondary) { model.send(.getStarted(.signUp)) }
+                    .disabled(state.isLoading)
                 PrimaryButton("Log in", style: .outlineOnDark) { model.send(.getStarted(.logIn)) }
+                    .disabled(state.isLoading)
             }
             .padding(.bottom, BSpacing.md)
         }

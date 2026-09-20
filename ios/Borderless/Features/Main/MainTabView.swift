@@ -13,7 +13,7 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            HomeView(send: model.send, onSend: { showsSend = true })
+            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, onSend: { showsSend = true })
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(Tab.home)
             Color.clear
@@ -42,6 +42,7 @@ struct MainTabView: View {
 
 struct HomeView: View {
     let send: SendViewModel
+    let verification: VerificationStatus
     let onSend: () -> Void
     @Environment(\.locale) private var locale
 
@@ -70,6 +71,8 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
 
+                if verification != .verified { verificationBanner }
+
                 if let transfer = send.latestTransfer {
                     VStack(alignment: .leading, spacing: BSpacing.xs) {
                         Text("Latest transfer").bFont(.headline).foregroundStyle(BColor.textPrimary)
@@ -94,6 +97,27 @@ struct HomeView: View {
             .padding(BSpacing.lg)
         }
         .background(BColor.background)
+    }
+
+    private var verificationBanner: some View {
+        HStack(alignment: .top, spacing: BSpacing.sm) {
+            Image(systemName: verification == .pending ? "clock.fill" : "person.text.rectangle")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(BColor.ink)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                Text(verification == .pending ? "We're reviewing your documents" : "Verification needed")
+                    .bFont(.headline).foregroundStyle(BColor.textPrimary)
+                Text(verification == .pending
+                     ? "This usually takes up to a day. We'll notify you as soon as it's done."
+                     : "You'll need to verify your identity before your first transfer.")
+                    .bFont(.callout).foregroundStyle(BColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .cardStyle()
+        .accessibilityElement(children: .combine)
     }
 
     private func status(_ status: TransferStatus) -> LocalizedStringKey {

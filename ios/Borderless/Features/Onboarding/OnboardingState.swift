@@ -7,17 +7,88 @@ import Foundation
 ///
 /// Flow:  welcome -> phone -> code -> ( new user: create -> confirm
 ///                                    | returning: enter passcode )
+///        -> (new user: personal details -> identity verification, skippable)
 ///        -> Face ID opt-in -> notifications opt-in -> app
+///
+/// Sign in with Apple replaces phone + code; "Forgot passcode?" replaces
+/// enter-passcode with create/confirm against ResetPin.
 struct OnboardingState: Equatable {
     enum Step: Equatable {
-        case welcome, phone, code, createPasscode, confirmPasscode, enterPasscode, biometrics, notifications
+        case welcome, phone, code, createPasscode, confirmPasscode, enterPasscode
+        case personalDetails, kycIntro, kycDocumentType, kycCaptureDocument, kycSelfie, kycChecking, kycResult
+        case biometrics, notifications
     }
 
     enum Intent: Equatable { case signUp, logIn }
 
     enum Failure: Equatable {
-        case invalidCode, weakPasscode, passcodeMismatch, wrongPasscode, tooManyAttempts, network
+        case invalidCode, weakPasscode, passcodeMismatch, wrongPasscode, tooManyAttempts, network, appleFailed
     }
+
+    /// The personal-details form as typed. Kept as text so a half-entered
+    /// date is representable; `details` is non-nil only when it is complete.
+    struct DetailsDraft: Equatable {
+        var firstName = ""
+        var lastName = ""
+        var day = ""
+        var month = ""
+        var year = ""
+        var country: Country = .deviceDefault
+
+        /// The date as one string, "14/03/1990", slashes added as digits
+        /// arrive. One field means no focus hopping to drop keystrokes.
+        var dateText: String {
+            get { Self.formatDate(day + month + year) }
+            set {
+                let digits = newValue.filter { $0.isASCII && $0.isNumber }.prefix(8)
+                day = String(digits.prefix(2))
+                month = String(digits.dropFirst(2).prefix(2))
+                year = String(digits.dropFirst(4).prefix(4))
+            }
+        }
+
+        /// Keeps at most 8 digits and inserts the slashes: "14031990" -> "14/03/1990".
+        static func formatDate(_ raw: String) -> String {
+            var out = ""
+            for (index, character) in raw.filter({ $0.isASCII && $0.isNumber }).prefix(8).enumerated() {
+                if index == 2 || index == 4 { out.append("/") }
+                out.append(character)
+            }
+            return out
+        }
+
+        /// Digits only, capped: 2 for day and month, 4 for the year.
+        func sanitized() -> DetailsDraft {
+            var copy = self
+            copy.firstName = String(firstName.prefix(60))
+            copy.lastName = String(lastName.prefix(60))
+            copy.day = String(day.filter { $0.isASCII && $0.isNumber }.prefix(2))
+            copy.month = String(month.filter { $0.isASCII && $0.isNumber }.prefix(2))
+            copy.year = String(year.filter { $0.isASCII && $0.isNumber }.prefix(4))
+            return copy
+        }
+
+        var details: PersonalDetails? {
+            guard let d = Int(day), let m = Int(month), year.count == 4, let y = Int(year) else { return nil }
+            let value = PersonalDetails(
+                firstName: firstName.trimmingCharacters(in: .whitespaces), lastName: lastName.trimmingCharacters(in: .whitespaces),
+                birthDay: d, birthMonth: m, birthYear: y, countryCode: country.regionCode
+            )
+            return value.hasNames ? value : nil
+        }
+
+        func isComplete(now: Date) -> Bool { details?.isAdult(on: now) == true }
+
+        /// A fully typed date that cannot be right, worth telling the user about.
+        func dateProblem(now: Date) -> DateProblem? {
+            guard day.count >= 1, month.count >= 1, year.count == 4, let y = Int(year), let m = Int(month), let d = Int(day) else { return nil }
+            let probe = PersonalDetails(firstName: "x", lastName: "x", birthDay: d, birthMonth: m, birthYear: y, countryCode: "NL")
+            guard probe.birthDate() != nil else { return .notADate }
+            return probe.isAdult(on: now) ? nil : .notAnAdult
+        }
+    }
+
+    enum DateProblem: Equatable { case notADate, notAnAdult }
 
     static let codeLength = 6
     static let phoneDigitRange = 6...12
@@ -37,6 +108,12 @@ struct OnboardingState: Equatable {
     var confirmPasscode = ""
     var session: AuthSession?
     var biometricsEnabled = false
+    var isResetting = false
+    var draft = DetailsDraft()
+    var kycDocument: KycDocumentType?
+    var kycSessionID: String?
+    var kycOutcome: KycOutcome?
+    var verification: VerificationStatus = .notStarted
     var isLoading = false
     var failure: Failure?
 
@@ -53,7 +130,7 @@ struct OnboardingState: Equatable {
 
     var showsBack: Bool {
         switch step {
-        case .welcome, .biometrics, .notifications: false
+        case .welcome, .biometrics, .notifications, .personalDetails, .kycIntro, .kycChecking, .kycResult: false
         default: true
         }
     }
@@ -65,8 +142,15 @@ struct OnboardingState: Equatable {
     }
 }
 
+/// A successful call with nothing to return (`Void` is not Equatable).
+enum Ack: Equatable, Sendable { case done }
+
 enum OnboardingAction: Equatable {
     case getStarted(OnboardingState.Intent)
+    case appleAuthorized(identityToken: String, nonce: String)
+    case appleFailed
+    case appleVerified(Result<OTPVerification, IdentityError>)
+    case forgotPasscode
     case selectLanguage(AppLanguage)
     case selectCountry(Country)
     case phoneChanged(String)
@@ -80,6 +164,18 @@ enum OnboardingAction: Equatable {
     case passcodeDelete
     case accountCreated(Result<AuthSession, IdentityError>)
     case loggedIn(Result<AuthSession, IdentityError>)
+    case detailsEdited(OnboardingState.DetailsDraft)
+    case submitDetails(now: Date)
+    case detailsSaved(Result<Ack, ProfileError>)
+    case verifyNow
+    case skipVerification
+    case documentSelected(KycDocumentType)
+    case kycStarted(Result<String, KycError>)
+    case photoCaptured(Data)
+    case photoUploaded(Result<Ack, KycError>)
+    case kycFinished(Result<KycOutcome, KycError>)
+    case retryVerification
+    case continueAfterVerification
     case enableBiometrics
     case skipBiometrics
     case biometricsResolved(Bool)
@@ -96,9 +192,15 @@ enum OnboardingEffect: Equatable {
     case verifyOTP(requestID: String, code: String)
     case setPasscode(preAuthToken: String, passcode: String, language: AppLanguage)
     case logIn(preAuthToken: String, passcode: String)
+    case verifyApple(identityToken: String, nonce: String)
+    case resetPasscode(preAuthToken: String, passcode: String)
+    case saveDetails(PersonalDetails)
+    case startKyc(KycDocumentType, applicant: PersonalDetails)
+    case uploadPhoto(sessionID: String, photo: KycPhoto, data: Data)
+    case submitKyc(sessionID: String)
     case requestBiometrics
     case requestNotifications
-    case finish(AuthSession, AppLanguage, biometricsEnabled: Bool)
+    case finish(AuthSession, AppLanguage, biometricsEnabled: Bool, verification: VerificationStatus)
 }
 
 extension OnboardingState {
@@ -107,6 +209,24 @@ extension OnboardingState {
         case .getStarted(let intent):
             state.intent = intent
             state.step = .phone
+
+        case .appleAuthorized(let token, let nonce):
+            guard state.step == .welcome, !state.isLoading else { return nil }
+            state.isLoading = true
+            state.failure = nil
+            return .verifyApple(identityToken: token, nonce: nonce)
+
+        case .appleFailed:
+            state.isLoading = false
+            state.failure = .appleFailed
+
+        case .appleVerified(.success(let verification)):
+            state.isLoading = false
+            return enterPasscodeFlow(&state, verification)
+
+        case .appleVerified(.failure):
+            state.isLoading = false
+            state.failure = .appleFailed
 
         case .selectLanguage(let language):
             state.language = language
@@ -154,16 +274,20 @@ extension OnboardingState {
 
         case .otpVerified(.success(let verification)):
             state.isLoading = false
-            state.preAuthToken = verification.preAuthToken
-            state.isNewUser = verification.isNewUser
-            state.passcode = ""
-            state.confirmPasscode = ""
-            state.step = verification.isNewUser ? .createPasscode : .enterPasscode
+            return enterPasscodeFlow(&state, verification)
 
         case .otpVerified(.failure(let error)):
             state.isLoading = false
             state.code = ""
             state.failure = Failure(error)
+
+        case .forgotPasscode:
+            guard state.step == .enterPasscode, !state.isLoading else { return nil }
+            state.isResetting = true
+            state.passcode = ""
+            state.confirmPasscode = ""
+            state.failure = nil
+            state.step = .createPasscode
 
         case .passcodeDigit(let digit):
             return reduceDigit(&state, digit)
@@ -177,9 +301,15 @@ extension OnboardingState {
             default: return nil
             }
 
-        case .accountCreated(.success(let session)), .loggedIn(.success(let session)):
+        case .accountCreated(.success(let session)):
             state.isLoading = false
             state.session = session
+            state.step = .personalDetails
+
+        case .loggedIn(.success(let session)):
+            state.isLoading = false
+            state.session = session
+            state.isResetting = false
             state.step = .biometrics
 
         case .accountCreated(.failure(let error)):
@@ -192,7 +322,112 @@ extension OnboardingState {
         case .loggedIn(.failure(let error)):
             state.isLoading = false
             state.passcode = ""
+            state.confirmPasscode = ""
+            if state.isResetting { state.step = .createPasscode }
             state.failure = Failure(error)
+
+        case .detailsEdited(let draft):
+            guard state.step == .personalDetails else { return nil }
+            state.draft = draft.sanitized()
+            state.failure = nil
+
+        case .submitDetails(let now):
+            guard state.step == .personalDetails, !state.isLoading, state.draft.isComplete(now: now), let details = state.draft.details else { return nil }
+            state.isLoading = true
+            state.failure = nil
+            return .saveDetails(details)
+
+        case .detailsSaved(.success):
+            state.isLoading = false
+            state.step = .kycIntro
+
+        case .detailsSaved(.failure):
+            state.isLoading = false
+            state.failure = .network
+
+        case .verifyNow:
+            guard state.step == .kycIntro else { return nil }
+            state.step = .kycDocumentType
+
+        case .skipVerification:
+            guard state.step == .kycIntro || state.step == .kycResult else { return nil }
+            state.step = .biometrics
+
+        case .documentSelected(let type):
+            guard state.step == .kycDocumentType, !state.isLoading, let applicant = state.draft.details else { return nil }
+            state.kycDocument = type
+            state.isLoading = true
+            state.failure = nil
+            return .startKyc(type, applicant: applicant)
+
+        case .kycStarted(.success(let id)):
+            state.isLoading = false
+            state.kycSessionID = id
+            state.step = .kycCaptureDocument
+
+        case .kycStarted(.failure):
+            state.isLoading = false
+            state.failure = .network
+
+        case .photoCaptured(let data):
+            guard let id = state.kycSessionID, !state.isLoading else { return nil }
+            state.failure = nil
+            switch state.step {
+            case .kycCaptureDocument:
+                state.isLoading = true
+                return .uploadPhoto(sessionID: id, photo: .documentFront, data: data)
+            case .kycSelfie:
+                state.isLoading = true
+                return .uploadPhoto(sessionID: id, photo: .selfie, data: data)
+            default:
+                return nil
+            }
+
+        case .photoUploaded(.success):
+            state.isLoading = false
+            switch state.step {
+            case .kycCaptureDocument:
+                state.step = .kycSelfie
+            case .kycSelfie:
+                guard let id = state.kycSessionID else { return nil }
+                state.step = .kycChecking
+                return .submitKyc(sessionID: id)
+            default:
+                break
+            }
+
+        case .photoUploaded(.failure):
+            state.isLoading = false
+            state.failure = .network
+
+        case .kycFinished(.success(let outcome)):
+            state.kycOutcome = outcome
+            state.verification = switch outcome {
+            case .approved: .verified
+            case .needsReview: .pending
+            case .rejected: .notStarted
+            }
+            state.step = .kycResult
+
+        case .kycFinished(.failure):
+            state.kycOutcome = nil
+            state.failure = .network
+            state.step = .kycResult
+
+        case .retryVerification:
+            guard state.step == .kycResult else { return nil }
+            state.failure = nil
+            if state.kycOutcome == nil, let id = state.kycSessionID {
+                state.step = .kycChecking
+                return .submitKyc(sessionID: id)
+            }
+            state.kycSessionID = nil
+            state.kycOutcome = nil
+            state.step = .kycDocumentType
+
+        case .continueAfterVerification:
+            guard state.step == .kycResult else { return nil }
+            state.step = .biometrics
 
         case .enableBiometrics:
             guard state.step == .biometrics, !state.isLoading else { return nil }
@@ -217,7 +452,7 @@ extension OnboardingState {
         case .skipNotifications, .notificationsResolved:
             guard state.step == .notifications, let session = state.session else { return nil }
             state.isLoading = false
-            return .finish(session, state.language, biometricsEnabled: state.biometricsEnabled)
+            return .finish(session, state.language, biometricsEnabled: state.biometricsEnabled, verification: state.verification)
 
         case .back:
             guard !state.isLoading else { return nil }
@@ -225,13 +460,34 @@ extension OnboardingState {
             switch state.step {
             case .phone: state.step = .welcome
             case .code: state.step = .phone
-            case .createPasscode, .enterPasscode: state.step = .code
+            case .createPasscode:
+                if state.isResetting {
+                    state.isResetting = false
+                    state.passcode = ""
+                    state.step = .enterPasscode
+                } else {
+                    state.step = .code
+                }
+            case .enterPasscode: state.step = .code
             case .confirmPasscode:
                 state.confirmPasscode = ""
                 state.step = .createPasscode
+            case .kycDocumentType: state.step = .kycIntro
+            case .kycCaptureDocument, .kycSelfie: state.step = .kycDocumentType
             default: return nil
             }
         }
+        return nil
+    }
+
+    /// Both verification methods (code, Apple) converge here.
+    private static func enterPasscodeFlow(_ state: inout OnboardingState, _ verification: OTPVerification) -> OnboardingEffect? {
+        state.preAuthToken = verification.preAuthToken
+        state.isNewUser = verification.isNewUser
+        state.isResetting = false
+        state.passcode = ""
+        state.confirmPasscode = ""
+        state.step = verification.isNewUser ? .createPasscode : .enterPasscode
         return nil
     }
 
@@ -263,6 +519,7 @@ extension OnboardingState {
             }
             guard let token = state.preAuthToken else { return nil }
             state.isLoading = true
+            if state.isResetting { return .resetPasscode(preAuthToken: token, passcode: state.passcode) }
             return .setPasscode(preAuthToken: token, passcode: state.passcode, language: state.language)
 
         case .enterPasscode:

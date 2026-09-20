@@ -16,7 +16,7 @@ struct OptInView: View {
         ScreenScaffold(title: title, subtitle: subtitle) {
             Circle()
                 .fill(BColor.surface)
-                .frame(width: 168, height: 168)
+                .frame(width: 148, height: 148)
                 .overlay(Image(systemName: symbol).font(.system(size: 64, weight: .medium)).foregroundStyle(BColor.ink))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(true)

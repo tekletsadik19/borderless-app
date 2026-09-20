@@ -20,7 +20,7 @@ public struct OTPBoxes: View {
                 Text(digit)
                     .bFont(.title)
                     .foregroundStyle(BColor.textPrimary)
-                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .frame(maxWidth: .infinity, minHeight: BSize.field + 4)
                     .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
                     .overlay(
                         RoundedRectangle(cornerRadius: BRadius.md)

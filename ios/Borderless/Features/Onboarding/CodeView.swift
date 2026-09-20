@@ -4,6 +4,7 @@ import SwiftUI
 struct CodeView: View {
     let model: OnboardingViewModel
     @FocusState private var focused: Bool
+    @Environment(\.autofocusFields) private var autofocus
 
     var body: some View {
         let state = model.state
@@ -34,7 +35,7 @@ struct CodeView: View {
                 }
             }
         }
-        .onAppear { focused = true }
+        .onAppear { focused = autofocus }
     }
 
     private func resend(_ state: OnboardingState) -> some View {

@@ -48,4 +48,11 @@ public protocol IdentityClient: Sendable {
     func setPIN(preAuthToken: String, pin: String, language: AppLanguage) async throws -> AuthSession
     /// Existing account on a new device: spends the pre-auth token to log in with the PIN.
     func loginPIN(preAuthToken: String, pin: String) async throws -> AuthSession
+    /// Sign in with Apple: the alternative to the one-time code. Returns the
+    /// same pre-auth token, so PIN creation and log-in work unchanged.
+    /// `nonce` is the raw nonce whose SHA-256 the app gave Apple.
+    func verifyApple(identityToken: String, nonce: String) async throws -> OTPVerification
+    /// Forgot passcode: after re-verifying, sets a new PIN, ends all other
+    /// sessions and opens a fresh one.
+    func resetPIN(preAuthToken: String, newPIN: String) async throws -> AuthSession
 }

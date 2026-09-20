@@ -3,17 +3,19 @@ import SwiftUI
 /// Full-width pill call to action. `.primary` is ink on the page,
 /// `.secondary` is a quiet gray pill, `.onDark` is white for hero screens.
 public struct PrimaryButton: View {
-    public enum Style { case primary, secondary, onDark, outlineOnDark }
+    public enum Style { case primary, secondary, onDark, heroSecondary, outlineOnDark }
 
     private let title: LocalizedStringKey
     private let style: Style
+    private let systemImage: String?
     private let isLoading: Bool
     private let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
-    public init(_ title: LocalizedStringKey, style: Style = .primary, isLoading: Bool = false, action: @escaping () -> Void) {
+    public init(_ title: LocalizedStringKey, style: Style = .primary, systemImage: String? = nil, isLoading: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.style = style
+        self.systemImage = systemImage
         self.isLoading = isLoading
         self.action = action
     }
@@ -21,10 +23,14 @@ public struct PrimaryButton: View {
     public var body: some View {
         Button(action: action) {
             ZStack {
-                Text(title).bFont(.headline).opacity(isLoading ? 0 : 1)
+                HStack(spacing: BSpacing.xs) {
+                    if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .semibold)) }
+                    Text(title).bFont(.headline)
+                }
+                .opacity(isLoading ? 0 : 1)
                 if isLoading { ProgressView().tint(foreground) }
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: BSize.button)
             .padding(.horizontal, BSpacing.md)
             .foregroundStyle(foreground)
             .background(background, in: Capsule())
@@ -41,7 +47,7 @@ public struct PrimaryButton: View {
         case .primary: BColor.onInk
         case .secondary: BColor.textPrimary
         case .onDark: BColor.hero
-        case .outlineOnDark: BColor.onHero
+        case .heroSecondary, .outlineOnDark: BColor.onHero
         }
     }
 
@@ -50,6 +56,7 @@ public struct PrimaryButton: View {
         case .primary: BColor.ink
         case .secondary: BColor.surface
         case .onDark: BColor.onHero
+        case .heroSecondary: BColor.heroSurface
         case .outlineOnDark: .clear
         }
     }

@@ -145,7 +145,7 @@ final class OnboardingReducerTests: XCTestCase {
         XCTAssertTrue(state.isLoading)
         XCTAssertNil(reduce(&state, .passcodeDigit(1)), "input is locked while the request is in flight")
         _ = reduce(&state, .accountCreated(.success(AuthSession(userID: "u"))))
-        XCTAssertEqual(state.step, .biometrics)
+        XCTAssertEqual(state.step, .personalDetails, "a new account must give personal details before anything else")
     }
 
     func testServerRejectingTheNewPasscodeSendsUserBackToCreate() {
@@ -189,7 +189,7 @@ final class OnboardingReducerTests: XCTestCase {
         XCTAssertEqual(reduce(&state, .enableNotifications), .requestNotifications)
         XCTAssertEqual(
             reduce(&state, .notificationsResolved),
-            .finish(AuthSession(userID: "u"), state.language, biometricsEnabled: true)
+            .finish(AuthSession(userID: "u"), state.language, biometricsEnabled: true, verification: .notStarted)
         )
     }
 
@@ -199,7 +199,7 @@ final class OnboardingReducerTests: XCTestCase {
         XCTAssertFalse(state.biometricsEnabled)
         XCTAssertEqual(
             reduce(&state, .skipNotifications),
-            .finish(AuthSession(userID: "u"), state.language, biometricsEnabled: false)
+            .finish(AuthSession(userID: "u"), state.language, biometricsEnabled: false, verification: .notStarted)
         )
     }
 
@@ -222,5 +222,214 @@ final class OnboardingReducerTests: XCTestCase {
     func testThereIsNoBackOutOfTheOptIns() {
         XCTAssertFalse(OnboardingState(step: .biometrics).showsBack)
         XCTAssertFalse(OnboardingState(step: .notifications).showsBack)
+    }
+
+    // MARK: Sign in with Apple
+
+    func testAppleSignInLeadsToTheSamePasscodeStepsAsACode() {
+        var state = OnboardingState()
+        XCTAssertEqual(reduce(&state, .appleAuthorized(identityToken: "tok", nonce: "n")), .verifyApple(identityToken: "tok", nonce: "n"))
+        XCTAssertTrue(state.isLoading)
+        _ = reduce(&state, .appleVerified(.success(OTPVerification(preAuthToken: "p", isNewUser: true))))
+        XCTAssertEqual(state.step, .createPasscode)
+        XCTAssertEqual(state.preAuthToken, "p")
+
+        var returning = OnboardingState()
+        _ = reduce(&returning, .appleAuthorized(identityToken: "tok", nonce: "n"), .appleVerified(.success(OTPVerification(preAuthToken: "p", isNewUser: false))))
+        XCTAssertEqual(returning.step, .enterPasscode)
+    }
+
+    func testAppleFailureStaysOnWelcomeWithAMessageAndIgnoresDoubleTaps() {
+        var state = OnboardingState()
+        _ = reduce(&state, .appleAuthorized(identityToken: "tok", nonce: "n"))
+        XCTAssertNil(reduce(&state, .appleAuthorized(identityToken: "tok", nonce: "n")), "a second tap while verifying does nothing")
+        _ = reduce(&state, .appleVerified(.failure(.invalidCode)))
+        XCTAssertEqual(state.step, .welcome)
+        XCTAssertEqual(state.failure, .appleFailed)
+        XCTAssertFalse(state.isLoading)
+        _ = reduce(&state, .appleFailed)
+        XCTAssertEqual(state.failure, .appleFailed)
+    }
+
+    // MARK: forgot passcode
+
+    func testForgotPasscodeResetsThroughCreateAndConfirm() {
+        var state = OnboardingState(step: .enterPasscode, preAuthToken: "t", isNewUser: false)
+        _ = reduce(&state, .forgotPasscode)
+        XCTAssertEqual(state.step, .createPasscode)
+        XCTAssertTrue(state.isResetting)
+        _ = type("482915", into: &state)
+        XCTAssertEqual(type("482915", into: &state), .resetPasscode(preAuthToken: "t", passcode: "482915"))
+        _ = reduce(&state, .loggedIn(.success(AuthSession(userID: "u"))))
+        XCTAssertEqual(state.step, .biometrics, "a reset goes straight to opt-ins: personal details already exist")
+        XCTAssertFalse(state.isResetting)
+    }
+
+    func testBackOutOfResetReturnsToEnterPasscode() {
+        var state = OnboardingState(step: .enterPasscode, preAuthToken: "t", isNewUser: false)
+        _ = reduce(&state, .forgotPasscode, .back)
+        XCTAssertEqual(state.step, .enterPasscode)
+        XCTAssertFalse(state.isResetting)
+    }
+
+    func testFailedResetStaysOnCreateWithAnError() {
+        var state = OnboardingState(step: .confirmPasscode, preAuthToken: "t", isResetting: true, isLoading: true)
+        _ = reduce(&state, .loggedIn(.failure(.invalidCode)))
+        XCTAssertEqual(state.step, .createPasscode)
+        XCTAssertEqual(state.failure, .invalidCode)
+    }
+
+    func testForgotPasscodeOnlyExistsOnTheEnterPasscodeStep() {
+        var state = OnboardingState(step: .createPasscode)
+        XCTAssertNil(reduce(&state, .forgotPasscode))
+        XCTAssertFalse(state.isResetting)
+    }
+
+    // MARK: personal details
+
+    private let today = Date(timeIntervalSince1970: 1_790_000_000) // 2026-09-21
+
+    private func draft(first: String = "Selam", last: String = "Tesfaye", day: String = "14", month: String = "3", year: String = "1990") -> OnboardingState.DetailsDraft {
+        OnboardingState.DetailsDraft(firstName: first, lastName: last, day: day, month: month, year: year, country: Country.all[0])
+    }
+
+    func testDetailsInputIsSanitised() {
+        var state = OnboardingState(step: .personalDetails)
+        _ = reduce(&state, .detailsEdited(draft(day: "1a4", month: "0-3", year: "19900")))
+        XCTAssertEqual(state.draft.day, "14")
+        XCTAssertEqual(state.draft.month, "03")
+        XCTAssertEqual(state.draft.year, "1990")
+    }
+
+    func testDateFieldFormatsAsYouTypeAndBackspacesCleanly() {
+        var draft = OnboardingState.DetailsDraft()
+        for (typed, shown) in [("1", "1"), ("14", "14"), ("140", "14/0"), ("14/03", "14/03"), ("14/031", "14/03/1"), ("14/031990", "14/03/1990")] {
+            draft.dateText = typed
+            XCTAssertEqual(draft.dateText, shown, "typed \(typed)")
+        }
+        draft.dateText = "14/03/1990"
+        XCTAssertEqual([draft.day, draft.month, draft.year], ["14", "03", "1990"])
+        draft.dateText = "14/03/199"
+        XCTAssertEqual(draft.year, "199", "backspace removes one digit")
+        draft.dateText = "14/"
+        XCTAssertEqual(draft.dateText, "14", "deleting the slash deletes cleanly and does not trap the cursor")
+        draft.dateText = "1a4-03 19909999"
+        XCTAssertEqual(draft.dateText, "14/03/1990", "letters and extra digits are ignored")
+    }
+
+    func testFormatDateHelper() {
+        XCTAssertEqual(OnboardingState.DetailsDraft.formatDate("14031990"), "14/03/1990")
+        XCTAssertEqual(OnboardingState.DetailsDraft.formatDate("14/03/1990999"), "14/03/1990")
+        XCTAssertEqual(OnboardingState.DetailsDraft.formatDate("14/"), "14")
+        XCTAssertEqual(OnboardingState.DetailsDraft.formatDate(""), "")
+    }
+
+    func testDetailsMustBeCompleteAndAdultBeforeSaving() {
+        var state = OnboardingState(step: .personalDetails)
+        _ = reduce(&state, .detailsEdited(draft(first: "")))
+        XCTAssertNil(reduce(&state, .submitDetails(now: today)), "a name is required")
+        _ = reduce(&state, .detailsEdited(draft(year: "2015")))
+        XCTAssertNil(reduce(&state, .submitDetails(now: today)), "under 18 cannot continue")
+        XCTAssertEqual(state.draft.dateProblem(now: today), .notAnAdult)
+        _ = reduce(&state, .detailsEdited(draft(day: "31", month: "2")))
+        XCTAssertEqual(state.draft.dateProblem(now: today), .notADate)
+        XCTAssertNil(reduce(&state, .submitDetails(now: today)))
+    }
+
+    func testValidDetailsAreSavedThenVerificationIsOffered() {
+        var state = OnboardingState(step: .personalDetails)
+        _ = reduce(&state, .detailsEdited(draft()))
+        guard case .saveDetails(let details)? = reduce(&state, .submitDetails(now: today)) else { return XCTFail("expected saveDetails") }
+        XCTAssertEqual(details.lastName, "Tesfaye")
+        XCTAssertEqual(details.birthYear, 1990)
+        XCTAssertEqual(details.countryCode, Country.all[0].regionCode)
+        _ = reduce(&state, .detailsSaved(.success(.done)))
+        XCTAssertEqual(state.step, .kycIntro)
+    }
+
+    func testFailedSaveKeepsTheUserOnTheFormWithTheirInput() {
+        var state = OnboardingState(step: .personalDetails)
+        _ = reduce(&state, .detailsEdited(draft()), .submitDetails(now: today), .detailsSaved(.failure(.network)))
+        XCTAssertEqual(state.step, .personalDetails)
+        XCTAssertEqual(state.failure, .network)
+        XCTAssertEqual(state.draft.firstName, "Selam")
+    }
+
+    // MARK: identity verification
+
+    private func onKycDocumentStep() -> OnboardingState {
+        var state = OnboardingState(step: .kycDocumentType)
+        state.draft = draft()
+        return state
+    }
+
+    func testVerificationCanBeSkippedFromTheIntro() {
+        var state = OnboardingState(step: .kycIntro)
+        _ = reduce(&state, .skipVerification)
+        XCTAssertEqual(state.step, .biometrics)
+        XCTAssertEqual(state.verification, .notStarted)
+    }
+
+    func testChoosingADocumentStartsAVerificationWithTheApplicantDetails() {
+        var state = onKycDocumentStep()
+        guard case .startKyc(let type, let applicant)? = reduce(&state, .documentSelected(.passport)) else { return XCTFail("expected startKyc") }
+        XCTAssertEqual(type, .passport)
+        XCTAssertEqual(applicant.firstName, "Selam")
+        _ = reduce(&state, .kycStarted(.success("s1")))
+        XCTAssertEqual(state.step, .kycCaptureDocument)
+    }
+
+    func testDocumentThenSelfieThenSubmit() {
+        var state = onKycDocumentStep()
+        _ = reduce(&state, .documentSelected(.idCard), .kycStarted(.success("s1")))
+        XCTAssertEqual(reduce(&state, .photoCaptured(Data([1]))), .uploadPhoto(sessionID: "s1", photo: .documentFront, data: Data([1])))
+        XCTAssertNil(reduce(&state, .photoCaptured(Data([9]))), "no second capture while uploading")
+        _ = reduce(&state, .photoUploaded(.success(.done)))
+        XCTAssertEqual(state.step, .kycSelfie)
+        XCTAssertEqual(reduce(&state, .photoCaptured(Data([2]))), .uploadPhoto(sessionID: "s1", photo: .selfie, data: Data([2])))
+        XCTAssertEqual(reduce(&state, .photoUploaded(.success(.done))), .submitKyc(sessionID: "s1"))
+        XCTAssertEqual(state.step, .kycChecking)
+    }
+
+    func testOutcomesMapToVerificationStatus() {
+        for (outcome, expected) in [(KycOutcome.approved, VerificationStatus.verified), (.needsReview, .pending), (.rejected, .notStarted)] {
+            var state = OnboardingState(step: .kycChecking)
+            _ = reduce(&state, .kycFinished(.success(outcome)))
+            XCTAssertEqual(state.step, .kycResult)
+            XCTAssertEqual(state.verification, expected)
+        }
+    }
+
+    func testRejectedRetryStartsAFreshVerificationButANetworkErrorResubmits() {
+        var rejected = onKycDocumentStep()
+        rejected.step = .kycResult
+        rejected.kycSessionID = "s1"
+        rejected.kycOutcome = .rejected
+        _ = reduce(&rejected, .retryVerification)
+        XCTAssertEqual(rejected.step, .kycDocumentType)
+        XCTAssertNil(rejected.kycSessionID)
+
+        var errored = OnboardingState(step: .kycChecking, kycSessionID: "s1")
+        _ = reduce(&errored, .kycFinished(.failure(.network)))
+        XCTAssertEqual(errored.step, .kycResult)
+        XCTAssertEqual(reduce(&errored, .retryVerification), .submitKyc(sessionID: "s1"))
+    }
+
+    func testVerificationStatusTravelsWithTheFinishEffect() {
+        var state = OnboardingState(step: .kycResult, session: AuthSession(userID: "u"))
+        _ = reduce(&state, .kycFinished(.success(.approved)), .continueAfterVerification, .skipBiometrics)
+        XCTAssertEqual(
+            reduce(&state, .skipNotifications),
+            .finish(AuthSession(userID: "u"), state.language, biometricsEnabled: false, verification: .verified)
+        )
+    }
+
+    func testBackInsideVerification() {
+        var state = OnboardingState(step: .kycCaptureDocument)
+        _ = reduce(&state, .back)
+        XCTAssertEqual(state.step, .kycDocumentType)
+        _ = reduce(&state, .back)
+        XCTAssertEqual(state.step, .kycIntro)
+        XCTAssertFalse(OnboardingState(step: .personalDetails).showsBack, "no way back into a created account's signup")
     }
 }

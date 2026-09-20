@@ -45,6 +45,29 @@ public actor StubIdentityClient: IdentityClient {
         return AuthSession(userID: account.userID)
     }
 
+    public func verifyApple(identityToken: String, nonce: String) async throws -> OTPVerification {
+        try await Task.sleep(for: latency)
+        guard !identityToken.isEmpty, !nonce.isEmpty else { throw IdentityError.invalidCode }
+        // A stable per-token identity, like Apple's per-app subject.
+        let identifier = "apple:" + identityToken
+        let token = UUID().uuidString
+        identifierByPreAuth[token] = identifier
+        return OTPVerification(preAuthToken: token, isNewUser: accounts[identifier] == nil)
+    }
+
+    public func resetPIN(preAuthToken: String, newPIN: String) async throws -> AuthSession {
+        try await Task.sleep(for: latency)
+        guard let identifier = identifierByPreAuth[preAuthToken], var account = accounts[identifier] else {
+            throw IdentityError.invalidCode
+        }
+        guard PinPolicy.isAcceptable(newPIN) else { throw IdentityError.weakPIN }
+        identifierByPreAuth[preAuthToken] = nil
+        account.pin = newPIN
+        account.failures = 0
+        accounts[identifier] = account
+        return AuthSession(userID: account.userID)
+    }
+
     public func loginPIN(preAuthToken: String, pin: String) async throws -> AuthSession {
         try await Task.sleep(for: latency)
         guard let identifier = identifierByPreAuth[preAuthToken], var account = accounts[identifier] else {

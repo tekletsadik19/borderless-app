@@ -25,5 +25,9 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Borderless uses the camera to photograph your ID and take a selfie so we can verify who you are.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock Borderless and confirm transfers with Face ID.</string>
 </dict>
 </plist>

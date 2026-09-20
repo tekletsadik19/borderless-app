@@ -18,6 +18,9 @@ final class AppModel {
     private let biometrics: any BiometricAuthenticator
     private let identity: any IdentityClient
     private let permissions: any PermissionsClient
+    private let profile: any ProfileClient
+    private let kyc: any KycClient
+    private let apple: any AppleAuthorizer
     private let sendDependencies: SendDependencies
     private let splashDuration: Duration
 
@@ -32,6 +35,9 @@ final class AppModel {
         biometrics: any BiometricAuthenticator,
         identity: any IdentityClient,
         permissions: any PermissionsClient = GrantingPermissionsClient(),
+        profile: any ProfileClient = StubProfileClient(latency: .zero),
+        kyc: any KycClient = StubKycClient(latency: .zero),
+        apple: any AppleAuthorizer = FakeAppleAuthorizer(),
         sendDependencies: SendDependencies = .stubs(),
         splashDuration: Duration = .milliseconds(900)
     ) {
@@ -39,6 +45,9 @@ final class AppModel {
         self.biometrics = biometrics
         self.identity = identity
         self.permissions = permissions
+        self.profile = profile
+        self.kyc = kyc
+        self.apple = apple
         self.sendDependencies = sendDependencies
         send = SendViewModel(deps: sendDependencies)
         self.splashDuration = splashDuration
@@ -86,16 +95,16 @@ final class AppModel {
         phase = .onboarding
     }
 
-    private func finishOnboarding(_ authSession: AuthSession, language chosen: AppLanguage, biometricsEnabled: Bool) {
-        let saved = StoredSession(userID: authSession.userID, languageRaw: chosen.rawValue, biometricsEnabled: biometricsEnabled)
+    private func finishOnboarding(_ authSession: AuthSession, language chosen: AppLanguage, biometricsEnabled: Bool, verification: VerificationStatus) {
+        let saved = StoredSession(userID: authSession.userID, languageRaw: chosen.rawValue, biometricsEnabled: biometricsEnabled, verification: verification)
         try? store.save(saved)
         session = saved
         phase = .main
     }
 
     private func makeOnboarding() -> OnboardingViewModel {
-        OnboardingViewModel(identity: identity, permissions: permissions) { [weak self] session, language, biometrics in
-            self?.finishOnboarding(session, language: language, biometricsEnabled: biometrics)
+        OnboardingViewModel(identity: identity, permissions: permissions, profile: profile, kyc: kyc, apple: apple) { [weak self] session, language, biometrics, verification in
+            self?.finishOnboarding(session, language: language, biometricsEnabled: biometrics, verification: verification)
         }
     }
 }

@@ -7,7 +7,10 @@ struct BorderlessApp: App {
         store: BorderlessApp.makeStore(),
         biometrics: LocalBiometricAuthenticator(),
         identity: StubIdentityClient(),
-        permissions: BorderlessApp.makePermissions()
+        permissions: BorderlessApp.makePermissions(),
+        profile: StubProfileClient(),
+        kyc: StubKycClient(),
+        apple: BorderlessApp.makeApple()
     )
 
     private static func makeStore() -> any SessionStore {
@@ -16,6 +19,13 @@ struct BorderlessApp: App {
         if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_SESSION") { store.clear() }
         #endif
         return store
+    }
+
+    private static func makeApple() -> any AppleAuthorizer {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITEST_FAKE_APPLE") { return FakeAppleAuthorizer() }
+        #endif
+        return SystemAppleAuthorizer()
     }
 
     private static func makePermissions() -> any PermissionsClient {

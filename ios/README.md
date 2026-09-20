@@ -17,25 +17,41 @@ copy reviewed by native speakers (current strings are a first draft).
 
 ```
 launch -> splash
-  no session:  welcome (hero, language chip) -> Create account | Log in
+  no session:  welcome (hero, language chip)
+               -> Continue with Apple | Create account | Log in
                -> phone + country -> code (resend countdown)
                -> new user:  create passcode -> confirm
-                  returning: enter passcode
+                             -> personal details (name, date of birth 18+, country)
+                             -> identity verification (skippable):
+                                document type -> photo -> selfie -> decision
+                  returning: enter passcode  (or "Forgot passcode?" -> set a new one)
                -> Face ID opt-in -> notifications opt-in -> app
   session:     lock screen (Face ID / device passcode) -> app
-               (straight in if the user declined Face ID)
 app: Home | Send | Recipients | Settings (language, sign out)
 ```
 
-Language is a chip on the welcome screen (defaults to the device language,
-else English), not a forced step. The session (user id, language, Face ID
-flag; no secrets) lives in the Keychain. Unlock is biometric because the
-server accepts a PIN only together with a fresh one-time code. Not built:
-"Continue with Apple/Google" (needs backend token verification and Apple
-credentials).
+- **Sign in with Apple** replaces phone + code: the app gets Apple's identity
+  token (with a nonce whose SHA-256 Apple signs into the token), the backend
+  verifies it and returns the same pre-auth token as the code path.
+- **Forgot passcode** re-verifies (already done to reach the screen), then sets
+  a new passcode via `ResetPin`, which ends every other session.
+- **Identity verification** runs against a simulated vendor. A last name of
+  "Review" or "Reject" forces those outcomes. Skipping is remembered and Home
+  shows a "Verification needed" card until it is done.
+- On a device the photo steps use the system camera; in the Simulator (no
+  camera) "Take photo" supplies a placeholder image so the flow stays testable.
+- The session (user id, language, Face ID and verification flags; no secrets)
+  lives in the Keychain. Unlock is biometric because the server accepts a PIN
+  only together with a fresh one-time code.
+
+Not built yet: the real Connect clients (everything still runs on stubs, see
+issue #15), Sign in with Apple has not been exercised against a real Apple ID
+(it needs a signed build with the capability), the device camera path is
+untested, and the profile and KYC backends do not exist (the app talks to
+stubs behind `ProfileClient` / `KycClient`).
 
 Try it: the stub accepts code `123456` for any number. Sign out, then Log in
-with the same number to exercise the returning-user passcode path.
+with the same number to exercise the returning-user and forgot-passcode paths.
 
 ## Look and feel
 

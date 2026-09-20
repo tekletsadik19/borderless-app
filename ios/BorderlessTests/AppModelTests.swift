@@ -27,7 +27,7 @@ final class AppModelTests: XCTestCase {
     }
 
     private func saved(language: AppLanguage = .english, biometrics: Bool = true) -> StoredSession {
-        StoredSession(userID: "u1", languageRaw: language.rawValue, biometricsEnabled: biometrics)
+        StoredSession(userID: "u1", languageRaw: language.rawValue, biometricsEnabled: biometrics, verification: .verified)
     }
 
     func testFirstLaunchGoesToOnboarding() async {
@@ -114,7 +114,33 @@ final class AppModelTests: XCTestCase {
         try await createAccount(vm, model: model)
         XCTAssertEqual(store.value?.language, .afaanOromo)
         XCTAssertEqual(store.value?.biometricsEnabled, true)
+        XCTAssertEqual(store.value?.verification, .verified, "the stub vendor approves and the result is remembered")
         XCTAssertEqual(model.phase, .main)
+    }
+
+    func testSkippingVerificationIsRememberedSoHomeCanNudge() async throws {
+        let store = MemoryStore()
+        let model = makeModel(store: store)
+        await model.start()
+        let vm = model.onboarding!
+        vm.send(.getStarted(.signUp))
+        vm.send(.phoneChanged("612345678"))
+        vm.send(.submitPhone)
+        try await waitFor { vm.state.step == .code }
+        vm.send(.codeChanged(StubIdentityClient.validCode))
+        vm.send(.submitCode)
+        try await waitFor { vm.state.step == .createPasscode }
+        for digit in [4, 8, 2, 9, 1, 5, 4, 8, 2, 9, 1, 5] { vm.send(.passcodeDigit(digit)) }
+        try await waitFor { vm.state.step == .personalDetails }
+        vm.send(.detailsEdited(OnboardingState.DetailsDraft(firstName: "Selam", lastName: "Tesfaye", day: "14", month: "03", year: "1990", country: Country.all[0])))
+        vm.send(.submitDetails(now: Date()))
+        try await waitFor { vm.state.step == .kycIntro }
+        vm.send(.skipVerification)
+        vm.send(.skipBiometrics)
+        vm.send(.skipNotifications)
+        try await waitFor { model.phase == .main }
+        XCTAssertEqual(store.value?.verification, .notStarted)
+        XCTAssertEqual(store.value?.biometricsEnabled, false)
     }
 
     func testReturningUserOnANewDeviceLogsInWithTheirPasscode() async throws {
@@ -147,6 +173,18 @@ final class AppModelTests: XCTestCase {
         vm.send(.submitCode)
         try await waitFor { vm.state.step == .createPasscode }
         for digit in [4, 8, 2, 9, 1, 5, 4, 8, 2, 9, 1, 5] { vm.send(.passcodeDigit(digit)) }
+        try await waitFor { vm.state.step == .personalDetails }
+        vm.send(.detailsEdited(OnboardingState.DetailsDraft(firstName: "Selam", lastName: "Tesfaye", day: "14", month: "03", year: "1990", country: Country.all[0])))
+        vm.send(.submitDetails(now: Date()))
+        try await waitFor { vm.state.step == .kycIntro }
+        vm.send(.verifyNow)
+        vm.send(.documentSelected(.passport))
+        try await waitFor { vm.state.step == .kycCaptureDocument }
+        vm.send(.photoCaptured(Data([1])))
+        try await waitFor { vm.state.step == .kycSelfie }
+        vm.send(.photoCaptured(Data([2])))
+        try await waitFor { vm.state.step == .kycResult }
+        vm.send(.continueAfterVerification)
         try await waitFor { vm.state.step == .biometrics }
         vm.send(.enableBiometrics)
         try await waitFor { vm.state.step == .notifications }

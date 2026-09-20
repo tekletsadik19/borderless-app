@@ -11,6 +11,7 @@ struct StoredSession: Codable, Equatable {
     /// When false the user declined Face ID; the session opens straight
     /// into the app and sensitive actions must ask again (step-up).
     var biometricsEnabled: Bool
+    var verification: VerificationStatus
 
     var language: AppLanguage { AppLanguage(rawValue: languageRaw) ?? .english }
 }

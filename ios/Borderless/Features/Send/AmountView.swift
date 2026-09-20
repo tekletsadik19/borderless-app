@@ -27,7 +27,7 @@ struct AmountView: View {
         } footer: {
             VStack(spacing: BSpacing.xs) {
                 NumberPad(
-                    rowHeight: 52,
+                    rowHeight: 48,
                     onDecimal: { model.send(.amountDecimal) },
                     onDigit: { model.send(.amountDigit($0)) },
                     onDelete: { model.send(.amountDelete) }

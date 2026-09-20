@@ -22,7 +22,7 @@ struct SettingsView: View {
                     Text("Sign out")
                         .bFont(.headline)
                         .foregroundStyle(BColor.danger)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .frame(maxWidth: .infinity, minHeight: BSize.button)
                         .background(BColor.surface, in: Capsule())
                 }
                 .padding(.top, BSpacing.md)

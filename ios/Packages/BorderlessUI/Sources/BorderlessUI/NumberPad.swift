@@ -13,7 +13,7 @@ public struct NumberPad: View {
     /// Pass `onDecimal` to show a decimal-point key in the empty corner
     /// (amount entry); `rowHeight` lets dense screens use a shorter pad.
     public init(
-        rowHeight: CGFloat = 72,
+        rowHeight: CGFloat = BSize.keypadRow,
         onDecimal: (() -> Void)? = nil,
         onDigit: @escaping (Int) -> Void,
         onDelete: @escaping () -> Void
@@ -35,7 +35,9 @@ public struct NumberPad: View {
                 if let onDecimal {
                     key(Locale.current.decimalSeparator ?? ".", action: onDecimal)
                 } else {
-                    Color.clear.frame(maxWidth: .infinity, minHeight: rowHeight)
+                    // Fixed height: a bare Color.clear is vertically flexible and would
+                    // stretch this row, pushing "0" far below the other keys.
+                    Color.clear.frame(maxWidth: .infinity).frame(height: rowHeight)
                 }
                 key("0") { onDigit(0) }
                 Button {
@@ -45,7 +47,7 @@ public struct NumberPad: View {
                     Image(systemName: "delete.left")
                         .font(.system(size: 24, weight: .regular))
                         .foregroundStyle(BColor.textPrimary)
-                        .frame(maxWidth: .infinity, minHeight: rowHeight)
+                        .frame(maxWidth: .infinity).frame(height: rowHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScaleStyle())
@@ -62,7 +64,7 @@ public struct NumberPad: View {
             Text(label)
                 .bFont(.keypad)
                 .foregroundStyle(BColor.textPrimary)
-                .frame(maxWidth: .infinity, minHeight: rowHeight)
+                .frame(maxWidth: .infinity).frame(height: rowHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())

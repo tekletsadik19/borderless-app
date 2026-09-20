@@ -40,7 +40,7 @@ public struct SelectableRow: View {
                 .frame(width: 26, height: 26)
             }
             .padding(.vertical, BSpacing.md)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: BSize.row, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

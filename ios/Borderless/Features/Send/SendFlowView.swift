@@ -40,7 +40,7 @@ struct SendFlowView: View {
             .padding(.leading, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin - 16)
             Spacer()
         }
-        .frame(height: 52)
+        .frame(height: BSize.topBar)
     }
 }
 

@@ -43,23 +43,23 @@ struct RecipientsView: View {
             Spacer()
             Image(systemName: "chevron.forward").font(.system(size: 14, weight: .semibold)).foregroundStyle(BColor.textSecondary)
         }
-        .frame(minHeight: 72)
+        .frame(minHeight: BSize.row)
         .contentShape(Rectangle())
     }
 
     private var addRow: some View {
         HStack(spacing: BSpacing.sm) {
-            Circle().fill(BColor.ink).frame(width: 44, height: 44)
+            Circle().fill(BColor.ink).frame(width: BSize.avatar, height: BSize.avatar)
                 .overlay(Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(BColor.onInk))
             Text("Add new recipient").bFont(.headline).foregroundStyle(BColor.textPrimary)
             Spacer()
         }
-        .frame(minHeight: 72)
+        .frame(minHeight: BSize.row)
         .contentShape(Rectangle())
     }
 
     private func avatar(_ initials: String) -> some View {
-        Circle().fill(BColor.surface).frame(width: 44, height: 44)
+        Circle().fill(BColor.surface).frame(width: BSize.avatar, height: BSize.avatar)
             .overlay(Text(initials).font(.system(size: 16, weight: .semibold)).foregroundStyle(BColor.textPrimary))
     }
 }
@@ -67,6 +67,7 @@ struct RecipientsView: View {
 struct AddRecipientView: View {
     let model: SendViewModel
     @FocusState private var focused: Field?
+    @Environment(\.autofocusFields) private var autofocus
     private enum Field { case account, name }
 
     var body: some View {
@@ -104,7 +105,7 @@ struct AddRecipientView: View {
             PrimaryButton("Save and continue", isLoading: state.isBusy) { model.send(.saveRecipient) }
                 .disabled(!draft.canSave)
         }
-        .onAppear { focused = .account }
+        .onAppear { focused = autofocus ? .account : nil }
     }
 
     @ViewBuilder
@@ -135,10 +136,10 @@ struct AddRecipientView: View {
             TextField(placeholder ?? title, text: text)
                 .keyboardType(keyboard)
                 .focused($focused, equals: tag)
-                .bFont(.headline)
+                .bFont(.body)
                 .monospacedDigit()
                 .padding(.horizontal, BSpacing.md)
-                .frame(height: 60)
+                .frame(height: BSize.field)
                 .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
         }
     }

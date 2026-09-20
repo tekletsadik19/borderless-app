@@ -1,5 +1,30 @@
 import SwiftUI
 
+/// Title and optional subtitle, exactly as `ScreenScaffold` draws them.
+/// Exposed so a screen that must scroll as a whole (a long form) can put
+/// the heading inside its scroll view and keep the same look.
+public struct ScreenHeading: View {
+    private let title: LocalizedStringKey
+    private let subtitle: LocalizedStringKey?
+
+    public init(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil) {
+        self.title = title
+        self.subtitle = subtitle
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: BSpacing.xs) {
+            Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+            if let subtitle {
+                Text(subtitle).bFont(.body).foregroundStyle(BColor.textSecondary)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// The one layout every full screen uses, so titles, margins and the
 /// bottom action sit in exactly the same place from screen to screen.
 ///
@@ -27,17 +52,7 @@ public struct ScreenScaffold<Content: View, Footer: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: BSpacing.lg) {
-            if let title {
-                VStack(alignment: .leading, spacing: BSpacing.xs) {
-                    Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
-                    if let subtitle {
-                        Text(subtitle).bFont(.body).foregroundStyle(BColor.textSecondary)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            }
+            if let title { ScreenHeading(title, subtitle: subtitle) }
 
             content
                 .frame(maxWidth: .infinity, alignment: .leading)

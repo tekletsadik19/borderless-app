@@ -88,3 +88,81 @@ final class SendClientsTests: XCTestCase {
         XCTAssertEqual(last, .refunded)
     }
 }
+
+final class OnboardingClientsTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_790_000_000) // 2026-09-21
+
+    private func details(day: Int, month: Int, year: Int) -> PersonalDetails {
+        PersonalDetails(firstName: "Selam", lastName: "Tesfaye", birthDay: day, birthMonth: month, birthYear: year, countryCode: "NL")
+    }
+
+    func testImpossibleCalendarDatesAreRejected() {
+        XCTAssertNil(details(day: 31, month: 2, year: 1990).birthDate())
+        XCTAssertNil(details(day: 0, month: 5, year: 1990).birthDate())
+        XCTAssertNil(details(day: 15, month: 13, year: 1990).birthDate())
+        XCTAssertNotNil(details(day: 29, month: 2, year: 2000).birthDate())
+        XCTAssertNil(details(day: 29, month: 2, year: 2001).birthDate())
+    }
+
+    func testAgeGate() {
+        XCTAssertTrue(details(day: 1, month: 1, year: 1990).isAdult(on: now))
+        XCTAssertFalse(details(day: 1, month: 1, year: 2015).isAdult(on: now), "a child cannot open an account")
+        XCTAssertFalse(details(day: 1, month: 1, year: 1890).isAdult(on: now), "implausibly old is a typo")
+        XCTAssertFalse(details(day: 1, month: 1, year: 2090).isAdult(on: now), "a birth date in the future is invalid")
+    }
+
+    func testTurningEighteenTodayCounts() {
+        let cal = Calendar(identifier: .gregorian)
+        let today = cal.dateComponents([.year, .month, .day], from: now)
+        XCTAssertTrue(details(day: today.day!, month: today.month!, year: today.year! - 18).isAdult(on: now))
+        XCTAssertFalse(details(day: today.day!, month: today.month!, year: today.year! - 17).isAdult(on: now))
+    }
+
+    func testAppleSignInAndPasscodeReset() async throws {
+        let client = StubIdentityClient(latency: .zero)
+        let first = try await client.verifyApple(identityToken: "apple-user-1", nonce: "n")
+        XCTAssertTrue(first.isNewUser)
+        _ = try await client.setPIN(preAuthToken: first.preAuthToken, pin: "482915", language: .english)
+
+        let again = try await client.verifyApple(identityToken: "apple-user-1", nonce: "n")
+        XCTAssertFalse(again.isNewUser)
+        do {
+            _ = try await client.resetPIN(preAuthToken: again.preAuthToken, newPIN: "123456")
+            XCTFail("weak PIN")
+        } catch { XCTAssertEqual(error as? IdentityError, .weakPIN) }
+        _ = try await client.resetPIN(preAuthToken: again.preAuthToken, newPIN: "907153")
+
+        let third = try await client.verifyApple(identityToken: "apple-user-1", nonce: "n")
+        do {
+            _ = try await client.loginPIN(preAuthToken: third.preAuthToken, pin: "482915")
+            XCTFail("old PIN must not work after a reset")
+        } catch { XCTAssertEqual(error as? IdentityError, .wrongPIN) }
+        _ = try await client.loginPIN(preAuthToken: third.preAuthToken, pin: "907153")
+
+        do {
+            _ = try await client.verifyApple(identityToken: "", nonce: "n")
+            XCTFail("empty token")
+        } catch { XCTAssertEqual(error as? IdentityError, .invalidCode) }
+    }
+
+    func testKycNeedsBothPhotosAndScenariosFollowTheName() async throws {
+        let kyc = StubKycClient(latency: .zero)
+        let session = try await kyc.start(document: .passport, applicant: details(day: 1, month: 1, year: 1990))
+        do {
+            _ = try await kyc.submit(sessionID: session)
+            XCTFail("must not decide without photos")
+        } catch { XCTAssertEqual(error as? KycError, .invalidSession) }
+        try await kyc.upload(sessionID: session, photo: .documentFront, jpeg: Data([1]))
+        try await kyc.upload(sessionID: session, photo: .selfie, jpeg: Data([2]))
+        let approved = try await kyc.submit(sessionID: session)
+        XCTAssertEqual(approved, .approved)
+
+        var reviewed = details(day: 1, month: 1, year: 1990)
+        reviewed.lastName = "Review"
+        let s2 = try await kyc.start(document: .idCard, applicant: reviewed)
+        try await kyc.upload(sessionID: s2, photo: .documentFront, jpeg: Data([1]))
+        try await kyc.upload(sessionID: s2, photo: .selfie, jpeg: Data([2]))
+        let review = try await kyc.submit(sessionID: s2)
+        XCTAssertEqual(review, .needsReview)
+    }
+}

@@ -2716,6 +2716,1322 @@
           }
         }
       }
+    },
+    "Continue with Apple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Apple"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በApple ቀጥል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple'tiin itti fufi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብApple ቀጽል"
+          }
+        }
+      }
+    },
+    "Forgot passcode?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot passcode?"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የይለፍ ኮድ ረሱ?"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodii iccitii irraanfattanii?"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናይ ምሕላፍ ኮድ ረሲዕካ?"
+          }
+        }
+      }
+    },
+    "Set a new passcode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a new passcode"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "አዲስ የይለፍ ኮድ ያዘጋጁ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodii iccitii haaraa qopheessi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሓድሽ ናይ ምሕላፍ ኮድ ኣዳሊ"
+          }
+        }
+      }
+    },
+    "Your old passcode will stop working, and you'll be logged out on your other devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your old passcode will stop working, and you'll be logged out on your other devices."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የቀደመው የይለፍ ኮድዎ መሥራት ያቆማል፣ በሌሎች መሣሪያዎችዎም ላይ ይወጣሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodiin iccitii durii hojjechuu dhaabata, meeshaalee kee kaan irraas ni ba'ita."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እቲ ጥንታዊ ናይ ምሕላፍ ኮድካ ስራሕ የቋርጽ፣ ኣብ ካልኦት መሳርሒታትካውን ትወጽእ።"
+          }
+        }
+      }
+    },
+    "Sign in with Apple didn't work. Try again or use your phone number.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with Apple didn't work. Try again or use your phone number."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በApple መግባት አልሰራም። እንደገና ይሞክሩ ወይም ስልክ ቁጥርዎን ይጠቀሙ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple'tiin seenuun hin milkoofne. Irra deebi'ii yaali ykn lakkoofsa bilbilaa fayyadami."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብApple ምእታው ኣይሰርሐን። ደጊምካ ፈትን ወይ ቁጽሪ ስልክኻ ተጠቐም።"
+          }
+        }
+      }
+    },
+    "Tell us about you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us about you"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስለራስዎ ይንገሩን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waa'ee kee nutti himi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብዛዕባኻ ንገረና"
+          }
+        }
+      }
+    },
+    "We're required by law to know who is sending money. Use your name exactly as it appears on your ID.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We're required by law to know who is sending money. Use your name exactly as it appears on your ID."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በህግ ገንዘብ ማን እንደሚልክ ማወቅ አለብን። ስምዎን በመታወቂያዎ ላይ እንዳለ ይጠቀሙ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seeraan nu dirqisiisa eenyu maallaqa akka ergu beekuu. Maqaa kee akkuma waraqaa eenyummaa kee irra jiruutti fayyadami."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብሕጊ መን ገንዘብ ከም ዝሰድድ ክንፈልጥ ኣለና። ስምካ ከምቲ ኣብ መንነትካ ዘሎ ተጠቐም።"
+          }
+        }
+      }
+    },
+    "First name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First name"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maqaa duraa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቀዳማይ ስም"
+          }
+        }
+      }
+    },
+    "Last name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last name"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የአባት ስም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maqaa abbaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናይ ኣቦ ስም"
+          }
+        }
+      }
+    },
+    "Date of birth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date of birth"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የትውልድ ቀን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guyyaa dhaloota"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዕለተ ልደት"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቀን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guyyaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "መዓልቲ"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ወር"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ji'a"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ወርሒ"
+          }
+        }
+      }
+    },
+    "Year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዓመት"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waggaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ዓመት"
+          }
+        }
+      }
+    },
+    "Country you live in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Country you live in"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሚኖሩበት አገር"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biyya keessa jiraatu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ትነብረላ ሃገር"
+          }
+        }
+      }
+    },
+    "That date doesn't exist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That date doesn't exist."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይህ ቀን የለም።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guyyaan sun hin jiru."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እዚ ዕለት የለን።"
+          }
+        }
+      }
+    },
+    "You must be 18 or older to use Borderless.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You must be 18 or older to use Borderless."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borderlessን ለመጠቀም 18 ዓመት ወይም ከዚያ በላይ መሆን አለብዎት።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borderless fayyadamuuf umuriin kee waggaa 18 ykn isaa ol ta'uu qaba."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borderless ንምጥቃም 18 ዓመት ወይ ልዕሊኡ ክትከውን ኣለካ።"
+          }
+        }
+      }
+    },
+    "Verify your identity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify your identity"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ማንነትዎን ያረጋግጡ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eenyummaa kee mirkaneessi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "መንነትካ ኣረጋግጽ"
+          }
+        }
+      }
+    },
+    "It takes about 2 minutes. You'll need your passport or ID card. We must confirm who you are before you can send money.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It takes about 2 minutes. You'll need your passport or ID card. We must confirm who you are before you can send money."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ወደ 2 ደቂቃ ይወስዳል። ፓስፖርትዎ ወይም መታወቂያ ካርድዎ ያስፈልጋል። ገንዘብ ከመላክዎ በፊት ማንነትዎን ማረጋገጥ አለብን።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daqiiqaa 2 ni fudhata. Paaspoortii ykn kaardii eenyummaa kee barbaachisa. Osoo maallaqa hin erginiin dura eenyummaa kee mirkaneessuu qabna."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናይ 2 ደቒቕ ይወስድ። ፓስፖርትካ ወይ ካርድ መንነትካ የድልየካ። ገንዘብ ቅድሚ ምስዳድካ መንነትካ ክንኣሙን ኣለና።"
+          }
+        }
+      }
+    },
+    "A photo of your ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A photo of your ID"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የመታወቂያዎ ፎቶ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suura waraqaa eenyummaa kee"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፎቶ መንነትካ"
+          }
+        }
+      }
+    },
+    "A quick selfie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quick selfie"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፈጣን ሰልፊ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suuraa ofii saffisaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቅልጡፍ ሰልፊ"
+          }
+        }
+      }
+    },
+    "Your photos are encrypted and only used to verify you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your photos are encrypted and only used to verify you"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፎቶዎችዎ ተመስጥረዋል፣ እርስዎን ለማረጋገጥ ብቻ ይጠቀማሉ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suuraaleen kee iccitiin kuufamaniiru, eenyummaa kee mirkaneessuuf qofa fayyadamu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፎቶታትካ ተሓቢኦም እዮም፣ ንምርግጋጽ ካባኻ ጥራሕ ይጥቀሙ"
+          }
+        }
+      }
+    },
+    "Verify now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify now"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "አሁን ያረጋግጡ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amma mirkaneessi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሕጂ ኣረጋግጽ"
+          }
+        }
+      }
+    },
+    "Choose your document": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your document"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰነድዎን ይምረጡ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waraqaa kee filadhu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰነድካ ምረጽ"
+          }
+        }
+      }
+    },
+    "It must be valid and issued in your name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It must be valid and issued in your name."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ትክክለኛ እና በስምዎ የተሰጠ መሆን አለበት።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kan hojiirra jiruu fi maqaa keetiin kenname ta'uu qaba."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቅኑዕን ብስምካ ዝወጸን ክኸውን ኣለዎ።"
+          }
+        }
+      }
+    },
+    "Passport": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passport"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፓስፖርት"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paaspoortii"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፓስፖርት"
+          }
+        }
+      }
+    },
+    "ID card": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID card"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "መታወቂያ ካርድ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaardii eenyummaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ካርድ መንነት"
+          }
+        }
+      }
+    },
+    "Residence permit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Residence permit"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የመኖሪያ ፈቃድ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hayyama jireenyaa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፍቓድ ምንባር"
+          }
+        }
+      }
+    },
+    "Take a selfie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a selfie"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰልፊ ይነሱ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suuraa ofii kaasi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰልፊ ኣልዕል"
+          }
+        }
+      }
+    },
+    "Look straight at the camera in good light. Take off glasses and hats.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look straight at the camera in good light. Take off glasses and hats."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በጥሩ ብርሃን ካሜራውን ቀጥታ ይመልከቱ። መነጽርና ኮፍያ ያውልቁ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ifa gaariitti kaameraa kallattiin ilaali. Ispeektaraa fi kophee baasi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብጽቡቕ ብርሃን ነቲ ካሜራ ብቀጥታ ርአዮ። መነጽርን ቆብዕን ኣውጽእ።"
+          }
+        }
+      }
+    },
+    "Photograph your document": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photograph your document"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰነድዎን ፎቶ ያንሱ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waraqaa kee suuraa kaasi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰነድካ ፎቶ ኣልዕል"
+          }
+        }
+      }
+    },
+    "Place it inside the frame. All four corners and the text must be clear.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place it inside the frame. All four corners and the text must be clear."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "በፍሬሙ ውስጥ ያስቀምጡት። አራቱም ማዕዘኖችና ጽሑፉ ግልጽ መሆን አለባቸው።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuula sana keessa kaa'i. Golee afurumaanuu fi barreeffamni ifa ta'uu qabu."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኣብ ውሽጢ ፍሬም ኣቐምጦ። እቶም ኣርባዕተ ኩርናዓትን እቲ ጽሑፍን ንጹር ክኾኑ ኣለዎም።"
+          }
+        }
+      }
+    },
+    "Take photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take photo"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፎቶ ያንሱ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suuraa kaasi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፎቶ ኣልዕል"
+          }
+        }
+      }
+    },
+    "Checking your details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking your details"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "መረጃዎን በመፈተሽ ላይ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odeeffannoo kee sakatta'aa jira"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሓበሬታኻ ይምርመር ኣሎ"
+          }
+        }
+      }
+    },
+    "This usually takes less than a minute.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This usually takes less than a minute."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይህ ብዙውን ጊዜ ከአንድ ደቂቃ ያነሰ ይወስዳል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun baayyee yeroo daqiiqaa tokko gadi fudhata."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እዚ ብዙሕ ግዜ ትሕቲ ሓንቲ ደቒቕ ይወስድ።"
+          }
+        }
+      }
+    },
+    "You're verified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're verified"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተረጋግጠዋል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirkanaa'eera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተኣሚንካ"
+          }
+        }
+      }
+    },
+    "You can now send money with full limits.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can now send money with full limits."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "አሁን ያለ ገደብ ገንዘብ መላክ ይችላሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amma daangaa guutuun maallaqa erguu dandeessa."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሕጂ ብምሉእ ገደብ ገንዘብ ክትሰድድ ትኽእል።"
+          }
+        }
+      }
+    },
+    "We're reviewing your documents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We're reviewing your documents"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰነዶችዎን እየገመገምን ነው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waraqaawwan kee ilaalaa jirra"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰነዳትካ ንገምግም ኣለና"
+          }
+        }
+      }
+    },
+    "This usually takes up to a day. We'll notify you as soon as it's done.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This usually takes up to a day. We'll notify you as soon as it's done."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብዙውን ጊዜ እስከ አንድ ቀን ይወስዳል። እንደጨረስን እናሳውቅዎታለን።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baayyee yeroo guyyaa tokko hanga fudhata. Yeroo xumurru sitti beeksifna."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ ይወስድ። ምስ ወዳእና ከነሓብረካ ኢና።"
+          }
+        }
+      }
+    },
+    "We couldn't verify you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't verify you"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ማረጋገጥ አልቻልንም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si mirkaneessuu hin dandeenye"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክንኣምነካ ኣይከኣልናን"
+          }
+        }
+      }
+    },
+    "The photos weren't clear enough. Try again in a well-lit place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The photos weren't clear enough. Try again in a well-lit place."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፎቶዎቹ በቂ ግልጽ አልነበሩም። ብርሃን ባለበት ቦታ እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suuraaleen gahaa ifa hin turre. Iddoo ifa qabutti irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እቲ ፎቶታት ብቑዕ ንጹር ኣይነበሩን። ኣብ ብርሃናዊ ቦታ ደጊምካ ፈትን።"
+          }
+        }
+      }
+    },
+    "Something went wrong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሆነ ችግር ተፈጥሯል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wanti tokko dogoggore"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገለ ጸገም ተፈጢሩ"
+          }
+        }
+      }
+    },
+    "Check your connection and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your connection and try again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walqunnamtii kee mirkaneessiitii irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ግንኙነትካ ኣረጋግጽካ ደጊምካ ፈትን።"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እንደገና ይሞክሩ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irra deebi'ii yaali"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ደጊምካ ፈትን"
+          }
+        }
+      }
+    },
+    "Verification needed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification needed"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ማረጋገጫ ያስፈልጋል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirkaneessi barbaachisa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ምርግጋጽ የድሊ"
+          }
+        }
+      }
+    },
+    "You'll need to verify your identity before your first transfer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll need to verify your identity before your first transfer."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የመጀመሪያ ዝውውርዎን ከመላክዎ በፊት ማንነትዎን ማረጋገጥ ያስፈልግዎታል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabarsa jalqabaa kee osoo hin raawwatin dura eenyummaa kee mirkaneessuu si barbaachisa."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቅድሚ ቀዳማይ ምስዳድካ መንነትካ ከተረጋግጽ የድልየካ።"
+          }
+        }
+      }
+    },
+    "Enter it once more to confirm.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter it once more to confirm."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እንደገና ያስገቡት፣ ለማረጋገጥ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirkaneessuuf irra deebi'ii galchi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ንምርግጋጽ ደጊምካ የእቱ።"
+          }
+        }
+      }
+    },
+    "Use your name exactly as it appears on your ID.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use your name exactly as it appears on your ID."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስምዎን በመታወቂያዎ ላይ እንዳለ ይጠቀሙ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maqaa kee akkuma waraqaa eenyummaa kee irra jiruutti fayyadami."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስምካ ከምቲ ኣብ መንነትካ ዘሎ ተጠቐም።"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
