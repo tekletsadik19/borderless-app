@@ -83,6 +83,10 @@ var (
 // its balance-validation logic is unit-testable without a database.
 type Repository interface {
 	CreateAccount(ctx context.Context, account Account) error
+	// EnsureAccount returns the ID of the account matching
+	// (OwnerType, OwnerID, Currency, AccountType), creating it with
+	// the given ID if none exists. Safe under concurrent callers.
+	EnsureAccount(ctx context.Context, account Account) (id string, err error)
 	// PostEntries inserts every entry atomically. An entry whose
 	// (idempotency_key, account_id) pair already exists is silently
 	// skipped (this is what makes a retried post a no-op, not a
@@ -102,6 +106,16 @@ type Ledger struct {
 // New returns a Ledger backed by the given Repository.
 func New(repo Repository) *Ledger {
 	return &Ledger{repo: repo}
+}
+
+// EnsureAccount returns the existing account matching the given
+// identity, or creates it.
+func (l *Ledger) EnsureAccount(ctx context.Context, account Account) (string, error) {
+	id, err := l.repo.EnsureAccount(ctx, account)
+	if err != nil {
+		return "", fmt.Errorf("ledger: ensure account: %w", err)
+	}
+	return id, nil
 }
 
 // Post validates that entries balance to zero per currency, then

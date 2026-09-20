@@ -23,6 +23,13 @@ service QuotesService {
   // rate the sender saw, not a rate that moved in the meantime. The
   // resulting quote_id is passed to transfers.v1.CreateTransfer.
   rpc LockRate(LockRateRequest) returns (LockRateResponse);
+
+  // GetLockedQuote returns the full, immutable figures of a quote that
+  // has been locked via LockRate and has not yet expired. Called by
+  // the transfer saga's ReserveQuote step so it charges and pays out
+  // exactly what the sender was shown. Fails with FAILED_PRECONDITION
+  // if the quote was never locked or has expired.
+  rpc GetLockedQuote(GetLockedQuoteRequest) returns (GetLockedQuoteResponse);
 }
 
 message GetQuoteRequest {
@@ -58,4 +65,16 @@ message LockRateResponse {
   // How long the locked rate remains valid for CreateTransfer to
   // consume before it must be re-quoted.
   int32 locked_for_seconds = 2;
+}
+
+message GetLockedQuoteRequest {
+  string quote_id = 1;
+}
+
+message GetLockedQuoteResponse {
+  string quote_id = 1;
+  borderless.common.v1.Money send_amount = 2;
+  borderless.common.v1.Money fee = 3;
+  double exchange_rate = 4;
+  borderless.common.v1.Money receive_amount = 5;
 }

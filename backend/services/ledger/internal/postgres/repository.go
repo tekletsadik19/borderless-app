@@ -41,6 +41,24 @@ func (r *Repository) CreateAccount(ctx context.Context, account ledger.Account) 
 	return nil
 }
 
+// EnsureAccount implements ledger.Repository. The no-op DO UPDATE
+// (rather than DO NOTHING) is what lets RETURNING yield the existing
+// row's ID on conflict.
+func (r *Repository) EnsureAccount(ctx context.Context, account ledger.Account) (string, error) {
+	var id string
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO accounts (id, owner_type, owner_id, currency, account_type)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (owner_type, owner_id, currency, account_type) WHERE owner_id IS NOT NULL
+		DO UPDATE SET owner_type = EXCLUDED.owner_type
+		RETURNING id
+	`, account.ID, account.OwnerType, account.OwnerID, account.Currency, account.AccountType).Scan(&id)
+	if err != nil {
+		return "", fmt.Errorf("postgres: ensure account: %w", err)
+	}
+	return id, nil
+}
+
 // PostEntries inserts every entry inside a single database transaction,
 // so either all legs of a ledger.Entry batch land or none do. Each
 // insert uses ON CONFLICT (idempotency_key, account_id) DO NOTHING,

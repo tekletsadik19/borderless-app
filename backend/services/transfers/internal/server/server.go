@@ -15,6 +15,7 @@ import (
 	"go.temporal.io/api/serviceerror"
 	"go.temporal.io/sdk/client"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
@@ -66,6 +67,7 @@ func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTran
 		QuoteID:        req.GetQuoteId(),
 		RecipientID:    req.GetRecipientId(),
 		Purpose:        req.GetPurpose(),
+		UserID:         senderID(ctx),
 	}
 
 	run, err := s.Temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
@@ -167,6 +169,20 @@ func (s *Server) queryTransfer(ctx context.Context, workflowID string) (*transfe
 		PlainLanguageDetail:      state.PlainLanguageDetail,
 		HumanEscalationAvailable: state.HumanEscalationAvailable,
 	}, nil
+}
+
+// DemoUserID is the sender used when a request carries no x-user-id
+// metadata. Until identity-auth issues real sessions (GitHub issue
+// #14) there is no authenticated caller to take the sender from.
+const DemoUserID = "demo-user"
+
+func senderID(ctx context.Context) string {
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		if v := md.Get("x-user-id"); len(v) > 0 && v[0] != "" {
+			return v[0]
+		}
+	}
+	return DemoUserID
 }
 
 func workflowIDFor(idempotencyKey string) string {

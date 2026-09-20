@@ -8,16 +8,18 @@ amounts are always integers in minor units, never floats. See
 
 ## Status
 
-Schema, invariants, and the Go domain/repository layer are implemented
-and tested. Not yet exposed over gRPC — `proto/borderless/ledger/v1`
-doesn't exist yet, so other services can't call this one remotely yet.
-`main.go` currently only connects to Postgres, applies migrations, and
-serves `/healthz`.
+Schema, invariants, and the domain/repository layer are implemented
+and tested, and served over gRPC (`proto/borderless/ledger/v1`):
+`EnsureAccount` (idempotent get-or-create by owner/currency/type,
+backed by a unique index) and `PostEntries` (atomic, balanced per
+currency, idempotent per entry key). Internal service-to-service API
+only, called by the `transfers` saga; never exposed to mobile clients.
 
 ## Layout
 
 ```
 migrations/                 (embedded via internal/postgres, see below)
+internal/server/            gRPC surface over internal/ledger
 internal/ledger/            domain types + validation, no DB dependency
   ledger.go                 Ledger.Post: validates entries balance to zero
                              per currency before any DB round trip
@@ -66,7 +68,7 @@ docker rm -f borderless-pg-dev
 ```
 export DATABASE_URL="postgres://postgres:postgres@localhost:5433/ledger?sslmode=disable"
 go run .
-curl localhost:8080/healthz
+grpcurl -plaintext localhost:8080 list
 ```
 
 ## Design notes

@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	QuotesService_GetQuote_FullMethodName = "/borderless.quotes.v1.QuotesService/GetQuote"
-	QuotesService_LockRate_FullMethodName = "/borderless.quotes.v1.QuotesService/LockRate"
+	QuotesService_GetQuote_FullMethodName       = "/borderless.quotes.v1.QuotesService/GetQuote"
+	QuotesService_LockRate_FullMethodName       = "/borderless.quotes.v1.QuotesService/LockRate"
+	QuotesService_GetLockedQuote_FullMethodName = "/borderless.quotes.v1.QuotesService/GetLockedQuote"
 )
 
 // QuotesServiceClient is the client API for QuotesService service.
@@ -43,6 +44,12 @@ type QuotesServiceClient interface {
 	// rate the sender saw, not a rate that moved in the meantime. The
 	// resulting quote_id is passed to transfers.v1.CreateTransfer.
 	LockRate(ctx context.Context, in *LockRateRequest, opts ...grpc.CallOption) (*LockRateResponse, error)
+	// GetLockedQuote returns the full, immutable figures of a quote that
+	// has been locked via LockRate and has not yet expired. Called by
+	// the transfer saga's ReserveQuote step so it charges and pays out
+	// exactly what the sender was shown. Fails with FAILED_PRECONDITION
+	// if the quote was never locked or has expired.
+	GetLockedQuote(ctx context.Context, in *GetLockedQuoteRequest, opts ...grpc.CallOption) (*GetLockedQuoteResponse, error)
 }
 
 type quotesServiceClient struct {
@@ -73,6 +80,16 @@ func (c *quotesServiceClient) LockRate(ctx context.Context, in *LockRateRequest,
 	return out, nil
 }
 
+func (c *quotesServiceClient) GetLockedQuote(ctx context.Context, in *GetLockedQuoteRequest, opts ...grpc.CallOption) (*GetLockedQuoteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLockedQuoteResponse)
+	err := c.cc.Invoke(ctx, QuotesService_GetLockedQuote_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QuotesServiceServer is the server API for QuotesService service.
 // All implementations must embed UnimplementedQuotesServiceServer
 // for forward compatibility.
@@ -93,6 +110,12 @@ type QuotesServiceServer interface {
 	// rate the sender saw, not a rate that moved in the meantime. The
 	// resulting quote_id is passed to transfers.v1.CreateTransfer.
 	LockRate(context.Context, *LockRateRequest) (*LockRateResponse, error)
+	// GetLockedQuote returns the full, immutable figures of a quote that
+	// has been locked via LockRate and has not yet expired. Called by
+	// the transfer saga's ReserveQuote step so it charges and pays out
+	// exactly what the sender was shown. Fails with FAILED_PRECONDITION
+	// if the quote was never locked or has expired.
+	GetLockedQuote(context.Context, *GetLockedQuoteRequest) (*GetLockedQuoteResponse, error)
 	mustEmbedUnimplementedQuotesServiceServer()
 }
 
@@ -108,6 +131,9 @@ func (UnimplementedQuotesServiceServer) GetQuote(context.Context, *GetQuoteReque
 }
 func (UnimplementedQuotesServiceServer) LockRate(context.Context, *LockRateRequest) (*LockRateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LockRate not implemented")
+}
+func (UnimplementedQuotesServiceServer) GetLockedQuote(context.Context, *GetLockedQuoteRequest) (*GetLockedQuoteResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLockedQuote not implemented")
 }
 func (UnimplementedQuotesServiceServer) mustEmbedUnimplementedQuotesServiceServer() {}
 func (UnimplementedQuotesServiceServer) testEmbeddedByValue()                       {}
@@ -166,6 +192,24 @@ func _QuotesService_LockRate_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _QuotesService_GetLockedQuote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLockedQuoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QuotesServiceServer).GetLockedQuote(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QuotesService_GetLockedQuote_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QuotesServiceServer).GetLockedQuote(ctx, req.(*GetLockedQuoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // QuotesService_ServiceDesc is the grpc.ServiceDesc for QuotesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -180,6 +224,10 @@ var QuotesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LockRate",
 			Handler:    _QuotesService_LockRate_Handler,
+		},
+		{
+			MethodName: "GetLockedQuote",
+			Handler:    _QuotesService_GetLockedQuote_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

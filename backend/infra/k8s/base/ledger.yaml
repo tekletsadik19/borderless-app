@@ -20,8 +20,9 @@ spec:
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/ledger?sslmode=disable" }
           ports:
             - { containerPort: 8080 }
+          # gRPC health protocol (see main.go), same as transfers.yaml.
           readinessProbe:
-            httpGet: { path: /healthz, port: 8080 }
+            grpc: { port: 8080 }
             initialDelaySeconds: 3
             periodSeconds: 5
 ---

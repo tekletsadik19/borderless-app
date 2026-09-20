@@ -255,6 +255,126 @@ func (x *LockRateResponse) GetLockedForSeconds() int32 {
 	return 0
 }
 
+type GetLockedQuoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QuoteId       string                 `protobuf:"bytes,1,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLockedQuoteRequest) Reset() {
+	*x = GetLockedQuoteRequest{}
+	mi := &file_borderless_quotes_v1_quotes_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLockedQuoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLockedQuoteRequest) ProtoMessage() {}
+
+func (x *GetLockedQuoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_quotes_v1_quotes_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLockedQuoteRequest.ProtoReflect.Descriptor instead.
+func (*GetLockedQuoteRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_quotes_v1_quotes_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetLockedQuoteRequest) GetQuoteId() string {
+	if x != nil {
+		return x.QuoteId
+	}
+	return ""
+}
+
+type GetLockedQuoteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QuoteId       string                 `protobuf:"bytes,1,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"`
+	SendAmount    *v1.Money              `protobuf:"bytes,2,opt,name=send_amount,json=sendAmount,proto3" json:"send_amount,omitempty"`
+	Fee           *v1.Money              `protobuf:"bytes,3,opt,name=fee,proto3" json:"fee,omitempty"`
+	ExchangeRate  float64                `protobuf:"fixed64,4,opt,name=exchange_rate,json=exchangeRate,proto3" json:"exchange_rate,omitempty"`
+	ReceiveAmount *v1.Money              `protobuf:"bytes,5,opt,name=receive_amount,json=receiveAmount,proto3" json:"receive_amount,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLockedQuoteResponse) Reset() {
+	*x = GetLockedQuoteResponse{}
+	mi := &file_borderless_quotes_v1_quotes_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLockedQuoteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLockedQuoteResponse) ProtoMessage() {}
+
+func (x *GetLockedQuoteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_quotes_v1_quotes_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLockedQuoteResponse.ProtoReflect.Descriptor instead.
+func (*GetLockedQuoteResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_quotes_v1_quotes_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetLockedQuoteResponse) GetQuoteId() string {
+	if x != nil {
+		return x.QuoteId
+	}
+	return ""
+}
+
+func (x *GetLockedQuoteResponse) GetSendAmount() *v1.Money {
+	if x != nil {
+		return x.SendAmount
+	}
+	return nil
+}
+
+func (x *GetLockedQuoteResponse) GetFee() *v1.Money {
+	if x != nil {
+		return x.Fee
+	}
+	return nil
+}
+
+func (x *GetLockedQuoteResponse) GetExchangeRate() float64 {
+	if x != nil {
+		return x.ExchangeRate
+	}
+	return 0
+}
+
+func (x *GetLockedQuoteResponse) GetReceiveAmount() *v1.Money {
+	if x != nil {
+		return x.ReceiveAmount
+	}
+	return nil
+}
+
 var File_borderless_quotes_v1_quotes_proto protoreflect.FileDescriptor
 
 const file_borderless_quotes_v1_quotes_proto_rawDesc = "" +
@@ -275,10 +395,20 @@ const file_borderless_quotes_v1_quotes_proto_rawDesc = "" +
 	"\bquote_id\x18\x01 \x01(\tR\aquoteId\"[\n" +
 	"\x10LockRateResponse\x12\x19\n" +
 	"\bquote_id\x18\x01 \x01(\tR\aquoteId\x12,\n" +
-	"\x12locked_for_seconds\x18\x02 \x01(\x05R\x10lockedForSeconds2\xc5\x01\n" +
+	"\x12locked_for_seconds\x18\x02 \x01(\x05R\x10lockedForSeconds\"2\n" +
+	"\x15GetLockedQuoteRequest\x12\x19\n" +
+	"\bquote_id\x18\x01 \x01(\tR\aquoteId\"\x89\x02\n" +
+	"\x16GetLockedQuoteResponse\x12\x19\n" +
+	"\bquote_id\x18\x01 \x01(\tR\aquoteId\x12<\n" +
+	"\vsend_amount\x18\x02 \x01(\v2\x1b.borderless.common.v1.MoneyR\n" +
+	"sendAmount\x12-\n" +
+	"\x03fee\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x03fee\x12#\n" +
+	"\rexchange_rate\x18\x04 \x01(\x01R\fexchangeRate\x12B\n" +
+	"\x0ereceive_amount\x18\x05 \x01(\v2\x1b.borderless.common.v1.MoneyR\rreceiveAmount2\xb2\x02\n" +
 	"\rQuotesService\x12Y\n" +
 	"\bGetQuote\x12%.borderless.quotes.v1.GetQuoteRequest\x1a&.borderless.quotes.v1.GetQuoteResponse\x12Y\n" +
-	"\bLockRate\x12%.borderless.quotes.v1.LockRateRequest\x1a&.borderless.quotes.v1.LockRateResponseB\xd2\x01\n" +
+	"\bLockRate\x12%.borderless.quotes.v1.LockRateRequest\x1a&.borderless.quotes.v1.LockRateResponse\x12k\n" +
+	"\x0eGetLockedQuote\x12+.borderless.quotes.v1.GetLockedQuoteRequest\x1a,.borderless.quotes.v1.GetLockedQuoteResponseB\xd2\x01\n" +
 	"\x18com.borderless.quotes.v1B\vQuotesProtoP\x01Z7github.com/borderless/backend/gen/go/quotes/v1;quotesv1\xa2\x02\x03BQX\xaa\x02\x14Borderless.Quotes.V1\xca\x02\x14Borderless\\Quotes\\V1\xe2\x02 Borderless\\Quotes\\V1\\GPBMetadata\xea\x02\x16Borderless::Quotes::V1b\x06proto3"
 
 var (
@@ -293,28 +423,35 @@ func file_borderless_quotes_v1_quotes_proto_rawDescGZIP() []byte {
 	return file_borderless_quotes_v1_quotes_proto_rawDescData
 }
 
-var file_borderless_quotes_v1_quotes_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_borderless_quotes_v1_quotes_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_borderless_quotes_v1_quotes_proto_goTypes = []any{
-	(*GetQuoteRequest)(nil),  // 0: borderless.quotes.v1.GetQuoteRequest
-	(*GetQuoteResponse)(nil), // 1: borderless.quotes.v1.GetQuoteResponse
-	(*LockRateRequest)(nil),  // 2: borderless.quotes.v1.LockRateRequest
-	(*LockRateResponse)(nil), // 3: borderless.quotes.v1.LockRateResponse
-	(*v1.Money)(nil),         // 4: borderless.common.v1.Money
+	(*GetQuoteRequest)(nil),        // 0: borderless.quotes.v1.GetQuoteRequest
+	(*GetQuoteResponse)(nil),       // 1: borderless.quotes.v1.GetQuoteResponse
+	(*LockRateRequest)(nil),        // 2: borderless.quotes.v1.LockRateRequest
+	(*LockRateResponse)(nil),       // 3: borderless.quotes.v1.LockRateResponse
+	(*GetLockedQuoteRequest)(nil),  // 4: borderless.quotes.v1.GetLockedQuoteRequest
+	(*GetLockedQuoteResponse)(nil), // 5: borderless.quotes.v1.GetLockedQuoteResponse
+	(*v1.Money)(nil),               // 6: borderless.common.v1.Money
 }
 var file_borderless_quotes_v1_quotes_proto_depIdxs = []int32{
-	4, // 0: borderless.quotes.v1.GetQuoteRequest.send_amount:type_name -> borderless.common.v1.Money
-	4, // 1: borderless.quotes.v1.GetQuoteResponse.send_amount:type_name -> borderless.common.v1.Money
-	4, // 2: borderless.quotes.v1.GetQuoteResponse.fee:type_name -> borderless.common.v1.Money
-	4, // 3: borderless.quotes.v1.GetQuoteResponse.receive_amount:type_name -> borderless.common.v1.Money
-	0, // 4: borderless.quotes.v1.QuotesService.GetQuote:input_type -> borderless.quotes.v1.GetQuoteRequest
-	2, // 5: borderless.quotes.v1.QuotesService.LockRate:input_type -> borderless.quotes.v1.LockRateRequest
-	1, // 6: borderless.quotes.v1.QuotesService.GetQuote:output_type -> borderless.quotes.v1.GetQuoteResponse
-	3, // 7: borderless.quotes.v1.QuotesService.LockRate:output_type -> borderless.quotes.v1.LockRateResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	6,  // 0: borderless.quotes.v1.GetQuoteRequest.send_amount:type_name -> borderless.common.v1.Money
+	6,  // 1: borderless.quotes.v1.GetQuoteResponse.send_amount:type_name -> borderless.common.v1.Money
+	6,  // 2: borderless.quotes.v1.GetQuoteResponse.fee:type_name -> borderless.common.v1.Money
+	6,  // 3: borderless.quotes.v1.GetQuoteResponse.receive_amount:type_name -> borderless.common.v1.Money
+	6,  // 4: borderless.quotes.v1.GetLockedQuoteResponse.send_amount:type_name -> borderless.common.v1.Money
+	6,  // 5: borderless.quotes.v1.GetLockedQuoteResponse.fee:type_name -> borderless.common.v1.Money
+	6,  // 6: borderless.quotes.v1.GetLockedQuoteResponse.receive_amount:type_name -> borderless.common.v1.Money
+	0,  // 7: borderless.quotes.v1.QuotesService.GetQuote:input_type -> borderless.quotes.v1.GetQuoteRequest
+	2,  // 8: borderless.quotes.v1.QuotesService.LockRate:input_type -> borderless.quotes.v1.LockRateRequest
+	4,  // 9: borderless.quotes.v1.QuotesService.GetLockedQuote:input_type -> borderless.quotes.v1.GetLockedQuoteRequest
+	1,  // 10: borderless.quotes.v1.QuotesService.GetQuote:output_type -> borderless.quotes.v1.GetQuoteResponse
+	3,  // 11: borderless.quotes.v1.QuotesService.LockRate:output_type -> borderless.quotes.v1.LockRateResponse
+	5,  // 12: borderless.quotes.v1.QuotesService.GetLockedQuote:output_type -> borderless.quotes.v1.GetLockedQuoteResponse
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_borderless_quotes_v1_quotes_proto_init() }
@@ -328,7 +465,7 @@ func file_borderless_quotes_v1_quotes_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_quotes_v1_quotes_proto_rawDesc), len(file_borderless_quotes_v1_quotes_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

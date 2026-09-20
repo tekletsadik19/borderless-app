@@ -1,0 +1,148 @@
+// Package clients adapts the other services' generated gRPC clients to
+// the small interfaces the saga depends on (internal/saga/clients.go),
+// so the saga and its tests never import the proto layer.
+package clients
+
+import (
+	"context"
+	"fmt"
+
+	commonv1 "github.com/borderless/backend/gen/go/common/v1"
+	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
+	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	"github.com/borderless/backend/services/transfers/internal/saga"
+)
+
+func toProto(m saga.Money) *commonv1.Money {
+	return &commonv1.Money{CurrencyCode: m.Currency, MinorUnits: m.AmountMinorUnits}
+}
+
+func fromProto(m *commonv1.Money) saga.Money {
+	return saga.Money{AmountMinorUnits: m.GetMinorUnits(), Currency: m.GetCurrencyCode()}
+}
+
+// Quotes implements saga.QuotesClient.
+type Quotes struct{ Client quotesv1.QuotesServiceClient }
+
+var _ saga.QuotesClient = Quotes{}
+
+// GetLockedQuote implements saga.QuotesClient.
+func (c Quotes) GetLockedQuote(ctx context.Context, quoteID string) (saga.Quote, error) {
+	r, err := c.Client.GetLockedQuote(ctx, &quotesv1.GetLockedQuoteRequest{QuoteId: quoteID})
+	if err != nil {
+		return saga.Quote{}, err
+	}
+	return saga.Quote{
+		ID:           r.GetQuoteId(),
+		Send:         fromProto(r.GetSendAmount()),
+		Fee:          fromProto(r.GetFee()),
+		ExchangeRate: r.GetExchangeRate(),
+		Receive:      fromProto(r.GetReceiveAmount()),
+	}, nil
+}
+
+// Compliance implements saga.ComplianceClient.
+type Compliance struct {
+	Client compliancev1.ComplianceServiceClient
+}
+
+var _ saga.ComplianceClient = Compliance{}
+
+// CheckTransfer implements saga.ComplianceClient.
+func (c Compliance) CheckTransfer(ctx context.Context, transferID, userID string, amount saga.Money) (saga.ComplianceCheck, error) {
+	r, err := c.Client.CheckTransfer(ctx, &compliancev1.CheckTransferRequest{TransferId: transferID, UserId: userID, Amount: toProto(amount)})
+	if err != nil {
+		return saga.ComplianceCheck{}, err
+	}
+	return saga.ComplianceCheck{
+		Held:             r.GetOutcome() == compliancev1.Outcome_OUTCOME_HELD,
+		HoldID:           r.GetHoldId(),
+		Reason:           r.GetPlainLanguageReason(),
+		EstimatedClearBy: r.GetEstimatedClearBy(),
+	}, nil
+}
+
+// HoldCleared implements saga.ComplianceClient.
+func (c Compliance) HoldCleared(ctx context.Context, holdID string) (bool, error) {
+	r, err := c.Client.GetHoldStatus(ctx, &compliancev1.GetHoldStatusRequest{HoldId: holdID})
+	if err != nil {
+		return false, err
+	}
+	return r.GetOutcome() == compliancev1.Outcome_OUTCOME_APPROVED, nil
+}
+
+// Partners implements saga.PartnersClient.
+type Partners struct {
+	Client partneradaptersv1.PartnerAdaptersServiceClient
+}
+
+var _ saga.PartnersClient = Partners{}
+
+// InitiatePayIn implements saga.PartnersClient.
+func (c Partners) InitiatePayIn(ctx context.Context, idempotencyKey, transferID, partnerID string, amount saga.Money) (saga.PartnerResult, error) {
+	r, err := c.Client.InitiatePayIn(ctx, &partneradaptersv1.InitiatePayInRequest{
+		IdempotencyKey: idempotencyKey, TransferId: transferID, PartnerId: partnerID, Amount: toProto(amount),
+	})
+	if err != nil {
+		return saga.PartnerResult{}, err
+	}
+	return saga.PartnerResult{
+		ID:            r.GetPayInId(),
+		Succeeded:     r.GetStatus() == partneradaptersv1.PayInStatus_PAY_IN_STATUS_SETTLED,
+		FailureReason: r.GetFailureReason(),
+		Simulated:     r.GetSimulated(),
+	}, nil
+}
+
+// InitiatePayout implements saga.PartnersClient.
+func (c Partners) InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount saga.Money) (saga.PartnerResult, error) {
+	r, err := c.Client.InitiatePayout(ctx, &partneradaptersv1.InitiatePayoutRequest{
+		IdempotencyKey: idempotencyKey, TransferId: transferID, PartnerId: partnerID, RecipientRef: recipientRef, Amount: toProto(amount),
+	})
+	if err != nil {
+		return saga.PartnerResult{}, err
+	}
+	return saga.PartnerResult{
+		ID:            r.GetPayoutId(),
+		Succeeded:     r.GetStatus() == partneradaptersv1.PayoutStatus_PAYOUT_STATUS_PAID,
+		FailureReason: r.GetFailureReason(),
+		Simulated:     r.GetSimulated(),
+	}, nil
+}
+
+// Ledger implements saga.LedgerClient.
+type Ledger struct{ Client ledgerv1.LedgerServiceClient }
+
+var _ saga.LedgerClient = Ledger{}
+
+// EnsureAccount implements saga.LedgerClient.
+func (c Ledger) EnsureAccount(ctx context.Context, ownerType, ownerID, currency, accountType string) (string, error) {
+	r, err := c.Client.EnsureAccount(ctx, &ledgerv1.EnsureAccountRequest{
+		OwnerType: ownerType, OwnerId: ownerID, Currency: currency, AccountType: accountType,
+	})
+	if err != nil {
+		return "", err
+	}
+	return r.GetAccountId(), nil
+}
+
+// PostEntries implements saga.LedgerClient.
+func (c Ledger) PostEntries(ctx context.Context, transactionID string, entries []saga.LedgerEntry) error {
+	req := &ledgerv1.PostEntriesRequest{TransactionId: transactionID}
+	for _, e := range entries {
+		dir := ledgerv1.Direction_DIRECTION_CREDIT
+		if e.Debit {
+			dir = ledgerv1.Direction_DIRECTION_DEBIT
+		}
+		req.Entries = append(req.Entries, &ledgerv1.Entry{
+			AccountId: e.AccountID, AmountMinorUnits: e.Amount.AmountMinorUnits, Currency: e.Amount.Currency,
+			Direction: dir, IdempotencyKey: e.IdempotencyKey,
+		})
+	}
+	if _, err := c.Client.PostEntries(ctx, req); err != nil {
+		return fmt.Errorf("post entries: %w", err)
+	}
+	return nil
+}

@@ -1,0 +1,95 @@
+// Package server implements ledgerv1.LedgerServiceServer over
+// internal/ledger.Ledger.
+package server
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
+	"github.com/borderless/backend/services/ledger/internal/ledger"
+)
+
+// Server implements ledgerv1.LedgerServiceServer.
+type Server struct {
+	ledgerv1.UnimplementedLedgerServiceServer
+
+	Ledger *ledger.Ledger
+}
+
+// New returns a Server wrapping the given Ledger.
+func New(l *ledger.Ledger) *Server {
+	return &Server{Ledger: l}
+}
+
+var _ ledgerv1.LedgerServiceServer = (*Server)(nil)
+
+// EnsureAccount implements ledgerv1.LedgerServiceServer.
+func (s *Server) EnsureAccount(ctx context.Context, req *ledgerv1.EnsureAccountRequest) (*ledgerv1.EnsureAccountResponse, error) {
+	if _, err := uuid.Parse(req.GetOwnerId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "owner_id must be a UUID")
+	}
+	if req.GetCurrency() == "" {
+		return nil, status.Error(codes.InvalidArgument, "currency is required")
+	}
+
+	id, err := s.Ledger.EnsureAccount(ctx, ledger.Account{
+		ID:          uuid.NewString(),
+		OwnerType:   ledger.OwnerType(req.GetOwnerType()),
+		OwnerID:     req.GetOwnerId(),
+		Currency:    req.GetCurrency(),
+		AccountType: ledger.AccountType(req.GetAccountType()),
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "ensure account: %v", err)
+	}
+	return &ledgerv1.EnsureAccountResponse{AccountId: id}, nil
+}
+
+// PostEntries implements ledgerv1.LedgerServiceServer.
+func (s *Server) PostEntries(ctx context.Context, req *ledgerv1.PostEntriesRequest) (*ledgerv1.PostEntriesResponse, error) {
+	if _, err := uuid.Parse(req.GetTransactionId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "transaction_id must be a UUID")
+	}
+
+	entries := make([]ledger.Entry, 0, len(req.GetEntries()))
+	for _, e := range req.GetEntries() {
+		dir, ok := toDirection(e.GetDirection())
+		if !ok {
+			return nil, status.Error(codes.InvalidArgument, "entry direction is required")
+		}
+		entries = append(entries, ledger.Entry{
+			ID:               uuid.NewString(),
+			TransactionID:    req.GetTransactionId(),
+			AccountID:        e.GetAccountId(),
+			AmountMinorUnits: e.GetAmountMinorUnits(),
+			Currency:         e.GetCurrency(),
+			Direction:        dir,
+			IdempotencyKey:   e.GetIdempotencyKey(),
+		})
+	}
+
+	err := s.Ledger.Post(ctx, entries)
+	switch {
+	case errors.Is(err, ledger.ErrUnbalancedTransaction), errors.Is(err, ledger.ErrNoEntries):
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	case err != nil:
+		return nil, status.Errorf(codes.Internal, "post entries: %v", err)
+	}
+	return &ledgerv1.PostEntriesResponse{}, nil
+}
+
+func toDirection(d ledgerv1.Direction) (ledger.Direction, bool) {
+	switch d {
+	case ledgerv1.Direction_DIRECTION_DEBIT:
+		return ledger.Debit, true
+	case ledgerv1.Direction_DIRECTION_CREDIT:
+		return ledger.Credit, true
+	default:
+		return "", false
+	}
+}

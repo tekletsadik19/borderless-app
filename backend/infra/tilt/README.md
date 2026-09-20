@@ -28,7 +28,7 @@ tilt up -f backend/infra/tilt/Tiltfile
 Tilt opens its web UI (default `http://localhost:10350`) showing build
 and readiness status for every resource. Once everything is green:
 
-- Ledger: `curl localhost:8081/healthz`
+- Ledger: `grpcurl -plaintext localhost:8081 list`
 - Transfers: `grpcurl -plaintext localhost:8082 list` (see
   `backend/services/transfers/README.md` for example calls)
 - Partner adapters: `grpcurl -plaintext localhost:8083 list` (see

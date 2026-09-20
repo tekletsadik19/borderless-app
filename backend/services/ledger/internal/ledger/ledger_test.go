@@ -25,6 +25,16 @@ func (f *fakeRepository) CreateAccount(_ context.Context, account Account) error
 	return nil
 }
 
+func (f *fakeRepository) EnsureAccount(_ context.Context, account Account) (string, error) {
+	for id, a := range f.accounts {
+		if a.OwnerType == account.OwnerType && a.OwnerID == account.OwnerID && a.Currency == account.Currency && a.AccountType == account.AccountType {
+			return id, nil
+		}
+	}
+	f.accounts[account.ID] = account
+	return account.ID, nil
+}
+
 func (f *fakeRepository) PostEntries(_ context.Context, entries []Entry) error {
 	if f.postErr != nil {
 		return f.postErr
@@ -152,5 +162,23 @@ func TestPost_RepositoryError_Propagated(t *testing.T) {
 	err := l.Post(context.Background(), entries)
 	if err == nil {
 		t.Fatal("Post() error = nil, want wrapped repository error")
+	}
+}
+
+func TestEnsureAccount_ReturnsExistingForSameIdentity(t *testing.T) {
+	l := New(newFakeRepository())
+	acct := Account{ID: "a1", OwnerType: OwnerTypeInternal, OwnerID: "o1", Currency: "EUR", AccountType: AccountTypeSettlement}
+
+	first, err := l.EnsureAccount(context.Background(), acct)
+	if err != nil {
+		t.Fatalf("EnsureAccount() error = %v", err)
+	}
+	acct.ID = "a2" // a retry generates a fresh candidate ID
+	second, err := l.EnsureAccount(context.Background(), acct)
+	if err != nil {
+		t.Fatalf("EnsureAccount() error = %v", err)
+	}
+	if first != second {
+		t.Fatalf("EnsureAccount() returned %q then %q for the same identity, want the same account", first, second)
 	}
 }

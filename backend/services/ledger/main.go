@@ -2,26 +2,28 @@
 // double-entry ledger. See docs/architecture/ARCHITECTURE.md "Ledger"
 // and this service's README.
 //
-// This issue's scope (see GitHub issue #5) is the schema, the
-// idempotency/balance invariants, and their enforcement — not yet a
-// gRPC API surface (proto/borderless/ledger/v1 doesn't exist yet;
-// other services will call into this one once that contract is
-// written). main.go therefore only connects, migrates, and exposes a
-// health check for now.
+// It serves proto/borderless/ledger/v1 (EnsureAccount, PostEntries) to
+// other backend services — never to mobile clients.
 package main
 
 import (
 	"context"
-	"errors"
-	"net/http"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
+
+	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/services/ledger/internal/ledger"
 	"github.com/borderless/backend/services/ledger/internal/postgres"
+	"github.com/borderless/backend/services/ledger/internal/server"
 )
 
 func main() {
@@ -54,50 +56,39 @@ func run() error {
 	}
 	logger.Info("migrations applied")
 
-	// postgres.NewRepository(pool) + ledger.New(repo) get wired into a
-	// gRPC server here once proto/borderless/ledger/v1 exists; both
-	// are already implemented and covered by tests in
-	// internal/ledger and internal/postgres.
+	grpcServer := grpc.NewServer()
+	ledgerv1.RegisterLedgerServiceServer(grpcServer, server.New(ledger.New(postgres.NewRepository(pool))))
+
+	healthServer := health.NewServer()
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+
+	reflection.Register(grpcServer) // grpcurl/local debugging; harmless in staging, disable before a real prod launch if that ever matters.
 
 	port := config.GetEnvOrDefault("PORT", "8080")
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		if err := pool.Ping(r.Context()); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte("db unreachable"))
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
-	})
-
-	server := &http.Server{
-		Addr:    ":" + port,
-		Handler: mux,
-		// Required (gosec G112): an unbounded header-read timeout lets
-		// a slow client hold a connection open indefinitely (Slowloris).
-		ReadHeaderTimeout: 5 * time.Second,
+	var lc net.ListenConfig
+	lis, err := lc.Listen(ctx, "tcp", ":"+port)
+	if err != nil {
+		return err
 	}
 
-	serverErr := make(chan error, 1)
+	runErr := make(chan error, 1)
 	go func() {
-		logger.Info("starting server", "port", port)
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serverErr <- err
+		logger.Info("starting grpc server", "port", port)
+		if err := grpcServer.Serve(lis); err != nil {
+			runErr <- err
 			return
 		}
-		serverErr <- nil
+		runErr <- nil
 	}()
 
 	select {
-	case err := <-serverErr:
+	case err := <-runErr:
 		return err
 	case <-ctx.Done():
 	}
 
 	logger.Info("shutting down")
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	return server.Shutdown(shutdownCtx)
+	grpcServer.GracefulStop()
+	return nil
 }

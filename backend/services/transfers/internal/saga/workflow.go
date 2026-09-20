@@ -8,112 +8,160 @@ import (
 	"go.temporal.io/sdk/workflow"
 )
 
-// step names one leg of the saga for logging/error messages and
-// carries the state a successful ExecuteActivity call for it should
-// leave behind — kept as data (this slice) rather than seven near-
-// identical if-blocks so the shape in
-// docs/architecture/ARCHITECTURE.md "Transfer saga (Temporal)" reads
-// the same way here as it does there.
-type step struct {
-	name                string
-	activity            any
-	resultStatus        Status
-	plainLanguageStatus string
-}
+// HoldPollInterval is how often the saga checks whether a compliance
+// hold has been cleared.
+const HoldPollInterval = 30 * time.Second
+
+// HoldMaxWait bounds how long a transfer waits on a hold before
+// failing. Compliance's own review estimate is 2h; this is the outer
+// limit, well inside Temporal's per-workflow history budget at the
+// poll interval above.
+const HoldMaxWait = 12 * time.Hour
 
 // TransferWorkflow is the transfer saga: one workflow execution per
-// transfer. See internal/saga's package doc for what is and isn't
-// implemented at this stage.
+// transfer. Any failure after money was collected runs the compensation
+// path; a failure before that just fails the transfer, since nothing
+// needs undoing.
 func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	var a *Activities
+	logger := workflow.GetLogger(ctx)
 
 	state := State{
 		Status:              StatusQuoteReserved,
 		PlainLanguageStatus: "Getting your transfer started",
 	}
-
-	if err := workflow.SetQueryHandler(ctx, QueryGetState, func() (State, error) {
-		return state, nil
-	}); err != nil {
+	if err := workflow.SetQueryHandler(ctx, QueryGetState, func() (State, error) { return state, nil }); err != nil {
 		return state, err
 	}
 
 	ctx = workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
 		StartToCloseTimeout: 30 * time.Second,
-		RetryPolicy: &temporal.RetryPolicy{
-			MaximumAttempts: 3,
-		},
+		RetryPolicy:         &temporal.RetryPolicy{MaximumAttempts: 3},
 	})
 
-	steps := []step{
-		{"ReserveQuote", a.ReserveQuote, StatusQuoteReserved, "Confirming your rate"},
-		{"RunComplianceCheck", a.RunComplianceCheck, StatusComplianceReview, "Running a quick review"},
-		{"InitiatePayIn", a.InitiatePayIn, StatusPayInPending, "Collecting your payment"},
-		{"PostLedgerEntryPayIn", a.PostLedgerEntryPayIn, StatusPayInSettled, "Payment received"},
-		{"InitiatePayout", a.InitiatePayout, StatusPayoutPending, "Sending to your recipient"},
-		{"PostLedgerEntryPayout", a.PostLedgerEntryPayout, StatusPayoutPending, "Payout recorded"},
-		{"EmitTransferCompletedEvent", a.EmitTransferCompletedEvent, StatusCompleted, "Delivered"},
+	advance := func(s Status, plain string) {
+		state.Status = s
+		state.PlainLanguageStatus = plain
+		state.PlainLanguageDetail = ""
 	}
 
-	logger := workflow.GetLogger(ctx)
+	// Which side effects have happened decides what compensation owes.
+	var payInCollected, ledgerPayInPosted bool
+	var quote Quote
 
-	// payInSettled tracks whether the saga has collected the sender's
-	// money yet — everything from here on uses the compensation path
-	// on failure instead of just surfacing the error, per
-	// ARCHITECTURE.md: "any failure after step 3 triggers RefundPayIn".
-	payInSettled := false
-
-	for i, s := range steps {
-		logger.Info("executing saga step", "step", s.name)
-
-		if err := workflow.ExecuteActivity(ctx, s.activity, input).Get(ctx, nil); err != nil {
-			logger.Error("saga step failed", "step", s.name, "error", err)
-
-			if !payInSettled {
-				state.Status = StatusFailed
-				state.PlainLanguageStatus = "Your transfer could not be started"
-				state.PlainLanguageDetail = "No money was collected."
-				return state, err
-			}
-
-			return runCompensation(ctx, input, state, err)
+	fail := func(err error, plain, detail string) (State, error) {
+		logger.Error("transfer failed", "error", err)
+		if !payInCollected {
+			state.Status = StatusFailed
+			state.PlainLanguageStatus = plain
+			state.PlainLanguageDetail = detail
+			return state, err
 		}
-
-		if s.name == "PostLedgerEntryPayIn" {
-			payInSettled = true
-		}
-
-		state.Status = s.resultStatus
-		state.PlainLanguageStatus = s.plainLanguageStatus
-
-		// A held compliance review is the one step the briefing calls
-		// out by name as needing a "named path to a human" — surfaced
-		// here so GetTransfer/StreamTransferStatus can show it as soon
-		// as this step runs, even though RunComplianceCheck's stub
-		// never actually holds a real transfer yet.
-		if i == 1 {
-			state.HumanEscalationAvailable = true
-		}
+		// Assign back to state: the query handler closes over it, so a
+		// GetTransfer after failure must see the compensation outcome.
+		var compErr error
+		state, compErr = runCompensation(ctx, input, quote, state, payInCollected, ledgerPayInPosted, err)
+		return state, compErr
 	}
 
+	// 1. Reserve the locked quote.
+	if err := workflow.ExecuteActivity(ctx, a.ReserveQuote, input).Get(ctx, &quote); err != nil {
+		return fail(err, "Your transfer could not be started", "Your rate is no longer available. No money was collected — please start again.")
+	}
+	advance(StatusQuoteReserved, "Confirming your rate")
+
+	// 2. Compliance; a hold pauses the saga until an operator clears it.
+	var check ComplianceCheck
+	if err := workflow.ExecuteActivity(ctx, a.RunComplianceCheck, input, quote).Get(ctx, &check); err != nil {
+		return fail(err, "Your transfer could not be started", "We couldn't complete our safety review. No money was collected.")
+	}
+	advance(StatusComplianceReview, "Running a quick review")
+	if check.Held {
+		state.PlainLanguageStatus = "Your transfer is being reviewed"
+		state.PlainLanguageDetail = check.Reason
+		state.HumanEscalationAvailable = true
+		if err := waitForHoldClear(ctx, a, check.HoldID); err != nil {
+			return fail(err, "Your transfer could not be completed", "The review did not finish in time. No money was collected.")
+		}
+		advance(StatusComplianceReview, "Review complete")
+	}
+
+	// 3. Collect the sender's money.
+	advance(StatusPayInPending, "Collecting your payment")
+	var payIn PartnerResult
+	if err := workflow.ExecuteActivity(ctx, a.InitiatePayIn, input, quote).Get(ctx, &payIn); err != nil {
+		return fail(err, "Your payment didn't go through", "We couldn't collect your payment. No money was taken.")
+	}
+	payInCollected = true
+
+	// 4. Record it.
+	if err := workflow.ExecuteActivity(ctx, a.PostLedgerEntryPayIn, input, quote).Get(ctx, nil); err != nil {
+		return fail(err, "", "")
+	}
+	ledgerPayInPosted = true
+	advance(StatusPayInSettled, "Payment received")
+
+	// 5. Pay the recipient.
+	advance(StatusPayoutPending, "Sending to your recipient")
+	var payout PartnerResult
+	if err := workflow.ExecuteActivity(ctx, a.InitiatePayout, input, quote).Get(ctx, &payout); err != nil {
+		return fail(err, "", "")
+	}
+
+	// 6. Record the conversion and payout.
+	if err := workflow.ExecuteActivity(ctx, a.PostLedgerEntryPayout, input, quote).Get(ctx, nil); err != nil {
+		return fail(err, "", "")
+	}
+	state.PlainLanguageStatus = "Payout recorded"
+
+	// 7. Announce completion.
+	if err := workflow.ExecuteActivity(ctx, a.EmitTransferCompletedEvent, input).Get(ctx, nil); err != nil {
+		return fail(err, "", "")
+	}
+	advance(StatusCompleted, "Delivered")
 	return state, nil
 }
 
-// runCompensation implements the saga's compensation path: refund the
-// pay-in, post a reversal ledger entry, and emit a failure event —
-// never a silent drop, per ARCHITECTURE.md.
-func runCompensation(ctx workflow.Context, input Input, state State, causeErr error) (State, error) {
+// waitForHoldClear polls compliance until the hold clears or
+// HoldMaxWait elapses.
+func waitForHoldClear(ctx workflow.Context, a *Activities, holdID string) error {
+	deadline := workflow.Now(ctx).Add(HoldMaxWait)
+	for {
+		var cleared bool
+		if err := workflow.ExecuteActivity(ctx, a.CheckHoldCleared, holdID).Get(ctx, &cleared); err != nil {
+			return err
+		}
+		if cleared {
+			return nil
+		}
+		if workflow.Now(ctx).After(deadline) {
+			return errors.New("compliance hold not cleared within the maximum wait")
+		}
+		if err := workflow.Sleep(ctx, HoldPollInterval); err != nil {
+			return err
+		}
+	}
+}
+
+// runCompensation undoes what already happened: refund the collected
+// money at the partner, post reversing ledger entries for what the
+// ledger recorded, and emit a failure event — never a silent drop.
+func runCompensation(ctx workflow.Context, input Input, quote Quote, state State, payInCollected, ledgerPayInPosted bool, causeErr error) (State, error) {
 	logger := workflow.GetLogger(ctx)
 	logger.Info("running compensation", "transfer_id", input.TransferID)
 
 	var a *Activities
 	var compensationErr error
 
-	if err := workflow.ExecuteActivity(ctx, a.RefundPayIn, input).Get(ctx, nil); err != nil {
-		compensationErr = errors.Join(compensationErr, err)
+	if payInCollected {
+		if err := workflow.ExecuteActivity(ctx, a.RefundPayIn, input).Get(ctx, nil); err != nil {
+			compensationErr = errors.Join(compensationErr, err)
+		}
 	}
-	if err := workflow.ExecuteActivity(ctx, a.PostReversalLedgerEntry, input).Get(ctx, nil); err != nil {
-		compensationErr = errors.Join(compensationErr, err)
+	if ledgerPayInPosted {
+		if err := workflow.ExecuteActivity(ctx, a.PostReversalLedgerEntry, input, quote).Get(ctx, nil); err != nil {
+			compensationErr = errors.Join(compensationErr, err)
+		}
 	}
 	if err := workflow.ExecuteActivity(ctx, a.EmitTransferFailedEvent, input).Get(ctx, nil); err != nil {
 		compensationErr = errors.Join(compensationErr, err)
@@ -126,8 +174,8 @@ func runCompensation(ctx workflow.Context, input Input, state State, causeErr er
 
 	if compensationErr != nil {
 		logger.Error("compensation itself failed — requires manual intervention", "error", compensationErr)
+		state.PlainLanguageDetail = "Something went wrong refunding your payment. Our team has been alerted and will contact you."
 		return state, errors.Join(causeErr, compensationErr)
 	}
-
 	return state, causeErr
 }

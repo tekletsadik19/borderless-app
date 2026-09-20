@@ -68,7 +68,7 @@ k8s_resource(
     "ledger",
     labels=["services"],
     resource_deps=["postgres"],
-    port_forwards=["8081:8080"],
+    port_forwards=["8081:8080"], # gRPC (grpcurl -plaintext localhost:8081 list)
 )
 
 docker_build(
@@ -86,7 +86,10 @@ docker_build(
 k8s_resource(
     "transfers",
     labels=["services"],
-    resource_deps=["temporal"],
+    # The saga calls all four at runtime, not at startup, but bringing
+    # them up first means a fresh `tilt up` can run a transfer as soon
+    # as everything is green.
+    resource_deps=["temporal", "ledger", "quotes-fx", "compliance", "partner-adapters"],
     port_forwards=["8082:8080"],
 )
 

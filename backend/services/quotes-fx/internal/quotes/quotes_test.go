@@ -204,3 +204,46 @@ func TestService_LockRate_HonorsSnapshotDespiteRateChange(t *testing.T) {
 		t.Fatal("locked.ReceiveAmount changed after a rate move — the whole point of locking is that it must not")
 	}
 }
+
+func TestService_GetLockedQuote_OnlyAfterLock(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	svc := New(&fakeRateSource{rate: 165.0}, newFakeStore(), sequentialIDs(), fixedClock(now))
+
+	quote, err := svc.GetQuote(context.Background(), Money{AmountMinorUnits: 20000, Currency: "EUR"})
+	if err != nil {
+		t.Fatalf("GetQuote() error = %v", err)
+	}
+
+	if _, err := svc.GetLockedQuote(context.Background(), quote.ID); !errors.Is(err, ErrQuoteNotLocked) {
+		t.Fatalf("GetLockedQuote() before lock error = %v, want ErrQuoteNotLocked", err)
+	}
+
+	if _, err := svc.LockRate(context.Background(), quote.ID); err != nil {
+		t.Fatalf("LockRate() error = %v", err)
+	}
+	got, err := svc.GetLockedQuote(context.Background(), quote.ID)
+	if err != nil {
+		t.Fatalf("GetLockedQuote() after lock error = %v", err)
+	}
+	if got.ReceiveAmount != quote.ReceiveAmount {
+		t.Fatal("GetLockedQuote() returned different figures than the original quote")
+	}
+}
+
+func TestService_GetLockedQuote_ExpiredAndUnknown(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	svc := New(&fakeRateSource{rate: 165.0}, newFakeStore(), sequentialIDs(), fixedClock(now))
+
+	quote, _ := svc.GetQuote(context.Background(), Money{AmountMinorUnits: 20000, Currency: "EUR"})
+	if _, err := svc.LockRate(context.Background(), quote.ID); err != nil {
+		t.Fatalf("LockRate() error = %v", err)
+	}
+
+	svc.Now = fixedClock(now.Add(LockedValidity + time.Second))
+	if _, err := svc.GetLockedQuote(context.Background(), quote.ID); !errors.Is(err, ErrQuoteExpired) {
+		t.Fatalf("GetLockedQuote() after expiry error = %v, want ErrQuoteExpired", err)
+	}
+	if _, err := svc.GetLockedQuote(context.Background(), "nope"); !errors.Is(err, ErrQuoteNotFound) {
+		t.Fatalf("GetLockedQuote() unknown error = %v, want ErrQuoteNotFound", err)
+	}
+}

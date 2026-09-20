@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package borderless.ledger.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/ledger/v1;ledgerv1";
+
+// LedgerService is the gRPC surface over the append-only double-entry
+// ledger — see backend/services/ledger/README.md and
+// docs/architecture/ARCHITECTURE.md "Ledger". Internal service-to-
+// service API only: never exposed to mobile clients.
+service LedgerService {
+  // EnsureAccount returns the account matching (owner_type, owner_id,
+  // currency, account_type), creating it if it doesn't exist yet.
+  // Idempotent, so callers (e.g. the transfer saga) can call it before
+  // every posting without tracking which accounts already exist.
+  rpc EnsureAccount(EnsureAccountRequest) returns (EnsureAccountResponse);
+
+  // PostEntries atomically posts a balanced set of entries (they must
+  // net to zero per currency). A retried call with the same entry
+  // idempotency keys is a no-op, not a duplicate posting.
+  rpc PostEntries(PostEntriesRequest) returns (PostEntriesResponse);
+}
+
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_DEBIT = 1;
+  DIRECTION_CREDIT = 2;
+}
+
+message EnsureAccountRequest {
+  // "user", "partner" or "internal".
+  string owner_type = 1;
+  // UUID of the owning user/partner, or a fixed well-known UUID for
+  // internal accounts.
+  string owner_id = 2;
+  string currency = 3;
+  // "wallet", "settlement", "revenue" or "suspense".
+  string account_type = 4;
+}
+
+message EnsureAccountResponse {
+  string account_id = 1;
+}
+
+message Entry {
+  string account_id = 1;
+  // Always a positive magnitude; direction carries the sign.
+  int64 amount_minor_units = 2;
+  string currency = 3;
+  Direction direction = 4;
+  // Unique per (idempotency_key, account_id): the ledger's
+  // never-post-twice guarantee.
+  string idempotency_key = 5;
+}
+
+message PostEntriesRequest {
+  string transaction_id = 1;
+  repeated Entry entries = 2;
+}
+
+message PostEntriesResponse {}

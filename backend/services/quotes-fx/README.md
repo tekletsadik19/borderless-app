@@ -7,7 +7,7 @@ sender ever sees is computed here, once. See
 
 ## Status
 
-`GetQuote` and `LockRate` are implemented and tested.
+`GetQuote`, `LockRate` and `GetLockedQuote` are implemented and tested.
 
 ## Layout
 
@@ -44,15 +44,13 @@ can update (`RateStore.UpdateRate`, no RPC yet); wiring in a real feed
 later is a change to what calls `UpdateRate` and how often, not to the
 schema or to `internal/quotes`' logic.
 
-## Known gap for issue #12 (real transfer saga)
+## GetLockedQuote (added for issue #12)
 
-`quotes.v1` has no RPC to fetch a previously created/locked quote's
-amounts by ID — only `LockRate`, which confirms the lock but doesn't
-return `send_amount`/`fee`/`receive_amount`. The `transfers` saga will
-need those figures once its `ReserveQuote` activity becomes real (see
-`backend/services/transfers/internal/saga`). That likely means adding
-a `GetLockedQuote` RPC — a proto change, not a logic change, since
-`internal/quotes.Store.Get` already returns everything needed.
+The transfer saga's `ReserveQuote` step calls `GetLockedQuote` to read a
+locked quote's immutable figures. It fails with `FAILED_PRECONDITION` if
+the quote was never locked (an unlocked quote's figures are not a
+commitment the saga may charge against) or has expired, and `NOT_FOUND`
+for an unknown ID.
 
 ## Running the tests
 

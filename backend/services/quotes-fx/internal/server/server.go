@@ -80,6 +80,33 @@ func (s *Server) LockRate(ctx context.Context, req *quotesv1.LockRateRequest) (*
 	}, nil
 }
 
+// GetLockedQuote implements quotesv1.QuotesServiceServer.
+func (s *Server) GetLockedQuote(ctx context.Context, req *quotesv1.GetLockedQuoteRequest) (*quotesv1.GetLockedQuoteResponse, error) {
+	if _, err := uuid.Parse(req.GetQuoteId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "quote_id is not a valid quote ID")
+	}
+
+	q, err := s.Quotes.GetLockedQuote(ctx, req.GetQuoteId())
+	switch {
+	case errors.Is(err, quotes.ErrQuoteNotFound):
+		return nil, status.Errorf(codes.NotFound, "quote %s not found", req.GetQuoteId())
+	case errors.Is(err, quotes.ErrQuoteNotLocked):
+		return nil, status.Errorf(codes.FailedPrecondition, "quote %s has not been locked — call LockRate first", req.GetQuoteId())
+	case errors.Is(err, quotes.ErrQuoteExpired):
+		return nil, status.Errorf(codes.FailedPrecondition, "quote %s has expired — call GetQuote again", req.GetQuoteId())
+	case err != nil:
+		return nil, status.Errorf(codes.Internal, "get locked quote: %v", err)
+	}
+
+	return &quotesv1.GetLockedQuoteResponse{
+		QuoteId:       q.ID,
+		SendAmount:    toProtoMoney(q.SendAmount),
+		Fee:           toProtoMoney(q.Fee),
+		ExchangeRate:  q.ExchangeRate,
+		ReceiveAmount: toProtoMoney(q.ReceiveAmount),
+	}, nil
+}
+
 func toProtoMoney(m quotes.Money) *commonv1.Money {
 	return &commonv1.Money{CurrencyCode: m.Currency, MinorUnits: m.AmountMinorUnits}
 }

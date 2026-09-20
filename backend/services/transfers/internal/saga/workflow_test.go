@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
+	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/testsuite"
 )
 
@@ -13,10 +14,12 @@ type workflowTestSuite struct {
 	suite.Suite
 	testsuite.WorkflowTestSuite
 	env *testsuite.TestWorkflowEnvironment
+	a   *Activities
 }
 
 func (s *workflowTestSuite) SetupTest() {
 	s.env = s.NewTestWorkflowEnvironment()
+	s.a = nil
 }
 
 func (s *workflowTestSuite) AfterTest(_, _ string) {
@@ -27,79 +30,152 @@ func TestWorkflowTestSuite(t *testing.T) {
 	suite.Run(t, new(workflowTestSuite))
 }
 
-func (s *workflowTestSuite) TestTransferWorkflow_AllStepsSucceed_Completes() {
-	var a *Activities
-	s.env.OnActivity(a.ReserveQuote, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.RunComplianceCheck, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.InitiatePayIn, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.PostLedgerEntryPayIn, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.InitiatePayout, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.PostLedgerEntryPayout, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.EmitTransferCompletedEvent, mock.Anything, mock.Anything).Return(nil)
+var testInput = Input{TransferID: "t1", IdempotencyKey: "idem-1", QuoteID: "q1", RecipientID: "telebirr:+251911000000", UserID: "u1"}
 
-	s.env.ExecuteWorkflow(TransferWorkflow, Input{TransferID: "t1", IdempotencyKey: "idem-1"})
-
-	s.True(s.env.IsWorkflowCompleted())
-	s.NoError(s.env.GetWorkflowError())
-
-	var state State
-	s.Require().NoError(s.env.GetWorkflowResult(&state))
-	s.Equal(StatusCompleted, state.Status)
-	s.Equal("Delivered", state.PlainLanguageStatus)
-	s.True(state.HumanEscalationAvailable)
+func (s *workflowTestSuite) okQuote() {
+	s.env.OnActivity(s.a.ReserveQuote, mock.Anything, mock.Anything).Return(testQuote(), nil)
 }
 
-func (s *workflowTestSuite) TestTransferWorkflow_FailsBeforePayIn_NoCompensation() {
-	var a *Activities
-	s.env.OnActivity(a.ReserveQuote, mock.Anything, mock.Anything).Return(nil)
-	wantErr := errors.New("compliance service unavailable")
-	s.env.OnActivity(a.RunComplianceCheck, mock.Anything, mock.Anything).Return(wantErr)
-	// No InitiatePayIn or later mocks: they must not be called, since
-	// no money was ever collected — the point of this test.
-
-	s.env.ExecuteWorkflow(TransferWorkflow, Input{TransferID: "t2", IdempotencyKey: "idem-2"})
-
-	s.True(s.env.IsWorkflowCompleted())
-	s.Error(s.env.GetWorkflowError())
+func (s *workflowTestSuite) approved() {
+	s.env.OnActivity(s.a.RunComplianceCheck, mock.Anything, mock.Anything, mock.Anything).Return(ComplianceCheck{}, nil)
 }
 
-func (s *workflowTestSuite) TestTransferWorkflow_FailsAfterPayIn_RunsCompensation() {
-	var a *Activities
-	s.env.OnActivity(a.ReserveQuote, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.RunComplianceCheck, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.InitiatePayIn, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.PostLedgerEntryPayIn, mock.Anything, mock.Anything).Return(nil)
-
-	wantErr := errors.New("telebirr unreachable")
-	s.env.OnActivity(a.InitiatePayout, mock.Anything, mock.Anything).Return(wantErr)
-
-	// Compensation path must run once pay-in has settled.
-	s.env.OnActivity(a.RefundPayIn, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.PostReversalLedgerEntry, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil)
-
-	s.env.ExecuteWorkflow(TransferWorkflow, Input{TransferID: "t3", IdempotencyKey: "idem-3"})
-
-	s.True(s.env.IsWorkflowCompleted())
-	s.Error(s.env.GetWorkflowError())
+func (s *workflowTestSuite) payInOK() {
+	s.env.OnActivity(s.a.InitiatePayIn, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{ID: "pi1", Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayIn, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 }
 
-func (s *workflowTestSuite) TestTransferWorkflow_QueryReflectsProgress() {
-	var a *Activities
-	s.env.OnActivity(a.ReserveQuote, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.RunComplianceCheck, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.InitiatePayIn, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.PostLedgerEntryPayIn, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.InitiatePayout, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.PostLedgerEntryPayout, mock.Anything, mock.Anything).Return(nil)
-	s.env.OnActivity(a.EmitTransferCompletedEvent, mock.Anything, mock.Anything).Return(nil)
-
-	s.env.ExecuteWorkflow(TransferWorkflow, Input{TransferID: "t4", IdempotencyKey: "idem-4"})
-
+func (s *workflowTestSuite) run() State {
+	s.env.ExecuteWorkflow(TransferWorkflow, testInput)
+	s.True(s.env.IsWorkflowCompleted())
+	var st State
 	value, err := s.env.QueryWorkflow(QueryGetState)
 	s.Require().NoError(err)
+	s.Require().NoError(value.Get(&st))
+	return st
+}
 
-	var state State
-	s.Require().NoError(value.Get(&state))
-	s.Equal(StatusCompleted, state.Status)
+func (s *workflowTestSuite) TestHappyPath_Completes() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{ID: "po1", Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayout, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	s.env.OnActivity(s.a.EmitTransferCompletedEvent, mock.Anything, mock.Anything).Return(nil)
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError())
+	s.Equal(StatusCompleted, st.Status)
+	s.Equal("Delivered", st.PlainLanguageStatus)
+	s.False(st.HumanEscalationAvailable)
+}
+
+func (s *workflowTestSuite) TestQuoteUnavailable_FailsBeforeAnyMoneyMoves() {
+	s.env.OnActivity(s.a.ReserveQuote, mock.Anything, mock.Anything).
+		Return(Quote{}, temporal.NewNonRetryableApplicationError("expired", errTypeQuote, nil))
+	// No compliance/pay-in mocks: calling any of them fails the test.
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Contains(st.PlainLanguageDetail, "No money was collected")
+}
+
+func (s *workflowTestSuite) TestComplianceHold_WaitsThenProceedsWhenCleared() {
+	s.okQuote()
+	s.env.OnActivity(s.a.RunComplianceCheck, mock.Anything, mock.Anything, mock.Anything).
+		Return(ComplianceCheck{Held: true, HoldID: "h1", Reason: "quick review"}, nil)
+	s.env.OnActivity(s.a.CheckHoldCleared, mock.Anything, "h1").Return(false, nil).Times(2)
+	s.env.OnActivity(s.a.CheckHoldCleared, mock.Anything, "h1").Return(true, nil).Once()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayout, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	s.env.OnActivity(s.a.EmitTransferCompletedEvent, mock.Anything, mock.Anything).Return(nil)
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError())
+	s.Equal(StatusCompleted, st.Status)
+	s.True(st.HumanEscalationAvailable, "a transfer that was ever held keeps the human-escalation affordance")
+}
+
+func (s *workflowTestSuite) TestComplianceHold_NeverCleared_FailsWithoutCollectingMoney() {
+	s.okQuote()
+	s.env.OnActivity(s.a.RunComplianceCheck, mock.Anything, mock.Anything, mock.Anything).
+		Return(ComplianceCheck{Held: true, HoldID: "h1", Reason: "quick review"}, nil)
+	s.env.OnActivity(s.a.CheckHoldCleared, mock.Anything, "h1").Return(false, nil)
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Contains(st.PlainLanguageDetail, "No money was collected")
+}
+
+func (s *workflowTestSuite) TestPayInDeclined_NoCompensationNeeded() {
+	s.okQuote()
+	s.approved()
+	s.env.OnActivity(s.a.InitiatePayIn, mock.Anything, mock.Anything, mock.Anything).
+		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("declined", errTypePayIn, nil))
+	// No refund/reversal mocks: nothing was collected.
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Contains(st.PlainLanguageDetail, "No money was taken")
+}
+
+func (s *workflowTestSuite) TestPayoutFails_RunsFullCompensation() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).
+		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("telebirr down", errTypePayout, nil))
+	s.env.OnActivity(s.a.RefundPayIn, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil).Once()
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Equal("Your payment has been refunded.", st.PlainLanguageDetail)
+	s.True(st.HumanEscalationAvailable)
+}
+
+func (s *workflowTestSuite) TestLedgerPayInFails_RefundsButHasNothingToReverse() {
+	s.okQuote()
+	s.approved()
+	s.env.OnActivity(s.a.InitiatePayIn, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayIn, mock.Anything, mock.Anything, mock.Anything).
+		Return(temporal.NewNonRetryableApplicationError("ledger down", "LedgerDown", nil))
+	s.env.OnActivity(s.a.RefundPayIn, mock.Anything, mock.Anything).Return(nil).Once()
+	// No PostReversalLedgerEntry mock: nothing was booked, so reversing
+	// would post entries that offset nothing.
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil).Once()
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+}
+
+func (s *workflowTestSuite) TestCompensationItselfFails_SurfacedNotSwallowed() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).
+		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("down", errTypePayout, nil))
+	s.env.OnActivity(s.a.RefundPayIn, mock.Anything, mock.Anything).Return(nil)
+	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).
+		Return(temporal.NewNonRetryableApplicationError("ledger down", "LedgerDown", errors.New("x")))
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil)
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Contains(st.PlainLanguageDetail, "Our team has been alerted")
 }

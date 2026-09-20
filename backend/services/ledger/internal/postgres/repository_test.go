@@ -171,3 +171,22 @@ func TestRepository_UnbalancedInsert_RejectedByDatabase(t *testing.T) {
 		t.Fatalf("expected the whole transaction to be rolled back, but found %d persisted entries", count)
 	}
 }
+
+func TestRepository_EnsureAccount_IsIdempotentAcrossCandidateIDs(t *testing.T) {
+	pool := testPool(t)
+	repo := NewRepository(pool)
+	ctx := context.Background()
+	owner := mustIdempotencyKey(t)
+
+	first, err := repo.EnsureAccount(ctx, ledger.Account{ID: mustIdempotencyKey(t), OwnerType: ledger.OwnerTypeInternal, OwnerID: owner, Currency: "EUR", AccountType: ledger.AccountTypeSettlement})
+	if err != nil {
+		t.Fatalf("first EnsureAccount() error = %v", err)
+	}
+	second, err := repo.EnsureAccount(ctx, ledger.Account{ID: mustIdempotencyKey(t), OwnerType: ledger.OwnerTypeInternal, OwnerID: owner, Currency: "EUR", AccountType: ledger.AccountTypeSettlement})
+	if err != nil {
+		t.Fatalf("second EnsureAccount() error = %v", err)
+	}
+	if first != second {
+		t.Fatalf("EnsureAccount() returned %s then %s for one identity, want the same account", first, second)
+	}
+}

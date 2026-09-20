@@ -13,6 +13,7 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
@@ -20,7 +21,12 @@ import (
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
 
+	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
+	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
+	"github.com/borderless/backend/services/transfers/internal/clients"
 	"github.com/borderless/backend/services/transfers/internal/saga"
 	"github.com/borderless/backend/services/transfers/internal/server"
 )
@@ -49,6 +55,33 @@ func run() error {
 	}
 	defer temporalClient.Close()
 
+	// Plaintext gRPC to sibling services inside the cluster; transport
+	// security between services is the service mesh's job (mTLS via
+	// Linkerd in staging/prod), not this process's.
+	dial := func(envKey, fallback string) (*grpc.ClientConn, error) {
+		return grpc.NewClient(config.GetEnvOrDefault(envKey, fallback), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	}
+	quotesConn, err := dial("QUOTES_FX_ADDR", "quotes-fx:8080")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = quotesConn.Close() }()
+	complianceConn, err := dial("COMPLIANCE_ADDR", "compliance:8080")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = complianceConn.Close() }()
+	partnersConn, err := dial("PARTNER_ADAPTERS_ADDR", "partner-adapters:8080")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = partnersConn.Close() }()
+	ledgerConn, err := dial("LEDGER_ADDR", "ledger:8080")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = ledgerConn.Close() }()
+
 	// The worker executes the saga's workflow and activities; the gRPC
 	// server (below) only starts/queries/streams workflow executions.
 	// Both run in this one process for now — splitting worker and API
@@ -56,7 +89,12 @@ func run() error {
 	// Phase 1 one.
 	w := worker.New(temporalClient, server.TaskQueue, worker.Options{})
 	w.RegisterWorkflow(saga.TransferWorkflow)
-	w.RegisterActivity(&saga.Activities{})
+	w.RegisterActivity(&saga.Activities{
+		Quotes:     clients.Quotes{Client: quotesv1.NewQuotesServiceClient(quotesConn)},
+		Compliance: clients.Compliance{Client: compliancev1.NewComplianceServiceClient(complianceConn)},
+		Partners:   clients.Partners{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
+		Ledger:     clients.Ledger{Client: ledgerv1.NewLedgerServiceClient(ledgerConn)},
+	})
 
 	// Start (non-blocking) + defer Stop, not Run(interruptCh) — Run's
 	// own signal handling would race with the ctx-based shutdown below

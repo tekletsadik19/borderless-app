@@ -59,6 +59,11 @@ var (
 	// ErrQuoteExpired is returned by LockRate when the quote_id exists
 	// but its validity window has already passed.
 	ErrQuoteExpired = errors.New("quotes: quote expired")
+
+	// ErrQuoteNotLocked is returned by GetLockedQuote when the quote
+	// exists but LockRate was never called on it — an unlocked quote's
+	// figures are not a commitment the transfer saga may charge against.
+	ErrQuoteNotLocked = errors.New("quotes: quote not locked")
 )
 
 // RateSource supplies the current EUR->ETB mid-market rate. The
@@ -152,6 +157,26 @@ func (s *Service) LockRate(ctx context.Context, quoteID string) (Quote, error) {
 	}
 
 	return locked, nil
+}
+
+// GetLockedQuote returns a quote's immutable figures for the transfer
+// saga to charge against. It only succeeds for a quote that was locked
+// via LockRate and has not yet expired.
+func (s *Service) GetLockedQuote(ctx context.Context, quoteID string) (Quote, error) {
+	q, found, err := s.Store.Get(ctx, quoteID)
+	if err != nil {
+		return Quote{}, fmt.Errorf("quotes: get quote: %w", err)
+	}
+	if !found {
+		return Quote{}, ErrQuoteNotFound
+	}
+	if !q.Locked {
+		return Quote{}, ErrQuoteNotLocked
+	}
+	if s.Now().After(q.ExpiresAt) {
+		return Quote{}, ErrQuoteExpired
+	}
+	return q, nil
 }
 
 // Compute derives the fee and exact receive amount for a send amount,
