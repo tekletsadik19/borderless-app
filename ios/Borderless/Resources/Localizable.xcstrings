@@ -1,0 +1,566 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Choose your language": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your language"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቋንቋዎን ይምረጡ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afaan kee filadhu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቋንቋኻ ምረጽ"
+          }
+        }
+      }
+    },
+    "You can change this later in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change this later in Settings."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይህንን በኋላ በቅንብሮች ውስጥ መቀየር ይችላሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kana booda Qindaa'inoota keessatti jijjiiruu dandeessa."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ነዚ ደሓር ኣብ ቅጥዒታት ክትቅይሮ ትኽእል ኢኻ።"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቀጥል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itti fufi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቀጽል"
+          }
+        }
+      }
+    },
+    "Your phone number or email": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your phone number or email"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስልክ ቁጥርዎ ወይም ኢሜይል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lakkoofsa bilbilaa ykn imeelii kee"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቁጽሪ ስልክኻ ወይ ኢመይልካ"
+          }
+        }
+      }
+    },
+    "We'll send you a 6-digit code.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We'll send you a 6-digit code."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ባለ 6 አሃዝ ኮድ እንልክልዎታለን።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodii lakkoofsa 6 qabu sitti ergina."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናይ 6 ቁጽሪ ኮድ ክንሰደልካ ኢና።"
+          }
+        }
+      }
+    },
+    "Phone or email": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone or email"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስልክ ወይም ኢሜይል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilbila ykn imeelii"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ስልኪ ወይ ኢመይል"
+          }
+        }
+      }
+    },
+    "Enter the code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the code"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኮዱን ያስገቡ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodii galchi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኮድ የእትው"
+          }
+        }
+      }
+    },
+    "Sent to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ወደ %@ ተልኳል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tti ergameera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ናብ %@ ተላኢኹ"
+          }
+        }
+      }
+    },
+    "Resend code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend code"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኮዱን እንደገና ላክ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodii deebisii ergi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኮድ ዳግም ስደድ"
+          }
+        }
+      }
+    },
+    "Create your PIN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your PIN"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፒንዎን ይፍጠሩ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN kee uumi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ፍጠር"
+          }
+        }
+      }
+    },
+    "Confirm your PIN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm your PIN"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፒንዎን ያረጋግጡ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN kee mirkaneessi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ኣረጋግጽ"
+          }
+        }
+      }
+    },
+    "Choose 6 digits you'll remember. Avoid 123456 or 111111.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose 6 digits you'll remember. Avoid 123456 or 111111."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሚያስታውሷቸውን 6 አሃዞች ይምረጡ። 123456 ወይም 111111 አይጠቀሙ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lakkoofsa 6 kan yaadattu filadhu. 123456 ykn 111111 hin fayyadamin."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ትዝ ዝብልኻ 6 ቁጽርታት ምረጽ። 123456 ወይ 111111 ኣይትጠቐም።"
+          }
+        }
+      }
+    },
+    "You're all set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're all set"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሁሉም ዝግጁ ነው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hundi qophaa'eera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኩሉ ድሉው እዩ"
+          }
+        }
+      }
+    },
+    "Your account is ready.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account is ready."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "መለያዎ ተዘጋጅቷል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herregni kee qophaa'eera."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሕሳብካ ድሉው እዩ።"
+          }
+        }
+      }
+    },
+    "That code isn't right. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That code isn't right. Try again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ኮዱ ትክክል አይደለም። እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koodiin sun sirrii miti. Irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እቲ ኮድ ግጉይ እዩ። ደጊምካ ፈትን።"
+          }
+        }
+      }
+    },
+    "That PIN is too easy to guess. Choose another.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That PIN is too easy to guess. Choose another."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ይህ ፒን ለመገመት ቀላል ነው። ሌላ ይምረጡ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN kun tilmaamuuf salphaadha. Kan biraa filadhu."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እዚ PIN ንምግማት ቀሊል እዩ። ካልእ ምረጽ።"
+          }
+        }
+      }
+    },
+    "The PINs don't match. Start again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The PINs don't match. Start again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ፒኖቹ አይመሳሰሉም። እንደገና ይጀምሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PINiin wal hin madaalu. Irra deebi'ii jalqabi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "እቶም PINታት ኣይመሳሰሉን። ደጊምካ ጀምር።"
+          }
+        }
+      }
+    },
+    "Too many attempts. Wait a bit and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Wait a bit and try again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብዙ ሙከራዎች ተደርገዋል። ጥቂት ጠብቀው እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaalii baay'ee taasifameera. Xiqqoo eegiitii irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ብዙሕ ፈተነታት ተገይሩ። ቁሩብ ጽናሕካ ደጊምካ ፈትን።"
+          }
+        }
+      }
+    },
+    "Something went wrong. Check your connection and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Check your connection and try again."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "የሆነ ችግር ተፈጥሯል። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rakkoon uumameera. Walqunnamtii kee mirkaneessiitii irra deebi'ii yaali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ጸገም ተፈጢሩ። ግንኙነትካ ኣረጋግጽካ ደጊምካ ፈትን።"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተመለስ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duubatti deebi'i"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ተመለስ"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

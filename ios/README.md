@@ -1,29 +1,61 @@
 # ios
 
-**Status: not yet implemented.** No Xcode project exists yet.
+Native iOS app (Swift/SwiftUI, iOS 17+). Architecture: see
+`docs/architecture/ARCHITECTURE.md` "Mobile Architecture".
 
-Native iOS app (Swift/SwiftUI). See `docs/architecture/ARCHITECTURE.md`
-"Mobile Architecture" for the architecture pattern (MVVM + hand-rolled
-unidirectional state), networking (Connect-Swift over the shared
-`proto/` contracts), i18n approach (4 languages, Ge'ez script handling),
-biometrics/device-binding, and the full third-party SDK list (Factory,
-Kingfisher, GRDB, Sentry, Amplitude, Sumsub, etc.).
+## Status
 
-## Planned layout
+Scaffold (issue #7): design tokens, onboarding flow (language, phone or
+email, OTP, PIN create and confirm) against a **stub** identity client,
+generated Connect-Swift clients for every proto, unit and snapshot tests.
+Wiring the real backend is issue #15. Not yet done: fastlane `beta`
+(needs Apple credentials), Noto Sans Ethiopic bundling (iOS ships its own
+Ethiopic font; verify on device before deciding), Amharic/Oromo/Tigrinya
+copy reviewed by native speakers (current strings are a first draft).
+
+## Layout
 
 ```
-ios/
-  Borderless.xcodeproj
-  Borderless/                        # app target
-  Packages/BorderlessUI/              # local Swift package, design system
-  Packages/BorderlessNetworking/       # Connect-Swift generated clients + wrappers
-  fastlane/                           # match, gym, pilot lanes
+project.yml                     XcodeGen spec: the source of truth for the project
+Borderless/                     app target
+  App/                          entry point, dependency container
+  Features/Onboarding/          state + pure reducer, view model, one view per step
+  Resources/                    asset catalog, Localizable.xcstrings (en, am, om, ti)
+BorderlessTests/                reducer tests + multi-language snapshot tests
+Packages/BorderlessUI/          design system: generated tokens, buttons, PIN keypad, language picker
+Packages/BorderlessNetworking/  domain client protocols + stubs; BorderlessAPI = generated Connect clients
+fastlane/                       test lane (works), beta lane (skeleton)
 ```
 
-## Before starting
+`Borderless.xcodeproj` is generated and git-ignored: run `make ios-project`.
 
-Requires Xcode. Requires `proto/` to have at least the `identity`,
-`quotes`, `transfers`, `recipients` contracts defined and `buf
-generate` run, so the app can be scaffolded against generated Swift
-client stubs rather than hand-written networking code — see
-`docs/architecture/ARCHITECTURE.md` "Phased Build Sequence" Month 1.
+## Commands (from the repo root)
+
+```
+make ios-project     # generate the Xcode project (needs: brew install xcodegen)
+make ios-test        # build + all tests on the iPhone 16 simulator
+make tokens          # regenerate design tokens after editing design/tokens.json
+make proto-gen       # regenerate Connect-Swift (and Go) from proto/
+```
+
+Try it: run the app; the stub accepts the code `123456`.
+
+## Patterns
+
+- **State**: each feature has a `State` struct, an `Action` enum and a pure
+  `reduce(&state, action) -> Effect?`. The `@Observable` view model executes
+  effects and feeds results back as actions. Views only render state and
+  send actions, so every transition is unit-tested without UI.
+- **Dependencies**: features depend on protocols (`IdentityClient`); the app
+  wires concrete ones in `AppEnvironment`.
+- **Design tokens**: edit `design/tokens.json`, run `make tokens`; CI fails
+  if generated code is stale. Android reads the same file.
+- **i18n**: one String Catalog, four languages. Language names are shown in
+  their own script. Ge'ez text runs 20-40% wider, so layouts wrap and the
+  snapshot tests render every screen at large Dynamic Type.
+
+## Snapshot tests
+
+References live in `BorderlessTests/__Snapshots__` and are recorded on
+iPhone 16 / iOS 18.6. After an intentional UI change:
+`SNAPSHOT_RECORD=1 make ios-test`, then review and commit the images.

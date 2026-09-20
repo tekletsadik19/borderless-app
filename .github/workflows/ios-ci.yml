@@ -1,0 +1,58 @@
+name: ios-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "design/**"
+      - "tools/tokens/**"
+      - ".github/workflows/ios-ci.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "design/**"
+      - "tools/tokens/**"
+      - ".github/workflows/ios-ci.yml"
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: design tokens are up to date
+        run: python3 tools/tokens/generate.py --check
+
+      - name: install xcodegen
+        run: brew install xcodegen
+
+      - name: generate project
+        working-directory: ios
+        run: xcodegen generate
+
+      # Snapshot references are recorded on iPhone 16 / iOS 18.x; the
+      # perceptual threshold absorbs minor OS-level font rendering drift.
+      # Re-record with SNAPSHOT_RECORD=1 if a runner image bumps the OS.
+      - name: build and test
+        working-directory: ios
+        run: |
+          xcodebuild test \
+            -project Borderless.xcodeproj -scheme Borderless \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -resultBundlePath TestResults.xcresult
+
+      - name: upload failing snapshots and results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: ios/TestResults.xcresult
+
+  packages:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: BorderlessNetworking unit tests
+        working-directory: ios/Packages/BorderlessNetworking
+        run: swift test

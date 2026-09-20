@@ -57,3 +57,18 @@ new-service:
 	cd backend/services/$(NAME) && go mod tidy
 	cd backend && go work use ./services/$(NAME)
 	@echo "Created backend/services/$(NAME) — see its README for next steps."
+
+# --- iOS / design tokens -----------------------------------------------------
+
+tokens: ## Regenerate platform token code from design/tokens.json
+	python3 tools/tokens/generate.py
+
+tokens-check: ## Fail if generated token code is stale (used by CI)
+	python3 tools/tokens/generate.py --check
+
+ios-project: ## Generate ios/Borderless.xcodeproj from ios/project.yml (needs xcodegen)
+	cd ios && xcodegen generate
+
+ios-test: ios-project ## Build and test the iOS app on the iPhone 16 simulator
+	cd ios && xcodebuild test -project Borderless.xcodeproj -scheme Borderless \
+	  -destination 'platform=iOS Simulator,name=iPhone 16' -quiet

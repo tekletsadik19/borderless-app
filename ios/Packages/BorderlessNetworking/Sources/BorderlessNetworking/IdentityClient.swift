@@ -1,0 +1,47 @@
+import Foundation
+
+/// Result of asking the server to send a one-time code.
+public struct OTPChallenge: Equatable, Sendable {
+    public let requestID: String
+    public let resendAfter: Duration
+
+    public init(requestID: String, resendAfter: Duration) {
+        self.requestID = requestID
+        self.resendAfter = resendAfter
+    }
+}
+
+/// Proof that the OTP step succeeded; spent by `setPIN`.
+public struct OTPVerification: Equatable, Sendable {
+    public let preAuthToken: String
+    public let isNewUser: Bool
+
+    public init(preAuthToken: String, isNewUser: Bool) {
+        self.preAuthToken = preAuthToken
+        self.isNewUser = isNewUser
+    }
+}
+
+public struct AuthSession: Equatable, Sendable {
+    public let userID: String
+
+    public init(userID: String) { self.userID = userID }
+}
+
+/// Failures the UI can act on. Deliberately coarse, mirroring the server,
+/// which does not say why a credential was rejected.
+public enum IdentityError: Error, Equatable, Sendable {
+    case invalidCode
+    case weakPIN
+    case tooManyAttempts
+    case network
+}
+
+/// The onboarding surface of `borderless.identity.v1.IdentityService`.
+/// Feature code depends on this protocol only, so screens can run against
+/// `StubIdentityClient` until the generated Connect client is wired in.
+public protocol IdentityClient: Sendable {
+    func requestOTP(identifier: String) async throws -> OTPChallenge
+    func verifyOTP(requestID: String, code: String) async throws -> OTPVerification
+    func setPIN(preAuthToken: String, pin: String, language: AppLanguage) async throws -> AuthSession
+}

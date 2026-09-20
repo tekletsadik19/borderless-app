@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld of %lld" : {
+      "comment" : "PIN entry progress for VoiceOver",
+      "localizations" : {
+        "am" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld ከ%2$lld" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld of %2$lld" } },
+        "om" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld kan %2$lld" } },
+        "ti" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld ካብ %2$lld" } }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "am" : { "stringUnit" : { "state" : "translated", "value" : "ሰርዝ" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete" } },
+        "om" : { "stringUnit" : { "state" : "translated", "value" : "Haqi" } },
+        "ti" : { "stringUnit" : { "state" : "translated", "value" : "ደምስስ" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

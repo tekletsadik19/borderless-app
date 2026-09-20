@@ -14,9 +14,13 @@ plugins:
   - remote: buf.build/grpc/go
     out: gen/go
 
-  # Swift: mobile client for iOS, via Connect.
+  # Swift: mobile client for iOS, via Connect. Generated straight into the
+  # BorderlessNetworking package's BorderlessAPI target (committed, like
+  # gen/go). apple/swift emits the messages; connectrpc/swift the clients.
+  - remote: buf.build/apple/swift
+    out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
   - remote: buf.build/connectrpc/swift
-    out: gen/swift
+    out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
 
   # Kotlin: mobile client for Android, via Connect.
   - remote: buf.build/connectrpc/kotlin

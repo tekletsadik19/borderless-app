@@ -1,0 +1,5 @@
+Borderless.xcodeproj/
+xcuserdata/
+DerivedData/
+.build/
+*.xcresult
