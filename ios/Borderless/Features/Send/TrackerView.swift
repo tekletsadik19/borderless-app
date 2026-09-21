@@ -12,6 +12,7 @@ struct TrackerView: View {
     @State private var confirmsCancel = false
     @State private var answering = false
     @State private var showsSupport = false
+    @State private var showsChat = false
 
     private enum Stage: Int, CaseIterable { case safety, collecting, sending, delivered }
     private enum Mark { case done, active, pending, failed }
@@ -24,7 +25,7 @@ struct TrackerView: View {
                 VStack(alignment: .leading, spacing: BSpacing.lg) {
                     header(transfer)
                     if transfer.status == .complianceReview, let review = transfer.review {
-                        ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: { showsSupport = true })
+                        ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: { showsChat = true })
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Stage.allCases, id: \.self) { stage in
@@ -45,6 +46,9 @@ struct TrackerView: View {
             }
             .sheet(isPresented: $answering) {
                 SourceOfFundsSheet { response in await model.submitReview(transfer, response) }
+            }
+            .sheet(isPresented: $showsChat) {
+                ChatView(model: ChatViewModel(transferID: transfer.id, transferSummary: ChatViewModel.summary(of: transfer)))
             }
             .sheet(isPresented: $showsSupport) {
                 ReportProblemView(transfers: model.transfers, prefill: transfer)

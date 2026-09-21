@@ -41,6 +41,7 @@ struct MainTabView: View {
         case receipt(Transfer)
         case frozen
         case report(Transfer)
+        case chat(Transfer?)
 
         var id: String {
             switch self {
@@ -49,6 +50,7 @@ struct MainTabView: View {
             case .activity: "activity"
             case .frozen: "frozen"
             case .report: "report"
+            case .chat: "chat"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -102,7 +104,7 @@ struct MainTabView: View {
         case .verify: sheet = .comingSoon("Identity verification")
         case .invite: sheet = flags.referral ? .invite : .comingSoon("Invite friends")
         case .notifications: sheet = .comingSoon("Notifications")
-        case .help: sheet = .comingSoon("Help")
+        case .help: sheet = .chat(nil)
         case .allActivity: sheet = .activity
         case .openTransfer(let transfer): sheet = .receipt(transfer)
         case .service(let service): sheet = .comingSoon(service.title)
@@ -162,13 +164,15 @@ struct MainTabView: View {
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
+            case .chat(let transfer):
+                ChatView(model: ChatViewModel(transferID: transfer?.id, transferSummary: transfer.map(ChatViewModel.summary(of:))))
             case .report(let transfer):
                 ReportProblemView(transfers: model.send.transfers, prefill: transfer)
             case .receipt(let transfer):
                 // Look the transfer up live so a review that changes while the sheet is open shows at once.
                 let live = model.send.transfers.first { $0.id == transfer.id } ?? transfer
                 TransferDetailView(
-                    transfer: live, onSendAgain: { sendAgain(live) }, onHelp: { self.sheet = .report(live) },
+                    transfer: live, onSendAgain: { sendAgain(live) }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) },
                     onAnswer: { response in await model.send.submitReview(live, response) }
                 )
                     .presentationDetents([.large])
@@ -198,6 +202,7 @@ struct MainTabView: View {
         // Design review: -DEBUG_OPEN_ADD_MONEY 100 / -DEBUG_OPEN_CONVERT 100 open a flow with an amount typed.
         .task {
             let args = ProcessInfo.processInfo.arguments
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
             for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
                 guard let index = args.firstIndex(of: flag) else { continue }
                 await model.send.loadBalances()

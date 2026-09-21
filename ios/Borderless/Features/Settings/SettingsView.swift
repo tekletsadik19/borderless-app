@@ -16,7 +16,7 @@ struct SettingsView: View {
     @State private var confirmsSignOut = false
 
     enum SettingsSheet: Identifiable {
-        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help
+        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help, chat
         case comingSoon(LocalizedStringKey)
 
         var id: String {
@@ -30,6 +30,7 @@ struct SettingsView: View {
             case .rewards: "rewards"
             case .changePasscode: "changePasscode"
             case .help: "help"
+            case .chat: "chat"
             case .comingSoon: "soon"
             }
         }
@@ -72,6 +73,7 @@ struct SettingsView: View {
             case .invite: InviteFriendsView(model: RewardsViewModel())
             case .rewards: RewardsView(model: RewardsViewModel())
             case .changePasscode: ChangePasscodeSheet(identity: model.identityClient) { self.sheet = nil }
+            case .chat: ChatView(model: ChatViewModel())
             case .help: HelpCenterView().presentationDetents([.large])
             case .comingSoon(let title): ComingSoonView(title: title).presentationDetents([.medium])
             }
@@ -122,7 +124,7 @@ struct SettingsView: View {
 
     private var help: some View {
         SettingsGroup(title: "Help and safety") {
-            SettingsRow(icon: .users, title: "Chat with support") { sheet = .comingSoon("Chat with support") }
+            SettingsRow(icon: .users, title: "Chat with support") { sheet = .chat }
             SettingsRow(icon: .fileText, title: "Help center") { sheet = .help }
             SettingsRow(icon: .warningCircle, title: "Report a problem") { sheet = .reportProblem }
             SettingsRow(icon: .shieldCheck, title: "Avoid scams", isLast: true) { sheet = .scamTips }
