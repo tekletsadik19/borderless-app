@@ -147,8 +147,34 @@ public enum Exchange {
     }
 }
 
+/// One line in the wallet's own history: money in, swapped, or handed back.
+/// Transfers are not here; they have their own history.
+public struct WalletEntry: Equatable, Identifiable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case topUp(TopUpMethod)
+        /// Swapped into `to`; `money` is what left.
+        case conversion(to: Money)
+        /// Returned after a transfer was cancelled or refunded.
+        case refund
+    }
+
+    public let id: String
+    public let kind: Kind
+    public let money: Money
+    public let date: Date
+
+    public init(id: String, kind: Kind, money: Money, date: Date) {
+        self.id = id
+        self.kind = kind
+        self.money = money
+        self.date = date
+    }
+}
+
 public protocol WalletClient: Sendable {
     func balances() async throws -> [Balance]
+    /// Top-ups, conversions and refunds, newest first.
+    func entries() async throws -> [WalletEntry]
     /// Takes the money for a transfer out of the balance. Idempotent per reference.
     func debit(_ money: Money, reference: String) async throws
     /// Adds money that arrived by `method`. Idempotent per reference.
@@ -163,6 +189,7 @@ public protocol WalletClient: Sendable {
 public actor StubWalletClient: WalletClient {
     private var held: [Currency: Int64]
     private var applied: Set<String> = []
+    private var ledger: [WalletEntry] = []
 
     public init(seed: [Balance] = StubWalletClient.demoBalances) {
         held = Dictionary(uniqueKeysWithValues: seed.map { ($0.currency, $0.minorUnits) })
@@ -179,6 +206,8 @@ public actor StubWalletClient: WalletClient {
         return Currency.allCases.compactMap { currency in held[currency].map { Balance(currency: currency, minorUnits: $0) } }
     }
 
+    public func entries() async throws -> [WalletEntry] { ledger }
+
     public func debit(_ money: Money, reference: String) async throws {
         guard let currency = money.asCurrency, !applied.contains(reference) else { return }
         applied.insert(reference)
@@ -191,12 +220,14 @@ public actor StubWalletClient: WalletClient {
         guard let currency = money.asCurrency, !applied.contains(reference) else { return }
         applied.insert(reference)
         held[currency, default: 0] += money.minorUnits
+        ledger.insert(WalletEntry(id: reference, kind: .topUp(method), money: money, date: .now), at: 0)
     }
 
     public func refund(_ money: Money, reference: String) async throws {
         guard let currency = money.asCurrency, !applied.contains(reference) else { return }
         applied.insert(reference)
         held[currency, default: 0] += money.minorUnits
+        ledger.insert(WalletEntry(id: reference, kind: .refund, money: money, date: .now), at: 0)
     }
 
     public func convert(from: Money, to: Money, reference: String) async throws {
@@ -206,5 +237,6 @@ public actor StubWalletClient: WalletClient {
         applied.insert(reference)
         held[source, default: 0] -= from.minorUnits
         held[target, default: 0] += to.minorUnits
+        ledger.insert(WalletEntry(id: reference, kind: .conversion(to: to), money: from, date: .now), at: 0)
     }
 }

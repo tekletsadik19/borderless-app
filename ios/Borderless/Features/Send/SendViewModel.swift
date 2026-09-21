@@ -36,6 +36,9 @@ final class SendViewModel {
     private(set) var transfers: [Transfer] = []
     private var historyLoaded = false
 
+    /// Top-ups, conversions and refunds, newest first (#24).
+    private(set) var walletEntries: [WalletEntry] = []
+
     /// The most recent transfer, kept after the flow closes so Home can show it.
     var latestTransfer: Transfer? { transfers.first }
 
@@ -119,6 +122,7 @@ final class SendViewModel {
 
     func loadBalances() async {
         if let list = try? await deps.wallet.balances() { send(.balancesLoaded(list)) }
+        if let list = try? await deps.wallet.entries() { walletEntries = list }
     }
 
     /// Start a fresh transfer, keeping the recipients and balances already loaded.

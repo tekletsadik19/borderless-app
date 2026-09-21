@@ -174,10 +174,65 @@ struct TransferRow: View {
     }
 }
 
+// MARK: Wallet row
+
+/// A top-up, conversion or refund: money moving in the wallet, not a transfer.
+struct WalletEntryRow: View {
+    let entry: WalletEntry
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        HStack(spacing: BSpacing.sm) {
+            Ph(icon, .regular, size: 20).foregroundStyle(BColor.accent)
+                .frame(width: 44, height: 44).background(BColor.surface, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(2)
+                Text(ActivityFormat.day(entry.date, locale: locale)).bFont(.caption).foregroundStyle(BColor.textSecondary)
+            }
+            Spacer(minLength: BSpacing.xs)
+            Text(verbatim: amount).bFont(.headline).monospacedDigit()
+                .foregroundStyle(inbound ? BColor.success : BColor.textPrimary)
+        }
+        .frame(minHeight: BSize.row)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var inbound: Bool {
+        if case .conversion = entry.kind { return false }
+        return true
+    }
+
+    private var amount: String {
+        switch entry.kind {
+        case .conversion(let to): "\(to.formatted(in: locale))"
+        default: "+" + entry.money.formatted(in: locale)
+        }
+    }
+
+    private var icon: PhIcon {
+        switch entry.kind {
+        case .topUp(let method): method == .bank ? .shieldCheck : .creditCard
+        case .conversion: .globe
+        case .refund: .arrowUUpLeft
+        }
+    }
+
+    private var title: LocalizedStringKey {
+        switch entry.kind {
+        case .topUp(.bank): "Added by bank transfer"
+        case .topUp(.card): "Added by card"
+        case .conversion: "Converted \(entry.money.formatted(in: locale))"
+        case .refund: "Refund to your balance"
+        }
+    }
+}
+
 // MARK: Full history
 
 struct ActivityView: View {
     let transfers: [Transfer]
+    var walletEntries: [WalletEntry] = []
     let onOpen: (Transfer) -> Void
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
@@ -196,6 +251,12 @@ struct ActivityView: View {
                     .accessibilityLabel(Text("Close"))
                 }
                 ActivitySummary(transfers: transfers)
+                if !walletEntries.isEmpty {
+                    VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                        Text("Wallet").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                        ForEach(walletEntries) { WalletEntryRow(entry: $0) }
+                    }
+                }
                 ForEach(ActivityFormat.grouped(transfers, locale: locale), id: \.title) { group in
                     VStack(alignment: .leading, spacing: BSpacing.xxs) {
                         Text(group.title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)

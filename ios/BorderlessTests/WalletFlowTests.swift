@@ -140,3 +140,23 @@ final class WalletFlowTests: XCTestCase {
         }
     }
 }
+
+final class WalletLedgerTests: XCTestCase {
+    func testTopUpConversionAndRefundAreListedNewestFirst() async throws {
+        let wallet = StubWalletClient()
+        try await wallet.credit(.eur(5_000), method: .card, reference: "a")
+        try await wallet.convert(from: .eur(1_000), to: Currency.usd.money(1_100), reference: "b")
+        try await wallet.refund(.eur(700), reference: "c")
+        let entries = try await wallet.entries()
+        XCTAssertEqual(entries.map(\.id), ["c", "b", "a"])
+        XCTAssertEqual(entries.last?.kind, .topUp(.card))
+    }
+
+    func testRepeatedReferenceIsRecordedOnce() async throws {
+        let wallet = StubWalletClient()
+        try await wallet.credit(.eur(5_000), method: .bank, reference: "same")
+        try await wallet.credit(.eur(5_000), method: .bank, reference: "same")
+        let entries = try await wallet.entries()
+        XCTAssertEqual(entries.count, 1)
+    }
+}

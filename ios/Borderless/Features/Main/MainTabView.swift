@@ -148,7 +148,7 @@ struct MainTabView: View {
             case .frozen:
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
-                ActivityView(transfers: model.send.transfers) { transfer in self.sheet = .receipt(transfer) }
+                ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
             case .report(let transfer):
                 ReportProblemView(transfers: model.send.transfers, prefill: transfer)
             case .receipt(let transfer):
