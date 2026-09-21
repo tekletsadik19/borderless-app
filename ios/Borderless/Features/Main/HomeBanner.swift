@@ -84,7 +84,8 @@ struct HomeBannerView: View {
                 if let cta {
                     Button { onAction(cta.action) } label: {
                         Text(cta.title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
-                            .frame(minHeight: 32, alignment: .leading)
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -93,7 +94,8 @@ struct HomeBannerView: View {
             if banner.isDismissible {
                 Button(action: onDismiss) {
                     Ph(.x, .bold, size: 14).foregroundStyle(BColor.textSecondary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Dismiss"))

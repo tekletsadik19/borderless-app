@@ -100,7 +100,7 @@ struct SettingsView: View {
             )
             SettingsRow(icon: .lock, title: "Change passcode") { sheet = .changePasscode }
             SettingsRow(icon: .shieldCheck, title: "Trusted devices", detail: String(localized: "This iPhone")) { sheet = .device }
-            SettingsRow(icon: .bellRinging, title: "Security alerts", detail: String(localized: "Always on")) {}
+            SettingsRow(icon: .bellRinging, title: "Security alerts", detail: String(localized: "Always on"), showsChevron: false) {}
             SettingsToggleRow(
                 icon: .warning, title: "Freeze account", subtitle: frozen ? "Sending and adding money are paused." : "Pause everything if you lose your phone.",
                 tint: BColor.danger, isLast: true,

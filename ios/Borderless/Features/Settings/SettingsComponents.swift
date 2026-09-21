@@ -45,6 +45,8 @@ struct SettingsRow: View {
     var badge: LocalizedStringKey?
     var tint: Color = BColor.accent
     var isLast = false
+    /// False for a row that only reports state (nothing opens).
+    var showsChevron = true
     let action: () -> Void
 
     var body: some View {
@@ -62,7 +64,7 @@ struct SettingsRow: View {
                     if let detail {
                         Text(verbatim: detail).bFont(.callout).foregroundStyle(BColor.textSecondary).lineLimit(1)
                     }
-                    Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary.opacity(0.6))
+                    if showsChevron { Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary.opacity(0.6)) }
                 }
                 .padding(.horizontal, BSpacing.sm)
                 .frame(minHeight: BSize.row)

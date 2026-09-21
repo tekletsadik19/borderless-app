@@ -89,10 +89,10 @@ final class StartupFlowUITests: XCTestCase {
         shot("01-welcome")
         // Review the welcome screen in Amharic too, then return to English.
         app.buttons["Language"].tap()
-        app.buttons["አማርኛ"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "አማርኛ")).firstMatch.tap()
         XCTAssertTrue(app.buttons["መለያ ይክፈቱ"].waitForExistence(timeout: 3))
         shot("02-welcome-amharic")
-        app.buttons["Language"].tap()
+        app.buttons["ቋንቋ"].tap()
         app.buttons["English"].tap()
         XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 3))
 
@@ -110,11 +110,16 @@ final class StartupFlowUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
         shot("04-home-verified")
         app.tabBars.buttons["Settings"].tap()
-        app.buttons["Sign out"].tap()
+        // Sign out is the last row; scroll to the very end so nothing (the tab bar) covers it.
+        let signOut = app.buttons["Sign out"]
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(signOut.waitForHittable(timeout: 3))
+        signOut.tap()
         // Signing out asks first: the confirmation is the last "Sign out" button on screen.
         let confirm = app.buttons.matching(NSPredicate(format: "label == 'Sign out'"))
         XCTAssertTrue(confirm.element(boundBy: 1).waitForExistence(timeout: 3))
-        confirm.allElementsBoundByIndex.last!.tap()
+        let target = confirm.allElementsBoundByIndex.last { $0.isHittable } ?? confirm.allElementsBoundByIndex.last!
+        target.tap()
 
         // Returning user who forgot the passcode.
         enterPhoneAndCode(app, intent: "Log in")
@@ -155,5 +160,13 @@ final class LaunchPerformanceUITests: XCTestCase {
             app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_FAKE_PERMISSIONS", "-UITEST_FAKE_APPLE"]
             app.launch()
         }
+    }
+}
+
+private extension XCUIElement {
+    func waitForHittable(timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline { if isHittable { return true }; Thread.sleep(forTimeInterval: 0.2) }
+        return isHittable
     }
 }
