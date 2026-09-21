@@ -50,17 +50,26 @@ public actor StubQuotesClient: QuotesClient {
 
     public init(latency: Duration = .milliseconds(250)) { self.latency = latency }
 
+    public static func rate(for currency: String) -> Double {
+        Currency(rawValue: currency)?.etbRate ?? exchangeRate
+    }
+
+    /// The minimum in the sender's currency (about EUR 5).
+    public static func minimum(for currency: String) -> Int64 {
+        Currency(rawValue: currency)?.minimumSendMinorUnits ?? minimumSend.minorUnits
+    }
+
     public static func compute(send: Money) -> (fee: Money, receive: Money) {
         let fee = Int64((Double(send.minorUnits) * feeRate).rounded())
         let net = send.minorUnits - fee
-        return (.eur(fee), .etb(Int64((Double(net) * exchangeRate).rounded())))
+        return (Money(minorUnits: fee, currency: send.currency), .etb(Int64((Double(net) * rate(for: send.currency)).rounded())))
     }
 
     public func getQuote(send: Money) async throws -> Quote {
         try await Task.sleep(for: latency)
-        guard send.minorUnits >= Self.minimumSend.minorUnits else { throw QuoteError.amountTooSmall }
+        guard send.minorUnits >= Self.minimum(for: send.currency) else { throw QuoteError.amountTooSmall }
         let (fee, receive) = Self.compute(send: send)
-        let quote = Quote(id: UUID().uuidString, send: send, fee: fee, rate: Self.exchangeRate, receive: receive, validFor: .seconds(60))
+        let quote = Quote(id: UUID().uuidString, send: send, fee: fee, rate: Self.rate(for: send.currency), receive: receive, validFor: .seconds(60))
         issued[quote.id] = quote
         return quote
     }

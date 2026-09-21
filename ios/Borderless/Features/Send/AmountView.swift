@@ -15,7 +15,7 @@ struct AmountView: View {
                 HStack(alignment: .center, spacing: BSpacing.xs) {
                     // The euro sign is smaller and raised so it never collides with the digits.
                     HStack(alignment: .top, spacing: 6) {
-                        Text("€").bFont(.largeTitle).padding(.top, 10)
+                        Text(state.currency.symbol(in: locale)).bFont(.largeTitle).padding(.top, 10)
                         Text(state.displayAmount(locale: locale))
                             .bFont(.amount)
                             .lineLimit(1)
@@ -24,9 +24,10 @@ struct AmountView: View {
                     }
                     .foregroundStyle(state.amountText.isEmpty ? BColor.textSecondary.opacity(0.4) : BColor.textPrimary)
                     Spacer(minLength: BSpacing.xs)
-                    currencyChip("EU", "EUR")
+                    sourceMenu(state)
                 }
                 quoteCard(state)
+                fundingNote(state)
                 SendFailureBanner(failure: state.failure)
                 Spacer(minLength: 0)
             }
@@ -46,14 +47,54 @@ struct AmountView: View {
         }
     }
 
-    private func currencyChip(_ region: String, _ code: String) -> some View {
-        HStack(spacing: BSpacing.xxs) {
-            FlagIcon(regionCode: region, size: 24)
-            Text(code).bFont(.headline).foregroundStyle(BColor.textPrimary)
+    /// Pick which balance to send from. With only EUR there is nothing to pick.
+    @ViewBuilder
+    private func sourceMenu(_ state: SendState) -> some View {
+        let chip = HStack(spacing: BSpacing.xxs) {
+            FlagIcon(regionCode: state.currency.regionCode, size: 24)
+            Text(state.currency.code).bFont(.headline).foregroundStyle(BColor.textPrimary)
+            if state.sourceCurrencies.count > 1 { Ph(.caretDown, .bold, size: 12).foregroundStyle(BColor.textSecondary) }
         }
         .padding(.horizontal, BSpacing.sm)
         .frame(minHeight: 40)
         .background(BColor.surface, in: Capsule())
+        if state.sourceCurrencies.count > 1 {
+            Menu {
+                ForEach(state.sourceCurrencies) { currency in
+                    Button { model.send(.sourceSelected(currency)) } label: {
+                        let held = state.balances.balance(in: currency)
+                        Text(held > 0 ? "\(currency.code) · \(currency.money(held).formatted(in: locale))" : "\(currency.code) · bank transfer")
+                    }
+                }
+            } label: { chip }
+            .accessibilityLabel(Text("Currency to send from"))
+        } else {
+            chip
+        }
+    }
+
+    /// Tells the sender how this transfer is paid, or why it can't be yet.
+    @ViewBuilder
+    private func fundingNote(_ state: SendState) -> some View {
+        if state.sendAmount != nil {
+            let held = state.balances.balance(in: state.currency)
+            if state.paysFromBalance {
+                note("Paid from your \(state.currency.code) balance (\(state.currency.money(held).formatted(in: locale)))", icon: .check, danger: false)
+            } else if state.currency == .eur {
+                note("Paid by bank transfer (SEPA Instant)", icon: .creditCard, danger: false)
+            } else {
+                note("Not enough \(state.currency.code). You have \(state.currency.money(held).formatted(in: locale)).", icon: .warningCircle, danger: true)
+            }
+        }
+    }
+
+    private func note(_ text: LocalizedStringKey, icon: PhIcon, danger: Bool) -> some View {
+        HStack(spacing: BSpacing.xs) {
+            Ph(icon, .fill, size: 16)
+            Text(text).bFont(.callout).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(danger ? BColor.danger : BColor.textSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -61,7 +102,7 @@ struct AmountView: View {
         if let quote = state.quote, state.quote?.send == state.sendAmount {
             VStack(spacing: BSpacing.sm) {
                 row("Fee", quote.fee.formatted(in: locale))
-                row("Exchange rate", "1 EUR = \(quote.rate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
+                row("Exchange rate", "1 \(quote.send.currency) = \(quote.rate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
                 Divider().overlay(BColor.separator)
                 HStack {
                     Text("They receive").bFont(.headline).foregroundStyle(BColor.textPrimary)

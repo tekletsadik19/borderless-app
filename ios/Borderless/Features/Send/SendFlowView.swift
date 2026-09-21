@@ -46,7 +46,7 @@ struct SendFlowView: View {
 extension SendState.Failure {
     var message: LocalizedStringKey {
         switch self {
-        case .amountTooSmall: "The minimum amount is €5.00."
+        case .amountTooSmall: "The minimum is about €5, or the equivalent in this currency."
         case .quoteExpired: "The rate expired. We've updated it. Check the amount and continue."
         case .network: "Something went wrong. Check your connection and try again."
         case .nameNotFound: "We couldn't find that account. Check the number and try again."

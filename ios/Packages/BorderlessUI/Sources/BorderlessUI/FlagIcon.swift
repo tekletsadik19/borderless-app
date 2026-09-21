@@ -66,6 +66,11 @@ public struct FlagIcon: View {
                 Color.white.frame(width: size * 0.18, height: size * 0.56)
                 Color.white.frame(width: size * 0.56, height: size * 0.18)
             }
+        case "US":
+            ZStack(alignment: .topLeading) {
+                bands((0..<7).map { $0 % 2 == 0 ? hex(0xB22234) : .white }, vertical: false)
+                hex(0x3C3B6E).frame(width: size * 0.5, height: size * 4 / 7)
+            }
         case "GB":
             ZStack {
                 hex(0x012169)

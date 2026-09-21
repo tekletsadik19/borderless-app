@@ -65,6 +65,13 @@ public actor StubRecipientsClient: RecipientsClient {
         recipients = seed
     }
 
+    /// The people a demo sender has already saved.
+    public static let demoRecipients = [
+        Recipient(id: "demo-mom", rail: .telebirr, accountReference: "911223344", displayName: "Mom", resolvedName: "Tigist Alemu"),
+        Recipient(id: "demo-dawit", rail: .mpesa, accountReference: "700556677", displayName: "Brother Dawit", resolvedName: "Dawit Bekele"),
+        Recipient(id: "demo-hana", rail: .kacha, accountReference: "922334455", displayName: "Hana", resolvedName: "Hana Girma"),
+    ]
+
     public static func resolvedName(for reference: String) -> String? {
         let digits = reference.filter(\.isNumber)
         guard digits.count >= 9, !digits.hasSuffix("00") else { return nil }

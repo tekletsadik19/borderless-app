@@ -8,6 +8,38 @@ struct MainTabView: View {
     let model: AppModel
     @State private var selection = Tab.home
     @State private var showsSend = ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SEND")
+    private let flags = FeatureFlags()
+    @State private var sheet: HomeSheet?
+    @State private var walletFlow: WalletFlow?
+
+    /// Full-screen money flows that start from the wallet card.
+    enum WalletFlow: Identifiable {
+        case addMoney(AddMoneyViewModel)
+        case convert(ConvertViewModel)
+
+        var id: String {
+            switch self {
+            case .addMoney: "add"
+            case .convert: "convert"
+            }
+        }
+    }
+
+    /// What Home can put over the tabs. `comingSoon` is a destination that is
+    /// not built yet.
+    enum HomeSheet: Identifiable {
+        case comingSoon(LocalizedStringKey)
+        case activity
+        case receipt(Transfer)
+
+        var id: String {
+            switch self {
+            case .comingSoon: "soon"
+            case .activity: "activity"
+            case .receipt(let transfer): transfer.id
+            }
+        }
+    }
 
     enum Tab: Hashable { case home, send, recipients, settings }
 
@@ -17,9 +49,53 @@ struct MainTabView: View {
         Label { Text(title) } icon: { Image(phTab: icon, selected ? .fill : .regular) }
     }
 
+    /// Opens Send, pre-typing the amount picked on Home.
+    private func openSend(_ amountText: String?, to recipient: Recipient? = nil, from currency: Currency = .eur) {
+        model.send.reset()
+        model.send.send(.sourceSelected(currency))
+        model.send.send(.preferRecipient(recipient))
+        for character in amountText ?? "" {
+            if let digit = character.wholeNumberValue { model.send.send(.amountDigit(digit)) }
+        }
+        showsSend = true
+    }
+
+    /// Routes what Home asks for. Only Send and Recipients exist so far; the
+    /// rest say so honestly instead of dead-ending.
+    private func handle(_ action: HomeAction) {
+        switch action {
+        case .send(let amountText, let recipient, let currency): openSend(amountText, to: recipient, from: currency)
+        case .addMoney(let currency):
+            walletFlow = .addMoney(AddMoneyViewModel(
+                client: model.send.walletClient, currency: currency,
+                balances: { [send = model.send] in send.state.balances }, reload: { [send = model.send] in await send.loadBalances() }
+            ))
+        case .convert(let currency):
+            walletFlow = .convert(ConvertViewModel(
+                client: model.send.walletClient, from: currency,
+                balances: { [send = model.send] in send.state.balances }, reload: { [send = model.send] in await send.loadBalances() }
+            ))
+        case .addRecipient: selection = .recipients
+        case .verify: sheet = .comingSoon("Identity verification")
+        case .invite: sheet = .comingSoon("Invite friends")
+        case .notifications: sheet = .comingSoon("Notifications")
+        case .help: sheet = .comingSoon("Help")
+        case .allActivity: sheet = .activity
+        case .openTransfer(let transfer): sheet = .receipt(transfer)
+        case .service(let service): sheet = .comingSoon(service.title)
+        }
+    }
+
+    /// Repeats a past transfer: same person, same amount.
+    private func sendAgain(_ transfer: Transfer) {
+        let recipient = model.send.state.recipients.first { $0.displayName == transfer.recipientName }
+        sheet = nil
+        openSend(String(transfer.send.minorUnits / 100), to: recipient, from: transfer.send.asCurrency ?? .eur)
+    }
+
     var body: some View {
         TabView(selection: $selection) {
-            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, onSend: { showsSend = true })
+            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, onAction: handle)
                 .tabItem { tabLabel("Home", .house, selected: selection == .home) }
                 .tag(Tab.home)
             Color.clear
@@ -40,110 +116,42 @@ struct MainTabView: View {
             selection = previous == .send ? .home : previous
             showsSend = true
         }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .comingSoon(let title):
+                ComingSoonView(title: title).presentationDetents([.medium])
+            case .activity:
+                ActivityView(transfers: model.send.transfers) { transfer in self.sheet = .receipt(transfer) }
+            case .receipt(let transfer):
+                TransferDetailView(transfer: transfer, onSendAgain: { sendAgain(transfer) }, onHelp: { self.sheet = .comingSoon("Help") })
+                    .presentationDetents([.large])
+            }
+        }
+        #if DEBUG
+        // Design review: -DEBUG_OPEN_ADD_MONEY 100 / -DEBUG_OPEN_CONVERT 100 open a flow with an amount typed.
+        .task {
+            let args = ProcessInfo.processInfo.arguments
+            for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
+                guard let index = args.firstIndex(of: flag) else { continue }
+                await model.send.loadBalances()
+                handle(action)
+                let digits = args.indices.contains(index + 1) ? args[index + 1] : ""
+                switch walletFlow {
+                case .addMoney(let flowModel): digits.compactMap(\.wholeNumberValue).forEach(flowModel.digit)
+                case .convert(let flowModel): digits.compactMap(\.wholeNumberValue).forEach(flowModel.digit)
+                case nil: break
+                }
+            }
+        }
+        #endif
+        .fullScreenCover(item: $walletFlow) { flow in
+            switch flow {
+            case .addMoney(let flowModel): AddMoneyView(model: flowModel) { walletFlow = nil }
+            case .convert(let flowModel): ConvertView(model: flowModel) { walletFlow = nil }
+            }
+        }
         .fullScreenCover(isPresented: $showsSend) {
             SendFlowView(model: model.send) { showsSend = false }
         }
-    }
-}
-
-struct HomeView: View {
-    let send: SendViewModel
-    let verification: VerificationStatus
-    let onSend: () -> Void
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: BSpacing.lg) {
-                Text("Selam").bFont(.display).foregroundStyle(BColor.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Button(action: onSend) {
-                    VStack(alignment: .leading, spacing: BSpacing.md) {
-                        Text("Send money to Ethiopia").bFont(.largeTitle).foregroundStyle(BColor.onEmerald)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        RouteIllustration(dotted: BColor.onEmeraldMuted.opacity(0.7), plane: BColor.gold).frame(height: 72)
-                        Text("Send money")
-                            .bFont(.headline)
-                            .foregroundStyle(BColor.emeraldEnd)
-                            .padding(.horizontal, BSpacing.lg)
-                            .frame(minHeight: 44)
-                            .background(BColor.onEmerald, in: Capsule())
-                    }
-                    .padding(BSpacing.lg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(BGradient.emerald, in: RoundedRectangle(cornerRadius: BRadius.lg))
-                }
-                .buttonStyle(.plain)
-
-                if verification != .verified { verificationBanner }
-
-                if let transfer = send.latestTransfer {
-                    VStack(alignment: .leading, spacing: BSpacing.xs) {
-                        Text("Latest transfer").bFont(.headline).foregroundStyle(BColor.textPrimary)
-                        HStack {
-                            VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                                Text(transfer.recipientName).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                                Text(status(transfer.status)).bFont(.callout).foregroundStyle(BColor.textSecondary)
-                            }
-                            Spacer()
-                            Text(transfer.send.formatted(in: locale)).bFont(.headline).foregroundStyle(BColor.textPrimary).monospacedDigit()
-                        }
-                        .cardStyle()
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: BSpacing.xs) {
-                        Text("No transfers yet").bFont(.headline).foregroundStyle(BColor.textPrimary)
-                        Text("Your transfers will appear here.").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                    }
-                    .padding(.top, BSpacing.sm)
-                }
-            }
-            .padding(BSpacing.lg)
-        }
-        .background(BColor.background)
-    }
-
-    private var verificationBanner: some View {
-        HStack(alignment: .top, spacing: BSpacing.sm) {
-            Ph(verification == .pending ? .clock : .identificationCard, verification == .pending ? .fill : .regular, size: 24)
-                .foregroundStyle(BColor.ink)
-                .frame(width: 32)
-            VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                Text(verification == .pending ? "We're reviewing your documents" : "Verification needed")
-                    .bFont(.headline).foregroundStyle(BColor.textPrimary)
-                Text(verification == .pending
-                     ? "This usually takes up to a day. We'll notify you as soon as it's done."
-                     : "You'll need to verify your identity before your first transfer.")
-                    .bFont(.callout).foregroundStyle(BColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .cardStyle()
-        .accessibilityElement(children: .combine)
-    }
-
-    private func status(_ status: TransferStatus) -> LocalizedStringKey {
-        switch status {
-        case .completed: "Delivered"
-        case .failed, .refunded, .cancelled: "Couldn't complete"
-        default: "On its way"
-        }
-    }
-}
-
-struct ComingSoonView: View {
-    let title: LocalizedStringKey
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: BSpacing.xs) {
-            Text(title).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
-            Text("Coming soon").bFont(.body).foregroundStyle(BColor.textSecondary)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(BSpacing.lg)
-        .background(BColor.background)
     }
 }

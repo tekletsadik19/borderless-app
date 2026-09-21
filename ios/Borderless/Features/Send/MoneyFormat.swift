@@ -30,3 +30,23 @@ extension Recipient {
         "\(rail.displayName) •••\(accountReference.suffix(4))"
     }
 }
+
+extension Currency {
+    /// "€", "$", "£", "kr" for the locale, falling back to the code.
+    func symbol(in locale: Locale) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .currency
+        formatter.currencyCode = code
+        return formatter.currencySymbol ?? code
+    }
+}
+
+extension SendState {
+    /// Where the money can come from: EUR by bank, plus any balance held.
+    var sourceCurrencies: [Currency] {
+        var list: [Currency] = [.eur]
+        for balance in balances where balance.minorUnits > 0 && !list.contains(balance.currency) { list.append(balance.currency) }
+        return list
+    }
+}

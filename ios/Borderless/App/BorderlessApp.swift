@@ -1,4 +1,5 @@
 import BorderlessNetworking
+import BorderlessUI
 import SwiftUI
 
 @main
@@ -39,7 +40,12 @@ struct BorderlessApp: App {
         return SystemPermissionsClient()
     }
 
-    init() { LaunchTimer.report("app-init") }
+    init() {
+        LaunchTimer.report("app-init")
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-DEBUG_ICON_CHECK") { Task { @MainActor in PhDiagnostics.run() } }
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {

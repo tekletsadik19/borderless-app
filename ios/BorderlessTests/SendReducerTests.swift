@@ -22,6 +22,62 @@ final class SendReducerTests: XCTestCase {
         return Quote(id: "q1", send: send, fee: fee, rate: 165, receive: receive, validFor: locked ? .seconds(900) : .seconds(60), isLocked: locked)
     }
 
+    // MARK: preferred recipient
+
+    func testContinuingWithAPreferredRecipientLocksTheRateWithoutPickingAgain() {
+        var state = SendState()
+        _ = reduce(&state, .preferRecipient(mom))
+        type("200", into: &state)
+        _ = reduce(&state, .quoteLoaded(.success(quote(.eur(20_000))), seq: state.quoteSeq))
+        let effect = reduce(&state, .continueFromAmount)
+        XCTAssertEqual(effect, .lockRate(quoteID: "q1"))
+        XCTAssertEqual(state.selected, mom)
+    }
+
+    func testPreferringARecipientIsIgnoredOnceThePickerIsOpen() {
+        var state = SendState()
+        state.step = .recipients
+        _ = reduce(&state, .preferRecipient(mom))
+        XCTAssertNil(state.preferred)
+    }
+
+    // MARK: sending from another currency
+
+    func testPickingAnotherCurrencyRequotesTheTypedAmountInIt() {
+        var state = SendState()
+        state.balances = [Balance(currency: .usd, minorUnits: 50_000)]
+        type("100", into: &state)
+        XCTAssertEqual(reduce(&state, .sourceSelected(.usd)), .fetchQuote(.init(minorUnits: 10_000, currency: "USD"), seq: state.quoteSeq))
+        XCTAssertNil(state.quote)
+    }
+
+    func testMinimumScalesWithTheCurrency() {
+        var state = SendState()
+        _ = reduce(&state, .sourceSelected(.sek))
+        type("40", into: &state)
+        XCTAssertEqual(state.failure, .amountTooSmall)
+        type("0", into: &state)
+        XCTAssertNil(state.failure)
+    }
+
+    func testNonEuroCurrenciesNeedEnoughBalanceButEuroFallsBackToTheBank() {
+        var state = SendState()
+        state.balances = [Balance(currency: .usd, minorUnits: 5_000)]
+        _ = reduce(&state, .sourceSelected(.usd))
+        type("100", into: &state)
+        _ = reduce(&state, .quoteLoaded(.success(quote(.init(minorUnits: 10_000, currency: "USD"))), seq: state.quoteSeq))
+        XCTAssertFalse(state.canFund)
+        XCTAssertFalse(state.canContinueFromAmount)
+        state.balances = [Balance(currency: .usd, minorUnits: 20_000)]
+        XCTAssertTrue(state.paysFromBalance)
+        XCTAssertTrue(state.canContinueFromAmount)
+
+        var euro = SendState()
+        type("100", into: &euro)
+        XCTAssertTrue(euro.canFund)
+        XCTAssertFalse(euro.paysFromBalance)
+    }
+
     // MARK: amount
 
     func testTypingBuildsAnAmountAndRequestsAQuote() {

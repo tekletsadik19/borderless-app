@@ -26,10 +26,12 @@ struct SendState: Equatable {
     }
 
     static let maxIntegerDigits = 5
-    static let minimumSend = StubQuotesClient.minimumSend
     static let referenceMinDigits = 9
 
     var step: Step = .amount
+    /// The currency the money leaves in: any wallet balance, or EUR from the bank.
+    var currency: Currency = .eur
+    var balances: [Balance] = []
     var amountText = ""
     var quote: Quote?
     var quoteSeq = 0
@@ -39,6 +41,8 @@ struct SendState: Equatable {
     var isLoadingRecipients = false
     var draft = Draft()
     var selected: Recipient?
+    /// Chosen on Home: Continue skips the recipient list and locks the rate for them.
+    var preferred: Recipient?
     var lockedQuote: Quote?
     var lockedAt: Date?
     var idempotencyKey = ""
@@ -50,11 +54,17 @@ struct SendState: Equatable {
     var sendAmount: Money? {
         guard !amountText.isEmpty, let value = Decimal(string: amountText, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
         let cents = NSDecimalNumber(decimal: value * 100).rounding(accordingToBehavior: nil).int64Value
-        return cents > 0 ? .eur(cents) : nil
+        return cents > 0 ? currency.money(cents) : nil
     }
 
-    var isAmountValid: Bool { (sendAmount?.minorUnits ?? 0) >= Self.minimumSend.minorUnits }
-    var canContinueFromAmount: Bool { isAmountValid && quote?.send == sendAmount && !isQuoting }
+    var isAmountValid: Bool { (sendAmount?.minorUnits ?? 0) >= currency.minimumSendMinorUnits }
+
+    /// The wallet balance covers the amount, so the transfer is paid from it.
+    /// Otherwise EUR is paid by bank transfer (SEPA Instant); other currencies
+    /// can only be sent from a balance.
+    var paysFromBalance: Bool { balances.balance(in: currency) >= (sendAmount?.minorUnits ?? 0) && balances.balance(in: currency) > 0 }
+    var canFund: Bool { currency == .eur || paysFromBalance }
+    var canContinueFromAmount: Bool { isAmountValid && quote?.send == sendAmount && !isQuoting && canFund }
 
     func lockRemaining(now: Date) -> Duration {
         guard let locked = lockedQuote, let at = lockedAt else { return .zero }
@@ -68,6 +78,9 @@ enum SendAction: Equatable {
     case amountDelete
     case quoteLoaded(Result<Quote, QuoteError>, seq: Int)
     case continueFromAmount
+    case sourceSelected(Currency)
+    case balancesLoaded([Balance])
+    case preferRecipient(Recipient?)
     case recipientsLoaded(Result<[Recipient], RecipientError>)
     case selectRecipient(Recipient)
     case addRecipientTapped
@@ -137,9 +150,31 @@ extension SendState {
             guard state.step == .amount, state.canContinueFromAmount else { return nil }
             state.step = .recipients
             state.failure = nil
+            if let preferred = state.preferred { return lock(&state, recipient: preferred, newKey: newKey) }
             guard !state.recipientsLoaded else { return nil }
             state.isLoadingRecipients = true
             return .loadRecipients
+
+        case .balancesLoaded(let list):
+            state.balances = list
+
+        case .sourceSelected(let currency):
+            guard state.step == .amount, currency != state.currency else { return nil }
+            state.currency = currency
+            state.failure = nil
+            state.quoteSeq += 1
+            state.quote = nil
+            guard let send = state.sendAmount, state.isAmountValid else {
+                state.isQuoting = false
+                state.failure = state.sendAmount == nil ? nil : .amountTooSmall
+                return nil
+            }
+            state.isQuoting = true
+            return .fetchQuote(send, seq: state.quoteSeq)
+
+        case .preferRecipient(let recipient):
+            guard state.step == .amount else { return nil }
+            state.preferred = recipient
 
         case .recipientsLoaded(.success(let list)):
             state.isLoadingRecipients = false

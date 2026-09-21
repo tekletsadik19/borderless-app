@@ -27,7 +27,10 @@ targets:
       - package: BorderlessNetworking
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.borderless.Borderless
+        # Override with APP_BUNDLE_ID=... to run on a device under another team.
+        # (Never override PRODUCT_BUNDLE_IDENTIFIER: it hits the package resource bundles too.)
+        APP_BUNDLE_ID: app.borderless.Borderless
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait

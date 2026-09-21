@@ -7,9 +7,19 @@ struct SendDependencies {
     let quotes: any QuotesClient
     let recipients: any RecipientsClient
     let transfers: any TransfersClient
+    let wallet: any WalletClient
 
-    static func stubs() -> SendDependencies {
-        SendDependencies(quotes: StubQuotesClient(), recipients: StubRecipientsClient(), transfers: StubTransfersClient())
+    /// The simulator build starts with a lived-in account so every screen has
+    /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
+    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments) -> SendDependencies {
+        let empty = arguments.contains("-EMPTY_STATE")
+        let people = empty ? [] : StubRecipientsClient.demoRecipients
+        return SendDependencies(
+            quotes: StubQuotesClient(),
+            recipients: StubRecipientsClient(seed: people),
+            transfers: StubTransfersClient(seed: StubTransfersClient.demoHistory(recipients: people)),
+            wallet: StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances)
+        )
     }
 }
 
@@ -21,8 +31,29 @@ final class SendViewModel {
     private let now: @Sendable () -> Date
     private var tracking: Task<Void, Never>?
 
+    /// Every transfer, newest first: history from the server plus any sent
+    /// this session, kept live while one is in flight.
+    private(set) var transfers: [Transfer] = []
+    private var historyLoaded = false
+
     /// The most recent transfer, kept after the flow closes so Home can show it.
-    private(set) var latestTransfer: Transfer?
+    var latestTransfer: Transfer? { transfers.first }
+
+    /// A transfer that has not finished yet, if any.
+    var activeTransfer: Transfer? { transfers.first { !$0.status.isTerminal } }
+
+    func loadHistoryIfNeeded(force: Bool = false) async {
+        guard force || !historyLoaded else { return }
+        if let list = try? await deps.transfers.history() {
+            historyLoaded = true
+            for transfer in list where !transfers.contains(where: { $0.id == transfer.id }) { upsert(transfer) }
+        }
+    }
+
+    private func upsert(_ transfer: Transfer) {
+        if let index = transfers.firstIndex(where: { $0.id == transfer.id }) { transfers[index] = transfer } else { transfers.append(transfer) }
+        transfers.sort { $0.createdAt > $1.createdAt }
+    }
 
     init(deps: SendDependencies, state: SendState = SendState(), now: @escaping @Sendable () -> Date = Date.init) {
         self.deps = deps
@@ -44,12 +75,28 @@ final class SendViewModel {
         Task { await run(effect) }
     }
 
-    /// Start a fresh transfer, keeping the recipients already loaded.
+    /// Home shows recent recipients, so load them without opening the flow.
+    func loadRecipientsIfNeeded() async {
+        guard !state.recipientsLoaded else { return }
+        if case .success(let list) = await attempt(RecipientError.network, { try await self.deps.recipients.list() }) {
+            send(.recipientsLoaded(.success(list)))
+        }
+    }
+
+    /// The wallet the Add money and Convert flows talk to.
+    var walletClient: any WalletClient { deps.wallet }
+
+    func loadBalances() async {
+        if let list = try? await deps.wallet.balances() { send(.balancesLoaded(list)) }
+    }
+
+    /// Start a fresh transfer, keeping the recipients and balances already loaded.
     func reset() {
         tracking?.cancel()
         var fresh = SendState()
         fresh.recipients = state.recipients
         fresh.recipientsLoaded = state.recipientsLoaded
+        fresh.balances = state.balances
         state = fresh
     }
 
@@ -76,12 +123,17 @@ final class SendViewModel {
                 try await self.deps.transfers.create(idempotencyKey: key, quote: quote, recipient: recipient)
             }))
         case .track(let transfer):
-            latestTransfer = transfer
+            upsert(transfer)
+            // Paid from a balance: take it out now, then show the new figure.
+            if state.balances.balance(in: state.currency) >= transfer.send.minorUnits {
+                try? await deps.wallet.debit(transfer.send, reference: transfer.id)
+                await loadBalances()
+            }
             tracking?.cancel()
             tracking = Task { [weak self] in
                 guard let self else { return }
                 for await update in self.deps.transfers.updates(for: transfer) {
-                    self.latestTransfer = update
+                    self.upsert(update)
                     self.send(.transferUpdated(update))
                 }
             }

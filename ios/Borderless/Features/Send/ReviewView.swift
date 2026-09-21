@@ -14,8 +14,8 @@ struct ReviewView: View {
                     VStack(spacing: BSpacing.sm) {
                         line("You send", quote.send.formatted(in: locale), emphasized: true)
                         line("Fee", quote.fee.formatted(in: locale))
-                        line("Amount converted", Money.eur(quote.send.minorUnits - quote.fee.minorUnits).formatted(in: locale))
-                        line("Exchange rate", "1 EUR = \(quote.rate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
+                        line("Amount converted", Money(minorUnits: quote.send.minorUnits - quote.fee.minorUnits, currency: quote.send.currency).formatted(in: locale))
+                        line("Exchange rate", "1 \(quote.send.currency) = \(quote.rate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
                         Divider().overlay(BColor.separator)
                         line("They receive", quote.receive.formatted(in: locale), emphasized: true)
                     }
