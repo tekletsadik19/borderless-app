@@ -54,7 +54,7 @@ struct TrackerView: View {
     @ViewBuilder
     private func statusIcon(_ status: TransferStatus) -> some View {
         let (icon, color): (PhIcon, Color) = switch status {
-        case .completed: (.check, BColor.accent)
+        case .completed: (.check, BColor.success)
         case .failed, .refunded, .cancelled: (.arrowUUpLeft, BColor.danger)
         default: (.paperPlaneTilt, BColor.accent)
         }

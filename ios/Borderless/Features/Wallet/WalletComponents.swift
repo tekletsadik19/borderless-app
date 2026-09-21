@@ -88,9 +88,9 @@ struct WalletSuccessView: View {
             VStack(spacing: BSpacing.lg) {
                 Spacer(minLength: 0)
                 Ph(.check, .bold, size: 36)
-                    .foregroundStyle(BColor.onAccent)
+                    .foregroundStyle(Color.white)
                     .frame(width: 88, height: 88)
-                    .background(BGradient.accent, in: Circle())
+                    .background(BColor.success, in: Circle())
                     .accessibilityHidden(true)
                 VStack(spacing: BSpacing.xs) {
                     Text(verbatim: headline).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)

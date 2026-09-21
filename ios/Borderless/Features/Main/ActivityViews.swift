@@ -32,7 +32,7 @@ extension TransferStatus {
 extension TransferTone {
     var foreground: Color {
         switch self {
-        case .done: BColor.accent
+        case .done: BColor.success
         case .progress: BColor.textPrimary
         case .failed: BColor.danger
         }
@@ -40,7 +40,7 @@ extension TransferTone {
 
     var background: Color {
         switch self {
-        case .done: BColor.accent.opacity(0.14)
+        case .done: BColor.success.opacity(0.14)
         case .progress: BColor.gold.opacity(0.28)
         case .failed: BColor.danger.opacity(0.14)
         }

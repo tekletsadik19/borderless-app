@@ -26,7 +26,9 @@ public enum PhIcon: String, CaseIterable, Sendable {
     case plus = "plus"
     case scanSmiley = "scan-smiley"
     case shieldCheck = "shield-check"
+    case moon = "moon"
     case star = "star"
+    case sun = "sun"
     case user = "user"
     case users = "users"
     case warning = "warning"
@@ -64,7 +66,9 @@ extension PhIcon {
         (.plus, [.bold]),
         (.scanSmiley, [.regular]),
         (.shieldCheck, [.regular]),
+        (.moon, [.regular]),
         (.star, [.fill]),
+        (.sun, [.regular]),
         (.user, [.fill]),
         (.users, [.regular, .fill]),
         (.warning, [.fill]),

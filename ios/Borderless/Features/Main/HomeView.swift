@@ -63,6 +63,7 @@ struct HomeView: View {
     @State private var amount = 100
     @State private var currency: Currency = .eur
     @AppStorage("hideBalances") private var hideBalances = false
+    @AppStorage("accountFrozen") private var frozen = false
     @State private var dismissedBanners: Set<String> = []
     @Environment(\.locale) private var locale
 
@@ -83,6 +84,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: BSpacing.lg) {
                 topBar
+                frozenNotice
                 banner
                 wallet
                 liveTransfer
@@ -135,6 +137,26 @@ struct HomeView: View {
         .padding(.top, BSpacing.xs)
     }
 
+    // MARK: Frozen
+
+    /// A frozen account can't move money. Say so first, and where to undo it.
+    @ViewBuilder private var frozenNotice: some View {
+        if frozen {
+            HStack(alignment: .top, spacing: BSpacing.sm) {
+                Ph(.warning, .fill, size: 24).foregroundStyle(BColor.danger).frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                    Text("Your account is frozen").bFont(.headline).foregroundStyle(BColor.textPrimary)
+                    Text("Sending and adding money are paused. You can unfreeze in Settings.")
+                        .bFont(.callout).foregroundStyle(BColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .cardStyle()
+            .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.danger.opacity(0.5), lineWidth: 1))
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     // MARK: Banner
 
     @ViewBuilder private var banner: some View {
@@ -156,23 +178,23 @@ struct HomeView: View {
             let step = progressStep(transfer.status)
             VStack(alignment: .leading, spacing: BSpacing.sm) {
                 HStack {
-                    Text("On its way to \(transfer.recipientName)").bFont(.headline).foregroundStyle(BColor.onEmerald)
+                    Text("On its way to \(transfer.recipientName)").bFont(.headline).foregroundStyle(BColor.onHero)
                     Spacer(minLength: BSpacing.xs)
                     Text(transfer.receive.formatted(in: locale, fractionDigits: 0))
-                        .bFont(.headline).monospacedDigit().foregroundStyle(BColor.onEmerald)
+                        .bFont(.headline).monospacedDigit().foregroundStyle(BColor.onHero)
                 }
                 HStack(spacing: BSpacing.xxs) {
                     ForEach(0..<4, id: \.self) { index in
-                        Capsule().fill(index < step ? BColor.onEmerald : BColor.onEmerald.opacity(0.25)).frame(height: 4)
+                        Capsule().fill(index < step ? BColor.onHero : BColor.onHero.opacity(0.25)).frame(height: 4)
                     }
                 }
                 .accessibilityHidden(true)
-                Text(liveText(transfer.status)).bFont(.callout).foregroundStyle(BColor.onEmeraldMuted)
+                Text(liveText(transfer.status)).bFont(.callout).foregroundStyle(BColor.onHeroMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(BSpacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BGradient.emerald, in: RoundedRectangle(cornerRadius: BRadius.lg))
+            .background(BGradient.hero, in: RoundedRectangle(cornerRadius: BRadius.lg))
             .accessibilityElement(children: .combine)
         }
     }
@@ -254,7 +276,7 @@ struct HomeView: View {
             }
 
             PrimaryButton("Send money", icon: .paperPlaneTilt) { onAction(.send(String(amount), from: currency)) }
-                .disabled(!canFund)
+                .disabled(!canFund || frozen)
 
             fundingNote
         }

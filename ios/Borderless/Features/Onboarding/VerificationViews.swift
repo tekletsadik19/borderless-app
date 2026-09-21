@@ -211,7 +211,7 @@ struct KycResultView: View {
         let state = model.state
         let outcome = state.kycOutcome
         let (icon, weight, color): (PhIcon, PhWeight, Color) = switch outcome {
-        case .approved: (.check, .bold, BColor.accent)
+        case .approved: (.check, .bold, BColor.success)
         case .needsReview: (.clock, .fill, BColor.gold)
         case .rejected, nil: (.warningCircle, .bold, BColor.danger)
         }

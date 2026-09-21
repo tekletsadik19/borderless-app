@@ -142,7 +142,7 @@ struct AddMoneyView: View {
             VStack(spacing: BSpacing.sm) {
                 SummaryLine(title: "You add", value: quote.credited.formatted(in: locale))
                 SummaryLine(title: "Fee", value: quote.fee.minorUnits == 0 ? String(localized: "Free", locale: locale) : quote.fee.formatted(in: locale),
-                            tint: quote.fee.minorUnits == 0 ? BColor.accent : nil)
+                            tint: quote.fee.minorUnits == 0 ? BColor.success : nil)
                 Divider().overlay(BColor.separator)
                 SummaryLine(title: "You pay", value: quote.pay.formatted(in: locale), emphasized: true)
                 SummaryLine(title: "New balance", value: model.currency.money(model.held + quote.credited.minorUnits).formatted(in: locale))

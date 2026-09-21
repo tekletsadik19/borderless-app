@@ -6,10 +6,11 @@ import SwiftUI
 /// gets the current OS chrome (including the floating glass bar on iOS 26).
 struct MainTabView: View {
     let model: AppModel
-    @State private var selection = Tab.home
+    @State private var selection = ProcessInfo.processInfo.arguments.contains("-DEBUG_TAB_SETTINGS") ? Tab.settings : Tab.home
     @State private var showsSend = ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SEND")
     private let flags = FeatureFlags()
     @State private var sheet: HomeSheet?
+    @AppStorage("accountFrozen") private var frozen = false
     @State private var walletFlow: WalletFlow?
 
     /// Full-screen money flows that start from the wallet card.
@@ -31,11 +32,13 @@ struct MainTabView: View {
         case comingSoon(LocalizedStringKey)
         case activity
         case receipt(Transfer)
+        case frozen
 
         var id: String {
             switch self {
             case .comingSoon: "soon"
             case .activity: "activity"
+            case .frozen: "frozen"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -51,6 +54,7 @@ struct MainTabView: View {
 
     /// Opens Send, pre-typing the amount picked on Home.
     private func openSend(_ amountText: String?, to recipient: Recipient? = nil, from currency: Currency = .eur) {
+        guard !frozen else { sheet = .frozen; return }
         model.send.reset()
         model.send.send(.sourceSelected(currency))
         model.send.send(.preferRecipient(recipient))
@@ -63,6 +67,13 @@ struct MainTabView: View {
     /// Routes what Home asks for. Only Send and Recipients exist so far; the
     /// rest say so honestly instead of dead-ending.
     private func handle(_ action: HomeAction) {
+        // A frozen account can't move money; everything else still works.
+        switch action {
+        case .send, .addMoney, .convert where frozen:
+            sheet = .frozen
+            return
+        default: break
+        }
         switch action {
         case .send(let amountText, let recipient, let currency): openSend(amountText, to: recipient, from: currency)
         case .addMoney(let currency):
@@ -104,7 +115,7 @@ struct MainTabView: View {
             ComingSoonView(title: "Recipients")
                 .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
-            SettingsView(model: model)
+            SettingsView(model: model, flags: flags)
                 .tabItem { tabLabel("Settings", .gear, selected: selection == .settings) }
                 .tag(Tab.settings)
         }
@@ -120,6 +131,8 @@ struct MainTabView: View {
             switch sheet {
             case .comingSoon(let title):
                 ComingSoonView(title: title).presentationDetents([.medium])
+            case .frozen:
+                FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers) { transfer in self.sheet = .receipt(transfer) }
             case .receipt(let transfer):
@@ -153,5 +166,20 @@ struct MainTabView: View {
         .fullScreenCover(isPresented: $showsSend) {
             SendFlowView(model: model.send) { showsSend = false }
         }
+    }
+}
+
+struct FrozenNoticeView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: BSpacing.xs) {
+            Ph(.warning, .fill, size: 32).foregroundStyle(BColor.danger)
+            Text("Your account is frozen").bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+            Text("Sending and adding money are paused. Go to Settings, then Security, to unfreeze.")
+                .bFont(.body).foregroundStyle(BColor.textSecondary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(BSpacing.lg)
+        .background(BColor.background)
     }
 }

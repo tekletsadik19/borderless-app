@@ -50,6 +50,7 @@ struct BorderlessApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView(model: model)
+                .modifier(AppearanceApplier())
         }
     }
 }

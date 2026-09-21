@@ -111,6 +111,10 @@ final class StartupFlowUITests: XCTestCase {
         shot("04-home-verified")
         app.tabBars.buttons["Settings"].tap()
         app.buttons["Sign out"].tap()
+        // Signing out asks first: the confirmation is the last "Sign out" button on screen.
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Sign out'"))
+        XCTAssertTrue(confirm.element(boundBy: 1).waitForExistence(timeout: 3))
+        confirm.allElementsBoundByIndex.last!.tap()
 
         // Returning user who forgot the passcode.
         enterPhoneAndCode(app, intent: "Log in")
@@ -136,7 +140,7 @@ final class StartupFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Not now"].waitForExistence(timeout: 3))
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Verification needed"].exists, "a skipped verification is flagged on Home")
+        XCTAssertTrue(app.staticTexts["Verify your identity"].exists, "a skipped verification is flagged on Home")
         shot("07-home-needs-verification")
     }
 }

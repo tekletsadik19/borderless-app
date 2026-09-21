@@ -98,6 +98,18 @@ final class AppModel {
         }
     }
 
+    /// Turns Face ID on (asking the system first) or off. Returns whether the
+    /// setting ended up on.
+    @discardableResult
+    func setBiometrics(_ enabled: Bool) async -> Bool {
+        guard var current = session else { return false }
+        if enabled, !(await permissions.requestBiometrics()) { return current.biometricsEnabled }
+        current.biometricsEnabled = enabled
+        session = current
+        try? store.save(current)
+        return enabled
+    }
+
     func signOut() {
         store.clear()
         session = nil
@@ -108,7 +120,13 @@ final class AppModel {
     }
 
     private func finishOnboarding(_ authSession: AuthSession, language chosen: AppLanguage, biometricsEnabled: Bool, verification: VerificationStatus) {
-        let saved = StoredSession(userID: authSession.userID, languageRaw: chosen.rawValue, biometricsEnabled: biometricsEnabled, verification: verification)
+        let state = onboarding.state
+        let name = state.draft
+        let phone = state.phone.isEmpty ? nil : "+\(state.country.dialCode) \(state.phone)"
+        let saved = StoredSession(
+            userID: authSession.userID, languageRaw: chosen.rawValue, biometricsEnabled: biometricsEnabled, verification: verification,
+            firstName: name.firstName.isEmpty ? nil : name.firstName, lastName: name.lastName.isEmpty ? nil : name.lastName, phone: phone
+        )
         try? store.save(saved)
         session = saved
         phase = .main

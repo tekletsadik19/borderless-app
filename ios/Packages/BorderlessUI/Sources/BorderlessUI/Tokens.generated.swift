@@ -3,29 +3,29 @@
 import SwiftUI
 
 public enum BColor {
-    public static let ink = Color(light: 0x151812, dark: 0xF4F1EA)
-    public static let onInk = Color(light: 0xFAF8F4, dark: 0x0F1412)
-    public static let accent = Color(light: 0x0B7A43, dark: 0x3FC17E)
-    public static let onAccent = Color(light: 0xFFFFFF, dark: 0x04210F)
+    public static let ink = Color(light: 0x0A1B33, dark: 0xEAF1FB)
+    public static let onInk = Color(light: 0xF5F9FE, dark: 0x0A1220)
+    public static let accent = Color(light: 0x0B57C9, dark: 0x6AAEFF)
+    public static let onAccent = Color(light: 0xFFFFFF, dark: 0x06152E)
     public static let gold = Color(light: 0xE0A526, dark: 0xF0BE4D)
-    public static let background = Color(light: 0xFAF8F4, dark: 0x0F1412)
-    public static let surface = Color(light: 0xF1EEE7, dark: 0x1A201D)
-    public static let textPrimary = Color(light: 0x151812, dark: 0xF4F1EA)
-    public static let textSecondary = Color(light: 0x6B6E63, dark: 0xA0A69C)
-    public static let separator = Color(light: 0xE6E2D8, dark: 0x262D29)
-    public static let danger = Color(light: 0xC8432B, dark: 0xFF8A72)
-    public static let success = Color(light: 0x0B7A43, dark: 0x3FC17E)
-    public static let accentStart = Color(light: 0x10A06A, dark: 0x46D69A)
-    public static let accentEnd = Color(light: 0x066A48, dark: 0x21A96D)
-    public static let emeraldStart = Color(light: 0x0C8560, dark: 0x0C8560)
-    public static let emeraldEnd = Color(light: 0x053F30, dark: 0x053F30)
-    public static let onEmerald = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-    public static let onEmeraldMuted = Color(light: 0xB5E3D0, dark: 0xB5E3D0)
+    public static let background = Color(light: 0xF5F9FE, dark: 0x0A1220)
+    public static let surface = Color(light: 0xE8F0FA, dark: 0x131E31)
+    public static let textPrimary = Color(light: 0x0A1B33, dark: 0xEAF1FB)
+    public static let textSecondary = Color(light: 0x52637B, dark: 0x9AAEC8)
+    public static let separator = Color(light: 0xD5E1F0, dark: 0x233450)
+    public static let danger = Color(light: 0xC2352B, dark: 0xFF8F84)
+    public static let success = Color(light: 0x097544, dark: 0x4FD08D)
+    public static let accentStart = Color(light: 0x1B72E8, dark: 0x7DB9FF)
+    public static let accentEnd = Color(light: 0x0450B8, dark: 0x4B95F5)
+    public static let heroStart = Color(light: 0x1461D2, dark: 0x1461D2)
+    public static let heroEnd = Color(light: 0x032F80, dark: 0x032F80)
+    public static let onHero = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
+    public static let onHeroMuted = Color(light: 0xE3EEFD, dark: 0xE3EEFD)
 }
 
 public enum BGradient {
     public static let accent = LinearGradient(colors: [BColor.accentStart, BColor.accentEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
-    public static let emerald = LinearGradient(colors: [BColor.emeraldStart, BColor.emeraldEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    public static let hero = LinearGradient(colors: [BColor.heroStart, BColor.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 public enum BSpacing {

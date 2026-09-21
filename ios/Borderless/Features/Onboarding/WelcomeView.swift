@@ -60,7 +60,7 @@ struct WelcomeView: View {
         .background {
             ZStack(alignment: .topTrailing) {
                 BColor.background
-                // A soft emerald glow behind the headline: the gradient as atmosphere.
+                // A soft brand-blue glow behind the headline: the gradient as atmosphere.
                 RadialGradient(colors: [BColor.accentStart.opacity(0.20), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
                     .frame(height: 520)
             }

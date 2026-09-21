@@ -12,6 +12,10 @@ struct StoredSession: Codable, Equatable {
     /// into the app and sensitive actions must ask again (step-up).
     var biometricsEnabled: Bool
     var verification: VerificationStatus
+    /// Shown on the Settings header. Optional so older saved sessions still load.
+    var firstName: String?
+    var lastName: String?
+    var phone: String?
 
     var language: AppLanguage { AppLanguage(rawValue: languageRaw) ?? .english }
 }
