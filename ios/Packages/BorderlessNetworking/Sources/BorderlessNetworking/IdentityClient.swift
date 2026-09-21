@@ -55,4 +55,20 @@ public protocol IdentityClient: Sendable {
     /// Forgot passcode: after re-verifying, sets a new PIN, ends all other
     /// sessions and opens a fresh one.
     func resetPIN(preAuthToken: String, newPIN: String) async throws -> AuthSession
+    /// Signed-in change of passcode. The server verifies `current`; the app
+    /// never stores either value. Does not end the current session.
+    func changePasscode(current: String, new: String) async throws
+}
+
+/// What the change-passcode screen can act on.
+public enum ChangePasscodeError: Error, Equatable, Sendable {
+    /// The current passcode was wrong; `attemptsLeft` tries remain before lockout.
+    case wrongCurrent(attemptsLeft: Int)
+    /// Too many wrong attempts; try again after `retryAfter`.
+    case lockedOut(retryAfter: Duration)
+    /// The new passcode fails `PinPolicy`.
+    case weakNew
+    /// The new passcode equals the current one.
+    case sameAsCurrent
+    case network
 }

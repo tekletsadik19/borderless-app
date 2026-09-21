@@ -220,8 +220,11 @@ struct TransferDetailView: View {
     let transfer: Transfer
     let onSendAgain: () -> Void
     let onHelp: () -> Void
+    /// Answers a request for information while the transfer is being checked.
+    var onAnswer: (ReviewResponse) async -> Bool = { _ in false }
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @State private var answering = false
 
     var body: some View {
         VStack(spacing: BSpacing.lg) {
@@ -245,9 +248,14 @@ struct TransferDetailView: View {
                     .foregroundStyle(BColor.textPrimary).minimumScaleFactor(0.6).lineLimit(1)
                 StatusPill(status: transfer.status)
             }
+            if transfer.status == .complianceReview, let review = transfer.review {
+                ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: onHelp)
+            }
             VStack(spacing: 0) {
                 line("You sent", transfer.send.formatted(in: locale))
                 line("They received", transfer.receive.formatted(in: locale))
+                if let purpose = transfer.purpose { line("Purpose", String(localized: purposeTitle(purpose), locale: locale)) }
+                if let method = transfer.payIn { line("Paid with", String(localized: methodTitle(method), locale: locale)) }
                 line("Date", transfer.createdAt.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(locale)))
                 line("Reference", String(transfer.id.prefix(8)).uppercased(), last: true)
             }
@@ -265,6 +273,28 @@ struct TransferDetailView: View {
         }
         .padding(BSpacing.lg)
         .background(BColor.background)
+        .sheet(isPresented: $answering) { SourceOfFundsSheet(onSubmit: onAnswer) }
+    }
+
+    private func purposeTitle(_ purpose: TransferPurpose) -> String.LocalizationValue {
+        switch purpose {
+        case .family: "Family support"
+        case .education: "School fees"
+        case .medical: "Medical"
+        case .housing: "Housing"
+        case .gift: "A gift"
+        case .savings: "Savings"
+        case .business: "Business"
+        case .other: "Something else"
+        }
+    }
+
+    private func methodTitle(_ method: PayInMethod) -> String.LocalizationValue {
+        switch method {
+        case .wallet: "Your balance"
+        case .bank: "Bank transfer"
+        case .card: "Card"
+        }
     }
 
     private func line(_ title: LocalizedStringKey, _ value: String, last: Bool = false) -> some View {

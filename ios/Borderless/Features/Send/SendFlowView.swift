@@ -16,6 +16,7 @@ struct SendFlowView: View {
                 case .amount: AmountView(model: model)
                 case .recipients: RecipientsView(model: model)
                 case .addRecipient: AddRecipientView(model: model)
+                case .details: DetailsView(model: model)
                 case .review: ReviewView(model: model)
                 case .tracking: TrackerView(model: model, onDone: onClose)
                 }
@@ -51,6 +52,7 @@ extension SendState.Failure {
         case .network: "Something went wrong. Check your connection and try again."
         case .nameNotFound: "We couldn't find that account. Check the number and try again."
         case .nameMismatch: "The name on the account changed. Check the details and try again."
+        case .cancelTooLate: "It's too late to cancel. Your money is already on its way to them."
         }
     }
 }

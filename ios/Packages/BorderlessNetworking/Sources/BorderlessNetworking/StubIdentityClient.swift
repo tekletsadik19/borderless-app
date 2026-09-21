@@ -8,6 +8,9 @@ import Foundation
 public actor StubIdentityClient: IdentityClient {
     public static let validCode = "123456"
     private static let maxPinAttempts = 5
+    /// Passcode of the seeded demo session used by the change-passcode flow.
+    public static let demoPasscode = "135790"
+    public static let lockoutDuration: Duration = .seconds(15 * 60)
 
     private struct Account { var pin: String; var userID: String; var failures = 0 }
 
@@ -15,6 +18,8 @@ public actor StubIdentityClient: IdentityClient {
     private var identifierByRequest: [String: String] = [:]
     private var identifierByPreAuth: [String: String] = [:]
     private var accounts: [String: Account] = [:]
+    private var activeIdentifier: String?
+    private var demoAccount = Account(pin: StubIdentityClient.demoPasscode, userID: "demo")
 
     public init(latency: Duration = .milliseconds(400)) { self.latency = latency }
 
@@ -42,6 +47,7 @@ public actor StubIdentityClient: IdentityClient {
         }
         let account = Account(pin: pin, userID: UUID().uuidString)
         accounts[identifier] = account
+        activeIdentifier = identifier
         return AuthSession(userID: account.userID)
     }
 
@@ -65,6 +71,7 @@ public actor StubIdentityClient: IdentityClient {
         account.pin = newPIN
         account.failures = 0
         accounts[identifier] = account
+        activeIdentifier = identifier
         return AuthSession(userID: account.userID)
     }
 
@@ -82,6 +89,27 @@ public actor StubIdentityClient: IdentityClient {
         identifierByPreAuth[preAuthToken] = nil
         account.failures = 0
         accounts[identifier] = account
+        activeIdentifier = identifier
         return AuthSession(userID: account.userID)
+    }
+
+    /// Simulated server-side check; the passcode lives only in this actor.
+    /// Signed-in accounts from this run are used; otherwise the demo account.
+    public func changePasscode(current: String, new: String) async throws {
+        try await Task.sleep(for: latency)
+        var account = activeIdentifier.flatMap { accounts[$0] } ?? demoAccount
+        func save() { if let id = activeIdentifier, accounts[id] != nil { accounts[id] = account } else { demoAccount = account } }
+        if account.failures >= Self.maxPinAttempts { throw ChangePasscodeError.lockedOut(retryAfter: Self.lockoutDuration) }
+        guard account.pin == current else {
+            account.failures += 1
+            save()
+            if account.failures >= Self.maxPinAttempts { throw ChangePasscodeError.lockedOut(retryAfter: Self.lockoutDuration) }
+            throw ChangePasscodeError.wrongCurrent(attemptsLeft: Self.maxPinAttempts - account.failures)
+        }
+        guard PinPolicy.isAcceptable(new) else { throw ChangePasscodeError.weakNew }
+        guard new != current else { throw ChangePasscodeError.sameAsCurrent }
+        account.pin = new
+        account.failures = 0
+        save()
     }
 }

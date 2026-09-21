@@ -47,7 +47,16 @@ final class SendViewModel {
         if let list = try? await deps.transfers.history() {
             historyLoaded = true
             for transfer in list where !transfers.contains(where: { $0.id == transfer.id }) { upsert(transfer) }
+            send(.sentBeforeLoaded(Set(transfers.filter { $0.status == .completed }.map(\.recipientName))))
         }
+    }
+
+    /// A transfer paid from the balance that ends refunded or cancelled gets
+    /// its money back. The reference makes a repeat harmless.
+    private func settleRefund(_ transfer: Transfer) async {
+        guard transfer.payIn == .wallet, transfer.status == .refunded || transfer.status == .cancelled else { return }
+        try? await deps.wallet.refund(transfer.send, reference: "refund-\(transfer.id)")
+        await loadBalances()
     }
 
     private func upsert(_ transfer: Transfer) {
@@ -86,6 +95,28 @@ final class SendViewModel {
     /// The wallet the Add money and Convert flows talk to.
     var walletClient: any WalletClient { deps.wallet }
 
+    /// The recipients client the Recipients tab manages saved people with.
+    var recipientsClient: any RecipientsClient { deps.recipients }
+
+    /// Sends the sender's answer to a review request. The transfer updates everywhere at once.
+    func submitReview(_ transfer: Transfer, _ response: ReviewResponse) async -> Bool {
+        do {
+            let updated = try await deps.transfers.respond(to: transfer, with: response)
+            upsert(updated)
+            send(.transferUpdated(updated))
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Re-reads the saved recipients so Home, Send and the Recipients tab agree.
+    func reloadRecipients() async {
+        if case .success(let list) = await attempt(RecipientError.network, { try await self.deps.recipients.list() }) {
+            send(.recipientsLoaded(.success(list)))
+        }
+    }
+
     func loadBalances() async {
         if let list = try? await deps.wallet.balances() { send(.balancesLoaded(list)) }
     }
@@ -97,6 +128,7 @@ final class SendViewModel {
         fresh.recipients = state.recipients
         fresh.recipientsLoaded = state.recipientsLoaded
         fresh.balances = state.balances
+        fresh.sentBefore = state.sentBefore
         state = fresh
     }
 
@@ -118,14 +150,21 @@ final class SendViewModel {
         case .lockRate(let quoteID):
             let result = await attempt(QuoteError.network) { try await self.deps.quotes.lockRate(quoteID: quoteID) }
             send(.rateLocked(result, at: now()))
-        case .createTransfer(let key, let quote, let recipient):
+        case .createTransfer(let key, let quote, let recipient, let purpose, let payIn):
             send(.transferCreated(await attempt(TransferError.network) {
-                try await self.deps.transfers.create(idempotencyKey: key, quote: quote, recipient: recipient)
+                try await self.deps.transfers.create(idempotencyKey: key, quote: quote, recipient: recipient, purpose: purpose, payIn: payIn)
             }))
+        case .cancel(let transfer):
+            let result = await attempt(TransferError.network) { try await self.deps.transfers.cancel(transfer) }
+            if case .success(let cancelled) = result {
+                upsert(cancelled)
+                await settleRefund(cancelled)
+            }
+            send(.transferCancelled(result))
         case .track(let transfer):
             upsert(transfer)
             // Paid from a balance: take it out now, then show the new figure.
-            if state.balances.balance(in: state.currency) >= transfer.send.minorUnits {
+            if transfer.payIn == .wallet {
                 try? await deps.wallet.debit(transfer.send, reference: transfer.id)
                 await loadBalances()
             }
@@ -134,6 +173,7 @@ final class SendViewModel {
                 guard let self else { return }
                 for await update in self.deps.transfers.updates(for: transfer) {
                     self.upsert(update)
+                    await self.settleRefund(update)
                     self.send(.transferUpdated(update))
                 }
             }

@@ -41,6 +41,9 @@ public struct Recipient: Identifiable, Equatable, Sendable {
 
 public enum RecipientError: Error, Equatable, Sendable {
     case nameMismatch
+    /// This account is already saved.
+    case duplicate
+    case notFound
     case network
 }
 
@@ -49,6 +52,10 @@ public protocol RecipientsClient: Sendable {
     /// The registered holder of an account, or nil when the network has no such account.
     func checkName(rail: PayoutRail, accountReference: String) async throws -> String?
     func add(rail: PayoutRail, accountReference: String, displayName: String, confirmedResolvedName: String) async throws -> Recipient
+    /// Changes what the sender calls them. The account and its confirmed name never change.
+    func rename(id: String, displayName: String) async throws -> Recipient
+    /// Removes a saved recipient. Past transfers and receipts are unaffected.
+    func remove(id: String) async throws
 }
 
 /// In-memory stand-in. Names are derived from the account number so the
@@ -91,11 +98,27 @@ public actor StubRecipientsClient: RecipientsClient {
     public func add(rail: PayoutRail, accountReference: String, displayName: String, confirmedResolvedName: String) async throws -> Recipient {
         try await Task.sleep(for: latency)
         guard Self.resolvedName(for: accountReference) == confirmedResolvedName else { throw RecipientError.nameMismatch }
+        guard !recipients.contains(where: { $0.rail == rail && $0.accountReference == accountReference }) else { throw RecipientError.duplicate }
         let recipient = Recipient(
             id: UUID().uuidString, rail: rail, accountReference: accountReference,
             displayName: displayName, resolvedName: confirmedResolvedName
         )
         recipients.append(recipient)
         return recipient
+    }
+
+    public func rename(id: String, displayName: String) async throws -> Recipient {
+        try await Task.sleep(for: latency)
+        guard let index = recipients.firstIndex(where: { $0.id == id }) else { throw RecipientError.notFound }
+        let old = recipients[index]
+        let renamed = Recipient(id: old.id, rail: old.rail, accountReference: old.accountReference, displayName: displayName, resolvedName: old.resolvedName)
+        recipients[index] = renamed
+        return renamed
+    }
+
+    public func remove(id: String) async throws {
+        try await Task.sleep(for: latency)
+        guard recipients.contains(where: { $0.id == id }) else { throw RecipientError.notFound }
+        recipients.removeAll { $0.id == id }
     }
 }

@@ -132,6 +132,9 @@ final class AppModel {
         phase = .main
     }
 
+    /// The identity service, for signed-in flows such as change passcode.
+    var identityClient: any IdentityClient { identity }
+
     private func makeOnboarding() -> OnboardingViewModel {
         OnboardingViewModel(identity: identity, permissions: permissions, profile: profile, kyc: kyc, apple: apple) { [weak self] session, language, biometrics, verification in
             self?.finishOnboarding(session, language: language, biometricsEnabled: biometrics, verification: verification)

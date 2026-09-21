@@ -3,12 +3,12 @@ import Foundation
 
 /// Everything the Send flow renders, changed only by `SendState.reduce`.
 ///
-/// amount -> recipient (pick or add) -> review (rate locked 15 min) -> tracking
+/// amount -> recipient (pick or add) -> details (purpose, how to pay) -> review (rate locked 15 min) -> tracking
 struct SendState: Equatable {
-    enum Step: Equatable { case amount, recipients, addRecipient, review, tracking }
+    enum Step: Equatable { case amount, recipients, addRecipient, details, review, tracking }
 
     enum Failure: Equatable {
-        case amountTooSmall, quoteExpired, network, nameNotFound, nameMismatch
+        case amountTooSmall, quoteExpired, network, nameNotFound, nameMismatch, cancelTooLate
     }
 
     struct Draft: Equatable {
@@ -41,6 +41,12 @@ struct SendState: Equatable {
     var isLoadingRecipients = false
     var draft = Draft()
     var selected: Recipient?
+    var purpose: TransferPurpose?
+    /// Nil until the sender picks; `effectivePayIn` fills in the sensible default.
+    var payIn: PayInMethod?
+    /// Names the sender has already sent to, so a first transfer gets extra care.
+    var sentBefore: Set<String> = []
+    var acknowledgedRisk = false
     /// Chosen on Home: Continue skips the recipient list and locks the rate for them.
     var preferred: Recipient?
     var lockedQuote: Quote?
@@ -66,6 +72,43 @@ struct SendState: Equatable {
     var canFund: Bool { currency == .eur || paysFromBalance }
     var canContinueFromAmount: Bool { isAmountValid && quote?.send == sendAmount && !isQuoting && canFund }
 
+    /// What to pay with: the balance when it covers the amount, else the bank.
+    var availablePayIns: [PayInMethod] {
+        var list: [PayInMethod] = []
+        if paysFromBalance { list.append(.wallet) }
+        if currency == .eur { list += [.bank, .card] }
+        return list
+    }
+
+    var effectivePayIn: PayInMethod? {
+        if let payIn, availablePayIns.contains(payIn) { return payIn }
+        return availablePayIns.first
+    }
+
+    /// Card carries a fee on top of what is sent.
+    var payInFee: Money? {
+        guard let quote = lockedQuote ?? quote, let method = effectivePayIn, method.feeRate > 0 else { return nil }
+        return method.fee(on: quote.send)
+    }
+
+    /// Why this transfer deserves a second look. Specific reasons, not a generic warning.
+    enum RiskReason: Equatable { case firstTime, large }
+
+    static let largeTransferEuro: Int64 = 100_000
+
+    var riskReasons: [RiskReason] {
+        guard let recipient = selected, let amount = (lockedQuote ?? quote)?.send else { return [] }
+        var reasons: [RiskReason] = []
+        if !sentBefore.contains(recipient.displayName) { reasons.append(.firstTime) }
+        if amount.euroMinorUnits() >= Self.largeTransferEuro { reasons.append(.large) }
+        return reasons
+    }
+
+    /// Sending needs a purpose, a way to pay, and, when something looks risky, a tick.
+    var canConfirm: Bool {
+        purpose != nil && effectivePayIn != nil && (riskReasons.isEmpty || acknowledgedRisk)
+    }
+
     func lockRemaining(now: Date) -> Duration {
         guard let locked = lockedQuote, let at = lockedAt else { return .zero }
         return max(.zero, locked.validFor - .seconds(now.timeIntervalSince(at)))
@@ -79,6 +122,13 @@ enum SendAction: Equatable {
     case quoteLoaded(Result<Quote, QuoteError>, seq: Int)
     case continueFromAmount
     case sourceSelected(Currency)
+    case purposeSelected(TransferPurpose)
+    case payInSelected(PayInMethod)
+    case continueFromDetails
+    case acknowledgeRisk(Bool)
+    case sentBeforeLoaded(Set<String>)
+    case cancelTransfer
+    case transferCancelled(Result<Transfer, TransferError>)
     case balancesLoaded([Balance])
     case preferRecipient(Recipient?)
     case recipientsLoaded(Result<[Recipient], RecipientError>)
@@ -103,7 +153,8 @@ enum SendEffect: Equatable {
     case checkName(PayoutRail, reference: String)
     case addRecipient(PayoutRail, reference: String, displayName: String, resolvedName: String)
     case lockRate(quoteID: String)
-    case createTransfer(key: String, quote: Quote, recipient: Recipient)
+    case createTransfer(key: String, quote: Quote, recipient: Recipient, purpose: TransferPurpose, payIn: PayInMethod)
+    case cancel(Transfer)
     case track(Transfer)
 }
 
@@ -157,6 +208,40 @@ extension SendState {
 
         case .balancesLoaded(let list):
             state.balances = list
+
+        case .purposeSelected(let purpose):
+            guard state.step == .details else { return nil }
+            state.purpose = purpose
+
+        case .payInSelected(let method):
+            guard state.step == .details, state.availablePayIns.contains(method) else { return nil }
+            state.payIn = method
+
+        case .continueFromDetails:
+            guard state.step == .details, state.purpose != nil, state.effectivePayIn != nil else { return nil }
+            state.failure = nil
+            state.step = .review
+
+        case .acknowledgeRisk(let value):
+            guard state.step == .review else { return nil }
+            state.acknowledgedRisk = value
+
+        case .sentBeforeLoaded(let names):
+            state.sentBefore = names
+
+        case .cancelTransfer:
+            guard state.step == .tracking, !state.isBusy, let transfer = state.transfer, transfer.status.canCancel else { return nil }
+            state.isBusy = true
+            state.failure = nil
+            return .cancel(transfer)
+
+        case .transferCancelled(.success(let transfer)):
+            state.isBusy = false
+            state.transfer = transfer
+
+        case .transferCancelled(.failure(let error)):
+            state.isBusy = false
+            state.failure = error == .tooLate ? .cancelTooLate : .network
 
         case .sourceSelected(let currency):
             guard state.step == .amount, currency != state.currency else { return nil }
@@ -241,7 +326,8 @@ extension SendState {
             state.isBusy = false
             state.lockedQuote = quote
             state.lockedAt = date
-            state.step = .review
+            state.acknowledgedRisk = false
+            state.step = .details
 
         case .rateLocked(.failure(let error), _):
             state.isBusy = false
@@ -257,10 +343,12 @@ extension SendState {
             }
 
         case .confirmSend:
-            guard state.step == .review, !state.isBusy, let quote = state.lockedQuote, let recipient = state.selected else { return nil }
+            guard state.step == .review, !state.isBusy, state.canConfirm,
+                  let quote = state.lockedQuote, let recipient = state.selected,
+                  let purpose = state.purpose, let payIn = state.effectivePayIn else { return nil }
             state.isBusy = true
             state.failure = nil
-            return .createTransfer(key: state.idempotencyKey, quote: quote, recipient: recipient)
+            return .createTransfer(key: state.idempotencyKey, quote: quote, recipient: recipient, purpose: purpose, payIn: payIn)
 
         case .transferCreated(.success(let transfer)):
             state.isBusy = false
@@ -275,6 +363,7 @@ extension SendState {
         case .transferUpdated(let transfer):
             guard state.transfer?.id == transfer.id else { return nil }
             state.transfer = transfer
+            if transfer.status == .completed { state.sentBefore.insert(transfer.recipientName) }
 
         case .back:
             guard !state.isBusy else { return nil }
@@ -282,10 +371,13 @@ extension SendState {
             switch state.step {
             case .recipients: state.step = .amount
             case .addRecipient: state.step = .recipients
-            case .review:
+            case .details:
                 state.selected = nil
                 state.lockedQuote = nil
                 state.step = .recipients
+            case .review:
+                state.acknowledgedRisk = false
+                state.step = .details
             default: return nil
             }
         }

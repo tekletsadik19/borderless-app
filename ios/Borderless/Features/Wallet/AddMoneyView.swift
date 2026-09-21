@@ -108,8 +108,7 @@ struct AddMoneyView: View {
                     Text(methodDetail(method)).bFont(.caption).foregroundStyle(BColor.textSecondary)
                 }
                 Spacer(minLength: 0)
-                Ph(selected ? .checkCircle : .plus, selected ? .fill : .bold, size: 20)
-                    .foregroundStyle(selected ? BColor.accent : BColor.textSecondary.opacity(0.5))
+                SelectionMark(selected: selected)
             }
             .padding(BSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 56)

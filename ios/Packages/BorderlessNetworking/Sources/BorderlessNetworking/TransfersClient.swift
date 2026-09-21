@@ -21,30 +21,46 @@ public struct Transfer: Equatable, Identifiable, Sendable {
     public let receive: Money
     public let recipientName: String
     public let createdAt: Date
+    public let purpose: TransferPurpose?
+    public let payIn: PayInMethod?
+    /// Present while the transfer is being checked (status `complianceReview`).
+    public let review: TransferReview?
 
-    public init(id: String, status: TransferStatus, send: Money, receive: Money, recipientName: String, createdAt: Date) {
+    public init(id: String, status: TransferStatus, send: Money, receive: Money, recipientName: String, createdAt: Date, purpose: TransferPurpose? = nil, payIn: PayInMethod? = nil, review: TransferReview? = nil) {
         self.id = id
         self.status = status
         self.send = send
         self.receive = receive
         self.recipientName = recipientName
         self.createdAt = createdAt
+        self.purpose = purpose
+        self.payIn = payIn
+        self.review = review
     }
 
-    public func with(status: TransferStatus) -> Transfer {
-        Transfer(id: id, status: status, send: send, receive: receive, recipientName: recipientName, createdAt: createdAt)
+    /// The same transfer in a new status. The review only lives while it is being checked, so it is dropped unless passed.
+    public func with(status: TransferStatus, review: TransferReview? = nil) -> Transfer {
+        Transfer(id: id, status: status, send: send, receive: receive, recipientName: recipientName, createdAt: createdAt, purpose: purpose, payIn: payIn, review: review)
     }
 }
 
 public enum TransferError: Error, Equatable, Sendable {
     case quoteExpired
     case network
+    /// Payout has started; the money can no longer be stopped.
+    case tooLate
+    /// The transfer is not waiting on anything from the sender.
+    case notWaiting
 }
 
 public protocol TransfersClient: Sendable {
     /// Idempotent: the same key always returns the same transfer, so a
     /// retry after a dropped connection can never send money twice.
-    func create(idempotencyKey: String, quote: Quote, recipient: Recipient) async throws -> Transfer
+    func create(idempotencyKey: String, quote: Quote, recipient: Recipient, purpose: TransferPurpose, payIn: PayInMethod) async throws -> Transfer
+    /// Stops a transfer that has not been paid out and returns the money.
+    func cancel(_ transfer: Transfer) async throws -> Transfer
+    /// Answers a request for information on a transfer that is being checked.
+    func respond(to transfer: Transfer, with response: ReviewResponse) async throws -> Transfer
     /// Emits the transfer each time its status changes, ending at a terminal status.
     func updates(for transfer: Transfer) -> AsyncStream<Transfer>
     /// Past transfers, newest first.
@@ -99,34 +115,99 @@ public actor StubTransfersClient: TransfersClient {
         }
     }
 
-    public func create(idempotencyKey: String, quote: Quote, recipient: Recipient) async throws -> Transfer {
+    public func create(idempotencyKey: String, quote: Quote, recipient: Recipient, purpose: TransferPurpose, payIn: PayInMethod) async throws -> Transfer {
         try await Task.sleep(for: .milliseconds(300))
         if let existing = created[idempotencyKey] { return existing }
         guard quote.isLocked else { throw TransferError.quoteExpired }
         let transfer = Transfer(
             id: UUID().uuidString, status: .quoteReserved, send: quote.send, receive: quote.receive,
-            recipientName: recipient.displayName, createdAt: Date()
+            recipientName: recipient.displayName, createdAt: Date(), purpose: purpose, payIn: payIn
         )
         created[idempotencyKey] = transfer
         failingAccounts[transfer.id] = recipient.accountReference.hasSuffix("999")
         return transfer
     }
 
+    /// Simulator scenarios by amount: from EUR 1,000 the sender is asked where the money
+    /// came from and the transfer waits for the answer; from EUR 3,000 the review ends
+    /// with the money returned. Small transfers pass an automatic check.
+    public static let reviewThresholdEuro: Int64 = 100_000
+    public static let declineThresholdEuro: Int64 = 300_000
+
     private var failingAccounts: [String: Bool] = [:]
+    private var responses: [String: ReviewResponse] = [:]
+    private var waiting: Set<String> = []
+    private var latest: [String: TransferStatus] = [:]
+    private var cancelled: Set<String> = []
+
+    public func cancel(_ transfer: Transfer) async throws -> Transfer {
+        try await Task.sleep(for: .milliseconds(300))
+        let status = latest[transfer.id] ?? transfer.status
+        guard status.canCancel else { throw TransferError.tooLate }
+        cancelled.insert(transfer.id)
+        return transfer.with(status: .cancelled)
+    }
+
+    public func respond(to transfer: Transfer, with response: ReviewResponse) async throws -> Transfer {
+        try await Task.sleep(for: .milliseconds(400))
+        guard waiting.contains(transfer.id) else { throw TransferError.notWaiting }
+        waiting.remove(transfer.id)
+        responses[transfer.id] = response
+        let now = Date()
+        return transfer.with(status: .complianceReview, review: TransferReview(stage: .reviewing, expectedBy: now.addingTimeInterval(86_400), updatedAt: now))
+    }
+
+    private func startWaiting(_ id: String) { waiting.insert(id) }
+    private func hasResponse(_ id: String) -> Bool { responses[id] != nil }
+    private func note(_ id: String, _ status: TransferStatus) { latest[id] = status }
+    private func isCancelled(_ id: String) -> Bool { cancelled.contains(id) }
 
     public nonisolated func updates(for transfer: Transfer) -> AsyncStream<Transfer> {
         let step = step, hold = holdDuration
         return AsyncStream { continuation in
             let task = Task {
                 let fails = await self.willFail(transfer.id)
-                var plan: [(TransferStatus, Duration)] = [(.complianceReview, step)]
-                if transfer.send.euroMinorUnits() >= 100_000 { plan[0].1 = hold }
-                plan += [(.payInPending, step), (.payInSettled, step), (.payoutPending, step)]
-                plan.append(fails ? (.refunded, step) : (.completed, step))
-                for (status, duration) in plan {
-                    try? await Task.sleep(for: duration)
-                    if Task.isCancelled { break }
-                    continuation.yield(transfer.with(status: status))
+                let euro = transfer.send.euroMinorUnits()
+
+                /// Publishes one status. A cancel that landed meanwhile ends the run with the money returned.
+                func emit(_ status: TransferStatus, review: TransferReview? = nil) async -> Bool {
+                    if Task.isCancelled { return false }
+                    if await self.isCancelled(transfer.id) {
+                        continuation.yield(transfer.with(status: .cancelled))
+                        return false
+                    }
+                    await self.note(transfer.id, status)
+                    continuation.yield(transfer.with(status: status, review: review))
+                    return true
+                }
+                func review(_ stage: TransferReview.Stage) -> TransferReview {
+                    let now = Date()
+                    return TransferReview(stage: stage, expectedBy: now.addingTimeInterval(86_400), updatedAt: now)
+                }
+
+                try? await Task.sleep(for: step)
+                if euro >= Self.reviewThresholdEuro {
+                    await self.startWaiting(transfer.id)
+                    guard await emit(.complianceReview, review: review(.needsInformation(.sourceOfFunds))) else { continuation.finish(); return }
+                    while !(await self.hasResponse(transfer.id)) {
+                        if Task.isCancelled { continuation.finish(); return }
+                        if await self.isCancelled(transfer.id) { _ = await emit(.complianceReview); continuation.finish(); return }
+                        try? await Task.sleep(for: .milliseconds(100))
+                    }
+                    guard await emit(.complianceReview, review: review(.reviewing)) else { continuation.finish(); return }
+                    try? await Task.sleep(for: hold)
+                    if euro >= Self.declineThresholdEuro {
+                        _ = await emit(.refunded)
+                        continuation.finish()
+                        return
+                    }
+                } else {
+                    guard await emit(.complianceReview, review: review(.checking)) else { continuation.finish(); return }
+                }
+                let rest: [TransferStatus] = [.payInPending, .payInSettled, .payoutPending, fails ? .refunded : .completed]
+                for status in rest {
+                    try? await Task.sleep(for: step)
+                    guard await emit(status) else { break }
                 }
                 continuation.finish()
             }

@@ -9,6 +9,9 @@ struct TrackerView: View {
     let model: SendViewModel
     let onDone: () -> Void
     @Environment(\.locale) private var locale
+    @State private var confirmsCancel = false
+    @State private var answering = false
+    @State private var showsSupport = false
 
     private enum Stage: Int, CaseIterable { case safety, collecting, sending, delivered }
     private enum Mark { case done, active, pending, failed }
@@ -17,17 +20,49 @@ struct TrackerView: View {
         let state = model.state
         if let transfer = state.transfer {
             ScreenScaffold(title: nil) {
+                ScrollView {
                 VStack(alignment: .leading, spacing: BSpacing.lg) {
                     header(transfer)
+                    if transfer.status == .complianceReview, let review = transfer.review {
+                        ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: { showsSupport = true })
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Stage.allCases, id: \.self) { stage in
                             timelineRow(stage, mark: mark(stage, transfer.status), transfer: transfer, isLast: stage == .delivered)
                         }
                     }
                 }
+                }
+                .scrollIndicators(.hidden)
             } footer: {
-                PrimaryButton("Done", style: transfer.status.isTerminal ? .primary : .secondary) { finish() }
+                VStack(spacing: BSpacing.xs) {
+                    if state.failure == .cancelTooLate { SendFailureBanner(failure: state.failure) }
+                    PrimaryButton("Done", style: transfer.status.isTerminal ? .primary : .secondary) { finish() }
+                    if transfer.status.canCancel {
+                        PrimaryButton("Cancel transfer", style: .outline, isLoading: state.isBusy) { confirmsCancel = true }
+                    }
+                }
             }
+            .sheet(isPresented: $answering) {
+                SourceOfFundsSheet { response in await model.submitReview(transfer, response) }
+            }
+            .sheet(isPresented: $showsSupport) {
+                ReportProblemView(transfers: model.transfers, prefill: transfer)
+            }
+            .confirmationDialog("Cancel this transfer?", isPresented: $confirmsCancel, titleVisibility: .visible) {
+                Button("Cancel transfer", role: .destructive) { model.send(.cancelTransfer) }
+                Button("Keep sending", role: .cancel) {}
+            } message: {
+                Text(refundNote(transfer))
+            }
+        }
+    }
+
+    private func refundNote(_ transfer: Transfer) -> LocalizedStringKey {
+        switch transfer.payIn {
+        case .wallet, .none: "You'll get the full amount back in your balance straight away."
+        case .card: "You'll get the full amount back on your card, usually within 3 to 5 business days."
+        case .bank: "You'll get the full amount back in your bank, usually within 1 to 3 business days."
         }
     }
 
@@ -72,24 +107,36 @@ struct TrackerView: View {
     private func headline(_ transfer: Transfer) -> LocalizedStringKey {
         switch transfer.status {
         case .quoteReserved: "Getting things ready"
-        case .complianceReview: "Running a quick safety check"
+        case .complianceReview:
+            switch transfer.review?.stage {
+            case .needsInformation: "We need one thing from you"
+            case .reviewing: "Thanks. We're looking at it"
+            default: "Running a quick safety check"
+            }
         case .payInPending: "Collecting your payment"
         case .payInSettled: "Payment received"
         case .payoutPending: "Sending to \(transfer.recipientName)"
         case .completed: "Delivered"
-        case .failed, .refunded, .cancelled: "Couldn't complete"
+        case .cancelled: "Transfer cancelled"
+        case .failed, .refunded: "Couldn't complete"
         }
     }
 
     private func detail(_ transfer: Transfer) -> LocalizedStringKey {
         switch transfer.status {
         case .quoteReserved: "We're setting up your transfer."
-        case .complianceReview: "This is routine. Larger amounts can take a little longer."
+        case .complianceReview:
+            switch transfer.review?.stage {
+            case .needsInformation: "Your transfer is paused until you answer."
+            case .reviewing: "You don't need to do anything else. We'll update you here."
+            default: "This is routine. Larger amounts can take a little longer."
+            }
         case .payInPending: "We're taking the money from your account."
         case .payInSettled: "Your money is on its way."
         case .payoutPending: "Your money is being paid out now."
         case .completed: "\(transfer.recipientName) has received \(transfer.receive.formatted(in: locale))."
-        case .failed, .refunded, .cancelled: "The payout didn't go through. Your money has been returned to you."
+        case .cancelled: refundNote(transfer)
+        case .failed, .refunded: "The payout didn't go through. Your money has been returned to you."
         }
     }
 

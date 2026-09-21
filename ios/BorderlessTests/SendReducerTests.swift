@@ -170,7 +170,7 @@ final class SendReducerTests: XCTestCase {
         XCTAssertEqual(state.idempotencyKey, "key-1")
         XCTAssertTrue(state.isBusy)
         _ = reduce(&state, .rateLocked(.success(quote(.eur(20_000), locked: true)), at: Date(timeIntervalSince1970: 100)))
-        XCTAssertEqual(state.step, .review)
+        XCTAssertEqual(state.step, .details)
         XCTAssertEqual(state.lockRemaining(now: Date(timeIntervalSince1970: 400)), .seconds(600))
         XCTAssertEqual(state.lockRemaining(now: Date(timeIntervalSince1970: 5_000)), .zero)
     }
@@ -235,16 +235,18 @@ final class SendReducerTests: XCTestCase {
         var state = onRecipients()
         _ = reduce(&state, .continueFromAmount, .recipientsLoaded(.success([mom])), .selectRecipient(mom))
         _ = reduce(&state, .rateLocked(.success(quote(.eur(20_000), locked: true)), at: Date()))
+        state.sentBefore = ["Mom"]
+        _ = reduce(&state, .purposeSelected(.family), .continueFromDetails)
         return state
     }
 
     func testConfirmingCreatesTheTransferWithTheSameKeyEveryTime() {
         var state = onReview()
         let locked = state.lockedQuote!
-        XCTAssertEqual(reduce(&state, .confirmSend), .createTransfer(key: "key-1", quote: locked, recipient: mom))
+        XCTAssertEqual(reduce(&state, .confirmSend), .createTransfer(key: "key-1", quote: locked, recipient: mom, purpose: .family, payIn: .bank))
         XCTAssertNil(reduce(&state, .confirmSend), "a second tap while busy does nothing (no double send)")
         _ = reduce(&state, .transferCreated(.failure(.network)))
-        XCTAssertEqual(reduce(&state, .confirmSend), .createTransfer(key: "key-1", quote: locked, recipient: mom), "retry reuses the key")
+        XCTAssertEqual(reduce(&state, .confirmSend), .createTransfer(key: "key-1", quote: locked, recipient: mom, purpose: .family, payIn: .bank), "retry reuses the key")
     }
 
     func testTransferUpdatesFlowIntoTheTracker() {
@@ -259,11 +261,120 @@ final class SendReducerTests: XCTestCase {
         XCTAssertEqual(state.transfer?.status, .completed, "updates for another transfer are ignored")
     }
 
-    func testBackFromReviewReturnsToRecipientsAndDropsTheLock() {
+    func testBackFromReviewReturnsToDetailsAndFromDetailsToRecipientsDroppingTheLock() {
         var state = onReview()
+        _ = reduce(&state, .back)
+        XCTAssertEqual(state.step, .details)
+        XCTAssertNotNil(state.lockedQuote)
         _ = reduce(&state, .back)
         XCTAssertEqual(state.step, .recipients)
         XCTAssertNil(state.lockedQuote)
+    }
+
+    // MARK: details, safety, cancel
+
+    private func onDetails(amount: Int64 = 20_000, sentBefore: Set<String> = ["Mom"]) -> SendState {
+        var state = onRecipients()
+        state.sentBefore = sentBefore
+        _ = reduce(&state, .continueFromAmount, .recipientsLoaded(.success([mom])), .selectRecipient(mom))
+        _ = reduce(&state, .rateLocked(.success(quote(.eur(amount), locked: true)), at: Date()))
+        return state
+    }
+
+    func testContinuingNeedsAPurposeAndPayInDefaultsSensibly() {
+        var state = onDetails()
+        XCTAssertNil(reduce(&state, .continueFromDetails))
+        XCTAssertEqual(state.step, .details, "no purpose yet")
+        XCTAssertEqual(state.effectivePayIn, .bank, "EUR without a balance is paid by bank")
+        _ = reduce(&state, .purposeSelected(.education), .continueFromDetails)
+        XCTAssertEqual(state.step, .review)
+        XCTAssertEqual(state.purpose, .education)
+    }
+
+    func testABalanceThatCoversTheAmountBecomesTheDefaultAndCardAddsItsFee() {
+        var state = onDetails()
+        state.balances = [Balance(currency: .eur, minorUnits: 50_000)]
+        XCTAssertEqual(state.availablePayIns, [.wallet, .bank, .card])
+        XCTAssertEqual(state.effectivePayIn, .wallet)
+        _ = reduce(&state, .payInSelected(.card))
+        XCTAssertEqual(state.payInFee, .eur(200), "1% of EUR 200 on top")
+        _ = reduce(&state, .payInSelected(.bank))
+        XCTAssertNil(state.payInFee)
+    }
+
+    func testOtherCurrenciesCanOnlyBePaidFromTheirBalance() {
+        var state = SendState()
+        state.currency = .usd
+        state.balances = [Balance(currency: .usd, minorUnits: 100_000)]
+        _ = reduce(&state, .amountDigit(5), .amountDigit(0))
+        XCTAssertEqual(state.availablePayIns, [.wallet], "no bank or card for USD")
+        _ = reduce(&state, .amountDigit(0), .amountDigit(0), .amountDigit(0))
+        XCTAssertEqual(state.availablePayIns, [], "USD 50,000 is more than the balance, so there is no way to pay")
+    }
+
+    func testAFirstTransferToSomeoneNeedsAnAcknowledgementBeforeSending() {
+        var state = onDetails(sentBefore: [])
+        _ = reduce(&state, .purposeSelected(.gift), .continueFromDetails)
+        XCTAssertEqual(state.riskReasons, [.firstTime])
+        XCTAssertFalse(state.canConfirm)
+        XCTAssertNil(reduce(&state, .confirmSend), "blocked until the sender confirms they know them")
+        _ = reduce(&state, .acknowledgeRisk(true))
+        XCTAssertTrue(state.canConfirm)
+        XCTAssertNotNil(reduce(&state, .confirmSend))
+    }
+
+    func testALargeTransferIsFlaggedEvenForSomeoneKnown() {
+        var state = onDetails(amount: 150_000)
+        _ = reduce(&state, .purposeSelected(.housing), .continueFromDetails)
+        XCTAssertEqual(state.riskReasons, [.large])
+        XCTAssertFalse(state.canConfirm)
+    }
+
+    func testAKnownRecipientAndNormalAmountNeedsNoTick() {
+        var state = onDetails()
+        _ = reduce(&state, .purposeSelected(.family), .continueFromDetails)
+        XCTAssertEqual(state.riskReasons, [])
+        XCTAssertTrue(state.canConfirm)
+    }
+
+    func testGoingBackClearsTheAcknowledgement() {
+        var state = onDetails(sentBefore: [])
+        _ = reduce(&state, .purposeSelected(.gift), .continueFromDetails, .acknowledgeRisk(true), .back)
+        XCTAssertFalse(state.acknowledgedRisk)
+    }
+
+    func testCancellingIsOnlyOfferedBeforePayout() {
+        var state = onReview()
+        _ = reduce(&state, .confirmSend)
+        let created = Transfer(id: "t1", status: .payInPending, send: .eur(20_000), receive: .etb(3_250_500), recipientName: "Mom", createdAt: Date(), purpose: .family, payIn: .bank)
+        _ = reduce(&state, .transferCreated(.success(created)))
+        XCTAssertEqual(reduce(&state, .cancelTransfer), .cancel(created))
+        XCTAssertTrue(state.isBusy)
+        _ = reduce(&state, .transferCancelled(.success(created.with(status: .cancelled))))
+        XCTAssertEqual(state.transfer?.status, .cancelled)
+        XCTAssertFalse(state.isBusy)
+
+        _ = reduce(&state, .transferUpdated(created.with(status: .payoutPending)))
+        XCTAssertNil(reduce(&state, .cancelTransfer), "cancelled is terminal")
+    }
+
+    func testTooLateToCancelExplainsWhy() {
+        var state = onReview()
+        _ = reduce(&state, .confirmSend)
+        let created = Transfer(id: "t1", status: .payInSettled, send: .eur(20_000), receive: .etb(3_250_500), recipientName: "Mom", createdAt: Date())
+        _ = reduce(&state, .transferCreated(.success(created)), .cancelTransfer)
+        _ = reduce(&state, .transferCancelled(.failure(.tooLate)))
+        XCTAssertEqual(state.failure, .cancelTooLate)
+        XCTAssertFalse(state.isBusy)
+    }
+
+    func testCompletedTransfersMakeARecipientKnown() {
+        var state = onReview()
+        _ = reduce(&state, .confirmSend)
+        let created = Transfer(id: "t1", status: .quoteReserved, send: .eur(20_000), receive: .etb(3_250_500), recipientName: "Hana", createdAt: Date())
+        _ = reduce(&state, .transferCreated(.success(created)))
+        _ = reduce(&state, .transferUpdated(created.with(status: .completed)))
+        XCTAssertTrue(state.sentBefore.contains("Hana"))
     }
 
     func testMoneyFormattingAndInitials() {

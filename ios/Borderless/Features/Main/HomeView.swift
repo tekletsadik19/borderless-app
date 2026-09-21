@@ -176,6 +176,9 @@ struct HomeView: View {
     @ViewBuilder private var liveTransfer: some View {
         if let transfer = send.activeTransfer {
             let step = progressStep(transfer.status)
+            let needsSender = transfer.review?.needsSender == true
+            let liveMessage: LocalizedStringKey = needsSender ? "We need one thing from you to continue. Tap to answer." : liveText(transfer.status)
+            Button { onAction(.openTransfer(transfer)) } label: {
             VStack(alignment: .leading, spacing: BSpacing.sm) {
                 HStack {
                     Text("On its way to \(transfer.recipientName)").bFont(.headline).foregroundStyle(BColor.onHero)
@@ -189,12 +192,18 @@ struct HomeView: View {
                     }
                 }
                 .accessibilityHidden(true)
-                Text(liveText(transfer.status)).bFont(.callout).foregroundStyle(BColor.onHeroMuted)
+                Text(liveMessage).bFont(.callout)
+                    .fontWeight(needsSender ? .semibold : .regular)
+                    .foregroundStyle(needsSender ? BColor.onHero : BColor.onHeroMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(BSpacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(BGradient.hero, in: RoundedRectangle(cornerRadius: BRadius.lg))
+            .overlay(RoundedRectangle(cornerRadius: BRadius.lg).strokeBorder(BColor.gold, lineWidth: needsSender ? 2 : 0))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows the transfer"))
             .accessibilityElement(children: .combine)
         }
     }

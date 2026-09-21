@@ -153,6 +153,8 @@ public protocol WalletClient: Sendable {
     func debit(_ money: Money, reference: String) async throws
     /// Adds money that arrived by `method`. Idempotent per reference.
     func credit(_ money: Money, method: TopUpMethod, reference: String) async throws
+    /// Puts back money taken for a transfer that was cancelled or refunded. Idempotent per reference.
+    func refund(_ money: Money, reference: String) async throws
     /// Swaps `from` for `to` between two balances. Idempotent per reference.
     func convert(from: Money, to: Money, reference: String) async throws
 }
@@ -186,6 +188,12 @@ public actor StubWalletClient: WalletClient {
     public func credit(_ money: Money, method: TopUpMethod, reference: String) async throws {
         // A bank confirms in a moment; a card authorises a little faster.
         try await Task.sleep(for: method == .bank ? .milliseconds(1600) : .milliseconds(1000))
+        guard let currency = money.asCurrency, !applied.contains(reference) else { return }
+        applied.insert(reference)
+        held[currency, default: 0] += money.minorUnits
+    }
+
+    public func refund(_ money: Money, reference: String) async throws {
         guard let currency = money.asCurrency, !applied.contains(reference) else { return }
         applied.insert(reference)
         held[currency, default: 0] += money.minorUnits

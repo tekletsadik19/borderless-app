@@ -6,12 +6,18 @@ import SwiftUI
 /// gets the current OS chrome (including the floating glass bar on iOS 26).
 struct MainTabView: View {
     let model: AppModel
-    @State private var selection = ProcessInfo.processInfo.arguments.contains("-DEBUG_TAB_SETTINGS") ? Tab.settings : Tab.home
+    @State private var selection: Tab = {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-DEBUG_TAB_SETTINGS") { return .settings }
+        if args.contains("-DEBUG_TAB_RECIPIENTS") { return .recipients }
+        return .home
+    }()
     @State private var showsSend = ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SEND")
     private let flags = FeatureFlags()
     @State private var sheet: HomeSheet?
     @AppStorage("accountFrozen") private var frozen = false
     @State private var walletFlow: WalletFlow?
+    @State private var showsAddRecipient = false
 
     /// Full-screen money flows that start from the wallet card.
     enum WalletFlow: Identifiable {
@@ -30,15 +36,19 @@ struct MainTabView: View {
     /// not built yet.
     enum HomeSheet: Identifiable {
         case comingSoon(LocalizedStringKey)
+        case invite
         case activity
         case receipt(Transfer)
         case frozen
+        case report(Transfer)
 
         var id: String {
             switch self {
             case .comingSoon: "soon"
+            case .invite: "invite"
             case .activity: "activity"
             case .frozen: "frozen"
+            case .report: "report"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -86,9 +96,11 @@ struct MainTabView: View {
                 client: model.send.walletClient, from: currency,
                 balances: { [send = model.send] in send.state.balances }, reload: { [send = model.send] in await send.loadBalances() }
             ))
-        case .addRecipient: selection = .recipients
+        case .addRecipient:
+            selection = .recipients
+            showsAddRecipient = true
         case .verify: sheet = .comingSoon("Identity verification")
-        case .invite: sheet = .comingSoon("Invite friends")
+        case .invite: sheet = flags.referral ? .invite : .comingSoon("Invite friends")
         case .notifications: sheet = .comingSoon("Notifications")
         case .help: sheet = .comingSoon("Help")
         case .allActivity: sheet = .activity
@@ -112,7 +124,7 @@ struct MainTabView: View {
             Color.clear
                 .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
-            ComingSoonView(title: "Recipients")
+            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) }
                 .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model, flags: flags)
@@ -131,16 +143,45 @@ struct MainTabView: View {
             switch sheet {
             case .comingSoon(let title):
                 ComingSoonView(title: title).presentationDetents([.medium])
+            case .invite:
+                InviteFriendsView(model: RewardsViewModel())
             case .frozen:
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers) { transfer in self.sheet = .receipt(transfer) }
+            case .report(let transfer):
+                ReportProblemView(transfers: model.send.transfers, prefill: transfer)
             case .receipt(let transfer):
-                TransferDetailView(transfer: transfer, onSendAgain: { sendAgain(transfer) }, onHelp: { self.sheet = .comingSoon("Help") })
+                // Look the transfer up live so a review that changes while the sheet is open shows at once.
+                let live = model.send.transfers.first { $0.id == transfer.id } ?? transfer
+                TransferDetailView(
+                    transfer: live, onSendAgain: { sendAgain(live) }, onHelp: { self.sheet = .report(live) },
+                    onAnswer: { response in await model.send.submitReview(live, response) }
+                )
                     .presentationDetents([.large])
             }
         }
         #if DEBUG
+        // Design review: -DEBUG_SEND_STEP details|review drives Send to that step for a first-time recipient.
+        .task {
+            let args = ProcessInfo.processInfo.arguments
+            guard let index = args.firstIndex(of: "-DEBUG_SEND_STEP"), args.indices.contains(index + 1) else { return }
+            await model.send.loadRecipientsIfNeeded()
+            await model.send.loadBalances()
+            let tracking = args[index + 1] == "tracking"
+            openSend(tracking ? "1500" : "200", to: tracking ? model.send.state.recipients.first : model.send.state.recipients.last)
+            while !model.send.state.canContinueFromAmount { try? await Task.sleep(for: .milliseconds(100)) }
+            model.send.send(.continueFromAmount)
+            while model.send.state.step != .details { try? await Task.sleep(for: .milliseconds(100)) }
+            if args[index + 1] == "review" || tracking {
+                model.send.send(.purposeSelected(.family))
+                model.send.send(.continueFromDetails)
+            }
+            if tracking {
+                model.send.send(.acknowledgeRisk(true))
+                model.send.send(.confirmSend)
+            }
+        }
         // Design review: -DEBUG_OPEN_ADD_MONEY 100 / -DEBUG_OPEN_CONVERT 100 open a flow with an amount typed.
         .task {
             let args = ProcessInfo.processInfo.arguments

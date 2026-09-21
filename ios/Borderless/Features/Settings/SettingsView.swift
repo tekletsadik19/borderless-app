@@ -17,7 +17,7 @@ struct SettingsView: View {
     @State private var confirmsSignOut = false
 
     enum SettingsSheet: Identifiable {
-        case language, notifications, scamTips, device
+        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help
         case comingSoon(LocalizedStringKey)
 
         var id: String {
@@ -26,6 +26,11 @@ struct SettingsView: View {
             case .notifications: "notifications"
             case .scamTips: "scams"
             case .device: "device"
+            case .reportProblem: "report"
+            case .invite: "invite"
+            case .rewards: "rewards"
+            case .changePasscode: "changePasscode"
+            case .help: "help"
             case .comingSoon: "soon"
             }
         }
@@ -64,6 +69,11 @@ struct SettingsView: View {
             case .notifications: NotificationsSheet()
             case .scamTips: ScamTipsView()
             case .device: DeviceSheet()
+            case .reportProblem: ReportProblemView(transfers: model.send.transfers)
+            case .invite: InviteFriendsView(model: RewardsViewModel())
+            case .rewards: RewardsView(model: RewardsViewModel())
+            case .changePasscode: ChangePasscodeSheet(identity: model.identityClient) { self.sheet = nil }
+            case .help: HelpCenterView().presentationDetents([.large])
             case .comingSoon(let title): ComingSoonView(title: title).presentationDetents([.medium])
             }
         }
@@ -87,7 +97,7 @@ struct SettingsView: View {
                 icon: .scanSmiley, title: "Face ID", subtitle: "Unlock the app and confirm payments.",
                 isOn: Binding(get: { session?.biometricsEnabled ?? false }, set: { on in Task { await model.setBiometrics(on) } })
             )
-            SettingsRow(icon: .lock, title: "Change passcode") { sheet = .comingSoon("Change passcode") }
+            SettingsRow(icon: .lock, title: "Change passcode") { sheet = .changePasscode }
             SettingsRow(icon: .shieldCheck, title: "Trusted devices", detail: String(localized: "This iPhone")) { sheet = .device }
             SettingsToggleRow(icon: .bellRinging, title: "Security alerts", subtitle: "Tell me about new sign-ins and devices.", isOn: $securityAlerts)
             SettingsToggleRow(
@@ -114,8 +124,8 @@ struct SettingsView: View {
     private var help: some View {
         SettingsGroup(title: "Help and safety") {
             SettingsRow(icon: .users, title: "Chat with support") { sheet = .comingSoon("Chat with support") }
-            SettingsRow(icon: .fileText, title: "Help center") { sheet = .comingSoon("Help center") }
-            SettingsRow(icon: .warningCircle, title: "Report a problem") { sheet = .comingSoon("Report a problem") }
+            SettingsRow(icon: .fileText, title: "Help center") { sheet = .help }
+            SettingsRow(icon: .warningCircle, title: "Report a problem") { sheet = .reportProblem }
             SettingsRow(icon: .shieldCheck, title: "Avoid scams", isLast: true) { sheet = .scamTips }
         }
     }
@@ -124,8 +134,8 @@ struct SettingsView: View {
 
     private var rewards: some View {
         SettingsGroup(title: "Rewards") {
-            SettingsRow(icon: .users, title: "Invite friends") { sheet = .comingSoon("Invite friends") }
-            SettingsRow(icon: .star, title: "Rewards", isLast: true) { sheet = .comingSoon("Rewards") }
+            SettingsRow(icon: .users, title: "Invite friends") { sheet = .invite }
+            SettingsRow(icon: .star, title: "Rewards", isLast: true) { sheet = .rewards }
         }
     }
 
