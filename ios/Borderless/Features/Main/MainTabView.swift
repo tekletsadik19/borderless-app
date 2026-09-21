@@ -46,6 +46,7 @@ struct MainTabView: View {
         case chat(Transfer?)
         case recurring(Transfer?)
         case split
+        case familyPot
 
         var id: String {
             switch self {
@@ -57,6 +58,7 @@ struct MainTabView: View {
             case .chat: "chat"
             case .recurring: "recurring"
             case .split: "split"
+            case .familyPot: "pot"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -114,6 +116,7 @@ struct MainTabView: View {
         case .allActivity: sheet = .activity
         case .openTransfer(let transfer): sheet = .receipt(transfer)
         case .service(.recurring): sheet = .recurring(nil)
+        case .service(.familyPot): sheet = .familyPot
         case .service(.split): sheet = frozen ? .frozen : .split
         case .service(let service): sheet = .comingSoon(service.title)
         }
@@ -177,8 +180,13 @@ struct MainTabView: View {
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
+            case .familyPot:
+                FamilyPotView(model: FamilyPotViewModel(client: model.send.potClient, wallet: model.send.walletClient))
             case .split:
-                SplitView(model: SplitViewModel(split: model.send.splitClient, wallet: model.send.walletClient, recipients: model.send.state.recipients, balance: model.send.state.balances.balance(in: .eur)))
+                SplitView(model: SplitViewModel(split: model.send.splitClient, wallet: model.send.walletClient, recipients: model.send.state.recipients, balance: model.send.state.balances.balance(in: .eur), loadRecipients: {
+                    await model.send.loadRecipientsIfNeeded()
+                    return model.send.state.recipients
+                }))
             case .recurring(let transfer):
                 RecurringView(model: recurring, recipients: model.send.state.recipients, prefill: transfer)
             case .chat(let transfer):
@@ -221,6 +229,8 @@ struct MainTabView: View {
             let args = ProcessInfo.processInfo.arguments
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_POT") { sheet = .familyPot }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SPLIT") { sheet = .split }
             for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
                 guard let index = args.firstIndex(of: flag) else { continue }
                 await model.send.loadBalances()

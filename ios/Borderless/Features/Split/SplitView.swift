@@ -30,6 +30,7 @@ struct SplitView: View {
             .padding(BSpacing.lg)
         }
         .background(BColor.background)
+        .task { await model.load() }
     }
 
     // MARK: Setup

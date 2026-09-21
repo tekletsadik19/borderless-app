@@ -7,7 +7,8 @@ final class SplitViewModel {
     enum Mode { case percent, amount }
     enum Phase: Equatable { case setup, review, sending, done(SplitOutcome), failed }
 
-    let recipients: [Recipient]
+    private(set) var recipients: [Recipient]
+    private let loadRecipients: (() async -> [Recipient])?
     private(set) var phase: Phase = .setup
     private(set) var selected: [String] = []
     var mode: Mode = .percent
@@ -21,7 +22,8 @@ final class SplitViewModel {
     private let wallet: any WalletClient
     private let key = UUID().uuidString
 
-    init(split: any SplitClient, wallet: any WalletClient, recipients: [Recipient], balance: Int64 = 0) {
+    init(split: any SplitClient, wallet: any WalletClient, recipients: [Recipient], balance: Int64 = 0, loadRecipients: (() async -> [Recipient])? = nil) {
+        self.loadRecipients = loadRecipients
         self.split = split
         self.wallet = wallet
         self.recipients = recipients
@@ -29,6 +31,12 @@ final class SplitViewModel {
     }
 
     var total: Money { .eur((Int64(totalText) ?? 0) * 100) }
+
+    /// The people may not be loaded yet when the screen opens from Home.
+    func load() async {
+        guard recipients.isEmpty, let loadRecipients else { return }
+        recipients = await loadRecipients()
+    }
 
     func toggle(_ recipient: Recipient) {
         if let index = selected.firstIndex(of: recipient.id) { selected.remove(at: index); entries[recipient.id] = nil } else { selected.append(recipient.id) }
