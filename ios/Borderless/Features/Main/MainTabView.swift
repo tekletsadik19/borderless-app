@@ -146,6 +146,11 @@ struct MainTabView: View {
             selection = previous == .send ? .home : previous
             showsSend = true
         }
+        // The freeze lives on the server; pick up its state so a change made
+        // from another device shows here.
+        .task {
+            if let state = try? await model.securityClient.state() { frozen = state.frozen }
+        }
         // A tapped notification: open what it is about (#25). `.task(id:)` also
         // catches a tap that arrived before this screen appeared.
         .task(id: model.pendingRoute) {

@@ -137,6 +137,9 @@ final class AppModel {
         phase = .main
     }
 
+    /// The account-security service: freeze and trusted devices.
+    var securityClient: any AccountSecurityClient { sendDependencies.security }
+
     /// The identity service, for signed-in flows such as change passcode.
     var identityClient: any IdentityClient { identity }
 

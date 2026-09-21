@@ -47,6 +47,8 @@ public struct Transfer: Equatable, Identifiable, Sendable {
 public enum TransferError: Error, Equatable, Sendable {
     case quoteExpired
     case network
+    /// The account is frozen; nothing can be sent until it is unfrozen.
+    case accountFrozen
     /// Payout has started; the money can no longer be stopped.
     case tooLate
     /// The transfer is not waiting on anything from the sender.
@@ -81,8 +83,10 @@ public actor StubTransfersClient: TransfersClient {
     private var created: [String: Transfer] = [:]
 
     private let seed: [Transfer]
+    private let gate: AccountGate
 
-    public init(step: Duration = .milliseconds(1200), holdDuration: Duration = .seconds(6), seed: [Transfer] = []) {
+    public init(step: Duration = .milliseconds(1200), holdDuration: Duration = .seconds(6), seed: [Transfer] = [], gate: AccountGate = AccountGate()) {
+        self.gate = gate
         self.step = step
         self.holdDuration = holdDuration
         self.seed = seed
@@ -117,6 +121,7 @@ public actor StubTransfersClient: TransfersClient {
 
     public func create(idempotencyKey: String, quote: Quote, recipient: Recipient, purpose: TransferPurpose, payIn: PayInMethod) async throws -> Transfer {
         try await Task.sleep(for: .milliseconds(300))
+        if await gate.isFrozen { throw TransferError.accountFrozen }
         if let existing = created[idempotencyKey] { return existing }
         guard quote.isLocked else { throw TransferError.quoteExpired }
         let transfer = Transfer(

@@ -88,6 +88,8 @@ public extension Array where Element == Balance {
 public enum WalletError: Error, Equatable, Sendable {
     case insufficientFunds
     case network
+    /// The account is frozen; no money moves until it is unfrozen.
+    case accountFrozen
 }
 
 /// How money gets into a balance. Bank is free; card carries a visible fee.
@@ -190,8 +192,10 @@ public actor StubWalletClient: WalletClient {
     private var held: [Currency: Int64]
     private var applied: Set<String> = []
     private var ledger: [WalletEntry] = []
+    private let gate: AccountGate
 
-    public init(seed: [Balance] = StubWalletClient.demoBalances) {
+    public init(seed: [Balance] = StubWalletClient.demoBalances, gate: AccountGate = AccountGate()) {
+        self.gate = gate
         held = Dictionary(uniqueKeysWithValues: seed.map { ($0.currency, $0.minorUnits) })
     }
 
@@ -209,12 +213,14 @@ public actor StubWalletClient: WalletClient {
     public func entries() async throws -> [WalletEntry] { ledger }
 
     public func debit(_ money: Money, reference: String) async throws {
+        if await gate.isFrozen { throw WalletError.accountFrozen }
         guard let currency = money.asCurrency, !applied.contains(reference) else { return }
         applied.insert(reference)
         held[currency] = max(0, (held[currency] ?? 0) - money.minorUnits)
     }
 
     public func credit(_ money: Money, method: TopUpMethod, reference: String) async throws {
+        if await gate.isFrozen { throw WalletError.accountFrozen }
         // A bank confirms in a moment; a card authorises a little faster.
         try await Task.sleep(for: method == .bank ? .milliseconds(1600) : .milliseconds(1000))
         guard let currency = money.asCurrency, !applied.contains(reference) else { return }
@@ -231,6 +237,7 @@ public actor StubWalletClient: WalletClient {
     }
 
     public func convert(from: Money, to: Money, reference: String) async throws {
+        if await gate.isFrozen { throw WalletError.accountFrozen }
         try await Task.sleep(for: .milliseconds(700))
         guard let source = from.asCurrency, let target = to.asCurrency, !applied.contains(reference) else { return }
         guard (held[source] ?? 0) >= from.minorUnits else { throw WalletError.insufficientFunds }

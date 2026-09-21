@@ -8,17 +8,22 @@ struct SendDependencies {
     let recipients: any RecipientsClient
     let transfers: any TransfersClient
     let wallet: any WalletClient
+    var security: any AccountSecurityClient = StubAccountSecurityClient()
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
     static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments) -> SendDependencies {
         let empty = arguments.contains("-EMPTY_STATE")
         let people = empty ? [] : StubRecipientsClient.demoRecipients
+        // One gate for all of them: a freeze holds no matter which call is made.
+        // The simulated server remembers a freeze across launches, like the real one would.
+        let gate = AccountGate(frozen: UserDefaults.standard.bool(forKey: "accountFrozen"))
         return SendDependencies(
             quotes: StubQuotesClient(),
             recipients: StubRecipientsClient(seed: people),
-            transfers: StubTransfersClient(seed: StubTransfersClient.demoHistory(recipients: people)),
-            wallet: StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances)
+            transfers: StubTransfersClient(seed: StubTransfersClient.demoHistory(recipients: people), gate: gate),
+            wallet: StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate),
+            security: StubAccountSecurityClient(gate: gate)
         )
     }
 }

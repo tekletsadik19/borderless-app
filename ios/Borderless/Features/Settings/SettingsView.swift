@@ -15,6 +15,13 @@ struct SettingsView: View {
     @State private var confirmsFreeze = false
     @State private var confirmsSignOut = false
 
+    /// The server owns the freeze; the local flag only mirrors it for the UI.
+    private func setFrozen(_ on: Bool) {
+        Task {
+            if (try? await model.securityClient.setFrozen(on)) != nil { frozen = on }
+        }
+    }
+
     enum SettingsSheet: Identifiable {
         case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help, chat
         case comingSoon(LocalizedStringKey)
@@ -68,7 +75,7 @@ struct SettingsView: View {
             case .language: SettingsLanguageSheet(model: model)
             case .notifications: NotificationsSheet()
             case .scamTips: ScamTipsView()
-            case .device: DeviceSheet()
+            case .device: TrustedDevicesView(client: model.securityClient)
             case .reportProblem: ReportProblemView(transfers: model.send.transfers)
             case .invite: InviteFriendsView(model: RewardsViewModel())
             case .rewards: RewardsView(model: RewardsViewModel())
@@ -79,7 +86,7 @@ struct SettingsView: View {
             }
         }
         .confirmationDialog("Freeze your account?", isPresented: $confirmsFreeze, titleVisibility: .visible) {
-            Button("Freeze account", role: .destructive) { frozen = true }
+            Button("Freeze account", role: .destructive) { setFrozen(true) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Sending and adding money pause until you unfreeze. Your balance stays safe.")
@@ -104,7 +111,7 @@ struct SettingsView: View {
             SettingsToggleRow(
                 icon: .warning, title: "Freeze account", subtitle: frozen ? "Sending and adding money are paused." : "Pause everything if you lose your phone.",
                 tint: BColor.danger, isLast: true,
-                isOn: Binding(get: { frozen }, set: { on in if on { confirmsFreeze = true } else { frozen = false } })
+                isOn: Binding(get: { frozen }, set: { on in if on { confirmsFreeze = true } else { setFrozen(false) } })
             )
         }
     }
@@ -285,26 +292,3 @@ struct ScamTipsView: View {
     }
 }
 
-/// Feature #23, device binding: the account is tied to this phone, so a
-/// stolen login on another device can't move money.
-private struct DeviceSheet: View {
-    var body: some View {
-        SheetFrame(title: "Trusted devices") {
-            HStack(spacing: BSpacing.sm) {
-                Ph(.shieldCheck, .fill, size: 24).foregroundStyle(BColor.success)
-                    .frame(width: 44, height: 44).background(BColor.background, in: Circle())
-                VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                    Text("This iPhone").bFont(.headline).foregroundStyle(BColor.textPrimary)
-                    Text(verbatim: "iOS \(UIDevice.current.systemVersion)").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                }
-                Spacer()
-                Text("Trusted").bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.success)
-                    .padding(.horizontal, BSpacing.xs).padding(.vertical, 3)
-                    .background(BColor.success.opacity(0.14), in: Capsule())
-            }
-            .cardStyle()
-            Text("Your account is tied to this phone. Signing in on a new device needs a fresh code, and we'll alert you when it happens.")
-                .bFont(.callout).foregroundStyle(BColor.textSecondary).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
