@@ -45,6 +45,7 @@ struct MainTabView: View {
         case report(Transfer)
         case chat(Transfer?)
         case recurring(Transfer?)
+        case split
 
         var id: String {
             switch self {
@@ -55,6 +56,7 @@ struct MainTabView: View {
             case .report: "report"
             case .chat: "chat"
             case .recurring: "recurring"
+            case .split: "split"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -112,6 +114,7 @@ struct MainTabView: View {
         case .allActivity: sheet = .activity
         case .openTransfer(let transfer): sheet = .receipt(transfer)
         case .service(.recurring): sheet = .recurring(nil)
+        case .service(.split): sheet = frozen ? .frozen : .split
         case .service(let service): sheet = .comingSoon(service.title)
         }
     }
@@ -174,6 +177,8 @@ struct MainTabView: View {
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
+            case .split:
+                SplitView(model: SplitViewModel(split: model.send.splitClient, wallet: model.send.walletClient, recipients: model.send.state.recipients, balance: model.send.state.balances.balance(in: .eur)))
             case .recurring(let transfer):
                 RecurringView(model: recurring, recipients: model.send.state.recipients, prefill: transfer)
             case .chat(let transfer):

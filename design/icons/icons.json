@@ -3,6 +3,7 @@
   "source": "https://github.com/phosphor-icons/core",
   "icons": {
     "arrow-u-up-left":     ["bold"],
+    "arrows-split":        ["regular"],
     "backspace":           ["regular"],
     "bell-ringing":        ["regular"],
     "camera":              ["fill"],

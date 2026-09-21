@@ -21,7 +21,7 @@ enum HomeAction: Equatable {
 /// The Wave 2 "more ways to help" tiles. Each maps to launch features
 /// #24-#31 and is gated by its own feature flag in the real build.
 enum HomeService: String, CaseIterable, Identifiable {
-    case bills, familyPot, recurring, rateAlerts
+    case bills, familyPot, recurring, rateAlerts, split
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
@@ -30,6 +30,7 @@ enum HomeService: String, CaseIterable, Identifiable {
         case .familyPot: "Family pot"
         case .recurring: "Recurring"
         case .rateAlerts: "Rate alerts"
+        case .split: "Split a send"
         }
     }
 
@@ -39,6 +40,7 @@ enum HomeService: String, CaseIterable, Identifiable {
         case .familyPot: "Chip in together"
         case .recurring: "Send on a schedule"
         case .rateAlerts: "Send at your rate"
+        case .split: "Several people, one send"
         }
     }
 
@@ -48,6 +50,7 @@ enum HomeService: String, CaseIterable, Identifiable {
         case .familyPot: .users
         case .recurring: .clock
         case .rateAlerts: .bellRinging
+        case .split: .arrowsSplit
         }
     }
 }

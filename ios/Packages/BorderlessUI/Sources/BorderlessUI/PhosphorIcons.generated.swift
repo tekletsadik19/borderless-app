@@ -4,6 +4,7 @@
 /// `design/icons/icons.json`, never by hand here.
 public enum PhIcon: String, CaseIterable, Sendable {
     case arrowUUpLeft = "arrow-u-up-left"
+    case arrowsSplit = "arrows-split"
     case backspace = "backspace"
     case bellRinging = "bell-ringing"
     case camera = "camera"
@@ -44,6 +45,7 @@ extension PhIcon {
     /// Every icon with the weights that were vendored for it.
     static let available: [(icon: PhIcon, weights: [PhWeight])] = [
         (.arrowUUpLeft, [.bold]),
+        (.arrowsSplit, [.regular]),
         (.backspace, [.regular]),
         (.bellRinging, [.regular]),
         (.camera, [.fill]),
