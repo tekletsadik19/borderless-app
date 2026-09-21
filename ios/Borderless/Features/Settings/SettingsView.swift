@@ -11,7 +11,6 @@ struct SettingsView: View {
 
     @AppStorage("hideBalances") private var hideBalances = false
     @AppStorage("accountFrozen") private var frozen = false
-    @AppStorage("pref.securityAlerts") private var securityAlerts = true
     @State private var sheet: SettingsSheet?
     @State private var confirmsFreeze = false
     @State private var confirmsSignOut = false
@@ -99,7 +98,7 @@ struct SettingsView: View {
             )
             SettingsRow(icon: .lock, title: "Change passcode") { sheet = .changePasscode }
             SettingsRow(icon: .shieldCheck, title: "Trusted devices", detail: String(localized: "This iPhone")) { sheet = .device }
-            SettingsToggleRow(icon: .bellRinging, title: "Security alerts", subtitle: "Tell me about new sign-ins and devices.", isOn: $securityAlerts)
+            SettingsRow(icon: .bellRinging, title: "Security alerts", detail: String(localized: "Always on")) {}
             SettingsToggleRow(
                 icon: .warning, title: "Freeze account", subtitle: frozen ? "Sending and adding money are paused." : "Pause everything if you lose your phone.",
                 tint: BColor.danger, isLast: true,

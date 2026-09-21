@@ -139,6 +139,19 @@ struct MainTabView: View {
             selection = previous == .send ? .home : previous
             showsSend = true
         }
+        // A tapped notification: open what it is about (#25). `.task(id:)` also
+        // catches a tap that arrived before this screen appeared.
+        .task(id: model.pendingRoute) {
+            guard let route = model.pendingRoute else { return }
+            await model.send.loadHistoryIfNeeded()
+            switch route {
+            case .transfer(let id):
+                if let transfer = model.send.transfers.first(where: { $0.id == id }) { showsSend = false; sheet = .receipt(transfer) }
+            case .security: selection = .settings
+            case .rates: selection = .home
+            }
+            model.pendingRoute = nil
+        }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .comingSoon(let title):

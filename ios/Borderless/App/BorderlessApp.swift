@@ -1,6 +1,7 @@
 import BorderlessNetworking
 import BorderlessUI
 import SwiftUI
+import UserNotifications
 
 @main
 struct BorderlessApp: App {
@@ -11,8 +12,10 @@ struct BorderlessApp: App {
         permissions: BorderlessApp.makePermissions(),
         profile: StubProfileClient(),
         kyc: StubKycClient(),
-        apple: BorderlessApp.makeApple()
+        apple: BorderlessApp.makeApple(),
+        notifier: LocalTransferNotifier()
     )
+    @State private var router: NotificationRouter?
 
     private static func makeStore() -> any SessionStore {
         let store = KeychainSessionStore()
@@ -51,6 +54,12 @@ struct BorderlessApp: App {
         WindowGroup {
             AppRootView(model: model)
                 .modifier(AppearanceApplier())
+                .task {
+                    guard router == nil else { return }
+                    let router = NotificationRouter { [model] route in model.pendingRoute = route }
+                    self.router = router
+                    UNUserNotificationCenter.current().delegate = router
+                }
         }
     }
 }

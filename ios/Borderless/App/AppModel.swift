@@ -23,6 +23,9 @@ final class AppModel {
     private let kyc: any KycClient
     private let apple: any AppleAuthorizer
     private let sendDependencies: SendDependencies
+    private let notifier: any TransferNotifier
+    /// A tapped notification waiting for the main screen to open it.
+    var pendingRoute: NotificationRoute?
     private let splashDuration: Duration
 
     /// The language the UI is shown in: the onboarding choice until an
@@ -40,6 +43,7 @@ final class AppModel {
         kyc: any KycClient = StubKycClient(latency: .zero),
         apple: any AppleAuthorizer = FakeAppleAuthorizer(),
         sendDependencies: SendDependencies = .stubs(),
+        notifier: any TransferNotifier = NoopTransferNotifier(),
         splashDuration: Duration = .zero
     ) {
         self.store = store
@@ -50,7 +54,8 @@ final class AppModel {
         self.kyc = kyc
         self.apple = apple
         self.sendDependencies = sendDependencies
-        send = SendViewModel(deps: sendDependencies)
+        self.notifier = notifier
+        send = SendViewModel(deps: sendDependencies, notifier: notifier)
         self.splashDuration = splashDuration
         onboarding = makeOnboarding()
     }
@@ -115,7 +120,7 @@ final class AppModel {
         session = nil
         unlockFailed = false
         onboarding = makeOnboarding()
-        send = SendViewModel(deps: sendDependencies)
+        send = SendViewModel(deps: sendDependencies, notifier: notifier)
         phase = .onboarding
     }
 

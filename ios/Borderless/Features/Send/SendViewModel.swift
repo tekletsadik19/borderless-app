@@ -29,6 +29,7 @@ final class SendViewModel {
     private(set) var state: SendState
     private let deps: SendDependencies
     private let now: @Sendable () -> Date
+    private let notifier: any TransferNotifier
     private var tracking: Task<Void, Never>?
 
     /// Every transfer, newest first: history from the server plus any sent
@@ -67,8 +68,9 @@ final class SendViewModel {
         transfers.sort { $0.createdAt > $1.createdAt }
     }
 
-    init(deps: SendDependencies, state: SendState = SendState(), now: @escaping @Sendable () -> Date = Date.init) {
+    init(deps: SendDependencies, state: SendState = SendState(), notifier: any TransferNotifier = NoopTransferNotifier(), now: @escaping @Sendable () -> Date = Date.init) {
         self.deps = deps
+        self.notifier = notifier
         self.state = state
         self.now = now
         #if DEBUG
@@ -167,6 +169,8 @@ final class SendViewModel {
             send(.transferCancelled(result))
         case .track(let transfer):
             upsert(transfer)
+            // Right after the first send is when a status alert makes sense to ask for.
+            _ = await notifier.requestPermissionIfNeeded()
             // Paid from a balance: take it out now, then show the new figure.
             if transfer.payIn == .wallet {
                 try? await deps.wallet.debit(transfer.send, reference: transfer.id)
@@ -178,6 +182,7 @@ final class SendViewModel {
                 for await update in self.deps.transfers.updates(for: transfer) {
                     self.upsert(update)
                     await self.settleRefund(update)
+                    await self.notifier.transferChanged(update)
                     self.send(.transferUpdated(update))
                 }
             }
