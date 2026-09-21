@@ -2,35 +2,19 @@ import BorderlessNetworking
 import BorderlessUI
 import SwiftUI
 
-/// The first screen: a dark hero with three value statements, a language
-/// chip, and the two entry points. Always dark, in either appearance.
+/// The first screen. One confident statement, the route it is about, and
+/// the ways in. No carousel: the value is said once, in big type.
 struct WelcomeView: View {
     let model: OnboardingViewModel
-    @State private var page = 0
     @State private var showsLanguages = false
-
-    private struct Page {
-        let icon: PhIcon
-        let title: LocalizedStringKey
-        let subtitle: LocalizedStringKey
-    }
-
-    private let pages = [
-        Page(icon: .paperPlaneTilt, title: "Send money home", subtitle: "Fast transfers from Europe to Ethiopia, in a few taps."),
-        Page(icon: .eye, title: "See every fee upfront", subtitle: "No hidden markups. You see exactly what arrives before you pay."),
-        Page(icon: .navigationArrow, title: "Follow it live", subtitle: "Track every transfer in plain words, right up to the moment it arrives."),
-    ]
 
     var body: some View {
         let state = model.state
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 HStack(spacing: BSpacing.xs) {
-                    RoundedRectangle(cornerRadius: 9)
-                        .fill(BColor.onHero)
-                        .frame(width: 34, height: 34)
-                        .overlay(Text("B").font(.system(size: 19, weight: .bold)).foregroundStyle(BColor.hero))
-                    Text("Borderless").font(.system(size: 19, weight: .semibold)).foregroundStyle(BColor.onHero)
+                    BorderlessMark(size: 30)
+                    Text("Borderless").bFont(.title).foregroundStyle(BColor.textPrimary)
                 }
                 .accessibilityElement(children: .combine)
                 Spacer()
@@ -38,32 +22,22 @@ struct WelcomeView: View {
             }
             .frame(height: BSize.topBar)
 
-            TabView(selection: $page) {
-                ForEach(Array(pages.enumerated()), id: \.offset) { index, item in
-                    VStack(alignment: .leading, spacing: BSpacing.lg) {
-                        Circle()
-                            .fill(BColor.heroSurface)
-                            .frame(width: 172, height: 172)
-                            .overlay(Ph(item.icon, .regular, size: 64).foregroundStyle(BColor.onHero))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: BSpacing.xs) {
-                            Text(item.title).bFont(.display).foregroundStyle(BColor.onHero)
-                            Text(item.subtitle).bFont(.body).foregroundStyle(BColor.onHeroSecondary)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .tag(index)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            // Hero copy is display-sized already; capping keeps both buttons on screen.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            Spacer(minLength: BSpacing.md)
 
-            PageDots(count: pages.count, current: page, onDark: true)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, BSpacing.md)
+            VStack(alignment: .leading, spacing: BSpacing.sm) {
+                Text("Selam").bFont(.headline).foregroundStyle(BColor.accent)
+                Text("Send money home.").bFont(.hero).foregroundStyle(BColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Every fee shown before you pay. Follow every transfer live.")
+                    .bFont(.body).foregroundStyle(BColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            SampleQuoteCard()
+                .padding(.top, BSpacing.lg)
+
+            Spacer(minLength: BSpacing.md)
 
             if state.failure != nil {
                 Text(state.failure?.message ?? "")
@@ -73,18 +47,25 @@ struct WelcomeView: View {
                     .padding(.bottom, BSpacing.xs)
             }
             VStack(spacing: BSpacing.xs) {
-                PrimaryButton("Continue with Apple", style: .onDark, systemImage: "apple.logo", isLoading: state.isLoading) { model.signInWithApple() }
-                PrimaryButton("Create account", style: .heroSecondary) { model.send(.getStarted(.signUp)) }
+                PrimaryButton("Create account") { model.send(.getStarted(.signUp)) }
                     .disabled(state.isLoading)
-                PrimaryButton("Log in", style: .outlineOnDark) { model.send(.getStarted(.logIn)) }
+                PrimaryButton("Continue with Apple", style: .ink, systemImage: "apple.logo", isLoading: state.isLoading) { model.signInWithApple() }
+                PrimaryButton("Log in", style: .outline) { model.send(.getStarted(.logIn)) }
                     .disabled(state.isLoading)
             }
             .padding(.bottom, BSpacing.md)
         }
         .padding(.horizontal, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BColor.hero.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                BColor.background
+                // A soft emerald glow behind the headline: the gradient as atmosphere.
+                RadialGradient(colors: [BColor.accentStart.opacity(0.20), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
+                    .frame(height: 520)
+            }
+            .ignoresSafeArea()
+        }
         .sheet(isPresented: $showsLanguages) {
             LanguageSheet(selection: state.language) { language in
                 model.send(.selectLanguage(language))
@@ -102,10 +83,10 @@ struct WelcomeView: View {
                 Text(language.option.nativeName).font(.system(size: 15, weight: .semibold))
                 Ph(.caretDown, .bold, size: 12)
             }
-            .foregroundStyle(BColor.onHero)
+            .foregroundStyle(BColor.textPrimary)
             .padding(.horizontal, BSpacing.sm)
             .frame(minHeight: 40)
-            .background(BColor.heroSurface, in: Capsule())
+            .background(BColor.surface, in: Capsule())
         }
         .accessibilityLabel(Text("Language"))
         .accessibilityValue(Text(language.option.nativeName))
@@ -129,5 +110,36 @@ struct LanguageSheet: View {
         .padding(.horizontal, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin)
         .background(BColor.background.ignoresSafeArea())
         .environment(\.locale, Locale(identifier: selection.localeIdentifier))
+    }
+}
+
+/// A real sample of the product's promise, computed with the same arithmetic
+/// the backend uses: fee first, then the rate, then what arrives.
+private struct SampleQuoteCard: View {
+    @Environment(\.locale) private var locale
+    private let send = Money.eur(10_000)
+
+    var body: some View {
+        let quote = StubQuotesClient.compute(send: send)
+        VStack(alignment: .leading, spacing: BSpacing.sm) {
+            HStack(spacing: BSpacing.xs) {
+                FlagIcon(regionCode: "EU", size: 26)
+                Text("You send").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                Spacer()
+                Text(send.formatted(in: locale)).bFont(.headline).foregroundStyle(BColor.textPrimary).monospacedDigit()
+            }
+            HStack(spacing: BSpacing.xs) {
+                FlagIcon(regionCode: "ET", size: 26)
+                Text("They receive").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                Spacer()
+                Text(quote.receive.formatted(in: locale)).bFont(.title).foregroundStyle(BGradient.accent).monospacedDigit()
+            }
+            Text("Fee \(quote.fee.formatted(in: locale)) · Rate 1 EUR = \(StubQuotesClient.exchangeRate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
+                .bFont(.caption).foregroundStyle(BColor.textSecondary)
+        }
+        .padding(BSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.lg))
+        .accessibilityElement(children: .combine)
     }
 }

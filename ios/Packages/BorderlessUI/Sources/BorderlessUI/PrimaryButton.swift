@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Full-width pill call to action. `.primary` is ink on the page,
-/// `.secondary` is a quiet gray pill, `.onDark` is white for hero screens.
+/// Full-width pill call to action. `.primary` (signature green) is the one
+/// main action on a screen; `.ink` is black/white (Sign in with Apple must
+/// be); `.secondary` is a quiet warm pill; `.outline` a hairline pill.
 public struct PrimaryButton: View {
-    public enum Style { case primary, secondary, onDark, heroSecondary, outlineOnDark }
+    public enum Style { case primary, ink, secondary, outline }
 
     private let title: LocalizedStringKey
     private let style: Style
@@ -34,12 +35,13 @@ public struct PrimaryButton: View {
                 .opacity(isLoading ? 0 : 1)
                 if isLoading { ProgressView().tint(foreground) }
             }
-            .frame(maxWidth: .infinity, minHeight: BSize.button)
+            // Padding sits inside the frame so the fill and hairline share one shape.
             .padding(.horizontal, BSpacing.md)
-            .foregroundStyle(foreground)
-            .background(background, in: Capsule())
+            .frame(maxWidth: .infinity, minHeight: BSize.button)
+            .foregroundStyle(isEnabled ? foreground : BColor.textSecondary.opacity(0.7))
+            .background(isEnabled ? background : (style == .outline ? AnyShapeStyle(Color.clear) : AnyShapeStyle(BColor.separator)), in: Capsule())
             .overlay(Capsule().strokeBorder(border, lineWidth: 1.5))
-            .opacity(isEnabled ? 1 : 0.35)
+            .opacity(isEnabled || style == .outline ? 1 : 1)
         }
         .buttonStyle(PressScaleStyle())
         .disabled(isLoading)
@@ -48,24 +50,22 @@ public struct PrimaryButton: View {
 
     private var foreground: Color {
         switch style {
-        case .primary: BColor.onInk
-        case .secondary: BColor.textPrimary
-        case .onDark: BColor.hero
-        case .heroSecondary, .outlineOnDark: BColor.onHero
+        case .primary: BColor.onAccent
+        case .ink: BColor.onInk
+        case .secondary, .outline: BColor.textPrimary
         }
     }
 
-    private var background: Color {
+    private var background: AnyShapeStyle {
         switch style {
-        case .primary: BColor.ink
-        case .secondary: BColor.surface
-        case .onDark: BColor.onHero
-        case .heroSecondary: BColor.heroSurface
-        case .outlineOnDark: .clear
+        case .primary: AnyShapeStyle(BGradient.accent)
+        case .ink: AnyShapeStyle(BColor.ink)
+        case .secondary: AnyShapeStyle(BColor.surface)
+        case .outline: AnyShapeStyle(Color.clear)
         }
     }
 
-    private var border: Color { style == .outlineOnDark ? BColor.onHeroSecondary.opacity(0.5) : .clear }
+    private var border: Color { style == .outline ? BColor.separator : .clear }
 }
 
 /// Subtle press feedback shared by tappable controls.

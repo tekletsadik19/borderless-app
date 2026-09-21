@@ -29,11 +29,11 @@ public struct SelectableRow: View {
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: BSpacing.sm)
                 ZStack {
-                    Circle().fill(isSelected ? BColor.ink : Color.clear)
-                    Circle().strokeBorder(isSelected ? BColor.ink : BColor.separator, lineWidth: 1.5)
+                    Circle().fill(isSelected ? BColor.accent : Color.clear)
+                    Circle().strokeBorder(isSelected ? BColor.accent : BColor.separator, lineWidth: 1.5)
                     if isSelected {
                         Ph(.check, .bold, size: 14)
-                            .foregroundStyle(BColor.onInk)
+                            .foregroundStyle(BColor.onAccent)
                     }
                 }
                 .frame(width: 26, height: 26)

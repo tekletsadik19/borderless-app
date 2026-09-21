@@ -28,6 +28,15 @@ final class SendViewModel {
         self.deps = deps
         self.state = state
         self.now = now
+        #if DEBUG
+        // Design review only: -DEBUG_AMOUNT 200 types an amount on launch.
+        let args = ProcessInfo.processInfo.arguments
+        if let index = args.firstIndex(of: "-DEBUG_AMOUNT"), args.indices.contains(index + 1) {
+            for character in args[index + 1] {
+                if let digit = character.wholeNumberValue { send(.amountDigit(digit)) } else if character == "." { send(.amountDecimal) }
+            }
+        }
+        #endif
     }
 
     func send(_ action: SendAction) {

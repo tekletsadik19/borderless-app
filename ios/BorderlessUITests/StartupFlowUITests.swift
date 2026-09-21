@@ -87,8 +87,14 @@ final class StartupFlowUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 5))
         shot("01-welcome")
-        app.swipeLeft()
-        shot("02-welcome-page2")
+        // Review the welcome screen in Amharic too, then return to English.
+        app.buttons["Language"].tap()
+        app.buttons["አማርኛ"].tap()
+        XCTAssertTrue(app.buttons["መለያ ይክፈቱ"].waitForExistence(timeout: 3))
+        shot("02-welcome-amharic")
+        app.buttons["Language"].tap()
+        app.buttons["English"].tap()
+        XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 3))
 
         enterPhoneAndCode(app, intent: "Create account")
         createPasscode(app)

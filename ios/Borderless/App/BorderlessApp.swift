@@ -17,6 +17,10 @@ struct BorderlessApp: App {
         let store = KeychainSessionStore()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_SESSION") { store.clear() }
+        // Design review: start already signed in (verified, no Face ID prompt).
+        if ProcessInfo.processInfo.arguments.contains("-DEBUG_SEED_SESSION") {
+            try? store.save(StoredSession(userID: "debug-user", languageRaw: AppLanguage.deviceDefault.rawValue, biometricsEnabled: false, verification: .verified))
+        }
         #endif
         return store
     }

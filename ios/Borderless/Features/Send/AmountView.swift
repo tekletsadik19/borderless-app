@@ -10,24 +10,32 @@ struct AmountView: View {
         let state = model.state
         ScreenScaffold {
             VStack(alignment: .leading, spacing: BSpacing.md) {
+                Spacer(minLength: 0)
                 Text("You send").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                HStack(alignment: .firstTextBaseline, spacing: BSpacing.xs) {
-                    Text("€" + state.displayAmount(locale: locale))
-                        .font(.system(size: 56, weight: .semibold))
-                        .foregroundStyle(state.amountText.isEmpty ? BColor.textSecondary.opacity(0.5) : BColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .contentTransition(.numericText())
+                HStack(alignment: .center, spacing: BSpacing.xs) {
+                    // The euro sign is smaller and raised so it never collides with the digits.
+                    HStack(alignment: .top, spacing: 6) {
+                        Text("€").bFont(.largeTitle).padding(.top, 10)
+                        Text(state.displayAmount(locale: locale))
+                            .bFont(.amount)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .contentTransition(.numericText())
+                    }
+                    .foregroundStyle(state.amountText.isEmpty ? BColor.textSecondary.opacity(0.4) : BColor.textPrimary)
                     Spacer(minLength: BSpacing.xs)
                     currencyChip("EU", "EUR")
                 }
                 quoteCard(state)
                 SendFailureBanner(failure: state.failure)
+                Spacer(minLength: 0)
             }
+            .frame(maxHeight: .infinity)
         } footer: {
-            VStack(spacing: BSpacing.xs) {
+            VStack(spacing: BSpacing.sm) {
                 NumberPad(
-                    rowHeight: 48,
+                    style: .plain,
+                    keySize: 54,
                     onDecimal: { model.send(.amountDecimal) },
                     onDigit: { model.send(.amountDigit($0)) },
                     onDelete: { model.send(.amountDelete) }
@@ -77,8 +85,7 @@ struct AmountView: View {
                 .bFont(.callout)
                 .foregroundStyle(BColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
-                .cardStyle()
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

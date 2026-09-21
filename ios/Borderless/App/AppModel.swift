@@ -1,4 +1,5 @@
 import BorderlessNetworking
+import Foundation
 import Observation
 
 /// Top-level app state: which of the four startup phases is showing.
@@ -63,6 +64,16 @@ final class AppModel {
             phase = saved.biometricsEnabled ? .locked : .main
         } else {
             phase = .onboarding
+            #if DEBUG
+            let args = ProcessInfo.processInfo.arguments
+            if let index = args.firstIndex(of: "-DEBUG_STEP"), args.indices.contains(index + 1) {
+                let steps: [String: OnboardingState.Step] = [
+                    "createPasscode": .createPasscode, "confirmPasscode": .confirmPasscode, "enterPasscode": .enterPasscode,
+                    "phone": .phone, "code": .code, "personalDetails": .personalDetails, "kycIntro": .kycIntro,
+                ]
+                if let step = steps[args[index + 1]] { onboarding.debugJump(to: step) }
+            }
+            #endif
         }
     }
 

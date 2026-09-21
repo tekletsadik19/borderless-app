@@ -4032,6 +4032,118 @@
           }
         }
       }
+    },
+    "Selam": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selam"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰላም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkam"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ሰላም"
+          }
+        }
+      }
+    },
+    "Every fee shown before you pay. Follow every transfer live.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every fee shown before you pay. Follow every transfer live."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ከመክፈልዎ በፊት ሁሉም ክፍያ ይታያል። እያንዳንዱን ዝውውር በቀጥታ ይከታተሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffaltiin hundi osoo hin kaffalin dura ni mul'ata. Dabarsa hundaa yeroo dhugaa hordofi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ቅድሚ ምኽፋልካ ኩሉ ክፍሊት ይረአ። ነፍሲ ወከፍ ምስዳድ ብቐጥታ ተኸታተል።"
+          }
+        }
+      }
+    },
+    "Fee %@ · Rate 1 EUR = %@ ETB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fee %@ · Rate 1 EUR = %@ ETB"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍያ %1$@ · ተመን 1 EUR = %2$@ ETB"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffaltii %1$@ · Sadarkaa 1 EUR = %2$@ ETB"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ክፍሊት %1$@ · ዋጋ 1 EUR = %2$@ ETB"
+          }
+        }
+      }
+    },
+    "Send money home.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send money home."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብ ወደ ሀገር ቤት ይላኩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maallaqa gara mana ofii ergi."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ገንዘብ ናብ ዓዲ ስደድ።"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -49,8 +49,8 @@ struct RecipientsView: View {
 
     private var addRow: some View {
         HStack(spacing: BSpacing.sm) {
-            Circle().fill(BColor.ink).frame(width: BSize.avatar, height: BSize.avatar)
-                .overlay(Ph(.plus, .bold, size: 18).foregroundStyle(BColor.onInk))
+            Circle().fill(BColor.accent).frame(width: BSize.avatar, height: BSize.avatar)
+                .overlay(Ph(.plus, .bold, size: 18).foregroundStyle(BColor.onAccent))
             Text("Add new recipient").bFont(.headline).foregroundStyle(BColor.textPrimary)
             Spacer()
         }
@@ -82,10 +82,10 @@ struct AddRecipientView: View {
                                 Button { model.send(.railSelected(rail)) } label: {
                                     Text(rail.displayName)
                                         .bFont(.headline)
-                                        .foregroundStyle(draft.rail == rail ? BColor.onInk : BColor.textPrimary)
+                                        .foregroundStyle(draft.rail == rail ? BColor.onAccent : BColor.textPrimary)
                                         .padding(.horizontal, BSpacing.md)
                                         .frame(minHeight: 44)
-                                        .background(draft.rail == rail ? BColor.ink : BColor.surface, in: Capsule())
+                                        .background(draft.rail == rail ? BColor.accent : BColor.surface, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityAddTraits(draft.rail == rail ? .isSelected : [])

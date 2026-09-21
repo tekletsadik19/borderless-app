@@ -50,7 +50,7 @@ struct PersonalDetailsView: View {
                         }
                         .frame(height: BSize.field)
                         .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-                        .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(focused == .date ? BColor.ink : Color.clear, lineWidth: 2))
+                        .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(focused == .date ? BColor.accent : Color.clear, lineWidth: 2))
                         .contentShape(Rectangle())
                         .onTapGesture { focused = .date }
                         dateProblem(draft.dateProblem(now: now))

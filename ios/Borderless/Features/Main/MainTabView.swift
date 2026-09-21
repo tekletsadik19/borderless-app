@@ -7,7 +7,7 @@ import SwiftUI
 struct MainTabView: View {
     let model: AppModel
     @State private var selection = Tab.home
-    @State private var showsSend = false
+    @State private var showsSend = ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SEND")
 
     enum Tab: Hashable { case home, send, recipients, settings }
 
@@ -32,7 +32,7 @@ struct MainTabView: View {
                 .tabItem { tabLabel("Settings", .gear, selected: selection == .settings) }
                 .tag(Tab.settings)
         }
-        .tint(BColor.ink)
+        .tint(BColor.accent)
         // Send is a task, not a place: it opens over the tabs like Revolut's
         // send sheet and returns to wherever the user was.
         .onChange(of: selection) { previous, current in
@@ -55,24 +55,24 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BSpacing.lg) {
-                Text("Home").bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+                Text("Selam").bFont(.display).foregroundStyle(BColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Button(action: onSend) {
                     VStack(alignment: .leading, spacing: BSpacing.md) {
-                        Ph(.paperPlaneTilt, .fill, size: 24)
-                            .foregroundStyle(BColor.onInk)
-                        Text("Send money to Ethiopia").bFont(.title).foregroundStyle(BColor.onInk)
+                        Text("Send money to Ethiopia").bFont(.largeTitle).foregroundStyle(BColor.onEmerald)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
+                        RouteIllustration(dotted: BColor.onEmeraldMuted.opacity(0.7), plane: BColor.gold).frame(height: 72)
                         Text("Send money")
                             .bFont(.headline)
-                            .foregroundStyle(BColor.ink)
+                            .foregroundStyle(BColor.emeraldEnd)
                             .padding(.horizontal, BSpacing.lg)
                             .frame(minHeight: 44)
-                            .background(BColor.onInk, in: Capsule())
+                            .background(BColor.onEmerald, in: Capsule())
                     }
                     .padding(BSpacing.lg)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(BColor.ink, in: RoundedRectangle(cornerRadius: BRadius.lg))
+                    .background(BGradient.emerald, in: RoundedRectangle(cornerRadius: BRadius.lg))
                 }
                 .buttonStyle(.plain)
 

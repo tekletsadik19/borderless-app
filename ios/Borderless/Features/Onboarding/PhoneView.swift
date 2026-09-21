@@ -86,7 +86,7 @@ struct CountryPicker: View {
                         Text(country.localizedName).bFont(.body).foregroundStyle(BColor.textPrimary)
                         Spacer()
                         Text("+\(country.dialCode)").bFont(.body).foregroundStyle(BColor.textSecondary).monospacedDigit()
-                        if country == selection { Ph(.check, .bold, size: 16).foregroundStyle(BColor.ink) }
+                        if country == selection { Ph(.check, .bold, size: 16).foregroundStyle(BColor.accent) }
                     }
                     .frame(minHeight: 44)
                 }

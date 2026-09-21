@@ -115,11 +115,11 @@ struct KycCaptureView: View {
     private var frame: some View {
         Group {
             if isSelfie {
-                Circle().strokeBorder(BColor.ink, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
+                Circle().strokeBorder(BColor.accent, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
                     .frame(width: 240, height: 240)
                     .overlay(Ph(.user, .fill, size: 88).foregroundStyle(BColor.separator))
             } else {
-                RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.ink, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
+                RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.accent, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
                     .aspectRatio(1.58, contentMode: .fit)
                     .overlay(Ph(.identificationCard, .regular, size: 64).foregroundStyle(BColor.separator))
             }
@@ -212,7 +212,7 @@ struct KycResultView: View {
         let outcome = state.kycOutcome
         let (icon, weight, color): (PhIcon, PhWeight, Color) = switch outcome {
         case .approved: (.check, .bold, BColor.accent)
-        case .needsReview: (.clock, .fill, BColor.ink)
+        case .needsReview: (.clock, .fill, BColor.gold)
         case .rejected, nil: (.warningCircle, .bold, BColor.danger)
         }
         ScreenScaffold(title: nil) {

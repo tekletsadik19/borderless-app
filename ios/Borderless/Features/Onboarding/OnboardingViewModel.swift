@@ -38,6 +38,16 @@ final class OnboardingViewModel {
         self.onFinished = onFinished
     }
 
+    #if DEBUG
+    /// Design review only: jump straight to a step with plausible data.
+    func debugJump(to step: OnboardingState.Step) {
+        state.step = step
+        state.preAuthToken = "debug"
+        state.passcode = step == .confirmPasscode || step == .createPasscode ? "48" : ""
+        state.confirmPasscode = step == .confirmPasscode ? "48" : ""
+    }
+    #endif
+
     func send(_ action: OnboardingAction) {
         guard let effect = OnboardingState.reduce(&state, action) else { return }
         Task { await run(effect) }

@@ -11,25 +11,20 @@ struct LockedView: View {
     var body: some View {
         VStack(spacing: BSpacing.lg) {
             Spacer()
-            RoundedRectangle(cornerRadius: BRadius.lg)
-                .fill(BColor.ink)
-                .frame(width: 72, height: 72)
-                .overlay(Text("B").font(.system(size: 40, weight: .bold)).foregroundStyle(BColor.onInk))
-                .accessibilityHidden(true)
+            BorderlessMark(size: 72)
             VStack(spacing: BSpacing.xs) {
-                Text("Welcome back").bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+                Text("Welcome back").bFont(.display).foregroundStyle(BColor.textPrimary)
                 Text("Use Face ID or your device passcode.").bFont(.body).foregroundStyle(BColor.textSecondary)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, BSpacing.lg)
             Spacer()
-            VStack(spacing: BSpacing.sm) {
+            VStack(spacing: BSpacing.xs) {
                 PrimaryButton("Unlock") { Task { await unlock() } }
                 PrimaryButton("Sign in again", style: .secondary) { model.signOut() }
             }
-            .padding(.horizontal, BSpacing.lg)
         }
+        .padding(.horizontal, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin)
         .padding(.bottom, BSpacing.md)
         .task {
             guard !didPrompt else { return }

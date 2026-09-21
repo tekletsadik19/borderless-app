@@ -29,7 +29,7 @@ struct PasscodeView: View {
                         .frame(minHeight: 44)
                         .disabled(state.isLoading)
                 }
-                NumberPad(onDigit: { model.send(.passcodeDigit($0)) }, onDelete: { model.send(.passcodeDelete) })
+                NumberPad(style: .round, onDigit: { model.send(.passcodeDigit($0)) }, onDelete: { model.send(.passcodeDelete) })
                     .disabled(state.isLoading)
             }
         }

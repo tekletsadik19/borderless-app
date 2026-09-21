@@ -29,5 +29,10 @@
 	<string>Borderless uses the camera to photograph your ID and take a selfie so we can verify who you are.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock Borderless and confirm transfers with Face ID.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

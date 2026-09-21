@@ -56,7 +56,7 @@ struct TrackerView: View {
         let (icon, color): (PhIcon, Color) = switch status {
         case .completed: (.check, BColor.accent)
         case .failed, .refunded, .cancelled: (.arrowUUpLeft, BColor.danger)
-        default: (.paperPlaneTilt, BColor.ink)
+        default: (.paperPlaneTilt, BColor.accent)
         }
         Circle().fill(color.opacity(0.12)).frame(width: 72, height: 72)
             .overlay {
@@ -119,14 +119,14 @@ struct TrackerView: View {
                     Circle().fill(fill(mark)).frame(width: 28, height: 28)
                     Circle().strokeBorder(mark == .pending ? BColor.separator : Color.clear, lineWidth: 2).frame(width: 28, height: 28)
                     switch mark {
-                    case .done: Ph(.check, .bold, size: 14).foregroundStyle(BColor.onInk)
+                    case .done: Ph(.check, .bold, size: 14).foregroundStyle(BColor.onAccent)
                     case .failed: Ph(.x, .bold, size: 14).foregroundStyle(BColor.onInk)
-                    case .active: Circle().fill(BColor.onInk).frame(width: 8, height: 8)
+                    case .active: Circle().fill(BColor.onAccent).frame(width: 8, height: 8)
                     case .pending: EmptyView()
                     }
                 }
                 if !isLast {
-                    Rectangle().fill(mark == .done ? BColor.ink : BColor.separator).frame(width: 2).frame(minHeight: 28)
+                    Rectangle().fill(mark == .done ? BColor.accent : BColor.separator).frame(width: 2).frame(minHeight: 28)
                 }
             }
             Text(label(stage, transfer))
@@ -139,7 +139,7 @@ struct TrackerView: View {
 
     private func fill(_ mark: Mark) -> Color {
         switch mark {
-        case .done, .active: BColor.ink
+        case .done, .active: BColor.accent
         case .failed: BColor.danger
         case .pending: .clear
         }

@@ -34,6 +34,6 @@ public struct OTPBoxes: View {
 
     private func borderColor(_ index: Int) -> Color {
         if hasError { return BColor.danger }
-        return index == min(code.count, length - 1) ? BColor.ink : Color.clear
+        return index == min(code.count, length - 1) ? BColor.accent : Color.clear
     }
 }

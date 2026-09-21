@@ -24,15 +24,18 @@ def swift() -> str:
     out = [HEADER, "import SwiftUI\n", "public enum BColor {"]
     for name, v in c.items():
         out.append(f"    public static let {name} = Color(light: {rgb(v['light'])}, dark: {rgb(v['dark'])})")
+    out += ["}\n", "public enum BGradient {"]
+    for name, (a, b) in TOKENS["gradient"].items():
+        out.append(f"    public static let {name} = LinearGradient(colors: [BColor.{a}, BColor.{b}], startPoint: .topLeading, endPoint: .bottomTrailing)")
     out += ["}\n", "public enum BSpacing {"]
     out += [f"    public static let {k}: CGFloat = {v}" for k, v in sp.items()]
     out += ["}\n", "public enum BRadius {"]
     out += [f"    public static let {k}: CGFloat = {v}" for k, v in rd.items()]
-    out += ["}\n", "public enum BSize {"]
+    out += ["}\n", "public enum BFace { case text, display }\n", "public enum BSize {"]
     out += [f"    public static let {k}: CGFloat = {v}" for k, v in sz.items()]
     out += ["}\n", "public enum BTypography {"]
     for k, v in ty.items():
-        out.append(f"    public static let {k} = (size: CGFloat({v['size']}), weight: Font.Weight.{v['weight']})")
+        out.append(f"    public static let {k} = (size: CGFloat({v['size']}), weight: Font.Weight.{v['weight']}, face: BFace.{v['face']})")
     out.append("}")
     return "\n".join(out) + "\n"
 

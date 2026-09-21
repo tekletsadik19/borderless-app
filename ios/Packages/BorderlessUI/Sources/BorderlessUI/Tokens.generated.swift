@@ -3,20 +3,29 @@
 import SwiftUI
 
 public enum BColor {
-    public static let ink = Color(light: 0x0B0B0F, dark: 0xFFFFFF)
-    public static let onInk = Color(light: 0xFFFFFF, dark: 0x000000)
-    public static let accent = Color(light: 0x0B6B4F, dark: 0x3EC495)
-    public static let background = Color(light: 0xFFFFFF, dark: 0x000000)
-    public static let surface = Color(light: 0xF2F3F5, dark: 0x1C1C1E)
-    public static let textPrimary = Color(light: 0x0B0B0F, dark: 0xFFFFFF)
-    public static let textSecondary = Color(light: 0x6B7280, dark: 0x9CA3AF)
-    public static let separator = Color(light: 0xE5E7EB, dark: 0x2C2C2E)
-    public static let danger = Color(light: 0xD92D20, dark: 0xFF6B60)
-    public static let success = Color(light: 0x0B6B4F, dark: 0x3EC495)
-    public static let hero = Color(light: 0x0B0B0F, dark: 0x0B0B0F)
-    public static let onHero = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
-    public static let onHeroSecondary = Color(light: 0xA1A1AA, dark: 0xA1A1AA)
-    public static let heroSurface = Color(light: 0x1F1F26, dark: 0x1F1F26)
+    public static let ink = Color(light: 0x151812, dark: 0xF4F1EA)
+    public static let onInk = Color(light: 0xFAF8F4, dark: 0x0F1412)
+    public static let accent = Color(light: 0x0B7A43, dark: 0x3FC17E)
+    public static let onAccent = Color(light: 0xFFFFFF, dark: 0x04210F)
+    public static let gold = Color(light: 0xE0A526, dark: 0xF0BE4D)
+    public static let background = Color(light: 0xFAF8F4, dark: 0x0F1412)
+    public static let surface = Color(light: 0xF1EEE7, dark: 0x1A201D)
+    public static let textPrimary = Color(light: 0x151812, dark: 0xF4F1EA)
+    public static let textSecondary = Color(light: 0x6B6E63, dark: 0xA0A69C)
+    public static let separator = Color(light: 0xE6E2D8, dark: 0x262D29)
+    public static let danger = Color(light: 0xC8432B, dark: 0xFF8A72)
+    public static let success = Color(light: 0x0B7A43, dark: 0x3FC17E)
+    public static let accentStart = Color(light: 0x10A06A, dark: 0x46D69A)
+    public static let accentEnd = Color(light: 0x066A48, dark: 0x21A96D)
+    public static let emeraldStart = Color(light: 0x0C8560, dark: 0x0C8560)
+    public static let emeraldEnd = Color(light: 0x053F30, dark: 0x053F30)
+    public static let onEmerald = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
+    public static let onEmeraldMuted = Color(light: 0xB5E3D0, dark: 0xB5E3D0)
+}
+
+public enum BGradient {
+    public static let accent = LinearGradient(colors: [BColor.accentStart, BColor.accentEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+    public static let emerald = LinearGradient(colors: [BColor.emeraldStart, BColor.emeraldEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 public enum BSpacing {
@@ -31,10 +40,12 @@ public enum BSpacing {
 
 public enum BRadius {
     public static let sm: CGFloat = 8
-    public static let md: CGFloat = 16
-    public static let lg: CGFloat = 24
+    public static let md: CGFloat = 14
+    public static let lg: CGFloat = 22
     public static let pill: CGFloat = 999
 }
+
+public enum BFace { case text, display }
 
 public enum BSize {
     public static let field: CGFloat = 48
@@ -46,12 +57,14 @@ public enum BSize {
 }
 
 public enum BTypography {
-    public static let display = (size: CGFloat(36), weight: Font.Weight.semibold)
-    public static let largeTitle = (size: CGFloat(28), weight: Font.Weight.semibold)
-    public static let title = (size: CGFloat(20), weight: Font.Weight.semibold)
-    public static let headline = (size: CGFloat(16), weight: Font.Weight.semibold)
-    public static let body = (size: CGFloat(16), weight: Font.Weight.regular)
-    public static let callout = (size: CGFloat(14), weight: Font.Weight.regular)
-    public static let caption = (size: CGFloat(12), weight: Font.Weight.regular)
-    public static let keypad = (size: CGFloat(28), weight: Font.Weight.regular)
+    public static let hero = (size: CGFloat(48), weight: Font.Weight.heavy, face: BFace.display)
+    public static let display = (size: CGFloat(38), weight: Font.Weight.heavy, face: BFace.display)
+    public static let largeTitle = (size: CGFloat(30), weight: Font.Weight.heavy, face: BFace.display)
+    public static let title = (size: CGFloat(21), weight: Font.Weight.heavy, face: BFace.display)
+    public static let headline = (size: CGFloat(16), weight: Font.Weight.semibold, face: BFace.text)
+    public static let body = (size: CGFloat(16), weight: Font.Weight.regular, face: BFace.text)
+    public static let callout = (size: CGFloat(14), weight: Font.Weight.regular, face: BFace.text)
+    public static let caption = (size: CGFloat(12), weight: Font.Weight.regular, face: BFace.text)
+    public static let keypad = (size: CGFloat(28), weight: Font.Weight.regular, face: BFace.text)
+    public static let amount = (size: CGFloat(64), weight: Font.Weight.heavy, face: BFace.display)
 }
