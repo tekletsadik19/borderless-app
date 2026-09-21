@@ -282,6 +282,7 @@ struct TransferDetailView: View {
     let onSendAgain: () -> Void
     let onHelp: () -> Void
     var onTalk: () -> Void = {}
+    var onRepeat: (() -> Void)?
     /// Answers a request for information while the transfer is being checked.
     var onAnswer: (ReviewResponse) async -> Bool = { _ in false }
     @Environment(\.locale) private var locale
@@ -330,6 +331,9 @@ struct TransferDetailView: View {
             Spacer(minLength: 0)
             VStack(spacing: BSpacing.xs) {
                 PrimaryButton("Send again", icon: .paperPlaneTilt, action: onSendAgain)
+                if let onRepeat, transfer.status == .completed {
+                    PrimaryButton("Repeat this transfer", style: .outline, icon: .clock, action: onRepeat)
+                }
                 PrimaryButton("Talk to a person", style: .outline, action: onTalk)
                 Button(action: onHelp) {
                     Text("Report a problem").bFont(.callout).foregroundStyle(BColor.textSecondary).frame(minHeight: 44)

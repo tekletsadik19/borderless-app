@@ -15,6 +15,8 @@ struct MainTabView: View {
     @State private var showsSend = ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SEND")
     private let flags = FeatureFlags()
     @State private var sheet: HomeSheet?
+    /// Kept for the session so schedules survive closing the sheet.
+    @State private var recurring = RecurringViewModel()
     @AppStorage("accountFrozen") private var frozen = false
     @State private var walletFlow: WalletFlow?
     @State private var showsAddRecipient = false
@@ -42,6 +44,7 @@ struct MainTabView: View {
         case frozen
         case report(Transfer)
         case chat(Transfer?)
+        case recurring(Transfer?)
 
         var id: String {
             switch self {
@@ -51,6 +54,7 @@ struct MainTabView: View {
             case .frozen: "frozen"
             case .report: "report"
             case .chat: "chat"
+            case .recurring: "recurring"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -107,6 +111,7 @@ struct MainTabView: View {
         case .help: sheet = .chat(nil)
         case .allActivity: sheet = .activity
         case .openTransfer(let transfer): sheet = .receipt(transfer)
+        case .service(.recurring): sheet = .recurring(nil)
         case .service(let service): sheet = .comingSoon(service.title)
         }
     }
@@ -164,6 +169,8 @@ struct MainTabView: View {
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
+            case .recurring(let transfer):
+                RecurringView(model: recurring, recipients: model.send.state.recipients, prefill: transfer)
             case .chat(let transfer):
                 ChatView(model: ChatViewModel(transferID: transfer?.id, transferSummary: transfer.map(ChatViewModel.summary(of:))))
             case .report(let transfer):
@@ -172,7 +179,7 @@ struct MainTabView: View {
                 // Look the transfer up live so a review that changes while the sheet is open shows at once.
                 let live = model.send.transfers.first { $0.id == transfer.id } ?? transfer
                 TransferDetailView(
-                    transfer: live, onSendAgain: { sendAgain(live) }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) },
+                    transfer: live, onSendAgain: { sendAgain(live) }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) }, onRepeat: { self.sheet = .recurring(live) },
                     onAnswer: { response in await model.send.submitReview(live, response) }
                 )
                     .presentationDetents([.large])
@@ -203,6 +210,7 @@ struct MainTabView: View {
         .task {
             let args = ProcessInfo.processInfo.arguments
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }
             for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
                 guard let index = args.firstIndex(of: flag) else { continue }
                 await model.send.loadBalances()
