@@ -11,6 +11,7 @@ struct SendDependencies {
     var security: any AccountSecurityClient = StubAccountSecurityClient()
     var split: any SplitClient = StubSplitClient()
     var pot: any FamilyPotClient = StubFamilyPotClient()
+    var bills: any BillPayClient = StubBillPayClient()
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
@@ -27,7 +28,8 @@ struct SendDependencies {
             wallet: StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate),
             security: StubAccountSecurityClient(gate: gate),
             split: StubSplitClient(gate: gate),
-            pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate)
+            pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate),
+            bills: StubBillPayClient(gate: gate)
         )
     }
 }
@@ -110,6 +112,7 @@ final class SendViewModel {
     var walletClient: any WalletClient { deps.wallet }
     var splitClient: any SplitClient { deps.split }
     var potClient: any FamilyPotClient { deps.pot }
+    var billsClient: any BillPayClient { deps.bills }
 
     /// The recipients client the Recipients tab manages saved people with.
     var recipientsClient: any RecipientsClient { deps.recipients }

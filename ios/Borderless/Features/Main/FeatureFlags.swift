@@ -1,3 +1,4 @@
+import BorderlessNetworking
 import Foundation
 
 /// What is switched on for this build. Every launch feature ships behind a
@@ -8,6 +9,8 @@ struct FeatureFlags: Equatable {
     var holidayCampaigns: Bool
     var referral: Bool
     var wallet: Bool
+    /// Billers switched off by their own flag (each goes live with its partner).
+    var disabledBillers: Set<String> = []
 
     /// The simulator-first build shows everything.
     static let allOn = FeatureFlags(services: Set(HomeService.allCases), holidayCampaigns: true, referral: true, wallet: true)
@@ -21,12 +24,15 @@ struct FeatureFlags: Equatable {
                 case "referral": flags.referral = false
                 case "campaigns": flags.holidayCampaigns = false
                 case "wallet": flags.wallet = false
+                case _ where name.hasPrefix("biller."): flags.disabledBillers.insert(String(name.dropFirst(7)))
                 default: if let service = HomeService(rawValue: name) { flags.services.remove(service) }
                 }
             }
         }
         self = flags
     }
+
+    func isOn(_ biller: Biller) -> Bool { !disabledBillers.contains(biller.id) && !disabledBillers.contains(biller.category.rawValue) }
 
     init(services: Set<HomeService>, holidayCampaigns: Bool, referral: Bool, wallet: Bool) {
         self.services = services

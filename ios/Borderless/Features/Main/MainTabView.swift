@@ -47,6 +47,7 @@ struct MainTabView: View {
         case recurring(Transfer?)
         case split
         case familyPot
+        case bills
 
         var id: String {
             switch self {
@@ -59,6 +60,7 @@ struct MainTabView: View {
             case .recurring: "recurring"
             case .split: "split"
             case .familyPot: "pot"
+            case .bills: "bills"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -117,6 +119,7 @@ struct MainTabView: View {
         case .openTransfer(let transfer): sheet = .receipt(transfer)
         case .service(.recurring): sheet = .recurring(nil)
         case .service(.familyPot): sheet = .familyPot
+        case .service(.bills): sheet = frozen ? .frozen : .bills
         case .service(.split): sheet = frozen ? .frozen : .split
         case .service(let service): sheet = .comingSoon(service.title)
         }
@@ -180,6 +183,8 @@ struct MainTabView: View {
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
+            case .bills:
+                BillPayView(model: BillPayViewModel(client: model.send.billsClient, wallet: model.send.walletClient, flags: flags, balance: model.send.state.balances.balance(in: .eur)))
             case .familyPot:
                 FamilyPotView(model: FamilyPotViewModel(client: model.send.potClient, wallet: model.send.walletClient))
             case .split:
@@ -230,6 +235,7 @@ struct MainTabView: View {
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_POT") { sheet = .familyPot }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_BILLS") { await model.send.loadBalances(); sheet = .bills }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SPLIT") { sheet = .split }
             for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
                 guard let index = args.firstIndex(of: flag) else { continue }
