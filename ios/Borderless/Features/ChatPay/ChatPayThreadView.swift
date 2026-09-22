@@ -42,13 +42,34 @@ struct ChatPayThreadView: View {
                     ForEach(model.thread?.messages ?? []) { message in
                         bubble(message).id(message.id)
                     }
+                    // Dots, not a sentence: the widely recognised typing pattern.
+                    if model.recipientIsTyping {
+                        typingIndicator.id("typing")
+                    }
                 }
                 .padding(.horizontal, BSpacing.lg)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: model.thread?.messages.count) { withAnimation { proxy.scrollTo(model.thread?.messages.last?.id, anchor: .bottom) } }
-            .onAppear { proxy.scrollTo(model.thread?.messages.last?.id, anchor: .bottom) }
+            .onChange(of: model.thread?.messages.count) { scrollToEnd(proxy) }
+            .onChange(of: model.recipientIsTyping) { scrollToEnd(proxy) }
+            .onAppear { scrollToEnd(proxy) }
         }
+    }
+
+    private func scrollToEnd(_ proxy: ScrollViewProxy) {
+        withAnimation { proxy.scrollTo(model.recipientIsTyping ? "typing" : model.thread?.messages.last?.id, anchor: .bottom) }
+    }
+
+    private var typingIndicator: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { _ in
+                Circle().fill(BColor.textSecondary).frame(width: 6, height: 6)
+            }
+        }
+        .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
+        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityLabel(Text("Typing"))
     }
 
     @ViewBuilder private func bubble(_ message: ChatPayMessage) -> some View {
@@ -59,11 +80,18 @@ struct ChatPayThreadView: View {
     }
 
     private func textBubble(_ text: ChatPayText) -> some View {
-        Text(verbatim: text.body).bFont(.body)
-            .foregroundStyle(text.isMine ? BColor.onInk : BColor.textPrimary)
-            .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
-            .background(text.isMine ? BColor.ink : BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-            .frame(maxWidth: .infinity, alignment: text.isMine ? .trailing : .leading)
+        VStack(alignment: text.isMine ? .trailing : .leading, spacing: 2) {
+            Text(verbatim: text.body).bFont(.body)
+                .foregroundStyle(text.isMine ? BColor.onInk : BColor.textPrimary)
+                .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
+                .background(text.isMine ? BColor.ink : BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+                // A bubble that fills the width reads like an alert, not a message.
+                .frame(maxWidth: 280, alignment: text.isMine ? .trailing : .leading)
+            Text(text.sentAt, style: .time)
+                .bFont(.caption).foregroundStyle(BColor.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: text.isMine ? .trailing : .leading)
+        .accessibilityElement(children: .combine)
     }
 
     /// The live-updating card from #37: same tone/status vocabulary as Activity.
@@ -83,11 +111,12 @@ struct ChatPayThreadView: View {
             }
             .padding(BSpacing.sm)
             .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-            .frame(maxWidth: .infinity, alignment: card.isMine ? .trailing : .leading)
+            .frame(maxWidth: 280, alignment: card.isMine ? .trailing : .leading)
         }
         .buttonStyle(.plain)
         .disabled(transfer == nil)
         .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: card.isMine ? .trailing : .leading)
     }
 
     private var composer: some View {

@@ -44,12 +44,20 @@ struct ChatPayThreadListView: View {
                     Text(preview(thread)).bFont(.callout).foregroundStyle(BColor.textSecondary).lineLimit(1)
                 }
                 Spacer(minLength: BSpacing.xs)
+                if let time = timeText(thread) {
+                    Text(time).bFont(.caption).foregroundStyle(BColor.textSecondary)
+                }
                 Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary)
             }
             .frame(minHeight: 64).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+    }
+
+    private func timeText(_ thread: ChatPayThread) -> String? {
+        guard let sentAt = thread.messages.last?.sentAt else { return nil }
+        return ActivityFormat.day(sentAt, locale: locale)
     }
 
     private func preview(_ thread: ChatPayThread) -> String {

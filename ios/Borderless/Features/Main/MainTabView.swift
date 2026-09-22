@@ -246,6 +246,7 @@ struct MainTabView: View {
         .task {
             let args = ProcessInfo.processInfo.arguments
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_MESSAGES") { await model.send.loadRecipientsIfNeeded(); if let mom = model.send.state.recipients.first { sheet = .chatPay(mom) } }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_POT") { sheet = .familyPot }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_BILLS") { await model.send.loadBalances(); sheet = .bills }

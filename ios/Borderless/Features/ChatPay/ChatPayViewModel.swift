@@ -34,6 +34,8 @@ final class ChatPayThreadViewModel {
         self.recipientID = recipientID
     }
 
+    private(set) var recipientIsTyping = false
+
     var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func load() async {
@@ -41,11 +43,19 @@ final class ChatPayThreadViewModel {
         watchLiveCards()
     }
 
+    /// Shows the bubble the instant it's tapped, so sending never feels like
+    /// nothing happened; a typing indicator covers the wait for the reply,
+    /// the same pattern as support chat.
     func sendDraft() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let threadID = thread?.id else { return }
+        guard !text.isEmpty, var thread else { return }
         draft = ""
-        try? await client.send(text, threadID: threadID, id: UUID().uuidString)
+        let id = UUID().uuidString
+        thread.messages.append(.text(ChatPayText(id: id, body: text, isMine: true)))
+        self.thread = thread
+        recipientIsTyping = true
+        try? await client.send(text, threadID: thread.id, id: id)
+        recipientIsTyping = false
         await load()
     }
 
