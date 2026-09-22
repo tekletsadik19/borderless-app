@@ -75,7 +75,7 @@ public struct NumberPad: View {
             // A bare "." is tiny and sits on the baseline: draw it large and centred.
             Text(label).font(.system(size: 44, weight: .bold)).offset(y: -6)
         } else if style == .plain {
-            Text(label).bFont(.keypad).fontWeight(.medium)
+            Text(label).bFont(.keypad, weight: .medium)
         } else {
             Text(label).bFont(.keypad)
         }

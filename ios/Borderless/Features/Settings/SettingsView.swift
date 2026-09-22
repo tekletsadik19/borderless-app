@@ -172,7 +172,7 @@ struct SettingsView: View {
             if BuildInfo.isSimulated {
                 Rectangle().fill(BColor.separator).frame(height: 1).padding(.leading, BSpacing.sm)
                 HStack(alignment: .top, spacing: BSpacing.sm) {
-                    Text("Simulated").bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.textPrimary)
+                    Text("Simulated").bFont(.caption, weight: .semibold).foregroundStyle(BColor.textPrimary)
                         .padding(.horizontal, BSpacing.xs).padding(.vertical, 3)
                         .background(BColor.gold.opacity(0.3), in: Capsule())
                     Text("This is a demo build. No real money moves and no real documents are collected.")

@@ -71,10 +71,10 @@ struct TrustedDevicesView: View {
             }
             Spacer(minLength: BSpacing.xs)
             if device.isCurrent {
-                Text("This device").bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.success)
+                Text("This device").bFont(.caption, weight: .semibold).foregroundStyle(BColor.success)
             } else {
                 Button { removing = device } label: {
-                    Text("Remove").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.danger).frame(minHeight: 44)
+                    Text("Remove").bFont(.callout, weight: .semibold).foregroundStyle(BColor.danger).frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
             }

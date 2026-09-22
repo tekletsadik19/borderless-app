@@ -84,9 +84,9 @@ struct FamilyPotView: View {
     private func members(_ pot: FamilyPot) -> some View {
         VStack(alignment: .leading, spacing: BSpacing.xs) {
             HStack {
-                Text("Members").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                Text("Members").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
                 Spacer()
-                if model.isOwner { Button { inviting = true } label: { Text("Invite").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent).frame(minHeight: 44) } }
+                if model.isOwner { Button { inviting = true } label: { Text("Invite").bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent).frame(minHeight: 44) } }
             }
             ForEach(pot.members) { member in
                 HStack {
@@ -117,7 +117,7 @@ struct FamilyPotView: View {
 
     private func activity(_ pot: FamilyPot) -> some View {
         VStack(alignment: .leading, spacing: BSpacing.xs) {
-            Text("Activity").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+            Text("Activity").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
             if pot.entries.isEmpty {
                 Text("Nothing yet. The first contribution shows up here for everyone.").bFont(.callout).foregroundStyle(BColor.textSecondary)
             }

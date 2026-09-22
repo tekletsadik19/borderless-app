@@ -52,7 +52,7 @@ struct ChatPayThreadView: View {
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityLabel(Text("Close"))
-                Text(ActivityFormat.initials(recipientName)).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                Text(ActivityFormat.initials(recipientName)).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
                     .frame(width: 36, height: 36).background(BColor.background, in: Circle())
                     .accessibilityHidden(true)
                 Text(verbatim: recipientName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
@@ -111,7 +111,7 @@ struct ChatPayThreadView: View {
 
     private func dayDivider(_ date: Date) -> some View {
         Text(ActivityFormat.day(date, locale: locale))
-            .bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+            .bFont(.caption, weight: .semibold).foregroundStyle(BColor.textSecondary)
             .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xxs)
             .background(BColor.surface, in: Capsule())
             .frame(maxWidth: .infinity)
@@ -163,7 +163,7 @@ struct ChatPayThreadView: View {
     /// A small, consistently-placed identity cue next to their messages, so a
     /// long thread is easier to scan at a glance.
     private var incomingAvatar: some View {
-        Text(ActivityFormat.initials(recipientName)).bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.accent)
+        Text(ActivityFormat.initials(recipientName)).bFont(.caption, weight: .semibold).foregroundStyle(BColor.accent)
             .frame(width: 24, height: 24).background(BColor.surface, in: Circle())
             .accessibilityHidden(true)
     }
@@ -217,12 +217,12 @@ struct ChatPayThreadView: View {
             case .pending where !request.isMine:
                 HStack(spacing: BSpacing.xs) {
                     Button { declining = request } label: {
-                        Text("Decline").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textPrimary)
+                        Text("Decline").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary)
                             .frame(maxWidth: .infinity, minHeight: 40).background(BColor.background, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     Button { Task { await model.respond(to: request, approve: true) }; onApproveRequest?(request) } label: {
-                        Text("Approve").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.onInk)
+                        Text("Approve").bFont(.callout, weight: .semibold).foregroundStyle(BColor.onInk)
                             .frame(maxWidth: .infinity, minHeight: 40).background(BColor.ink, in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -231,11 +231,11 @@ struct ChatPayThreadView: View {
                 Text("Waiting for an answer.").bFont(.caption).foregroundStyle(BColor.textSecondary)
             case .approved:
                 Label { Text("Approved") } icon: { Ph(.check, .bold, size: 12) }
-                    .bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.success)
+                    .bFont(.caption, weight: .semibold).foregroundStyle(BColor.success)
             case .declined(let reason):
                 VStack(alignment: .leading, spacing: 2) {
                     Label { Text("Declined") } icon: { Ph(.x, .bold, size: 12) }
-                        .bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.danger)
+                        .bFont(.caption, weight: .semibold).foregroundStyle(BColor.danger)
                     if let reason, !reason.isEmpty { Text(verbatim: reason).bFont(.caption).foregroundStyle(BColor.textSecondary) }
                 }
             }

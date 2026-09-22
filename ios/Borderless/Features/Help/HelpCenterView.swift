@@ -238,7 +238,7 @@ struct HelpSupportChatView: View {
                 .frame(width: BSize.avatar, height: BSize.avatar)
                 .background(BColor.background, in: Circle())
             VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                Text("Help article attached").bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                Text("Help article attached").bFont(.caption, weight: .semibold).foregroundStyle(BColor.textSecondary)
                 Text(verbatim: handoff.article.title).bFont(.headline).foregroundStyle(BColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }

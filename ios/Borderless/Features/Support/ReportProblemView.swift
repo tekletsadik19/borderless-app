@@ -135,7 +135,7 @@ struct ReportProblemView: View {
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {
-        Text(text).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+        Text(text).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
             .accessibilityAddTraits(.isHeader)
     }
 }

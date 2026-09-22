@@ -47,7 +47,7 @@ struct RecipientsTabView: View {
                 } else {
                     VStack(alignment: .leading, spacing: BSpacing.sm) {
                         if search.isEmpty {
-                            Text("All recipients").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                            Text("All recipients").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
                         }
                         VStack(spacing: 0) {
                             ForEach(filtered) { recipient in

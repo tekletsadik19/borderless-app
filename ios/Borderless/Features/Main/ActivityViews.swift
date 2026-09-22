@@ -51,7 +51,7 @@ struct StatusPill: View {
     let status: TransferStatus
 
     var body: some View {
-        Text(status.label).bFont(.caption).fontWeight(.semibold)
+        Text(status.label).bFont(.caption, weight: .semibold)
             .foregroundStyle(status.tone.foreground)
             .padding(.horizontal, BSpacing.xs).padding(.vertical, 3)
             .background(status.tone.background, in: Capsule())
@@ -154,7 +154,7 @@ struct TransferRow: View {
                     Text(transfer.recipientName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
                     HStack(spacing: BSpacing.xs) {
                         // Plain coloured words, not a pill: the list stays quiet.
-                        Text(transfer.status.label).bFont(.caption).fontWeight(.semibold).foregroundStyle(transfer.status.tone.foreground)
+                        Text(transfer.status.label).bFont(.caption, weight: .semibold).foregroundStyle(transfer.status.tone.foreground)
                         Text(verbatim: "·").bFont(.caption).foregroundStyle(BColor.textSecondary)
                         Text(ActivityFormat.day(transfer.createdAt, locale: locale)).bFont(.caption).foregroundStyle(BColor.textSecondary)
                     }
@@ -255,13 +255,13 @@ struct ActivityView: View {
                 ActivitySummary(transfers: transfers)
                 if !walletEntries.isEmpty {
                     VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                        Text("Wallet").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                        Text("Wallet").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
                         ForEach(walletEntries) { WalletEntryRow(entry: $0) }
                     }
                 }
                 ForEach(ActivityFormat.grouped(transfers, locale: locale), id: \.title) { group in
                     VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                        Text(group.title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                        Text(group.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
                         ForEach(group.items) { transfer in
                             TransferRow(transfer: transfer) { onOpen(transfer) }
                         }

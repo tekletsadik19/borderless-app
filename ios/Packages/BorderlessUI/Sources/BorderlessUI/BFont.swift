@@ -8,7 +8,7 @@ import SwiftUI
 /// back to Kefa, which clashes with the Latin type.
 enum BorderlessFonts {
     static let registered: Bool = {
-        for name in ["NotoSansEthiopic-Regular", "NotoSansEthiopic-Medium", "NotoSansEthiopic-SemiBold", "NotoSansEthiopic-Bold", "BricolageGrotesque-ExtraBold"] {
+        for name in ["NotoSansEthiopic-Regular", "NotoSansEthiopic-Medium", "NotoSansEthiopic-SemiBold", "NotoSansEthiopic-Bold", "BricolageGrotesque-SemiBold", "BricolageGrotesque-Bold", "BricolageGrotesque-ExtraBold"] {
             guard let url = Bundle.module.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
                 ?? Bundle.module.url(forResource: name, withExtension: "ttf")
             else { continue }
@@ -22,34 +22,57 @@ enum BorderlessFonts {
 /// Noto Sans Ethiopic for Amharic and Tigrinya so both scripts share one
 /// sans-serif voice. Ge'ez runs 20-40% wider and taller than Latin, so
 /// text should wrap rather than truncate.
+///
+/// Body text stays the system font (SF Pro) everywhere Bricolage isn't used
+/// — chat bubbles, list rows, buttons, badges, all of it — the way Apple's
+/// own apps and most native iOS apps do: it loads instantly, scales with
+/// every accessibility setting, and never feels like a foreign import.
 public struct BFont: ViewModifier {
     public enum Style { case amount, hero, display, largeTitle, title, headline, body, callout, caption, keypad }
 
     private let style: Style
+    /// `.custom(_:fixedSize:)` opts out of Dynamic Type *and* SwiftUI's usual
+    /// `.fontWeight()` cascade, which is why that modifier silently did
+    /// nothing when chained after `.bFont()` on a custom face. This takes
+    /// the weight directly instead.
+    private let weightOverride: Font.Weight?
     @ScaledMetric private var size: CGFloat
     @Environment(\.locale) private var locale
 
-    public init(_ style: Style) {
+    public init(_ style: Style, weight: Font.Weight? = nil) {
         self.style = style
+        self.weightOverride = weight
         _size = ScaledMetric(wrappedValue: Self.token(style).size)
     }
 
     public func body(content: Content) -> some View {
         let token = Self.token(style)
+        let weight = weightOverride ?? token.weight
         let usesEthiopic = ["am", "ti"].contains(locale.language.languageCode?.identifier ?? "")
         return content
-            .font(Self.font(token, size: size, ethiopic: usesEthiopic))
+            .font(Self.font(token, weight: weight, size: size, ethiopic: usesEthiopic))
             .lineSpacing(usesEthiopic ? size * 0.12 : (token.face == .display ? -size * 0.08 : 0))
             .tracking(!usesEthiopic && token.face == .display ? -size * 0.02 : 0)
     }
 
-    private static func font(_ token: (size: CGFloat, weight: Font.Weight, face: BFace), size: CGFloat, ethiopic: Bool) -> Font {
+    private static func font(_ token: (size: CGFloat, weight: Font.Weight, face: BFace), weight: Font.Weight, size: CGFloat, ethiopic: Bool) -> Font {
         _ = BorderlessFonts.registered
         switch (token.face, ethiopic) {
         case (.display, true): return .custom("NotoSansEthiopic-Bold", fixedSize: size)
-        case (.display, false): return .custom("BricolageGrotesque-ExtraBold", fixedSize: size)
-        case (.text, true): return Self.ethiopic(size: size, weight: token.weight)
-        case (.text, false): return .system(size: size, weight: token.weight)
+        case (.display, false): return .custom(Self.bricolage(weight), fixedSize: size)
+        case (.text, true): return Self.ethiopic(size: size, weight: weight)
+        case (.text, false): return .system(size: size, weight: weight)
+        }
+    }
+
+    /// Money gets the heaviest cut; a screen title one step down, so a
+    /// balance figure still outweighs a heading around it, not the same
+    /// loudness twice on one screen.
+    private static func bricolage(_ weight: Font.Weight) -> String {
+        switch weight {
+        case .semibold: "BricolageGrotesque-SemiBold"
+        case .bold: "BricolageGrotesque-Bold"
+        default: "BricolageGrotesque-ExtraBold"
         }
     }
 
@@ -82,5 +105,5 @@ public struct BFont: ViewModifier {
 }
 
 public extension View {
-    func bFont(_ style: BFont.Style) -> some View { modifier(BFont(style)) }
+    func bFont(_ style: BFont.Style, weight: Font.Weight? = nil) -> some View { modifier(BFont(style, weight: weight)) }
 }

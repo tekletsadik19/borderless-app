@@ -38,6 +38,9 @@ struct SendState: Equatable {
     var isQuoting = false
     var recipients: [Recipient] = []
     var recipientsLoaded = false
+    /// False until the wallet has answered at least once, so Home can tell
+    /// "still loading" apart from "genuinely holds nothing".
+    var balancesLoaded = false
     var isLoadingRecipients = false
     var draft = Draft()
     var selected: Recipient?
@@ -208,6 +211,7 @@ extension SendState {
 
         case .balancesLoaded(let list):
             state.balances = list
+            state.balancesLoaded = true
 
         case .purposeSelected(let purpose):
             guard state.step == .details else { return nil }

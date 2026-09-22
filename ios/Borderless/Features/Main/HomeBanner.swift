@@ -80,11 +80,11 @@ struct HomeBannerView: View {
     private var compactBody: some View {
         HStack(spacing: BSpacing.sm) {
             Ph(icon, iconWeight, size: 20).foregroundStyle(tint).accessibilityHidden(true)
-            Text(title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textPrimary).lineLimit(2)
+            Text(title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary).lineLimit(2)
             Spacer(minLength: BSpacing.xs)
             if let cta {
                 Button { onAction(cta.action) } label: {
-                    Text(cta.title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                    Text(cta.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -113,7 +113,7 @@ struct HomeBannerView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let cta {
                     Button { onAction(cta.action) } label: {
-                        Text(cta.title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                        Text(cta.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
                             .frame(minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }

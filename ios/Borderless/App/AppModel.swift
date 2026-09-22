@@ -26,6 +26,8 @@ final class AppModel {
     private let notifier: any TransferNotifier
     /// A tapped notification waiting for the main screen to open it.
     var pendingRoute: NotificationRoute?
+    /// A Home Screen long-press quick action waiting for the main screen to open it.
+    var pendingQuickAction: HomeQuickAction?
     private let splashDuration: Duration
 
     /// The language the UI is shown in: the onboarding choice until an

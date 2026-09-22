@@ -69,7 +69,7 @@ struct ReviewView: View {
                 Ph(.shieldCheck, .fill, size: 16).foregroundStyle(BColor.textSecondary)
                 Text("Only send to people you know and trust.").bFont(.caption).foregroundStyle(BColor.textSecondary)
                 Button { showsTips = true } label: {
-                    Text("Learn more").bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                    Text("Learn more").bFont(.caption, weight: .semibold).foregroundStyle(BColor.accent)
                 }
                 .buttonStyle(.plain)
             }
@@ -94,7 +94,7 @@ struct ReviewView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(state.acknowledgedRisk ? .isSelected : [])
                 Button { showsTips = true } label: {
-                    Text("How to avoid scams").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                    Text("How to avoid scams").bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
                 }
                 .buttonStyle(.plain)
             }

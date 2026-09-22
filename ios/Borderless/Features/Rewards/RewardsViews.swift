@@ -95,7 +95,7 @@ struct InviteFriendsView: View {
                     HStack {
                         Text(verbatim: invite.displayName).bFont(.body).foregroundStyle(BColor.textPrimary)
                         Spacer(minLength: BSpacing.sm)
-                        Text(RewardsPresentation.statusText(invite.state)).bFont(.caption).fontWeight(.semibold)
+                        Text(RewardsPresentation.statusText(invite.state)).bFont(.caption, weight: .semibold)
                             .foregroundStyle(invite.state == .firstTransferDone ? BColor.success : BColor.textSecondary)
                             .multilineTextAlignment(.trailing)
                     }

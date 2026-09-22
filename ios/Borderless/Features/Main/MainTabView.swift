@@ -179,6 +179,16 @@ struct MainTabView: View {
             }
             model.pendingRoute = nil
         }
+        // A Home Screen long-press quick action (#8): skips opening the app
+        // to a blank Home first.
+        .task(id: model.pendingQuickAction) {
+            guard let action = model.pendingQuickAction else { return }
+            switch action {
+            case .send: openSend(nil)
+            case .addMoney: handle(.addMoney(.eur))
+            }
+            model.pendingQuickAction = nil
+        }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .comingSoon(let title):

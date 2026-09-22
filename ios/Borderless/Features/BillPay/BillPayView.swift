@@ -73,7 +73,7 @@ struct BillPayView: View {
 
     private func chip(_ title: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).bFont(.callout).fontWeight(.semibold)
+            Text(title).bFont(.callout, weight: .semibold)
                 .foregroundStyle(selected ? BColor.onInk : BColor.textPrimary)
                 .padding(.horizontal, BSpacing.sm).frame(minHeight: 44)
                 .background(selected ? BColor.ink : BColor.surface, in: Capsule())

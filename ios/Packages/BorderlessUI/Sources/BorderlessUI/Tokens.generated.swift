@@ -59,8 +59,8 @@ public enum BSize {
 public enum BTypography {
     public static let hero = (size: CGFloat(48), weight: Font.Weight.heavy, face: BFace.display)
     public static let display = (size: CGFloat(38), weight: Font.Weight.heavy, face: BFace.display)
-    public static let largeTitle = (size: CGFloat(30), weight: Font.Weight.heavy, face: BFace.display)
-    public static let title = (size: CGFloat(21), weight: Font.Weight.heavy, face: BFace.display)
+    public static let largeTitle = (size: CGFloat(30), weight: Font.Weight.bold, face: BFace.display)
+    public static let title = (size: CGFloat(21), weight: Font.Weight.semibold, face: BFace.display)
     public static let headline = (size: CGFloat(16), weight: Font.Weight.semibold, face: BFace.text)
     public static let body = (size: CGFloat(16), weight: Font.Weight.regular, face: BFace.text)
     public static let callout = (size: CGFloat(14), weight: Font.Weight.regular, face: BFace.text)

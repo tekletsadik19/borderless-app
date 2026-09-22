@@ -152,6 +152,7 @@ final class SendViewModel {
         fresh.recipients = state.recipients
         fresh.recipientsLoaded = state.recipientsLoaded
         fresh.balances = state.balances
+        fresh.balancesLoaded = state.balancesLoaded
         fresh.sentBefore = state.sentBefore
         state = fresh
     }

@@ -9,7 +9,7 @@ struct SettingsGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BSpacing.xs) {
-            Text(title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+            Text(title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
                 .padding(.leading, BSpacing.xs)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) { content }
@@ -57,7 +57,7 @@ struct SettingsRow: View {
                     Text(title).bFont(.body).foregroundStyle(BColor.textPrimary)
                     Spacer(minLength: BSpacing.xs)
                     if let badge {
-                        Text(badge).bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.textPrimary)
+                        Text(badge).bFont(.caption, weight: .semibold).foregroundStyle(BColor.textPrimary)
                             .padding(.horizontal, BSpacing.xs).padding(.vertical, 3)
                             .background(BColor.gold.opacity(0.3), in: Capsule())
                     }

@@ -170,7 +170,7 @@ private struct AlertRow: View {
                 HStack(spacing: BSpacing.xs) {
                     Text("Target: \(alert.targetRate, format: .number.precision(.fractionLength(1)))").bFont(.callout).foregroundStyle(BColor.textSecondary)
                     if alert.isTriggered {
-                        Text("Reached!").bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.success)
+                        Text("Reached!").bFont(.caption, weight: .semibold).foregroundStyle(BColor.success)
                             .padding(.horizontal, BSpacing.xs).padding(.vertical, 2)
                             .background(BColor.success.opacity(0.15), in: Capsule())
                     }
@@ -211,7 +211,7 @@ private struct EditAlertSheet: View {
                             .bFont(.title).foregroundStyle(BColor.textPrimary)
                     }
                     VStack(alignment: .leading, spacing: BSpacing.sm) {
-                        Text("Alert me when the rate reaches").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+                        Text("Alert me when the rate reaches").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
                             .accessibilityAddTraits(.isHeader)
                         HStack {
                             Text("1 EUR =").bFont(.headline).foregroundStyle(BColor.textPrimary)

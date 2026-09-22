@@ -5,6 +5,7 @@ import UserNotifications
 
 @main
 struct BorderlessApp: App {
+    @UIApplicationDelegateAdaptor(QuickActionAppDelegate.self) private var appDelegate
     @State private var model = AppModel(
         store: BorderlessApp.makeStore(),
         biometrics: LocalBiometricAuthenticator(),
@@ -59,6 +60,8 @@ struct BorderlessApp: App {
                     let router = NotificationRouter { [model] route in model.pendingRoute = route }
                     self.router = router
                     UNUserNotificationCenter.current().delegate = router
+                    appDelegate.onQuickAction = { [model] action in model.pendingQuickAction = action }
+                    if let launch = appDelegate.launchQuickAction { model.pendingQuickAction = launch }
                 }
         }
     }

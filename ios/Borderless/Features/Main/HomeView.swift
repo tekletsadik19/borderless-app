@@ -69,7 +69,6 @@ struct HomeView: View {
     @AppStorage("hideBalances") private var hideBalances = false
     @AppStorage("accountFrozen") private var frozen = false
     @State private var dismissedBanners: Set<String> = []
-    @State private var showsMore = false
     @State private var pendingRequest: PendingMoneyRequest?
     @Environment(\.locale) private var locale
 
@@ -82,23 +81,23 @@ struct HomeView: View {
                 wallet
                 promo
                 recipientsStrip
+                servicesStrip
                 activity
             }
             .padding(.horizontal, BSpacing.lg)
             .padding(.bottom, BSpacing.xl)
         }
         .scrollIndicators(.hidden)
+        .refreshable {
+            await send.loadHistoryIfNeeded(force: true)
+            await send.loadBalances()
+            await loadPendingRequest()
+        }
         .background(BColor.background)
-        .sheet(isPresented: $showsMore) { moreSheet }
         .task {
             await send.loadRecipientsIfNeeded()
             await send.loadBalances()
             await send.loadHistoryIfNeeded()
-            await loadPendingRequest()
-        }
-        .refreshable {
-            await send.loadHistoryIfNeeded(force: true)
-            await send.loadBalances()
             await loadPendingRequest()
         }
     }
@@ -254,8 +253,7 @@ struct HomeView: View {
                     }
                 }
                 .accessibilityHidden(true)
-                Text(liveMessage).bFont(.callout)
-                    .fontWeight(needsSender ? .semibold : .regular)
+                Text(liveMessage).bFont(.callout, weight: needsSender ? .semibold : .regular)
                     .foregroundStyle(needsSender ? BColor.onHero : BColor.onHeroMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -294,9 +292,12 @@ struct HomeView: View {
 
     @ViewBuilder private var wallet: some View {
         if !balances.isEmpty {
-            WalletCard(balances: balances, selected: $currency, hidden: $hideBalances, onAction: onAction, onMore: moreServices.isEmpty ? nil : { showsMore = true })
-        } else if flags.wallet && send.state.recipientsLoaded {
-            // No balance yet: sending stays the main action; the wallet is offered, not hidden.
+            WalletCard(balances: balances, selected: $currency, hidden: $hideBalances, onAction: onAction)
+        } else if flags.wallet && !send.state.balancesLoaded {
+            // The balance hasn't answered yet: say so, don't imply it's empty.
+            walletSkeleton
+        } else if flags.wallet {
+            // Loaded and genuinely empty: sending stays the main action; the wallet is offered, not hidden.
             PrimaryButton("Send money", icon: .paperPlaneTilt) { onAction(.send(nil, from: currency)) }
                 .disabled(frozen)
             Button { onAction(.addMoney(.eur)) } label: {
@@ -315,6 +316,18 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// Same shape as the real balance card, so nothing jumps when it swaps in.
+    private var walletSkeleton: some View {
+        VStack(alignment: .leading, spacing: BSpacing.md) {
+            VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 96, height: 14)
+                RoundedRectangle(cornerRadius: 8).fill(BColor.surface).frame(width: 160, height: 40)
+            }
+            RoundedRectangle(cornerRadius: BRadius.md).fill(BColor.surface).frame(height: 56)
+        }
+        .accessibilityHidden(true)
     }
 
     // MARK: Recipients
@@ -354,6 +367,10 @@ struct HomeView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("send-again-\(recipient.id)")
+                        // Hold for a shortcut: repeat the last amount, or a common one,
+                        // without opening the full flow.
+                        .contextMenu { quickSendMenu(recipient) }
                     }
                 }
             }
@@ -365,41 +382,61 @@ struct HomeView: View {
         name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
     }
 
+    /// The amount last sent to this person, so "send again" can mean exactly that.
+    private func lastAmount(_ recipient: Recipient) -> Int64? {
+        send.transfers.first { $0.recipientName == recipient.displayName }?.send.minorUnits
+    }
+
+    @ViewBuilder private func quickSendMenu(_ recipient: Recipient) -> some View {
+        if let lastMinor = lastAmount(recipient) {
+            let money = currency.money(lastMinor)
+            Button {
+                onAction(.send(String(lastMinor / 100), to: recipient, from: currency))
+            } label: {
+                Label { Text("Send \(money.formatted(in: locale)) again") } icon: { Ph(.paperPlaneTilt, .bold, size: 16) }
+            }
+        }
+        ForEach(currency.presets, id: \.self) { preset in
+            Button {
+                onAction(.send(String(preset), to: recipient, from: currency))
+            } label: {
+                Text(currency.money(Int64(preset) * 100).formatted(in: locale))
+            }
+        }
+        Button { onAction(.openThread(recipient)) } label: {
+            Label { Text("Message") } icon: { Ph(.chatCircleDots, .regular, size: 16) }
+        }
+    }
+
     // MARK: Services
 
     private var moreServices: [HomeService] { HomeService.allCases.filter(flags.services.contains) }
 
-    /// Everything beyond sending, one tap behind "More" so Home stays about money.
-    private var moreSheet: some View {
-        VStack(alignment: .leading, spacing: BSpacing.sm) {
-            Text("More ways to help").bFont(.title).foregroundStyle(BColor.textPrimary)
-                .padding(.top, BSpacing.lg)
-            ForEach(moreServices) { service in
-                Button {
-                    showsMore = false
-                    // Let the sheet close before the next one opens.
-                    Task { try? await Task.sleep(for: .milliseconds(350)); onAction(.service(service)) }
-                } label: {
+    /// Shown directly, not tucked behind another tap: rounded-square tiles,
+    /// the same footprint as "Send again" so the two rows read as a pair.
+    @ViewBuilder private var servicesStrip: some View {
+        if !moreServices.isEmpty {
+            VStack(alignment: .leading, spacing: BSpacing.sm) {
+                Text("More ways to send").bFont(.headline).foregroundStyle(BColor.textPrimary)
+                ScrollView(.horizontal) {
                     HStack(spacing: BSpacing.sm) {
-                        Ph(service.icon, .regular, size: 22).foregroundStyle(BColor.accent)
-                            .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(service.title).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                            Text(service.subtitle).bFont(.callout).foregroundStyle(BColor.textSecondary)
+                        ForEach(moreServices) { service in
+                            Button { onAction(.service(service)) } label: {
+                                VStack(spacing: BSpacing.xs) {
+                                    Ph(service.icon, .regular, size: 22).foregroundStyle(BColor.accent)
+                                        .frame(width: 56, height: 56)
+                                        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+                                    Text(service.title).bFont(.caption).foregroundStyle(BColor.textPrimary)
+                                        .lineLimit(1).minimumScaleFactor(0.8).frame(width: 76)
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
-                        Spacer(minLength: 0)
-                        Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary)
                     }
-                    .frame(minHeight: 56).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .scrollIndicators(.hidden)
             }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, BSpacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(BColor.background)
-        .presentationDetents([.medium, .large])
     }
 
     // MARK: Activity
@@ -413,7 +450,7 @@ struct HomeView: View {
                 Spacer()
                 if send.transfers.count > Self.activityLimit {
                     Button { onAction(.allActivity) } label: {
-                        Text("See all").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                        Text("See all").bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

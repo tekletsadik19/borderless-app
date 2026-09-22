@@ -44,7 +44,7 @@ struct SplitView: View {
                     .bFont(.title).monospacedDigit()
                     .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
             }
-            Text("Who").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+            Text("Who").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
             ForEach(model.recipients) { person in personRow(person) }
             Picker("Split by", selection: Binding(get: { model.mode }, set: model.setMode)) {
                 Text("Percent").tag(SplitViewModel.Mode.percent)

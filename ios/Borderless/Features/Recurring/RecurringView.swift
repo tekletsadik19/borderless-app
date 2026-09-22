@@ -102,7 +102,7 @@ struct RecurringView: View {
 
     private func chip(_ title: LocalizedStringKey, _ icon: PhIcon, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.textPrimary)
+            Text(title).bFont(.caption, weight: .semibold).foregroundStyle(BColor.textPrimary)
                 .padding(.horizontal, BSpacing.xs).frame(minHeight: 44)
                 .background(BColor.background, in: Capsule())
         }
