@@ -24,38 +24,30 @@ struct RecipientsTabView: View {
         return recipients.filter { $0.displayName.localizedCaseInsensitiveContains(query) || $0.resolvedName.localizedCaseInsensitiveContains(query) }
     }
 
-    /// Plain rows, no separators of our own: a `List` is what makes swipe
-    /// actions (send / delete) work, the pattern every contacts app uses.
     var body: some View {
-        List {
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BSpacing.md) {
                 header
                 if loaded && !recipients.isEmpty { searchField }
-            }
-            .listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-
-            if !loaded {
-                skeletonRows
-            } else if recipients.isEmpty {
-                emptyRow
-            } else if filtered.isEmpty {
-                Text("No one matches \"\(search)\".").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                    .frame(maxWidth: .infinity).padding(.vertical, BSpacing.lg)
-                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
-            } else {
-                ForEach(filtered) { recipient in
-                    row(recipient)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                if !loaded {
+                    skeleton
+                } else if recipients.isEmpty {
+                    empty
+                } else if filtered.isEmpty {
+                    Text("No one matches \"\(search)\".").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                        .frame(maxWidth: .infinity).padding(.vertical, BSpacing.lg)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(filtered) { recipient in
+                            row(recipient)
+                            if recipient.id != filtered.last?.id { Rectangle().fill(BColor.separator).frame(height: 1).padding(.leading, 60) }
+                        }
+                    }
                 }
             }
+            .padding(.horizontal, BSpacing.lg)
+            .padding(.bottom, BSpacing.xl)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .padding(.horizontal, BSpacing.lg)
         .scrollIndicators(.hidden)
         .background(BColor.background)
         .refreshable { await send.reloadRecipients() }
@@ -123,63 +115,59 @@ struct RecipientsTabView: View {
     }
 
     private func row(_ recipient: Recipient) -> some View {
-        VStack(spacing: 0) {
-        HStack(spacing: BSpacing.xs) {
-            Button { selected = recipient } label: {
-                HStack(spacing: BSpacing.sm) {
-                    Text(verbatim: ActivityFormat.initials(recipient.displayName)).bFont(.headline).foregroundStyle(BColor.accent)
-                        .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
-                        Text(verbatim: "\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption)
-                            .foregroundStyle(BColor.textSecondary).lineLimit(1)
+        SwipeableRow(
+            leading: .init(title: "Send", icon: .paperPlaneTilt, tint: BColor.accent) { onSend(recipient) },
+            trailing: .init(title: "Delete", icon: .x, tint: BColor.danger) { Task { await delete(recipient) } }
+        ) {
+            HStack(spacing: BSpacing.xs) {
+                Button { selected = recipient } label: {
+                    HStack(spacing: BSpacing.sm) {
+                        Text(verbatim: ActivityFormat.initials(recipient.displayName)).bFont(.headline).foregroundStyle(BColor.accent)
+                            .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
+                            Text(verbatim: "\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption)
+                                .foregroundStyle(BColor.textSecondary).lineLimit(1)
+                        }
                     }
+                    .frame(minHeight: BSize.row)
+                    .contentShape(Rectangle())
                 }
-                .frame(minHeight: BSize.row)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(Text("Shows options for this recipient"))
+                // One tap, right on the row: messaging shouldn't be hidden behind another screen.
+                Button { onMessage(recipient) } label: {
+                    Ph(.chatCircleDots, .regular, size: 20).foregroundStyle(BColor.accent)
+                        .frame(width: 44, height: 44).background(BColor.surface, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Message \(recipient.displayName)"))
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(Text("Shows options for this recipient"))
-            // One tap, right on the row: messaging shouldn't be hidden behind another screen.
-            Button { onMessage(recipient) } label: {
-                Ph(.chatCircleDots, .regular, size: 20).foregroundStyle(BColor.accent)
-                    .frame(width: 44, height: 44).background(BColor.surface, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Message \(recipient.displayName)"))
         }
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { Task { await delete(recipient) } } label: { Label { Text("Delete") } icon: { Ph(.x, .bold, size: 16) } }
-        }
-        .swipeActions(edge: .leading) {
-            Button { onSend(recipient) } label: { Label { Text("Send") } icon: { Ph(.paperPlaneTilt, .bold, size: 16) } }
-                .tint(BColor.accent)
-        }
-        if recipient.id != filtered.last?.id {
-            Rectangle().fill(BColor.separator).frame(height: 1).padding(.leading, 60)
-        }
-        }
+        .accessibilityAction(named: Text("Send money")) { onSend(recipient) }
+        .accessibilityAction(named: Text("Delete")) { Task { await delete(recipient) } }
     }
 
-    private var skeletonRows: some View {
-        ForEach(0..<3, id: \.self) { _ in
-            HStack(spacing: BSpacing.sm) {
-                Circle().fill(BColor.surface).frame(width: 48, height: 48)
-                VStack(alignment: .leading, spacing: BSpacing.xs) {
-                    RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 120, height: 14)
-                    RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 200, height: 10)
+    private var skeleton: some View {
+        VStack(spacing: BSpacing.sm) {
+            ForEach(0..<3, id: \.self) { _ in
+                HStack(spacing: BSpacing.sm) {
+                    Circle().fill(BColor.surface).frame(width: 48, height: 48)
+                    VStack(alignment: .leading, spacing: BSpacing.xs) {
+                        RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 120, height: 14)
+                        RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 200, height: 10)
+                    }
+                    Spacer()
                 }
-                Spacer()
+                .frame(minHeight: BSize.row)
             }
-            .frame(minHeight: BSize.row)
-            .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
         }
         .accessibilityHidden(true)
     }
 
-    private var emptyRow: some View {
+    private var empty: some View {
         VStack(spacing: BSpacing.sm) {
             RouteIllustration(dotted: BColor.separator, plane: BColor.gold).frame(height: 56)
             Text("No recipients yet").bFont(.headline).foregroundStyle(BColor.textPrimary)
@@ -190,7 +178,6 @@ struct RecipientsTabView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, BSpacing.xl)
-        .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
     }
 
     private func rename(_ recipient: Recipient, to name: String) async -> Bool {
