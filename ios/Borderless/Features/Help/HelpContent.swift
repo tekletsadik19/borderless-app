@@ -32,11 +32,11 @@ enum HelpTopic: String, CaseIterable, Identifiable, Hashable {
 
     var title: HelpText {
         switch self {
-        case .sending: HelpText("Sending money")
-        case .fees: HelpText("Fees and rates")
-        case .holds: HelpText("Holds and reviews")
-        case .security: HelpText("Security and scams")
-        case .wallet: HelpText("Wallet and adding money")
+        case .sending: HelpText("Sending money", am: "ገንዘብ መላክ", om: "Maallaqa erguu", ti: "ገንዘብ ምልኣኽ")
+        case .fees: HelpText("Fees and rates", am: "ክፍያዎች እና ተመኖች", om: "Kaffaltii fi gatii", ti: "ክፍሊታትን ተመንን")
+        case .holds: HelpText("Holds and reviews", am: "ማቆየት እና ግምገማዎች", om: "Qabuu fi gamaaggama", ti: "ምቛም ከምኡ'ውን ግምገማታት")
+        case .security: HelpText("Security and scams", am: "ደህንነት እና ማጭበርበሮች", om: "Nageenya fi gowwoomsaa", ti: "ድሕንነትን ምትላልን")
+        case .wallet: HelpText("Wallet and adding money", am: "ቦርሳ እና ገንዘብ ማስገባት", om: "Warqii fi maallaqa dabaluu", ti: "ዋሌት ከምኡ'ውን ገንዘብ ምውሳኽ")
         }
     }
 }
@@ -81,8 +81,8 @@ enum HelpLibrary {
     static let articles: [HelpArticle] = [
         HelpArticle(
             id: "send-first-transfer", topic: .sending,
-            title: HelpText("How to send money"),
-            summary: HelpText("Amount, recipient, review, done."),
+            title: HelpText("How to send money", am: "ገንዘብ እንዴት መላክ ይቻላል", om: "Maallaqa akkamiin ergamu", ti: "ገንዘብ ብኸመይ ይልኣኽ"),
+            summary: HelpText("Amount, recipient, review, done.", am: "መጠን፣ ተቀባይ፣ ገምግም፣ ተከናውኗል።", om: "Hamma, fudhataa, gamaaggama, xumura.", ti: "መጠን፣ ተቐባሊ፣ ገምግም፣ ተፈጺሙ።"),
             body: HelpText("""
             Tap Send, enter how much you want to send, and choose who receives it. You see exactly what they will get before you commit.
 
@@ -92,8 +92,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "send-track", topic: .sending,
-            title: HelpText("Tracking a transfer"),
-            summary: HelpText("What each status means."),
+            title: HelpText("Tracking a transfer", am: "ዝውውርን መከታተል", om: "Dabarsa hordofuu", ti: "ምስግጋር ምክትታል"),
+            summary: HelpText("What each status means.", am: "እያንዳንዱ ሁኔታ ምን ማለት ነው።", om: "Haalli tokkoon tokkoo maal jechuu?", ti: "ነፍሲ ወከፍ ኩነታት እንታይ ማለት'ዩ።"),
             body: HelpText("""
             Open Activity and tap a transfer to see its tracker. The steps are: received, being checked, on its way, and delivered.
 
@@ -103,8 +103,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "send-cancel-refund", topic: .sending,
-            title: HelpText("Cancelling a transfer and getting a refund"),
-            summary: HelpText("When you can cancel and when the money returns."),
+            title: HelpText("Cancelling a transfer and getting a refund", am: "ዝውውር መሰረዝ እና ገንዘብ ማስመለስ", om: "Dabarsa haquu fi deebii argachuu", ti: "ምስግጋር ምስራዝን ገንዘብ ምምላስን"),
+            summary: HelpText("When you can cancel and when the money returns.", am: "መቼ ማቋረጥ እንደሚችሉ እና ገንዘቡ መቼ እንደሚመለስ።", om: "Yoom haquu dandeessu fi maallaqni yoom deebi'u.", ti: "መዓስ ከተቛርጹ ከምኡ'ውን ገንዘብ መዓስ ይምለስ።"),
             body: HelpText("""
             You can cancel a transfer from its tracker until it is on its way to the recipient. After that, the money has left and cancelling is no longer possible.
 
@@ -114,8 +114,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "fees-quote", topic: .fees,
-            title: HelpText("Understanding your quote"),
-            summary: HelpText("The fee, the rate and what arrives are shown up front."),
+            title: HelpText("Understanding your quote", am: "ግምትዎን መረዳት", om: "Tilmaama kee hubachuu", ti: "ግምትኻ ምርዳእ"),
+            summary: HelpText("The fee, the rate and what arrives are shown up front.", am: "ክፍያው፣ ተመኑ እና የሚደርሰው ቀድመው ይታያሉ።", om: "Kaffaltii, gatii fi kan ga'u duraan agarsiifama.", ti: "ክፍሊት፣ ተመን ከምኡ'ውን ዝበጽሕ ቀዲሙ ይረአ።"),
             body: HelpText("""
             Before you confirm, the quote shows three things: the fee we charge, the exchange rate, and the exact amount your recipient receives.
 
@@ -123,8 +123,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "fees-rate-lock", topic: .fees,
-            title: HelpText("Rate lock"),
-            summary: HelpText("Your rate is protected for a short time."),
+            title: HelpText("Rate lock", am: "ተመን ቁልፍ", om: "Gatii cufuu", ti: "ተመን ቁሊፍ"),
+            summary: HelpText("Your rate is protected for a short time.", am: "ተመንዎ ለአጭር ጊዜ ይጠበቃል።", om: "Gatiin kee yeroo gabaabaafiif eegama.", ti: "ተመንካ ንሓጺር ግዜ ይሕሎ።"),
             body: HelpText("""
             Exchange rates move all day. When you reach the review screen, we lock your rate for a short window and show a countdown.
 
@@ -132,8 +132,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "fees-convert", topic: .fees,
-            title: HelpText("Converting currencies"),
-            summary: HelpText("Swap between wallet currencies at a clear rate."),
+            title: HelpText("Converting currencies", am: "ገንዘብ መቀየር", om: "Maallaqa jijjiiruu", ti: "ገንዘብ ምቕያር"),
+            summary: HelpText("Swap between wallet currencies at a clear rate.", am: "በቦርሳ ገንዘቦች መካከል በግልጽ ተመን ይቀያይሩ።", om: "Maallaqa warqii gidduu gatii ifaan jijjiiri.", ti: "ናይ ዋሌት ገንዘባት ብንጹር ተመን ቀያይር።"),
             body: HelpText("""
             If you hold more than one currency in your wallet, you can convert between them. Pick the two currencies and an amount, and we show the rate and what you get.
 
@@ -141,8 +141,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "holds-why", topic: .holds,
-            title: HelpText("Why a transfer can be held"),
-            summary: HelpText("Safety checks that protect you and your family."),
+            title: HelpText("Why a transfer can be held", am: "ዝውውር ለምን ሊቆይ ይችላል", om: "Maaliif dabarsi qabamuu danda'a", ti: "ስለምንታይ ምስግጋር ክቛም ይኽእል"),
+            summary: HelpText("Safety checks that protect you and your family.", am: "እርስዎን እና ቤተሰብዎን የሚጠብቁ የደህንነት ምርመራዎች።", om: "Sakatta'iinsa nageenya si fi maatii kee eegu.", ti: "ንዓኻን ስድራኻን ዝሕልዉ ናይ ድሕንነት ምርመራታት።"),
             body: HelpText("""
             Financial rules require us to check some transfers before they are sent. A transfer may be held for a review when it is larger than usual, when it is your first transfer to a new recipient, or when we need to confirm your identity.
 
@@ -150,8 +150,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "holds-expect", topic: .holds,
-            title: HelpText("What to expect during a review"),
-            summary: HelpText("Timing and what we may ask for."),
+            title: HelpText("What to expect during a review", am: "በግምገማ ጊዜ ምን ይጠብቁ", om: "Yeroo gamaaggamaa maal eegdu", ti: "ኣብ ግዜ ግምገማ እንታይ ተጸበ"),
+            summary: HelpText("Timing and what we may ask for.", am: "ጊዜ እና ምን ልንጠይቅ እንችላለን።", om: "Yeroo fi maal gaafachuu dandeenya.", ti: "ግዜን ከምኡ'ውን እንታይ ክንሓትት ንኽእል።"),
             body: HelpText("""
             Most reviews finish within a few hours. Some take up to one business day.
 
@@ -161,8 +161,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "security-scams", topic: .security,
-            title: HelpText("Staying safe from scams"),
-            summary: HelpText("Five checks before you send."),
+            title: HelpText("Staying safe from scams", am: "ከማጭበርበሮች መጠበቅ", om: "Gowwoomsaa irraa of eeguu", ti: "ካብ ምትላል ምጥንቃቕ"),
+            summary: HelpText("Five checks before you send.", am: "ከመላክዎ በፊት አምስት ምርመራዎች።", om: "Osoo hin ergiin dura sakatta'iinsa shan.", ti: "ቅድሚ ምልኣኽካ ሓሙሽተ ምርመራታት።"),
             body: HelpText("""
             Borderless will never ask for your passcode or a one-time code, by message, call or email. Anyone who does is not us.
 
@@ -172,8 +172,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "security-account", topic: .security,
-            title: HelpText("Protecting your account"),
-            summary: HelpText("Passcode, biometrics and freezing."),
+            title: HelpText("Protecting your account", am: "መለያዎን መጠበቅ", om: "Herrega kee eeguu", ti: "ኣካውንትኻ ምሕላው"),
+            summary: HelpText("Passcode, biometrics and freezing.", am: "የይለፍ ቁጥር፣ ባዮሜትሪክስ እና ማቀዝቀዝ።", om: "Jecha darbii, baayoomeetriksii fi cufuu.", ti: "ፓስኮድ፣ ባዮሜትሪክስ ከምኡ'ውን ምቕዛን።"),
             body: HelpText("""
             Choose a passcode that is not a birthday or a repeated number, and never share it. Turn on Face ID or Touch ID in Settings for faster and safer sign-in.
 
@@ -181,8 +181,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "security-verification", topic: .security,
-            title: HelpText("Verifying your identity"),
-            summary: HelpText("Why we ask and what you need."),
+            title: HelpText("Verifying your identity", am: "ማንነትዎን ማረጋገጥ", om: "Eenyummaa kee mirkaneessuu", ti: "መንነትካ ምርግጋጽ"),
+            summary: HelpText("Why we ask and what you need.", am: "ለምን እንጠይቃለን እና ምን ያስፈልግዎታል።", om: "Maaliif gaafanna fi maaltu si barbaachisa.", ti: "ስለምንታይ ንሓትት ከምኡ'ውን እንታይ የድልየካ።"),
             body: HelpText("""
             Licensed money services must confirm who their customers are. This keeps your money and the people you send to safe.
 
@@ -190,8 +190,8 @@ enum HelpLibrary {
             """)),
         HelpArticle(
             id: "wallet-add-money", topic: .wallet,
-            title: HelpText("Adding money to your wallet"),
-            summary: HelpText("Top up by card or bank."),
+            title: HelpText("Adding money to your wallet", am: "ወደ ቦርሳዎ ገንዘብ ማስገባት", om: "Gara warqii keetti maallaqa dabaluu", ti: "ናብ ዋሌትካ ገንዘብ ምውሳኽ"),
+            summary: HelpText("Top up by card or bank.", am: "በካርድ ወይም ባንክ ይሙሉ።", om: "Kaardii ykn baankiitiin guuti.", ti: "ብካርድ ወይ ባንክ ምልኣዮ።"),
             body: HelpText("""
             Open Wallet and tap Add money. Choose an amount and how to pay. Card top-ups usually arrive immediately. Bank transfers can take one to two business days.
 
