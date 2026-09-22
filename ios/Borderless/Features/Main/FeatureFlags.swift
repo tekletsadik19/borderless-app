@@ -2,8 +2,20 @@ import BorderlessNetworking
 import Foundation
 
 /// What is switched on for this build. Every launch feature ships behind a
-/// flag so a partner going live is a config change, not an app release. This
-/// is the local stand-in for the Unleash client: same shape, no network.
+/// flag so a partner going live is a config change, not an app release.
+///
+/// There are two ways to construct a `FeatureFlags`:
+///
+/// 1. **Local** (Simulator, tests, design review): `FeatureFlags(arguments:)`
+///    parses `-FLAG_OFF bills,referral,…` from launch arguments. Everything
+///    defaults to on.
+///
+/// 2. **Unleash** (production): `UnleashProxyClient.resolve(context:)` builds
+///    a snapshot from the cached / freshly-fetched remote toggles. Launch-
+///    argument overrides still win, so design review works unchanged.
+///
+/// The shape is the same either way: feature code reads `flags.referral` or
+/// `flags.services.contains(.rateAlerts)` without knowing the source.
 struct FeatureFlags: Equatable {
     var services: Set<HomeService>
     var holidayCampaigns: Bool
@@ -34,10 +46,11 @@ struct FeatureFlags: Equatable {
 
     func isOn(_ biller: Biller) -> Bool { !disabledBillers.contains(biller.id) && !disabledBillers.contains(biller.category.rawValue) }
 
-    init(services: Set<HomeService>, holidayCampaigns: Bool, referral: Bool, wallet: Bool) {
+    init(services: Set<HomeService>, holidayCampaigns: Bool, referral: Bool, wallet: Bool, disabledBillers: Set<String> = []) {
         self.services = services
         self.holidayCampaigns = holidayCampaigns
         self.referral = referral
         self.wallet = wallet
+        self.disabledBillers = disabledBillers
     }
 }
