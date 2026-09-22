@@ -86,25 +86,32 @@ struct RecipientsTabView: View {
     }
 
     private func row(_ recipient: Recipient) -> some View {
-        Button { selected = recipient } label: {
-            HStack(spacing: BSpacing.sm) {
-                Text(verbatim: ActivityFormat.initials(recipient.displayName)).bFont(.headline).foregroundStyle(BColor.accent)
-                    .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
-                    Text(verbatim: "\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption)
-                        .foregroundStyle(BColor.textSecondary).lineLimit(1)
+        HStack(spacing: BSpacing.xs) {
+            Button { selected = recipient } label: {
+                HStack(spacing: BSpacing.sm) {
+                    Text(verbatim: ActivityFormat.initials(recipient.displayName)).bFont(.headline).foregroundStyle(BColor.accent)
+                        .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
+                        Text(verbatim: "\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption)
+                            .foregroundStyle(BColor.textSecondary).lineLimit(1)
+                    }
                 }
-                Spacer(minLength: BSpacing.xs)
-                Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary.opacity(0.6))
+                .frame(minHeight: BSize.row)
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: BSize.row)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text("Shows options for this recipient"))
+            // One tap, right on the row: messaging shouldn't be hidden behind another screen.
+            Button { onMessage(recipient) } label: {
+                Ph(.chatCircleDots, .regular, size: 20).foregroundStyle(BColor.accent)
+                    .frame(width: 44, height: 44).background(BColor.surface, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Message \(recipient.displayName)"))
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(Text("Shows options for this recipient"))
     }
 
     private var skeleton: some View {
