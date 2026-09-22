@@ -262,7 +262,8 @@ struct MainTabView: View {
             ChatPayThreadView(
                 model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, recipientID: recipient.id),
                 recipientName: recipient.displayName,
-                onOpenTransfer: { transfer in chatThread = nil; self.sheet = .receipt(transfer) }
+                onOpenTransfer: { transfer in chatThread = nil; self.sheet = .receipt(transfer) },
+                onSend: { chatThread = nil; openSend(nil, to: recipient) }
             )
         }
         .fullScreenCover(item: $walletFlow) { flow in

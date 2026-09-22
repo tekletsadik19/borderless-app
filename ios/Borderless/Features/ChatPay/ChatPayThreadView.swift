@@ -7,6 +7,8 @@ struct ChatPayThreadView: View {
     @State var model: ChatPayThreadViewModel
     let recipientName: String
     let onOpenTransfer: (Transfer) -> Void
+    /// Opens Send prefilled to this person: the chat is Chat *Pay*, so money is never more than a tap away.
+    var onSend: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @FocusState private var focused: Bool
@@ -23,14 +25,24 @@ struct ChatPayThreadView: View {
     }
 
     private var header: some View {
-        HStack {
-            Text(verbatim: recipientName).bFont(.title).foregroundStyle(BColor.textPrimary)
-            Spacer()
+        HStack(spacing: BSpacing.sm) {
             Button { dismiss() } label: {
-                Ph(.x, .bold, size: 18).foregroundStyle(BColor.textPrimary)
+                Ph(.caretLeft, .bold, size: 18).foregroundStyle(BColor.textPrimary)
                     .frame(width: BSize.avatar, height: BSize.avatar).background(BColor.surface, in: Circle())
             }
             .buttonStyle(.plain).accessibilityLabel(Text("Close"))
+            Text(ActivityFormat.initials(recipientName)).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                .frame(width: 40, height: 40).background(BColor.surface, in: Circle())
+                .accessibilityHidden(true)
+            Text(verbatim: recipientName).bFont(.title).foregroundStyle(BColor.textPrimary).lineLimit(1)
+            Spacer(minLength: 0)
+            if let onSend {
+                Button(action: onSend) {
+                    Ph(.paperPlaneTilt, .fill, size: 18).foregroundStyle(BColor.onInk)
+                        .frame(width: BSize.avatar, height: BSize.avatar).background(BColor.ink, in: Circle())
+                }
+                .buttonStyle(.plain).accessibilityLabel(Text("Send money"))
+            }
         }
         .padding(BSpacing.lg)
     }
@@ -39,7 +51,11 @@ struct ChatPayThreadView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: BSpacing.xs) {
-                    ForEach(model.thread?.messages ?? []) { message in
+                    let all = model.thread?.messages ?? []
+                    ForEach(Array(all.enumerated()), id: \.element.id) { index, message in
+                        if index == 0 || !Calendar.current.isDate(message.sentAt, inSameDayAs: all[index - 1].sentAt) {
+                            dayDivider(message.sentAt)
+                        }
                         bubble(message).id(message.id)
                     }
                     // Dots, not a sentence: the widely recognised typing pattern.
@@ -54,6 +70,15 @@ struct ChatPayThreadView: View {
             .onChange(of: model.recipientIsTyping) { scrollToEnd(proxy) }
             .onAppear { scrollToEnd(proxy) }
         }
+    }
+
+    private func dayDivider(_ date: Date) -> some View {
+        Text(ActivityFormat.day(date, locale: locale))
+            .bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
+            .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xxs)
+            .background(BColor.surface, in: Capsule())
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, BSpacing.xs)
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
@@ -80,18 +105,35 @@ struct ChatPayThreadView: View {
     }
 
     private func textBubble(_ text: ChatPayText) -> some View {
-        VStack(alignment: text.isMine ? .trailing : .leading, spacing: 2) {
-            Text(verbatim: text.body).bFont(.body)
-                .foregroundStyle(text.isMine ? BColor.onInk : BColor.textPrimary)
-                .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
-                .background(text.isMine ? BColor.ink : BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-                // A bubble that fills the width reads like an alert, not a message.
-                .frame(maxWidth: 280, alignment: text.isMine ? .trailing : .leading)
-            Text(text.sentAt, style: .time)
-                .bFont(.caption).foregroundStyle(BColor.textSecondary)
+        HStack(alignment: .bottom, spacing: BSpacing.xs) {
+            if !text.isMine { incomingAvatar }
+            VStack(alignment: text.isMine ? .trailing : .leading, spacing: 2) {
+                Text(verbatim: text.body).bFont(.body)
+                    .foregroundStyle(text.isMine ? BColor.onInk : BColor.textPrimary)
+                    .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
+                    .background(text.isMine ? BColor.ink : BColor.surface, in: bubbleShape(mine: text.isMine))
+                    // A bubble that fills the width reads like an alert, not a message.
+                    .frame(maxWidth: 260, alignment: text.isMine ? .trailing : .leading)
+                Text(text.sentAt, style: .time)
+                    .bFont(.caption).foregroundStyle(BColor.textSecondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: text.isMine ? .trailing : .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// A small, consistently-placed identity cue next to their messages, so a
+    /// long thread is easier to scan at a glance.
+    private var incomingAvatar: some View {
+        Text(ActivityFormat.initials(recipientName)).bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.accent)
+            .frame(width: 24, height: 24).background(BColor.surface, in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    /// The corner nearest the sender is squared, the way iMessage/WhatsApp
+    /// bubbles read as speech rather than a plain alert box.
+    private func bubbleShape(mine: Bool) -> some Shape {
+        UnevenRoundedRectangle(topLeadingRadius: mine ? BRadius.md : BRadius.sm, bottomLeadingRadius: BRadius.md, bottomTrailingRadius: BRadius.md, topTrailingRadius: mine ? BRadius.sm : BRadius.md)
     }
 
     /// The live-updating card from #37: same tone/status vocabulary as Activity.
