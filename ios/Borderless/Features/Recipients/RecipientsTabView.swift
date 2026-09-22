@@ -49,7 +49,7 @@ struct RecipientsTabView: View {
                 onDelete: { await delete(recipient) }
             )
         }
-        .sheet(isPresented: $showsMessages) {
+        .fullScreenCover(isPresented: $showsMessages) {
             ChatPayThreadListView(model: ChatPayListViewModel(client: send.chatPayClient)) { thread in
                 showsMessages = false
                 if let recipient = recipients.first(where: { $0.id == thread.recipientID }) { onMessage(recipient) }

@@ -15,6 +15,8 @@ struct MainTabView: View {
     @State private var showsSend = ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SEND")
     private let flags = FeatureFlags()
     @State private var sheet: HomeSheet?
+    /// Its own full-screen presentation, not a sheet: a conversation reads as a place, not a card (#36).
+    @State private var chatThread: Recipient?
     /// Kept for the session so schedules survive closing the sheet.
     @State private var recurring = RecurringViewModel()
     @AppStorage("accountFrozen") private var frozen = false
@@ -49,7 +51,6 @@ struct MainTabView: View {
         case familyPot
         case bills
         case rateAlerts
-        case chatPay(Recipient)
 
         var id: String {
             switch self {
@@ -64,7 +65,6 @@ struct MainTabView: View {
             case .familyPot: "pot"
             case .bills: "bills"
             case .rateAlerts: "rateAlerts"
-            case .chatPay(let r): "chat-\(r.id)"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -145,7 +145,7 @@ struct MainTabView: View {
             Color.clear
                 .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
-            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) } onMessage: { recipient in sheet = .chatPay(recipient) }
+            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) } onMessage: { recipient in chatThread = recipient }
                 .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model, flags: flags)
@@ -192,12 +192,6 @@ struct MainTabView: View {
                 BillPayView(model: BillPayViewModel(client: model.send.billsClient, wallet: model.send.walletClient, flags: flags, balance: model.send.state.balances.balance(in: .eur)))
             case .rateAlerts:
                 RateAlertsView()
-            case .chatPay(let recipient):
-                ChatPayThreadView(
-                    model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, recipientID: recipient.id),
-                    recipientName: recipient.displayName,
-                    onOpenTransfer: { transfer in self.sheet = .receipt(transfer) }
-                )
             case .familyPot:
                 FamilyPotView(model: FamilyPotViewModel(client: model.send.potClient, wallet: model.send.walletClient))
             case .split:
@@ -246,7 +240,7 @@ struct MainTabView: View {
         .task {
             let args = ProcessInfo.processInfo.arguments
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
-            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_MESSAGES") { await model.send.loadRecipientsIfNeeded(); if let mom = model.send.state.recipients.first { sheet = .chatPay(mom) } }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_MESSAGES") { await model.send.loadRecipientsIfNeeded(); if let mom = model.send.state.recipients.first { chatThread = mom } }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_POT") { sheet = .familyPot }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_BILLS") { await model.send.loadBalances(); sheet = .bills }
@@ -264,6 +258,13 @@ struct MainTabView: View {
             }
         }
         #endif
+        .fullScreenCover(item: $chatThread) { recipient in
+            ChatPayThreadView(
+                model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, recipientID: recipient.id),
+                recipientName: recipient.displayName,
+                onOpenTransfer: { transfer in chatThread = nil; self.sheet = .receipt(transfer) }
+            )
+        }
         .fullScreenCover(item: $walletFlow) { flow in
             switch flow {
             case .addMoney(let flowModel): AddMoneyView(model: flowModel) { walletFlow = nil }
