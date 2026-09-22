@@ -18,6 +18,11 @@ struct RecipientsTabView: View {
 
     private var recipients: [Recipient] { send.state.recipients }
     private var loaded: Bool { send.state.recipientsLoaded }
+    /// Most recently sent to first, same ordering Home's "Send again" uses.
+    private var recent: [Recipient] {
+        let names = send.transfers.map(\.recipientName)
+        return recipients.sorted { (names.firstIndex(of: $0.displayName) ?? .max) < (names.firstIndex(of: $1.displayName) ?? .max) }
+    }
     private var filtered: [Recipient] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return recipients }
@@ -26,9 +31,12 @@ struct RecipientsTabView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BSpacing.md) {
+            VStack(alignment: .leading, spacing: BSpacing.lg) {
                 header
-                if loaded && !recipients.isEmpty { searchField }
+                if loaded && !recipients.isEmpty {
+                    searchField
+                    if search.isEmpty { recentStrip }
+                }
                 if !loaded {
                     skeleton
                 } else if recipients.isEmpty {
@@ -37,11 +45,17 @@ struct RecipientsTabView: View {
                     Text("No one matches \"\(search)\".").bFont(.callout).foregroundStyle(BColor.textSecondary)
                         .frame(maxWidth: .infinity).padding(.vertical, BSpacing.lg)
                 } else {
-                    VStack(spacing: 0) {
-                        ForEach(filtered) { recipient in
-                            row(recipient)
-                            if recipient.id != filtered.last?.id { Rectangle().fill(BColor.separator).frame(height: 1).padding(.leading, 60) }
+                    VStack(alignment: .leading, spacing: BSpacing.sm) {
+                        if search.isEmpty {
+                            Text("All recipients").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textSecondary)
                         }
+                        VStack(spacing: 0) {
+                            ForEach(filtered) { recipient in
+                                row(recipient)
+                                if recipient.id != filtered.last?.id { Rectangle().fill(BColor.separator).frame(height: 1).padding(.leading, 68) }
+                            }
+                        }
+                        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
                     }
                 }
             }
@@ -52,6 +66,7 @@ struct RecipientsTabView: View {
         .background(BColor.background)
         .refreshable { await send.reloadRecipients() }
         .task { await send.loadRecipientsIfNeeded() }
+        .task { await send.loadHistoryIfNeeded() }
         .sheet(item: $selected) { recipient in
             RecipientDetailView(
                 recipient: recipient,
@@ -92,6 +107,28 @@ struct RecipientsTabView: View {
         .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
     }
 
+    /// A fast path to the people already sent to, ahead of the full list —
+    /// the same pattern Home uses for "Send again".
+    @ViewBuilder private var recentStrip: some View {
+        if !send.transfers.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: BSpacing.md) {
+                    ForEach(recent) { recipient in
+                        Button { onSend(recipient) } label: {
+                            VStack(spacing: BSpacing.xs) {
+                                avatar(recipient, size: 56)
+                                Text(verbatim: recipient.displayName).bFont(.caption).foregroundStyle(BColor.textPrimary)
+                                    .lineLimit(1).frame(width: 64)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
     private var header: some View {
         HStack {
             Text("Recipients").bFont(.largeTitle).foregroundStyle(BColor.textPrimary).accessibilityAddTraits(.isHeader)
@@ -114,39 +151,46 @@ struct RecipientsTabView: View {
         .padding(.top, BSpacing.xs)
     }
 
+    private func avatar(_ recipient: Recipient, size: CGFloat) -> some View {
+        Text(verbatim: ActivityFormat.initials(recipient.displayName)).bFont(.headline).foregroundStyle(BColor.accent)
+            .frame(width: size, height: size).background(BColor.background, in: Circle())
+            .overlay(Circle().strokeBorder(BColor.separator, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+
+    /// One tap opens the person's options; a leading swipe sends, a trailing
+    /// swipe messages or deletes. No button crowds the row itself, so the
+    /// tap target and the swipe gesture never compete.
     private func row(_ recipient: Recipient) -> some View {
         SwipeableRow(
-            leading: .init(title: "Send", icon: .paperPlaneTilt, tint: BColor.accent) { onSend(recipient) },
-            trailing: .init(title: "Delete", icon: .x, tint: BColor.danger) { Task { await delete(recipient) } }
+            leading: [SwipeAction(title: "Send", icon: .paperPlaneTilt, tint: BColor.accent) { onSend(recipient) }],
+            trailing: [
+                SwipeAction(title: "Message", icon: .chatCircleDots, tint: BColor.ink) { onMessage(recipient) },
+                SwipeAction(title: "Delete", icon: .x, tint: BColor.danger) { Task { await delete(recipient) } },
+            ],
+            background: BColor.surface
         ) {
-            HStack(spacing: BSpacing.xs) {
-                Button { selected = recipient } label: {
-                    HStack(spacing: BSpacing.sm) {
-                        Text(verbatim: ActivityFormat.initials(recipient.displayName)).bFont(.headline).foregroundStyle(BColor.accent)
-                            .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
-                            Text(verbatim: "\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption)
-                                .foregroundStyle(BColor.textSecondary).lineLimit(1)
-                        }
+            Button { selected = recipient } label: {
+                HStack(spacing: BSpacing.sm) {
+                    avatar(recipient, size: 48)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
+                        Text(verbatim: "\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption)
+                            .foregroundStyle(BColor.textSecondary).lineLimit(1)
                     }
-                    .frame(minHeight: BSize.row)
-                    .contentShape(Rectangle())
+                    Spacer(minLength: BSpacing.xs)
+                    Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary.opacity(0.6))
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(Text("Shows options for this recipient"))
-                // One tap, right on the row: messaging shouldn't be hidden behind another screen.
-                Button { onMessage(recipient) } label: {
-                    Ph(.chatCircleDots, .regular, size: 20).foregroundStyle(BColor.accent)
-                        .frame(width: 44, height: 44).background(BColor.surface, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Message \(recipient.displayName)"))
+                .padding(.horizontal, BSpacing.sm)
+                .frame(minHeight: BSize.row)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Shows options for this recipient"))
         .accessibilityAction(named: Text("Send money")) { onSend(recipient) }
+        .accessibilityAction(named: Text("Message")) { onMessage(recipient) }
         .accessibilityAction(named: Text("Delete")) { Task { await delete(recipient) } }
     }
 
