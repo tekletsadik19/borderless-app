@@ -16,7 +16,20 @@ struct MainTabView: View {
     private let flags = FeatureFlags()
     @State private var sheet: HomeSheet?
     /// Its own full-screen presentation, not a sheet: a conversation reads as a place, not a card (#36).
-    @State private var chatThread: Recipient?
+    @State private var chatDestination: ChatDestination?
+
+    /// Either a saved recipient's 1:1 thread, or a family group's own thread (#39).
+    enum ChatDestination: Identifiable {
+        case recipient(Recipient)
+        case group(id: String, title: String)
+
+        var id: String {
+            switch self {
+            case .recipient(let r): "recipient-\(r.id)"
+            case .group(let id, _): id
+            }
+        }
+    }
     /// Kept for the session so schedules survive closing the sheet.
     @State private var recurring = RecurringViewModel()
     @AppStorage("accountFrozen") private var frozen = false
@@ -121,7 +134,7 @@ struct MainTabView: View {
         case .help: sheet = .chat(nil)
         case .allActivity: sheet = .activity
         case .openTransfer(let transfer): sheet = .receipt(transfer)
-        case .openThread(let recipient): chatThread = recipient
+        case .openThread(let recipient): chatDestination = .recipient(recipient)
         case .service(.recurring): sheet = .recurring(nil)
         case .service(.familyPot): sheet = .familyPot
         case .service(.rateAlerts): sheet = .rateAlerts
@@ -146,7 +159,7 @@ struct MainTabView: View {
             Color.clear
                 .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
-            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) } onMessage: { recipient in chatThread = recipient }
+            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) } onMessage: { recipient in chatDestination = .recipient(recipient) } onOpenGroup: { id, title in chatDestination = .group(id: id, title: title) }
                 .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model, flags: flags)
@@ -251,7 +264,7 @@ struct MainTabView: View {
         .task {
             let args = ProcessInfo.processInfo.arguments
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
-            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_MESSAGES") { await model.send.loadRecipientsIfNeeded(); if let mom = model.send.state.recipients.first { chatThread = mom } }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_MESSAGES") { await model.send.loadRecipientsIfNeeded(); if let mom = model.send.state.recipients.first { chatDestination = .recipient(mom) } }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_POT") { sheet = .familyPot }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_BILLS") { await model.send.loadBalances(); sheet = .bills }
@@ -269,17 +282,26 @@ struct MainTabView: View {
             }
         }
         #endif
-        .fullScreenCover(item: $chatThread) { recipient in
-            ChatPayThreadView(
-                model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, recipientID: recipient.id),
-                recipientName: recipient.displayName,
-                onOpenTransfer: { transfer in chatThread = nil; self.sheet = .receipt(transfer) },
-                onSend: { chatThread = nil; openSend(nil, to: recipient) },
-                onApproveRequest: { request in
-                    chatThread = nil
-                    openSend(String(request.amount.minorUnits / 100), to: recipient)
-                }
-            )
+        .fullScreenCover(item: $chatDestination) { destination in
+            switch destination {
+            case .recipient(let recipient):
+                ChatPayThreadView(
+                    model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, bills: model.send.billsClient, recipientID: recipient.id),
+                    fallbackTitle: recipient.displayName,
+                    onOpenTransfer: { transfer in chatDestination = nil; self.sheet = .receipt(transfer) },
+                    onSend: { chatDestination = nil; openSend(nil, to: recipient) },
+                    onApproveRequest: { request in
+                        chatDestination = nil
+                        openSend(String(request.amount.minorUnits / 100), to: recipient)
+                    }
+                )
+            case .group(let id, let title):
+                ChatPayThreadView(
+                    model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, bills: model.send.billsClient, threadID: id),
+                    fallbackTitle: title,
+                    onOpenTransfer: { transfer in chatDestination = nil; self.sheet = .receipt(transfer) }
+                )
+            }
         }
         .fullScreenCover(item: $walletFlow) { flow in
             switch flow {

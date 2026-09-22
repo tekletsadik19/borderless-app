@@ -140,3 +140,82 @@ final class MoneyRequestTests: XCTestCase {
         XCTAssertEqual(thread.messages.count, 1)
     }
 }
+
+@MainActor
+final class ChatPayGroupBillVoiceTests: XCTestCase {
+    private var recipients: [Recipient] { StubRecipientsClient.demoRecipients }
+
+    func testCreatingAGroupIncludesEveryParticipant() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let thread = try await client.createGroup(name: "Family", participantIDs: [recipients[0].id, recipients[1].id], key: "k1")
+        XCTAssertTrue(thread.isGroup)
+        XCTAssertEqual(thread.displayName, "Family")
+        XCTAssertEqual(Set(thread.participantIDs), Set([recipients[0].id, recipients[1].id]))
+    }
+
+    func testGroupWithoutANameJoinsMemberNames() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let thread = try await client.createGroup(name: nil, participantIDs: [recipients[0].id, recipients[1].id], key: "k1")
+        XCTAssertEqual(thread.displayName, "\(recipients[0].displayName), \(recipients[1].displayName)")
+    }
+
+    func testCreatingTheSameGroupTwiceIsIdempotent() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let a = try await client.createGroup(name: "Family", participantIDs: [recipients[0].id, recipients[1].id], key: "same")
+        let b = try await client.createGroup(name: "Family", participantIDs: [recipients[0].id, recipients[1].id], key: "same")
+        XCTAssertEqual(a.id, b.id)
+    }
+
+    func testSendingInAGroupTagsTheSimulatedReplyWithASender() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let thread = try await client.createGroup(name: nil, participantIDs: [recipients[0].id, recipients[1].id], key: "k1")
+        try await client.send("Hi everyone", threadID: thread.id, id: "m1")
+        let after = try await client.thread(id: thread.id)
+        guard case .text(let reply) = after.messages.last else { return XCTFail() }
+        XCTAssertFalse(reply.isMine)
+        XCTAssertNotNil(reply.senderName)
+    }
+
+    func testAttachingABillPhotoThenPayingItMarksItPaid() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let thread = try await client.thread(for: recipients[0].id)
+        try await client.attachBillPhoto(threadID: thread.id, key: "photo1")
+        var after = try await client.thread(for: recipients[0].id)
+        guard case .billPhoto(let photo) = after.messages.first else { return XCTFail() }
+        XCTAssertEqual(photo.status, .attached)
+
+        try await client.markBillPhotoPaid(messageID: photo.id, threadID: thread.id, reference: "BL-1234")
+        after = try await client.thread(for: recipients[0].id)
+        guard case .billPhoto(let updated) = after.messages.first else { return XCTFail() }
+        XCTAssertEqual(updated.status, .paid(reference: "BL-1234"))
+    }
+
+    func testAttachingABillPhotoTwiceWithTheSameKeyNeverDuplicates() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let thread = try await client.thread(for: recipients[0].id)
+        try await client.attachBillPhoto(threadID: thread.id, key: "same")
+        try await client.attachBillPhoto(threadID: thread.id, key: "same")
+        let after = try await client.thread(for: recipients[0].id)
+        XCTAssertEqual(after.messages.count, 1)
+    }
+
+    func testAttachingAVoiceNoteStoresItsDuration() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let thread = try await client.thread(for: recipients[0].id)
+        let url = URL(fileURLWithPath: "/tmp/note.m4a")
+        try await client.attachVoiceNote(threadID: thread.id, fileURL: url, duration: 4.2, key: "v1")
+        let after = try await client.thread(for: recipients[0].id)
+        guard case .voiceNote(let note) = after.messages.first else { return XCTFail() }
+        XCTAssertEqual(note.duration, 4.2)
+        XCTAssertTrue(note.isMine)
+    }
+
+    func testViewModelCanOpenAGroupDirectlyByThreadID() async throws {
+        let client = StubChatPayClient(recipients: recipients, seedDemoRequest: false)
+        let group = try await client.createGroup(name: "Family", participantIDs: [recipients[0].id, recipients[1].id], key: "k1")
+        let model = ChatPayThreadViewModel(client: client, transfers: StubTransfersClient(), threadID: group.id)
+        await model.load()
+        XCTAssertEqual(model.thread?.id, group.id)
+        XCTAssertNil(model.recipientID, "a group has no single recipient to request money from")
+    }
+}

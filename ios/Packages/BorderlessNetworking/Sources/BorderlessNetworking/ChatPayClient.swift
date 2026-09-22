@@ -1,18 +1,22 @@
 import Foundation
 
-/// A message inside a recipient thread (#32/#36). Every later wave (live
-/// transfer cards #37, money requests #38, bill photos/voice #39) is one
-/// more case here, so the thread UI never has to change shape.
+/// A message inside a thread (#32/#36-#39): text, a live transfer, a money
+/// request, a bill photo, or a voice note. Every wave is one more case here,
+/// so the thread UI never has to change shape.
 public enum ChatPayMessage: Equatable, Identifiable, Sendable {
     case text(ChatPayText)
     case transferCard(ChatPayTransferCard)
     case moneyRequest(ChatPayMoneyRequest)
+    case billPhoto(ChatPayBillPhoto)
+    case voiceNote(ChatPayVoiceNote)
 
     public var id: String {
         switch self {
         case .text(let m): m.id
         case .transferCard(let m): m.id
         case .moneyRequest(let m): m.id
+        case .billPhoto(let m): m.id
+        case .voiceNote(let m): m.id
         }
     }
 
@@ -21,6 +25,8 @@ public enum ChatPayMessage: Equatable, Identifiable, Sendable {
         case .text(let m): m.sentAt
         case .transferCard(let m): m.sentAt
         case .moneyRequest(let m): m.sentAt
+        case .billPhoto(let m): m.sentAt
+        case .voiceNote(let m): m.sentAt
         }
     }
 
@@ -29,6 +35,20 @@ public enum ChatPayMessage: Equatable, Identifiable, Sendable {
         case .text(let m): m.isMine
         case .transferCard(let m): m.isMine
         case .moneyRequest(let m): m.isMine
+        case .billPhoto(let m): m.isMine
+        case .voiceNote(let m): m.isMine
+        }
+    }
+
+    /// Who sent it, for a group thread. Nil in a 1:1 thread (the header
+    /// already says who the other person is) and for anything `isMine`.
+    public var senderName: String? {
+        switch self {
+        case .text(let m): m.senderName
+        case .transferCard: nil
+        case .moneyRequest: nil
+        case .billPhoto(let m): m.senderName
+        case .voiceNote(let m): m.senderName
         }
     }
 }
@@ -40,13 +60,15 @@ public struct ChatPayText: Equatable, Sendable {
     public let sentAt: Date
     public let isMine: Bool
     public var delivery: Delivery
+    public let senderName: String?
 
-    public init(id: String = UUID().uuidString, body: String, sentAt: Date = .now, isMine: Bool, delivery: Delivery = .sent) {
+    public init(id: String = UUID().uuidString, body: String, sentAt: Date = .now, isMine: Bool, delivery: Delivery = .sent, senderName: String? = nil) {
         self.id = id
         self.body = body
         self.sentAt = sentAt
         self.isMine = isMine
         self.delivery = delivery
+        self.senderName = senderName
     }
 }
 
@@ -90,30 +112,91 @@ public struct ChatPayMoneyRequest: Equatable, Identifiable, Sendable {
     }
 }
 
-/// One thread per recipient.
-public struct ChatPayThread: Identifiable, Sendable {
+/// A photo of a bill, on its way to becoming a payable item (#39). The demo
+/// build has no camera/OCR partner behind it, so attaching one is simulated;
+/// turning it into money still runs through the real #30 bill-pay flow.
+public struct ChatPayBillPhoto: Equatable, Identifiable, Sendable {
+    public enum Status: Equatable, Sendable { case attached, paid(reference: String) }
     public let id: String
-    public let recipientID: String
-    public let recipientName: String
-    public var messages: [ChatPayMessage]
+    public let filename: String
+    public let sentAt: Date
+    public let isMine: Bool
+    public let senderName: String?
+    public var status: Status
 
-    public init(id: String, recipientID: String, recipientName: String, messages: [ChatPayMessage]) {
+    public init(id: String = UUID().uuidString, filename: String, sentAt: Date = .now, isMine: Bool, senderName: String? = nil, status: Status = .attached) {
         self.id = id
-        self.recipientID = recipientID
-        self.recipientName = recipientName
-        self.messages = messages
+        self.filename = filename
+        self.sentAt = sentAt
+        self.isMine = isMine
+        self.senderName = senderName
+        self.status = status
     }
 }
 
-public enum ChatPayError: Error, Equatable, Sendable { case network }
+/// A recorded voice note (#39): a real recording via the microphone, played
+/// back in place — this needs no partner behind it, unlike bill photos.
+public struct ChatPayVoiceNote: Equatable, Identifiable, Sendable {
+    public let id: String
+    public let fileURL: URL
+    public let duration: TimeInterval
+    public let sentAt: Date
+    public let isMine: Bool
+    public let senderName: String?
+
+    public init(id: String = UUID().uuidString, fileURL: URL, duration: TimeInterval, sentAt: Date = .now, isMine: Bool, senderName: String? = nil) {
+        self.id = id
+        self.fileURL = fileURL
+        self.duration = duration
+        self.sentAt = sentAt
+        self.isMine = isMine
+        self.senderName = senderName
+    }
+}
+
+/// One thread: a 1:1 conversation with a recipient, or a family group of
+/// several (#39). `participantIDs.count > 1` is what makes it a group.
+public struct ChatPayThread: Identifiable, Sendable {
+    public let id: String
+    public let participantIDs: [String]
+    public let participantNames: [String]
+    /// A chosen name for a group; a 1:1 thread has none, it's just the person.
+    public let groupName: String?
+    public var messages: [ChatPayMessage]
+
+    public init(id: String, participantIDs: [String], participantNames: [String], groupName: String? = nil, messages: [ChatPayMessage]) {
+        self.id = id
+        self.participantIDs = participantIDs
+        self.participantNames = participantNames
+        self.groupName = groupName
+        self.messages = messages
+    }
+
+    public var isGroup: Bool { participantIDs.count > 1 }
+    public var displayName: String { groupName ?? participantNames.joined(separator: ", ") }
+    /// The 1:1 partner's id, for the callers that only ever deal in single recipients.
+    public var recipientID: String? { isGroup ? nil : participantIDs.first }
+}
+
+public enum ChatPayError: Error, Equatable, Sendable { case network, notFound }
 
 public protocol ChatPayClient: Sendable {
     func threads() async throws -> [ChatPayThread]
+    /// The 1:1 thread with this person, created on first contact.
     func thread(for recipientID: String) async throws -> ChatPayThread
+    func thread(id: String) async throws -> ChatPayThread
+    /// A family group thread (#39). Idempotent per `key`.
+    func createGroup(name: String?, participantIDs: [String], key: String) async throws -> ChatPayThread
     /// Idempotent per message id, so a retry never duplicates.
     func send(_ text: String, threadID: String, id: String) async throws
     /// Posts a transfer card into the thread for the recipient it was sent to (#37).
     func postTransferCard(transferID: String, recipientID: String) async
+    /// Attaches a simulated bill photo to a thread (#39). Idempotent per `key`.
+    func attachBillPhoto(threadID: String, key: String) async throws
+    /// Marks a bill photo as paid once it's gone through the real #30 flow.
+    func markBillPhotoPaid(messageID: String, threadID: String, reference: String) async throws
+    /// Attaches a recorded voice note (#39). Idempotent per `key`.
+    func attachVoiceNote(threadID: String, fileURL: URL, duration: TimeInterval, key: String) async throws
     /// Asks a recipient for money (#38). Idempotent per `key`.
     func requestMoney(amount: Money, purpose: TransferPurpose, recipientID: String, key: String) async throws
     /// Approving hands back the request so the caller can open Send prefilled;
@@ -137,7 +220,7 @@ public struct PendingMoneyRequest: Identifiable, Sendable {
 /// Simulated `chat` service (#40 swaps this for the real realtime-gateway
 /// client behind the same protocol). Polls; not a WebSocket.
 public actor StubChatPayClient: ChatPayClient {
-    private var byRecipient: [String: ChatPayThread] = [:]
+    private var byThreadID: [String: ChatPayThread] = [:]
     private var order: [String] = []
     private var applied: Set<String> = []
     private let recipients: [Recipient]
@@ -145,85 +228,140 @@ public actor StubChatPayClient: ChatPayClient {
     public init(recipients: [Recipient], seedDemoRequest: Bool = true) {
         self.recipients = recipients
         for recipient in recipients {
-            byRecipient[recipient.id] = ChatPayThread(id: "thread-\(recipient.id)", recipientID: recipient.id, recipientName: recipient.displayName, messages: [])
+            let tid = Self.oneToOneID(recipient.id)
+            byThreadID[tid] = ChatPayThread(id: tid, participantIDs: [recipient.id], participantNames: [recipient.displayName], messages: [])
         }
-        order = recipients.map(\.id)
+        order = recipients.map { Self.oneToOneID($0.id) }
         // A believable first thing to see in the demo build: someone asking for help with a bill.
-        if seedDemoRequest, let first = recipients.first, var thread = byRecipient[first.id] {
+        if seedDemoRequest, let first = recipients.first {
+            let tid = Self.oneToOneID(first.id)
+            var thread = byThreadID[tid]!
             thread.messages = [.moneyRequest(ChatPayMoneyRequest(
                 requesterName: first.displayName, amount: .eur(4_500), purpose: .education,
                 sentAt: .now.addingTimeInterval(-3_600), isMine: false))]
-            byRecipient[first.id] = thread
+            byThreadID[tid] = thread
         }
     }
 
+    private static func oneToOneID(_ recipientID: String) -> String { "thread-\(recipientID)" }
+
     public func threads() async throws -> [ChatPayThread] {
-        order.compactMap { byRecipient[$0] }
+        order.compactMap { byThreadID[$0] }
     }
 
     public func thread(for recipientID: String) async throws -> ChatPayThread {
-        if let existing = byRecipient[recipientID] { return existing }
+        let tid = Self.oneToOneID(recipientID)
+        if let existing = byThreadID[tid] { return existing }
         guard let recipient = recipients.first(where: { $0.id == recipientID }) else { throw ChatPayError.network }
-        let thread = ChatPayThread(id: "thread-\(recipientID)", recipientID: recipientID, recipientName: recipient.displayName, messages: [])
-        byRecipient[recipientID] = thread
-        order.insert(recipientID, at: 0)
+        let thread = ChatPayThread(id: tid, participantIDs: [recipientID], participantNames: [recipient.displayName], messages: [])
+        byThreadID[tid] = thread
+        order.insert(tid, at: 0)
+        return thread
+    }
+
+    public func thread(id: String) async throws -> ChatPayThread {
+        guard let thread = byThreadID[id] else { throw ChatPayError.notFound }
+        return thread
+    }
+
+    public func createGroup(name: String?, participantIDs: [String], key: String) async throws -> ChatPayThread {
+        let tid = "group-\(key)"
+        if let existing = byThreadID[tid] { return existing }
+        let names = participantIDs.compactMap { id in recipients.first { $0.id == id }?.displayName }
+        let thread = ChatPayThread(id: tid, participantIDs: participantIDs, participantNames: names, groupName: name, messages: [])
+        byThreadID[tid] = thread
+        order.insert(tid, at: 0)
         return thread
     }
 
     public func send(_ text: String, threadID: String, id: String) async throws {
-        guard let recipientID = threadID.split(separator: "-", maxSplits: 1).last.map(String.init),
-              var thread = byRecipient[recipientID] else { throw ChatPayError.network }
+        guard var thread = byThreadID[threadID] else { throw ChatPayError.network }
         guard !thread.messages.contains(where: { $0.id == id }) else { return }
         try await Task.sleep(for: .milliseconds(300))
         thread.messages.append(.text(ChatPayText(id: id, body: text, isMine: true)))
-        byRecipient[recipientID] = thread
-        promoteToFront(recipientID)
+        byThreadID[threadID] = thread
+        promoteToFront(threadID)
         // A short simulated reply, so a thread never feels dead in the demo build.
+        // In a group, a different member answers each time.
         try await Task.sleep(for: .milliseconds(700))
-        var after = byRecipient[recipientID]!
-        after.messages.append(.text(ChatPayText(body: Self.reply(to: text, name: after.recipientName), isMine: false)))
-        byRecipient[recipientID] = after
+        var after = byThreadID[threadID]!
+        let replier = after.isGroup ? after.participantNames.randomElement() : after.participantNames.first
+        after.messages.append(.text(ChatPayText(body: Self.reply(to: text, name: replier ?? ""), isMine: false, senderName: after.isGroup ? replier : nil)))
+        byThreadID[threadID] = after
     }
 
     public func postTransferCard(transferID: String, recipientID: String) async {
-        guard var thread = byRecipient[recipientID] else { return }
+        let tid = Self.oneToOneID(recipientID)
+        guard var thread = byThreadID[tid] else { return }
         guard !thread.messages.contains(where: { if case .transferCard(let c) = $0 { return c.transferID == transferID } else { return false } }) else { return }
         thread.messages.append(.transferCard(ChatPayTransferCard(transferID: transferID, isMine: true)))
-        byRecipient[recipientID] = thread
-        promoteToFront(recipientID)
+        byThreadID[tid] = thread
+        promoteToFront(tid)
+    }
+
+    public func attachBillPhoto(threadID: String, key: String) async throws {
+        guard var thread = byThreadID[threadID] else { throw ChatPayError.network }
+        guard !applied.contains(key) else { return }
+        applied.insert(key)
+        try await Task.sleep(for: .milliseconds(300))
+        thread.messages.append(.billPhoto(ChatPayBillPhoto(id: key, filename: "IMG_\(String(format: "%04d", (abs(key.hashValue) % 9000) + 1000)).jpg", isMine: true)))
+        byThreadID[threadID] = thread
+        promoteToFront(threadID)
+    }
+
+    public func markBillPhotoPaid(messageID: String, threadID: String, reference: String) async throws {
+        guard var thread = byThreadID[threadID],
+              let index = thread.messages.firstIndex(where: { $0.id == messageID }),
+              case .billPhoto(var photo) = thread.messages[index] else { throw ChatPayError.notFound }
+        photo.status = .paid(reference: reference)
+        thread.messages[index] = .billPhoto(photo)
+        byThreadID[threadID] = thread
+    }
+
+    public func attachVoiceNote(threadID: String, fileURL: URL, duration: TimeInterval, key: String) async throws {
+        guard var thread = byThreadID[threadID] else { throw ChatPayError.network }
+        guard !applied.contains(key) else { return }
+        applied.insert(key)
+        try await Task.sleep(for: .milliseconds(300))
+        thread.messages.append(.voiceNote(ChatPayVoiceNote(id: key, fileURL: fileURL, duration: duration, isMine: true)))
+        byThreadID[threadID] = thread
+        promoteToFront(threadID)
     }
 
     public func requestMoney(amount: Money, purpose: TransferPurpose, recipientID: String, key: String) async throws {
-        guard var thread = byRecipient[recipientID] else { throw ChatPayError.network }
+        let tid = Self.oneToOneID(recipientID)
+        guard var thread = byThreadID[tid] else { throw ChatPayError.network }
         guard !applied.contains(key) else { return }
         applied.insert(key)
         try await Task.sleep(for: .milliseconds(300))
         thread.messages.append(.moneyRequest(ChatPayMoneyRequest(id: key, requesterName: "You", amount: amount, purpose: purpose, isMine: true)))
-        byRecipient[recipientID] = thread
-        promoteToFront(recipientID)
+        byThreadID[tid] = thread
+        promoteToFront(tid)
     }
 
     public func respond(to requestID: String, recipientID: String, approve: Bool, reason: String?) async throws {
-        guard var thread = byRecipient[recipientID],
+        let tid = Self.oneToOneID(recipientID)
+        guard var thread = byThreadID[tid],
               let index = thread.messages.firstIndex(where: { $0.id == requestID }),
               case .moneyRequest(var request) = thread.messages[index] else { throw ChatPayError.network }
         request.status = approve ? .approved : .declined(reason: reason)
         thread.messages[index] = .moneyRequest(request)
-        byRecipient[recipientID] = thread
+        byThreadID[tid] = thread
     }
 
     public func pendingRequests() async throws -> [PendingMoneyRequest] {
-        byRecipient.values.flatMap { thread in
-            thread.messages.compactMap { message -> PendingMoneyRequest? in
+        byThreadID.values.compactMap { thread -> [PendingMoneyRequest]? in
+            guard let recipientID = thread.recipientID else { return nil }
+            return thread.messages.compactMap { message -> PendingMoneyRequest? in
                 guard case .moneyRequest(let request) = message, !request.isMine, request.status == .pending else { return nil }
-                return PendingMoneyRequest(recipientID: thread.recipientID, request: request)
+                return PendingMoneyRequest(recipientID: recipientID, request: request)
             }
-        }.sorted { $0.request.sentAt < $1.request.sentAt }
+        }.flatMap { $0 }.sorted { $0.request.sentAt < $1.request.sentAt }
     }
 
-    private func promoteToFront(_ recipientID: String) {
-        order.removeAll { $0 == recipientID }
-        order.insert(recipientID, at: 0)
+    private func promoteToFront(_ threadID: String) {
+        order.removeAll { $0 == threadID }
+        order.insert(threadID, at: 0)
     }
 
     private static func replies(_ name: String) -> [String] {

@@ -8,6 +8,7 @@
     "dots-three":          ["bold"],
     "dots-three-vertical": ["bold"],
     "magnifying-glass":     ["regular"],
+    "microphone":         ["fill"],
     "backspace":           ["regular"],
     "bell-slash":          ["regular"],
     "bell-ringing":        ["regular"],

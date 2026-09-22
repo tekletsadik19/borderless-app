@@ -5,7 +5,8 @@ import SwiftUI
 /// One conversation (#36/#37): text and live transfer cards, oldest first.
 struct ChatPayThreadView: View {
     @State var model: ChatPayThreadViewModel
-    let recipientName: String
+    /// Shown until the real thread loads (and always, for a 1:1 thread).
+    let fallbackTitle: String
     let onOpenTransfer: (Transfer) -> Void
     /// Opens Send prefilled to this person: the chat is Chat *Pay*, so money is never more than a tap away.
     var onSend: (() -> Void)?
@@ -17,12 +18,17 @@ struct ChatPayThreadView: View {
     @FocusState private var focused: Bool
     @State private var declining: ChatPayMoneyRequest?
     @State private var requesting = false
+    @State private var payingPhoto: ChatPayBillPhoto?
+    @State private var recorder = VoiceRecorder()
+
+    private var title: String { model.thread?.displayName ?? fallbackTitle }
+    private var isGroup: Bool { model.thread?.isGroup ?? false }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             messages
-            composer
+            if recorder.isRecording { recordingBar } else { composer }
         }
         .background(BColor.background)
         .task { await model.load() }
@@ -39,6 +45,16 @@ struct ChatPayThreadView: View {
             }
             .presentationDetents([.medium])
         }
+        .sheet(item: $payingPhoto) { photo in
+            PayBillPhotoSheet(photo: photo, client: model.bills) { biller, reference, name, quote in
+                await model.payBillPhoto(photo, biller: biller, reference: reference, confirmedName: name, quote: quote)
+            }
+        }
+        .alert("Microphone access is off", isPresented: Binding(get: { recorder.permissionDenied }, set: { _ in })) {
+            Button("OK") {}
+        } message: {
+            Text("Turn it on in Settings to record a voice note.")
+        }
     }
 
     /// An actual app bar: its own background and a hairline edge, so the
@@ -52,10 +68,21 @@ struct ChatPayThreadView: View {
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityLabel(Text("Close"))
-                Text(ActivityFormat.initials(recipientName)).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
-                    .frame(width: 36, height: 36).background(BColor.background, in: Circle())
-                    .accessibilityHidden(true)
-                Text(verbatim: recipientName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
+                if isGroup {
+                    Ph(.users, .fill, size: 18).foregroundStyle(BColor.accent)
+                        .frame(width: 36, height: 36).background(BColor.background, in: Circle())
+                        .accessibilityHidden(true)
+                } else {
+                    Text(ActivityFormat.initials(title)).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
+                        .frame(width: 36, height: 36).background(BColor.background, in: Circle())
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: title).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
+                    if isGroup {
+                        Text("\((model.thread?.participantIDs.count ?? 0)) people").bFont(.caption).foregroundStyle(BColor.textSecondary)
+                    }
+                }
                 Spacer(minLength: 0)
             }
             .padding(.leading, BSpacing.xs).padding(.trailing, BSpacing.lg)
@@ -98,11 +125,11 @@ struct ChatPayThreadView: View {
     /// the one thing there is to do here.
     private var emptyState: some View {
         VStack(spacing: BSpacing.sm) {
-            Text(ActivityFormat.initials(recipientName)).bFont(.title).foregroundStyle(BColor.accent)
+            Text(ActivityFormat.initials(title)).bFont(.title).foregroundStyle(BColor.accent)
                 .frame(width: 72, height: 72).background(BColor.surface, in: Circle())
                 .accessibilityHidden(true)
-            Text("Say hello to \(recipientName)").bFont(.headline).foregroundStyle(BColor.textPrimary)
-            Text("Messages and transfers with \(recipientName) show up here.")
+            Text("Say hello to \(title)").bFont(.headline).foregroundStyle(BColor.textPrimary)
+            Text("Messages and transfers with \(title) show up here.")
                 .bFont(.callout).foregroundStyle(BColor.textSecondary).multilineTextAlignment(.center)
         }
         .padding(.horizontal, BSpacing.xl)
@@ -139,13 +166,18 @@ struct ChatPayThreadView: View {
         case .text(let text): textBubble(text)
         case .transferCard(let card): transferBubble(card)
         case .moneyRequest(let request): requestBubble(request)
+        case .billPhoto(let photo): billPhotoBubble(photo)
+        case .voiceNote(let note): voiceNoteBubble(note)
         }
     }
 
     private func textBubble(_ text: ChatPayText) -> some View {
         HStack(alignment: .bottom, spacing: BSpacing.xs) {
-            if !text.isMine { incomingAvatar }
+            if !text.isMine { incomingAvatar(text.senderName) }
             VStack(alignment: text.isMine ? .trailing : .leading, spacing: 2) {
+                if let sender = text.senderName, !text.isMine {
+                    Text(verbatim: sender).bFont(.caption, weight: .semibold).foregroundStyle(BColor.textSecondary)
+                }
                 Text(verbatim: text.body).bFont(.body)
                     .foregroundStyle(text.isMine ? BColor.onInk : BColor.textPrimary)
                     .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
@@ -161,11 +193,66 @@ struct ChatPayThreadView: View {
     }
 
     /// A small, consistently-placed identity cue next to their messages, so a
-    /// long thread is easier to scan at a glance.
-    private var incomingAvatar: some View {
-        Text(ActivityFormat.initials(recipientName)).bFont(.caption, weight: .semibold).foregroundStyle(BColor.accent)
+    /// long thread is easier to scan at a glance. In a group this is whoever
+    /// sent it, not just "the other person".
+    private func incomingAvatar(_ senderName: String?) -> some View {
+        Text(ActivityFormat.initials(senderName ?? title)).bFont(.caption, weight: .semibold).foregroundStyle(BColor.accent)
             .frame(width: 24, height: 24).background(BColor.surface, in: Circle())
             .accessibilityHidden(true)
+    }
+
+    /// #39: a simulated attachment; tapping it (mine, unpaid) opens the real
+    /// #30 bill-pay flow to turn it into an actual payment.
+    private func billPhotoBubble(_ photo: ChatPayBillPhoto) -> some View {
+        Button {
+            if photo.isMine, case .attached = photo.status { payingPhoto = photo }
+        } label: {
+            HStack(spacing: BSpacing.sm) {
+                Ph(.fileText, .fill, size: 20).foregroundStyle(BColor.accent)
+                    .frame(width: 40, height: 40).background(BColor.background, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: photo.filename).bFont(.headline).foregroundStyle(BColor.textPrimary)
+                    switch photo.status {
+                    case .attached: Text(photo.isMine ? "Tap to pay this bill" : "Waiting to be paid").bFont(.caption).foregroundStyle(BColor.textSecondary)
+                    case .paid(let reference): Text("Paid · \(reference)").bFont(.caption).foregroundStyle(BColor.success)
+                    }
+                }
+                Spacer(minLength: 0)
+                if photo.isMine, case .attached = photo.status { Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary) }
+            }
+            .padding(BSpacing.sm)
+            .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+            .frame(maxWidth: 280, alignment: photo.isMine ? .trailing : .leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: photo.isMine ? .trailing : .leading)
+    }
+
+    /// #39: a real recording, played back in place.
+    private func voiceNoteBubble(_ note: ChatPayVoiceNote) -> some View {
+        let playing = recorder.state == .playing(id: note.id)
+        return Button { recorder.togglePlayback(note) } label: {
+            HStack(spacing: BSpacing.sm) {
+                Ph(playing ? .x : .paperPlaneTilt, .fill, size: 16).foregroundStyle(note.isMine ? BColor.onInk : BColor.onAccent)
+                    .frame(width: 32, height: 32).background(note.isMine ? BColor.background.opacity(0.2) : BColor.accent, in: Circle())
+                Capsule().fill((note.isMine ? BColor.onInk : BColor.textSecondary).opacity(0.4)).frame(width: 90, height: 3)
+                Text(Self.durationText(note.duration)).bFont(.caption).monospacedDigit()
+                    .foregroundStyle(note.isMine ? BColor.onInk.opacity(0.8) : BColor.textSecondary)
+            }
+            .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
+            .background(note.isMine ? BColor.ink : BColor.surface, in: bubbleShape(mine: note.isMine))
+            .frame(maxWidth: 220, alignment: note.isMine ? .trailing : .leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Voice note, \(Self.durationText(note.duration))"))
+        .accessibilityAddTraits(.isButton)
+        .frame(maxWidth: .infinity, alignment: note.isMine ? .trailing : .leading)
+    }
+
+    private static func durationText(_ duration: TimeInterval) -> String {
+        let seconds = Int(duration.rounded())
+        return String(format: "0:%02d", seconds)
     }
 
     /// The corner nearest the sender is squared, the way iMessage/WhatsApp
@@ -253,36 +340,130 @@ struct ChatPayThreadView: View {
         VStack(spacing: 0) {
             Rectangle().fill(BColor.separator).frame(height: 0.5)
             HStack(alignment: .bottom, spacing: BSpacing.xs) {
-                // This is Chat *Pay*: money and requests are one tap away, in the
-                // same place a camera or attachment button would sit in an ordinary chat app.
-                if onSend != nil {
-                    Menu {
-                        if let onSend { Button { onSend() } label: { Label { Text("Send money") } icon: { Ph(.paperPlaneTilt, .regular, size: 16) } } }
-                        Button { requesting = true } label: { Label { Text("Request money") } icon: { Ph(.arrowUUpLeft, .regular, size: 16) } }
-                    } label: {
-                        Ph(.plus, .bold, size: 20).foregroundStyle(BColor.accent)
-                            .frame(width: 36, height: 36).background(BColor.background, in: Circle())
-                    }
-                    .accessibilityLabel(Text("Send or request money"))
-                    .padding(.bottom, 4)
+                // This is Chat *Pay*: money, requests, and now bills, are one tap
+                // away, in the same place an attachment button would sit elsewhere.
+                Menu {
+                    if let onSend { Button { onSend() } label: { Label { Text("Send money") } icon: { Ph(.paperPlaneTilt, .regular, size: 16) } } }
+                    if model.recipientID != nil { Button { requesting = true } label: { Label { Text("Request money") } icon: { Ph(.arrowUUpLeft, .regular, size: 16) } } }
+                    Button { Task { await model.attachBillPhoto() } } label: { Label { Text("Attach a bill photo") } icon: { Ph(.fileText, .regular, size: 16) } }
+                } label: {
+                    Ph(.plus, .bold, size: 20).foregroundStyle(BColor.accent)
+                        .frame(width: 36, height: 36).background(BColor.background, in: Circle())
                 }
+                .accessibilityLabel(Text("More ways to send"))
+                .padding(.bottom, 4)
                 TextField("Write a message", text: $model.draft, axis: .vertical)
                     .lineLimit(1...4).focused($focused).bFont(.body)
                     .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xs)
                     .background(BColor.background, in: RoundedRectangle(cornerRadius: BRadius.lg))
                     .overlay(RoundedRectangle(cornerRadius: BRadius.lg).strokeBorder(BColor.separator, lineWidth: 1))
-                Button { Task { await model.sendDraft() } } label: {
-                    Ph(.paperPlaneTilt, .fill, size: 18).foregroundStyle(BColor.onInk)
-                        .frame(width: 36, height: 36)
-                        .background(model.canSend ? BColor.ink : BColor.textSecondary.opacity(0.35), in: Circle())
+                if model.canSend {
+                    Button { Task { await model.sendDraft() } } label: {
+                        Ph(.paperPlaneTilt, .fill, size: 18).foregroundStyle(BColor.onInk)
+                            .frame(width: 36, height: 36).background(BColor.ink, in: Circle())
+                    }
+                    .accessibilityLabel(Text("Send message"))
+                } else {
+                    Button { Task { await recorder.startRecording() } } label: {
+                        Ph(.microphone, .fill, size: 16).foregroundStyle(BColor.onInk)
+                            .frame(width: 36, height: 36).background(BColor.ink, in: Circle())
+                    }
+                    .accessibilityLabel(Text("Record a voice note"))
                 }
-                .disabled(!model.canSend)
-                .accessibilityLabel(Text("Send message"))
-                .padding(.bottom, 4)
             }
             .padding(.horizontal, BSpacing.md).padding(.vertical, BSpacing.sm)
         }
         .background(BColor.surface)
+    }
+
+    /// Replaces the composer while recording — the only thing to do is stop
+    /// or cancel, so nothing else competes for the thumb.
+    private var recordingBar: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(BColor.separator).frame(height: 0.5)
+            HStack(spacing: BSpacing.sm) {
+                Button { recorder.cancelRecording() } label: {
+                    Ph(.x, .bold, size: 16).foregroundStyle(BColor.danger)
+                        .frame(width: 36, height: 36).background(BColor.background, in: Circle())
+                }
+                .accessibilityLabel(Text("Cancel recording"))
+                Circle().fill(BColor.danger).frame(width: 10, height: 10)
+                if case .recording(let elapsed) = recorder.state {
+                    Text(Self.durationText(elapsed)).bFont(.body).monospacedDigit().foregroundStyle(BColor.textPrimary)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    if let (url, duration) = recorder.stopRecording() {
+                        Task { await model.attachVoiceNote(fileURL: url, duration: duration) }
+                    }
+                } label: {
+                    Ph(.check, .bold, size: 18).foregroundStyle(BColor.onInk)
+                        .frame(width: 44, height: 44).background(BColor.ink, in: Circle())
+                }
+                .accessibilityLabel(Text("Stop and send"))
+            }
+            .padding(.horizontal, BSpacing.md).padding(.vertical, BSpacing.sm)
+        }
+        .background(BColor.surface)
+    }
+}
+
+/// The bridge from a bill photo to an actual payment (#39 -> #30): pick the
+/// biller, confirm the account name, and pay — the same rules as Pay a Bill.
+private struct PayBillPhotoSheet: View {
+    let photo: ChatPayBillPhoto
+    let client: any BillPayClient
+    let onPay: (Biller, String, String, BillQuote) async -> BillReceipt?
+    @State private var billers: [Biller] = []
+    @State private var biller: Biller?
+    @State private var reference = ""
+    @State private var confirmedName: String?
+    @State private var checking = false
+    @State private var amountText = ""
+    @State private var paid = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BSpacing.md) {
+            Text("Pay this bill").bFont(.title).foregroundStyle(BColor.textPrimary)
+            if paid {
+                Label { Text("Paid") } icon: { Ph(.check, .bold, size: 16) }.foregroundStyle(BColor.success)
+            } else if let biller {
+                Text(verbatim: biller.name).bFont(.headline).foregroundStyle(BColor.textPrimary)
+                if let confirmedName {
+                    Text("Confirmed: \(confirmedName)").bFont(.callout).foregroundStyle(BColor.success)
+                    TextField("Amount in birr", text: $amountText).keyboardType(.numberPad).bFont(.body)
+                        .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+                    PrimaryButton("Pay \(client.quote(amount: .etb((Int64(amountText) ?? 0) * 100), from: .eur).pay.formatted(in: locale))") {
+                        Task {
+                            let quote = client.quote(amount: .etb((Int64(amountText) ?? 0) * 100), from: .eur)
+                            if await onPay(biller, reference, confirmedName, quote) != nil { paid = true }
+                        }
+                    }
+                    .disabled((Int64(amountText) ?? 0) <= 0)
+                } else {
+                    TextField(biller.referenceLabel, text: $reference).keyboardType(.numberPad).bFont(.body)
+                        .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+                    PrimaryButton("Check name") {
+                        checking = true
+                        Task { confirmedName = try? await client.confirmName(biller: biller, reference: reference); checking = false }
+                    }
+                    .disabled(reference.filter(\.isNumber).count < 6 || checking)
+                }
+            } else {
+                ForEach(billers) { item in
+                    Button { biller = item } label: {
+                        Text(verbatim: item.name).bFont(.body).foregroundStyle(BColor.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(BSpacing.lg).background(BColor.background)
+        .task { billers = (try? await client.billers()) ?? [] }
     }
 }
 

@@ -9,6 +9,7 @@ public enum PhIcon: String, CaseIterable, Sendable {
     case dotsThree = "dots-three"
     case dotsThreeVertical = "dots-three-vertical"
     case magnifyingGlass = "magnifying-glass"
+    case microphone = "microphone"
     case backspace = "backspace"
     case bellSlash = "bell-slash"
     case bellRinging = "bell-ringing"
@@ -55,6 +56,7 @@ extension PhIcon {
         (.dotsThree, [.bold]),
         (.dotsThreeVertical, [.bold]),
         (.magnifyingGlass, [.regular]),
+        (.microphone, [.fill]),
         (.backspace, [.regular]),
         (.bellSlash, [.regular]),
         (.bellRinging, [.regular]),

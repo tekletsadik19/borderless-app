@@ -11,6 +11,8 @@ struct RecipientsTabView: View {
     let onSend: (Recipient) -> Void
     /// Opens a Chat Pay thread with this person (#36).
     let onMessage: (Recipient) -> Void
+    /// Opens a family group thread by id (#39).
+    var onOpenGroup: (String, String) -> Void = { _, _ in }
     @State private var selected: Recipient?
     @State private var showsMessages = false
     @State private var search = ""
@@ -78,9 +80,13 @@ struct RecipientsTabView: View {
             )
         }
         .fullScreenCover(isPresented: $showsMessages) {
-            ChatPayThreadListView(model: ChatPayListViewModel(client: send.chatPayClient)) { thread in
+            ChatPayThreadListView(model: ChatPayListViewModel(client: send.chatPayClient, recipients: recipients)) { thread in
                 showsMessages = false
-                if let recipient = recipients.first(where: { $0.id == thread.recipientID }) { onMessage(recipient) }
+                if thread.isGroup {
+                    onOpenGroup(thread.id, thread.displayName)
+                } else if let recipient = recipients.first(where: { $0.id == thread.recipientID }) {
+                    onMessage(recipient)
+                }
             }
         }
         .sheet(isPresented: $showsAdd) {

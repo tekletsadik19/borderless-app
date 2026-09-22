@@ -49,6 +49,7 @@ targets:
           UIColorName: LaunchBackground
         NSFaceIDUsageDescription: Unlock Borderless and confirm transfers with Face ID.
         NSCameraUsageDescription: Borderless uses the camera to photograph your ID and take a selfie so we can verify who you are.
+        NSMicrophoneUsageDescription: Borderless uses the microphone to record voice notes in a conversation.
   BorderlessTests:
     type: bundle.unit-test
     platform: iOS
