@@ -64,6 +64,9 @@ struct ChatPayThreadListView: View {
         switch thread.messages.last {
         case .text(let m): m.body
         case .transferCard: String(localized: "Transfer", locale: locale)
+        case .moneyRequest(let r) where r.status == .pending && !r.isMine:
+            String(localized: "Asked for \(r.amount.formatted(in: locale))", locale: locale)
+        case .moneyRequest: String(localized: "Money request", locale: locale)
         case nil: String(localized: "No messages yet", locale: locale)
         }
     }

@@ -16,6 +16,8 @@ enum HomeAction: Equatable {
     case help
     case allActivity
     case openTransfer(Transfer)
+    /// Opens the Chat Pay thread with this person, e.g. to answer a money request (#38).
+    case openThread(Recipient)
 }
 
 /// The Wave 2 "more ways to help" tiles. Each maps to launch features
@@ -68,6 +70,7 @@ struct HomeView: View {
     @AppStorage("accountFrozen") private var frozen = false
     @State private var dismissedBanners: Set<String> = []
     @State private var showsMore = false
+    @State private var pendingRequest: PendingMoneyRequest?
     @Environment(\.locale) private var locale
 
     private var balances: [Balance] { flags.wallet ? send.state.balances : [] }
@@ -91,11 +94,17 @@ struct HomeView: View {
             await send.loadRecipientsIfNeeded()
             await send.loadBalances()
             await send.loadHistoryIfNeeded()
+            await loadPendingRequest()
         }
         .refreshable {
             await send.loadHistoryIfNeeded(force: true)
             await send.loadBalances()
+            await loadPendingRequest()
         }
+    }
+
+    private func loadPendingRequest() async {
+        pendingRequest = (try? await send.chatPayClient.pendingRequests())?.first
     }
 
     // MARK: Top bar
@@ -142,11 +151,38 @@ struct HomeView: View {
         } else if send.activeTransfer?.review?.needsSender == true {
             liveTransfer
         } else if let next = currentBanner, !next.isDismissible {
-            // Verification blocks sending, so it comes before a transfer.
+            // Verification blocks sending, so it outranks a family request.
             banner
+        } else if let pendingRequest {
+            moneyRequestNotice(pendingRequest)
         } else if send.activeTransfer != nil {
             liveTransfer
         }
+    }
+
+    /// #38: a family member asked for a specific amount. Tapping opens the
+    /// thread, where approving still opens Send for an explicit confirm.
+    private func moneyRequestNotice(_ pending: PendingMoneyRequest) -> some View {
+        let recipient = send.state.recipients.first { $0.id == pending.recipientID }
+        return Button {
+            if let recipient { onAction(.openThread(recipient)) }
+        } label: {
+            HStack(alignment: .top, spacing: BSpacing.sm) {
+                Ph(.arrowUUpLeft, .fill, size: 24).foregroundStyle(BColor.gold).frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                    Text("\(pending.request.requesterName) asked for \(pending.request.amount.formatted(in: locale))")
+                        .bFont(.headline).foregroundStyle(BColor.textPrimary)
+                    Text(pending.request.purpose.title).bFont(.callout).foregroundStyle(BColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Ph(.caretRight, .bold, size: 14).foregroundStyle(BColor.textSecondary)
+            }
+            .cardStyle()
+        }
+        .buttonStyle(.plain)
+        .disabled(recipient == nil)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Opens the conversation to answer"))
     }
 
     private var currentBanner: HomeBanner? {

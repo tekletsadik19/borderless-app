@@ -9,9 +9,14 @@ struct ChatPayThreadView: View {
     let onOpenTransfer: (Transfer) -> Void
     /// Opens Send prefilled to this person: the chat is Chat *Pay*, so money is never more than a tap away.
     var onSend: (() -> Void)?
+    /// Approving a request opens Send prefilled with its amount and purpose (#38);
+    /// the sender still confirms in Review, so approving alone never sends anything.
+    var onApproveRequest: ((ChatPayMoneyRequest) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @FocusState private var focused: Bool
+    @State private var declining: ChatPayMoneyRequest?
+    @State private var requesting = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +27,18 @@ struct ChatPayThreadView: View {
         .background(BColor.background)
         .task { await model.load() }
         .onDisappear { model.stopWatching() }
+        .sheet(item: $declining) { request in
+            DeclineRequestSheet(request: request, locale: locale) { reason in
+                await model.respond(to: request, approve: false, reason: reason)
+            }
+            .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $requesting) {
+            RequestMoneySheet { amount, purpose in
+                await model.requestMoney(amount: amount, purpose: purpose)
+            }
+            .presentationDetents([.medium])
+        }
     }
 
     /// An actual app bar: its own background and a hairline edge, so the
@@ -121,6 +138,7 @@ struct ChatPayThreadView: View {
         switch message {
         case .text(let text): textBubble(text)
         case .transferCard(let card): transferBubble(card)
+        case .moneyRequest(let request): requestBubble(request)
         }
     }
 
@@ -181,20 +199,71 @@ struct ChatPayThreadView: View {
         .frame(maxWidth: .infinity, alignment: card.isMine ? .trailing : .leading)
     }
 
+    /// #38: approve opens Send prefilled and still requires the sender's own
+    /// confirm there — nothing here ever moves money by itself.
+    private func requestBubble(_ request: ChatPayMoneyRequest) -> some View {
+        VStack(alignment: request.isMine ? .trailing : .leading, spacing: BSpacing.xs) {
+            HStack(spacing: BSpacing.sm) {
+                Ph(.arrowUUpLeft, .fill, size: 20).foregroundStyle(BColor.gold)
+                    .frame(width: 40, height: 40).background(BColor.background, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(request.isMine ? "You asked for \(request.amount.formatted(in: locale))" : "\(request.requesterName) asked for \(request.amount.formatted(in: locale))")
+                        .bFont(.headline).foregroundStyle(BColor.textPrimary)
+                    Text(request.purpose.title).bFont(.caption).foregroundStyle(BColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            switch request.status {
+            case .pending where !request.isMine:
+                HStack(spacing: BSpacing.xs) {
+                    Button { declining = request } label: {
+                        Text("Decline").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 40).background(BColor.background, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    Button { Task { await model.respond(to: request, approve: true) }; onApproveRequest?(request) } label: {
+                        Text("Approve").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.onInk)
+                            .frame(maxWidth: .infinity, minHeight: 40).background(BColor.ink, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            case .pending:
+                Text("Waiting for an answer.").bFont(.caption).foregroundStyle(BColor.textSecondary)
+            case .approved:
+                Label { Text("Approved") } icon: { Ph(.check, .bold, size: 12) }
+                    .bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.success)
+            case .declined(let reason):
+                VStack(alignment: .leading, spacing: 2) {
+                    Label { Text("Declined") } icon: { Ph(.x, .bold, size: 12) }
+                        .bFont(.caption).fontWeight(.semibold).foregroundStyle(BColor.danger)
+                    if let reason, !reason.isEmpty { Text(verbatim: reason).bFont(.caption).foregroundStyle(BColor.textSecondary) }
+                }
+            }
+        }
+        .padding(BSpacing.sm)
+        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+        .frame(maxWidth: 280, alignment: request.isMine ? .trailing : .leading)
+        .frame(maxWidth: .infinity, alignment: request.isMine ? .trailing : .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     /// Its own bar, same convention as the header: a hairline above it marks
     /// where the conversation ends and the controls begin.
     private var composer: some View {
         VStack(spacing: 0) {
             Rectangle().fill(BColor.separator).frame(height: 0.5)
             HStack(alignment: .bottom, spacing: BSpacing.xs) {
-                // This is Chat *Pay*: money is one tap away, in the same place a
-                // camera or attachment button would sit in an ordinary chat app.
-                if let onSend {
-                    Button(action: onSend) {
+                // This is Chat *Pay*: money and requests are one tap away, in the
+                // same place a camera or attachment button would sit in an ordinary chat app.
+                if onSend != nil {
+                    Menu {
+                        if let onSend { Button { onSend() } label: { Label { Text("Send money") } icon: { Ph(.paperPlaneTilt, .regular, size: 16) } } }
+                        Button { requesting = true } label: { Label { Text("Request money") } icon: { Ph(.arrowUUpLeft, .regular, size: 16) } }
+                    } label: {
                         Ph(.plus, .bold, size: 20).foregroundStyle(BColor.accent)
                             .frame(width: 36, height: 36).background(BColor.background, in: Circle())
                     }
-                    .buttonStyle(.plain).accessibilityLabel(Text("Send money"))
+                    .accessibilityLabel(Text("Send or request money"))
                     .padding(.bottom, 4)
                 }
                 TextField("Write a message", text: $model.draft, axis: .vertical)
@@ -214,5 +283,67 @@ struct ChatPayThreadView: View {
             .padding(.horizontal, BSpacing.md).padding(.vertical, BSpacing.sm)
         }
         .background(BColor.surface)
+    }
+}
+
+/// A one-line reason is optional but helpful: the requester finds out why, not just that.
+private struct DeclineRequestSheet: View {
+    let request: ChatPayMoneyRequest
+    let locale: Locale
+    let onDecline: (String?) async -> Void
+    @State private var reason = ""
+    @State private var working = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BSpacing.md) {
+            Text("Decline \(request.amount.formatted(in: locale))?").bFont(.title).foregroundStyle(BColor.textPrimary)
+            Text("\(request.requesterName) will see that you declined.").bFont(.callout).foregroundStyle(BColor.textSecondary)
+            TextField("Add a reason (optional)", text: $reason, axis: .vertical)
+                .lineLimit(2...4).bFont(.body)
+                .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+            Spacer(minLength: 0)
+            PrimaryButton("Decline request", style: .secondary) {
+                working = true
+                Task { await onDecline(reason.isEmpty ? nil : reason); dismiss() }
+            }
+            .disabled(working)
+        }
+        .padding(BSpacing.lg).background(BColor.background)
+    }
+}
+
+/// Asking someone in the thread for a specific amount and reason (#38).
+private struct RequestMoneySheet: View {
+    let onRequest: (Money, TransferPurpose) async -> Void
+    @State private var amountText = ""
+    @State private var purpose: TransferPurpose = .family
+    @State private var working = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var amount: Money { .eur((Int64(amountText) ?? 0) * 100) }
+    private var canRequest: Bool { amount.minorUnits > 0 && !working }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BSpacing.md) {
+            Text("Request money").bFont(.title).foregroundStyle(BColor.textPrimary)
+            VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                Text("Amount in euro").bFont(.caption).foregroundStyle(BColor.textSecondary)
+                TextField("50", text: $amountText).keyboardType(.numberPad).bFont(.display).monospacedDigit()
+                    .onChange(of: amountText) { _, new in amountText = String(new.filter(\.isNumber).prefix(5)) }
+                    .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+            }
+            Picker("Purpose", selection: $purpose) {
+                ForEach(TransferPurpose.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu).tint(BColor.accent)
+            Spacer(minLength: 0)
+            PrimaryButton("Send request") {
+                working = true
+                Task { await onRequest(amount, purpose); dismiss() }
+            }
+            .disabled(!canRequest)
+        }
+        .padding(BSpacing.lg).background(BColor.background)
     }
 }

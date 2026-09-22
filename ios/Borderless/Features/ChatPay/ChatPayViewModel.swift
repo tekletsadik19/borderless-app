@@ -79,4 +79,17 @@ final class ChatPayThreadViewModel {
     }
 
     func stopWatching() { for (_, task) in watchers { task.cancel() }; watchers.removeAll() }
+
+    /// Declining, or approving without opening Send, both just record the
+    /// answer; approving into Send happens in the view, since only it can
+    /// open that flow.
+    func respond(to request: ChatPayMoneyRequest, approve: Bool, reason: String? = nil) async {
+        try? await client.respond(to: request.id, recipientID: recipientID, approve: approve, reason: reason)
+        await load()
+    }
+
+    func requestMoney(amount: Money, purpose: TransferPurpose) async {
+        try? await client.requestMoney(amount: amount, purpose: purpose, recipientID: recipientID, key: UUID().uuidString)
+        await load()
+    }
 }

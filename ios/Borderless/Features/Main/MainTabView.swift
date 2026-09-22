@@ -121,6 +121,7 @@ struct MainTabView: View {
         case .help: sheet = .chat(nil)
         case .allActivity: sheet = .activity
         case .openTransfer(let transfer): sheet = .receipt(transfer)
+        case .openThread(let recipient): chatThread = recipient
         case .service(.recurring): sheet = .recurring(nil)
         case .service(.familyPot): sheet = .familyPot
         case .service(.rateAlerts): sheet = .rateAlerts
@@ -263,7 +264,11 @@ struct MainTabView: View {
                 model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, recipientID: recipient.id),
                 recipientName: recipient.displayName,
                 onOpenTransfer: { transfer in chatThread = nil; self.sheet = .receipt(transfer) },
-                onSend: { chatThread = nil; openSend(nil, to: recipient) }
+                onSend: { chatThread = nil; openSend(nil, to: recipient) },
+                onApproveRequest: { request in
+                    chatThread = nil
+                    openSend(String(request.amount.minorUnits / 100), to: recipient)
+                }
             )
         }
         .fullScreenCover(item: $walletFlow) { flow in
