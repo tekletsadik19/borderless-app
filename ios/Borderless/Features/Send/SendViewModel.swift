@@ -12,6 +12,7 @@ struct SendDependencies {
     var split: any SplitClient = StubSplitClient()
     var pot: any FamilyPotClient = StubFamilyPotClient()
     var bills: any BillPayClient = StubBillPayClient()
+    var chatPay: any ChatPayClient = StubChatPayClient(recipients: [])
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
@@ -29,7 +30,8 @@ struct SendDependencies {
             security: StubAccountSecurityClient(gate: gate),
             split: StubSplitClient(gate: gate),
             pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate),
-            bills: StubBillPayClient(gate: gate)
+            bills: StubBillPayClient(gate: gate),
+            chatPay: StubChatPayClient(recipients: people)
         )
     }
 }
@@ -113,6 +115,8 @@ final class SendViewModel {
     var splitClient: any SplitClient { deps.split }
     var potClient: any FamilyPotClient { deps.pot }
     var billsClient: any BillPayClient { deps.bills }
+    var chatPayClient: any ChatPayClient { deps.chatPay }
+    var transfersClient: any TransfersClient { deps.transfers }
 
     /// The recipients client the Recipients tab manages saved people with.
     var recipientsClient: any RecipientsClient { deps.recipients }
@@ -171,9 +175,13 @@ final class SendViewModel {
             let result = await attempt(QuoteError.network) { try await self.deps.quotes.lockRate(quoteID: quoteID) }
             send(.rateLocked(result, at: now()))
         case .createTransfer(let key, let quote, let recipient, let purpose, let payIn):
-            send(.transferCreated(await attempt(TransferError.network) {
+            let result = await attempt(TransferError.network) {
                 try await self.deps.transfers.create(idempotencyKey: key, quote: quote, recipient: recipient, purpose: purpose, payIn: payIn)
-            }))
+            }
+            if case .success(let transfer) = result {
+                await deps.chatPay.postTransferCard(transferID: transfer.id, recipientID: recipient.id)
+            }
+            send(.transferCreated(result))
         case .cancel(let transfer):
             let result = await attempt(TransferError.network) { try await self.deps.transfers.cancel(transfer) }
             if case .success(let cancelled) = result {

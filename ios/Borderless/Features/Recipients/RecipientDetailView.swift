@@ -8,6 +8,7 @@ struct RecipientDetailView: View {
     let recipient: Recipient
     let stats: RecipientStats
     let onSend: () -> Void
+    var onMessage: (() -> Void)?
     let onRename: (String) async -> Bool
     let onDelete: () async -> Bool
     @Environment(\.locale) private var locale
@@ -50,6 +51,7 @@ struct RecipientDetailView: View {
                 }
                 VStack(spacing: BSpacing.xs) {
                     PrimaryButton("Send money", icon: .paperPlaneTilt) { dismiss(); onSend() }
+                    if let onMessage { PrimaryButton("Message", style: .outline, icon: .chatCircleDots) { dismiss(); onMessage() } }
                     PrimaryButton("Rename", style: .secondary) { newName = recipient.displayName; renaming = true }
                     Button { confirmsDelete = true } label: {
                         Text("Delete recipient").bFont(.headline).foregroundStyle(BColor.danger)

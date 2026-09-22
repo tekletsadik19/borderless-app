@@ -9,7 +9,10 @@ struct RecipientsTabView: View {
     @Binding var showsAdd: Bool
     /// Opens Send for this person.
     let onSend: (Recipient) -> Void
+    /// Opens a Chat Pay thread with this person (#36).
+    let onMessage: (Recipient) -> Void
     @State private var selected: Recipient?
+    @State private var showsMessages = false
     @Environment(\.locale) private var locale
 
     private var recipients: [Recipient] { send.state.recipients }
@@ -41,9 +44,16 @@ struct RecipientsTabView: View {
                 recipient: recipient,
                 stats: RecipientStats.summarize(recipient, in: send.transfers),
                 onSend: { onSend(recipient) },
+                onMessage: { onMessage(recipient) },
                 onRename: { name in await rename(recipient, to: name) },
                 onDelete: { await delete(recipient) }
             )
+        }
+        .sheet(isPresented: $showsMessages) {
+            ChatPayThreadListView(model: ChatPayListViewModel(client: send.chatPayClient)) { thread in
+                showsMessages = false
+                if let recipient = recipients.first(where: { $0.id == thread.recipientID }) { onMessage(recipient) }
+            }
         }
         .sheet(isPresented: $showsAdd) {
             AddRecipientSheet(model: RecipientEditorModel(client: send.recipientsClient, existing: recipients)) { _ in
@@ -57,6 +67,13 @@ struct RecipientsTabView: View {
         HStack {
             Text("Recipients").bFont(.largeTitle).foregroundStyle(BColor.textPrimary).accessibilityAddTraits(.isHeader)
             Spacer()
+            Button { showsMessages = true } label: {
+                Ph(.chatCircleDots, .regular, size: 20).foregroundStyle(BColor.textPrimary)
+                    .frame(width: BSize.avatar, height: BSize.avatar)
+                    .background(BColor.surface, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Messages"))
             Button { showsAdd = true } label: {
                 Ph(.plus, .bold, size: 20).foregroundStyle(BColor.onAccent)
                     .frame(width: BSize.avatar, height: BSize.avatar)

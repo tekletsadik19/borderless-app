@@ -48,6 +48,8 @@ struct MainTabView: View {
         case split
         case familyPot
         case bills
+        case rateAlerts
+        case chatPay(Recipient)
 
         var id: String {
             switch self {
@@ -61,6 +63,8 @@ struct MainTabView: View {
             case .split: "split"
             case .familyPot: "pot"
             case .bills: "bills"
+            case .rateAlerts: "rateAlerts"
+            case .chatPay(let r): "chat-\(r.id)"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -119,6 +123,7 @@ struct MainTabView: View {
         case .openTransfer(let transfer): sheet = .receipt(transfer)
         case .service(.recurring): sheet = .recurring(nil)
         case .service(.familyPot): sheet = .familyPot
+        case .service(.rateAlerts): sheet = .rateAlerts
         case .service(.bills): sheet = frozen ? .frozen : .bills
         case .service(.split): sheet = frozen ? .frozen : .split
         case .service(let service): sheet = .comingSoon(service.title)
@@ -140,7 +145,7 @@ struct MainTabView: View {
             Color.clear
                 .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
-            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) }
+            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) } onMessage: { recipient in sheet = .chatPay(recipient) }
                 .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model, flags: flags)
@@ -185,6 +190,14 @@ struct MainTabView: View {
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
             case .bills:
                 BillPayView(model: BillPayViewModel(client: model.send.billsClient, wallet: model.send.walletClient, flags: flags, balance: model.send.state.balances.balance(in: .eur)))
+            case .rateAlerts:
+                RateAlertsView()
+            case .chatPay(let recipient):
+                ChatPayThreadView(
+                    model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, recipientID: recipient.id),
+                    recipientName: recipient.displayName,
+                    onOpenTransfer: { transfer in self.sheet = .receipt(transfer) }
+                )
             case .familyPot:
                 FamilyPotView(model: FamilyPotViewModel(client: model.send.potClient, wallet: model.send.walletClient))
             case .split:
