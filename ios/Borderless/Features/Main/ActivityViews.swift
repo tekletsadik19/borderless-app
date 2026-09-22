@@ -153,7 +153,9 @@ struct TransferRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(transfer.recipientName).bFont(.headline).foregroundStyle(BColor.textPrimary).lineLimit(1)
                     HStack(spacing: BSpacing.xs) {
-                        StatusPill(status: transfer.status)
+                        // Plain coloured words, not a pill: the list stays quiet.
+                        Text(transfer.status.label).bFont(.caption).fontWeight(.semibold).foregroundStyle(transfer.status.tone.foreground)
+                        Text(verbatim: "·").bFont(.caption).foregroundStyle(BColor.textSecondary)
                         Text(ActivityFormat.day(transfer.createdAt, locale: locale)).bFont(.caption).foregroundStyle(BColor.textSecondary)
                     }
                 }

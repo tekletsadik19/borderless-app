@@ -5,6 +5,8 @@
 public enum PhIcon: String, CaseIterable, Sendable {
     case arrowUUpLeft = "arrow-u-up-left"
     case arrowsSplit = "arrows-split"
+    case chatCircleDots = "chat-circle-dots"
+    case dotsThree = "dots-three"
     case backspace = "backspace"
     case bellRinging = "bell-ringing"
     case camera = "camera"
@@ -46,6 +48,8 @@ extension PhIcon {
     static let available: [(icon: PhIcon, weights: [PhWeight])] = [
         (.arrowUUpLeft, [.bold]),
         (.arrowsSplit, [.regular]),
+        (.chatCircleDots, [.regular]),
+        (.dotsThree, [.bold]),
         (.backspace, [.regular]),
         (.bellRinging, [.regular]),
         (.camera, [.fill]),

@@ -63,47 +63,30 @@ struct HomeView: View {
     var flags: FeatureFlags = .allOn
     let onAction: (HomeAction) -> Void
 
-    @State private var amount = 100
     @State private var currency: Currency = .eur
     @AppStorage("hideBalances") private var hideBalances = false
     @AppStorage("accountFrozen") private var frozen = false
     @State private var dismissedBanners: Set<String> = []
+    @State private var showsMore = false
     @Environment(\.locale) private var locale
 
     private var balances: [Balance] { flags.wallet ? send.state.balances : [] }
-    private var sources: [Currency] {
-        var list: [Currency] = [.eur]
-        for balance in balances where balance.minorUnits > 0 && !list.contains(balance.currency) { list.append(balance.currency) }
-        return list
-    }
-
-    private var funds: Int64 { balances.balance(in: currency) }
-    private var sendMinor: Int64 { Int64(amount) * 100 }
-    private var paysFromBalance: Bool { funds > 0 && funds >= sendMinor }
-    /// Only EUR can be paid by bank; every other currency needs the balance.
-    private var canFund: Bool { currency == .eur || paysFromBalance }
-
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BSpacing.lg) {
+            VStack(alignment: .leading, spacing: BSpacing.xl) {
                 topBar
-                frozenNotice
-                banner
+                priority
                 wallet
-                liveTransfer
-                calculator
+                promo
                 recipientsStrip
-                services
                 activity
-                helpFooter
             }
             .padding(.horizontal, BSpacing.lg)
             .padding(.bottom, BSpacing.xl)
         }
         .scrollIndicators(.hidden)
         .background(BColor.background)
-        .sensoryFeedback(.selection, trigger: amount)
-        .onChange(of: currency) { _, new in amount = new.defaultPreset }
+        .sheet(isPresented: $showsMore) { moreSheet }
         .task {
             await send.loadRecipientsIfNeeded()
             await send.loadBalances()
@@ -127,6 +110,14 @@ struct HomeView: View {
             Text("Selam").bFont(.title).foregroundStyle(BColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            Button { onAction(.help) } label: {
+                Ph(.chatCircleDots, .regular, size: 22)
+                    .foregroundStyle(BColor.textPrimary)
+                    .frame(width: BSize.avatar, height: BSize.avatar)
+                    .background(BColor.surface, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Talk to a person"))
             Button { onAction(.notifications) } label: {
                 Ph(.bellRinging, .regular, size: 22)
                     .foregroundStyle(BColor.textPrimary)
@@ -138,6 +129,38 @@ struct HomeView: View {
         }
         .frame(minHeight: BSize.topBar)
         .padding(.top, BSpacing.xs)
+    }
+
+    // MARK: Priority
+
+    /// One thing needs the sender's attention at a time. A frozen account
+    /// outranks a request from us, which outranks a transfer in flight, which
+    /// outranks a promotion. Everything else waits its turn.
+    @ViewBuilder private var priority: some View {
+        if frozen {
+            frozenNotice
+        } else if send.activeTransfer?.review?.needsSender == true {
+            liveTransfer
+        } else if let next = currentBanner, !next.isDismissible {
+            // Verification blocks sending, so it comes before a transfer.
+            banner
+        } else if send.activeTransfer != nil {
+            liveTransfer
+        }
+    }
+
+    private var currentBanner: HomeBanner? {
+        HomeBanner.next(verification: verification, campaign: HomeCampaign.upcoming(), dismissed: dismissedBanners, flags: flags)
+    }
+
+    /// A promotion never pushes the balance down: it waits below it, one line, dismissible.
+    @ViewBuilder private var promo: some View {
+        if let next = currentBanner, next.isDismissible, !frozen {
+            HomeBannerView(banner: next, compact: true, onAction: onAction) {
+                withAnimation(.snappy) { _ = dismissedBanners.insert(next.id) }
+            }
+            .transition(.opacity)
+        }
     }
 
     // MARK: Frozen
@@ -165,7 +188,7 @@ struct HomeView: View {
     @ViewBuilder private var banner: some View {
         let next = HomeBanner.next(verification: verification, campaign: HomeCampaign.upcoming(), dismissed: dismissedBanners, flags: flags)
         if let next {
-            HomeBannerView(banner: next, onAction: onAction) {
+            HomeBannerView(banner: next, compact: false, onAction: onAction) {
                 withAnimation(.snappy) { _ = dismissedBanners.insert(next.id) }
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -235,9 +258,11 @@ struct HomeView: View {
 
     @ViewBuilder private var wallet: some View {
         if !balances.isEmpty {
-            WalletCard(balances: balances, selected: $currency, hidden: $hideBalances, onAction: onAction)
+            WalletCard(balances: balances, selected: $currency, hidden: $hideBalances, onAction: onAction, onMore: moreServices.isEmpty ? nil : { showsMore = true })
         } else if flags.wallet && send.state.recipientsLoaded {
-            // No balance yet: offer the wallet instead of hiding it.
+            // No balance yet: sending stays the main action; the wallet is offered, not hidden.
+            PrimaryButton("Send money", icon: .paperPlaneTilt) { onAction(.send(nil, from: currency)) }
+                .disabled(frozen)
             Button { onAction(.addMoney(.eur)) } label: {
                 HStack(spacing: BSpacing.sm) {
                     Ph(.plus, .bold, size: 20).foregroundStyle(BColor.onAccent)
@@ -254,109 +279,6 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
         }
-    }
-
-    // MARK: Calculator
-
-    /// Same arithmetic the quote service uses, so the card never disagrees
-    /// with the amount screen. The real quote is fetched when Send opens.
-    private var quote: (fee: Money, receive: Money) {
-        StubQuotesClient.compute(send: currency.money(sendMinor))
-    }
-
-    private var calculator: some View {
-        VStack(spacing: BSpacing.md) {
-            VStack(spacing: 0) {
-                moneyRow(title: "You send", value: currency.money(sendMinor).formatted(in: locale, fractionDigits: 0), region: currency.regionCode, code: currency.code, emphasized: true, pickable: sources.count > 1)
-                rateDivider
-                moneyRow(title: "They receive", value: quote.receive.formatted(in: locale, fractionDigits: 0), region: "ET", code: "ETB", emphasized: false, pickable: false)
-            }
-            .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.lg))
-
-            HStack(spacing: BSpacing.xs) {
-                ForEach(currency.presets, id: \.self) { preset in
-                    Button { amount = preset } label: {
-                        Text(currency.money(Int64(preset) * 100).formatted(in: locale, fractionDigits: 0))
-                            .bFont(.callout).monospacedDigit()
-                            .foregroundStyle(amount == preset ? BColor.onInk : BColor.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(amount == preset ? BColor.ink : BColor.surface, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(amount == preset ? .isSelected : [])
-                }
-            }
-
-            PrimaryButton("Send money", icon: .paperPlaneTilt) { onAction(.send(String(amount), from: currency)) }
-                .disabled(!canFund || frozen)
-
-            fundingNote
-        }
-    }
-
-    /// How this transfer is paid, or why it can't be yet.
-    private var fundingNote: some View {
-        let danger = !canFund
-        let text: LocalizedStringKey = paysFromBalance
-            ? "Paid from your \(currency.code) balance. No hidden markup."
-            : danger ? "Not enough \(currency.code). You have \(currency.money(funds).formatted(in: locale))."
-            : "Rate locked when you continue. No hidden markup."
-        return HStack(spacing: BSpacing.xs) {
-            Ph(danger ? .warningCircle : .lock, .fill, size: 14)
-            Text(text).bFont(.caption)
-        }
-        .foregroundStyle(danger ? BColor.danger : BColor.textSecondary)
-        .frame(maxWidth: .infinity)
-    }
-
-    private func moneyRow(title: LocalizedStringKey, value: String, region: String, code: String, emphasized: Bool, pickable: Bool) -> some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                Text(title).bFont(.callout).foregroundStyle(BColor.textSecondary)
-                Text(value).bFont(.largeTitle).monospacedDigit()
-                    .foregroundStyle(emphasized ? BColor.textPrimary : BColor.accent)
-                    .minimumScaleFactor(0.6).lineLimit(1)
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: value)
-            }
-            Spacer(minLength: BSpacing.sm)
-            let pill = HStack(spacing: BSpacing.xs) {
-                FlagIcon(regionCode: region, size: 24)
-                Text(code).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                if pickable { Ph(.caretDown, .bold, size: 12).foregroundStyle(BColor.textSecondary) }
-            }
-            .padding(.horizontal, BSpacing.sm)
-            .frame(minHeight: 40)
-            .background(BColor.background, in: Capsule())
-            if pickable {
-                Menu {
-                    ForEach(sources) { source in
-                        Button { currency = source } label: {
-                            let held = balances.balance(in: source)
-                            Text(held > 0 ? "\(source.code) · \(source.money(held).formatted(in: locale))" : "\(source.code) · bank transfer")
-                        }
-                    }
-                } label: { pill }
-                .accessibilityLabel(Text("Currency to send from"))
-            } else {
-                pill
-            }
-        }
-        .padding(BSpacing.md)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// The rate and fee sit on the seam between the two amounts, as Wise does.
-    private var rateDivider: some View {
-        ZStack {
-            Rectangle().fill(BColor.separator).frame(height: 1)
-            Text("1 \(currency.code) = \(StubQuotesClient.rate(for: currency.code).formatted(.number.precision(.fractionLength(0...1)).locale(locale))) ETB · \(quote.fee.formatted(in: locale)) fee")
-                .bFont(.caption).foregroundStyle(BColor.textSecondary)
-                .padding(.horizontal, BSpacing.sm).padding(.vertical, BSpacing.xxs)
-                .background(BColor.background, in: Capsule())
-                .overlay(Capsule().strokeBorder(BColor.separator, lineWidth: 1))
-        }
-        .padding(.horizontal, BSpacing.md)
     }
 
     // MARK: Recipients
@@ -384,7 +306,7 @@ struct HomeView: View {
                         .accessibilityHidden(true)
                     }
                     ForEach(recipients) { recipient in
-                        Button { onAction(.send(String(amount), to: recipient, from: currency)) } label: {
+                        Button { onAction(.send(nil, to: recipient, from: currency)) } label: {
                             VStack(spacing: BSpacing.xs) {
                                 Text(initials(recipient.displayName))
                                     .bFont(.headline).foregroundStyle(BColor.accent)
@@ -409,33 +331,44 @@ struct HomeView: View {
 
     // MARK: Services
 
-    @ViewBuilder private var services: some View {
-        let enabled = HomeService.allCases.filter(flags.services.contains)
-        if !enabled.isEmpty {
+    private var moreServices: [HomeService] { HomeService.allCases.filter(flags.services.contains) }
+
+    /// Everything beyond sending, one tap behind "More" so Home stays about money.
+    private var moreSheet: some View {
         VStack(alignment: .leading, spacing: BSpacing.sm) {
-            Text("More ways to help").bFont(.headline).foregroundStyle(BColor.textPrimary)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: BSpacing.sm), GridItem(.flexible())], spacing: BSpacing.sm) {
-                ForEach(enabled) { service in
-                    Button { onAction(.service(service)) } label: {
-                        VStack(alignment: .leading, spacing: BSpacing.xs) {
-                            Ph(service.icon, .fill, size: 22).foregroundStyle(BColor.accent)
+            Text("More ways to help").bFont(.title).foregroundStyle(BColor.textPrimary)
+                .padding(.top, BSpacing.lg)
+            ForEach(moreServices) { service in
+                Button {
+                    showsMore = false
+                    // Let the sheet close before the next one opens.
+                    Task { try? await Task.sleep(for: .milliseconds(350)); onAction(.service(service)) }
+                } label: {
+                    HStack(spacing: BSpacing.sm) {
+                        Ph(service.icon, .regular, size: 22).foregroundStyle(BColor.accent)
+                            .frame(width: 48, height: 48).background(BColor.surface, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(service.title).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                            Text(service.subtitle).bFont(.caption).foregroundStyle(BColor.textSecondary)
-                                .multilineTextAlignment(.leading)
+                            Text(service.subtitle).bFont(.callout).foregroundStyle(BColor.textSecondary)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-                        .cardStyle()
+                        Spacer(minLength: 0)
+                        Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary)
                     }
-                    .buttonStyle(.plain)
+                    .frame(minHeight: 56).contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
+            Spacer(minLength: 0)
         }
-        }
+        .padding(.horizontal, BSpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BColor.background)
+        .presentationDetents([.medium, .large])
     }
 
     // MARK: Activity
 
-    private static let activityLimit = 4
+    private static let activityLimit = 3
 
     private var activity: some View {
         VStack(alignment: .leading, spacing: BSpacing.sm) {
@@ -444,7 +377,8 @@ struct HomeView: View {
                 Spacer()
                 if send.transfers.count > Self.activityLimit {
                     Button { onAction(.allActivity) } label: {
-                        Text("See all").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent).frame(minHeight: 32)
+                        Text("See all").bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -459,7 +393,6 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, BSpacing.lg)
             } else {
-                ActivitySummary(transfers: send.transfers)
                 VStack(spacing: 0) {
                     ForEach(send.transfers.prefix(Self.activityLimit)) { transfer in
                         TransferRow(transfer: transfer) { onAction(.openTransfer(transfer)) }
@@ -469,30 +402,6 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Help
-
-    /// The promise from the briefing: a human when it matters. Always one tap
-    /// away, and a quiet reminder about scams, which is where senders lose money.
-    private var helpFooter: some View {
-        VStack(spacing: BSpacing.sm) {
-            Button { onAction(.help) } label: {
-                HStack(spacing: BSpacing.sm) {
-                    Ph(.shieldCheck, .fill, size: 22).foregroundStyle(BColor.accent)
-                    VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                        Text("Talk to a person").bFont(.headline).foregroundStyle(BColor.textPrimary)
-                        Text("Chat, help center, or report a problem.").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                    Ph(.caretRight, .bold, size: 14).foregroundStyle(BColor.textSecondary)
-                }
-                .cardStyle()
-            }
-            .buttonStyle(.plain)
-            Text("We will never ask for your PIN or a code by message.")
-                .bFont(.caption).foregroundStyle(BColor.textSecondary)
-                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-        }
-    }
 }
 
 struct ComingSoonView: View {

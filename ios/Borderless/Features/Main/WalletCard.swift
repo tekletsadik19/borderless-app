@@ -10,6 +10,8 @@ struct WalletCard: View {
     @Binding var selected: Currency
     @Binding var hidden: Bool
     let onAction: (HomeAction) -> Void
+    /// Opens the list of everything beyond Send, Add and Convert.
+    var onMore: (() -> Void)?
     @Environment(\.locale) private var locale
 
     private static let mask = "••••"
@@ -30,52 +32,42 @@ struct WalletCard: View {
                     .bFont(.display).monospacedDigit().foregroundStyle(BColor.textPrimary)
                     .minimumScaleFactor(0.6).lineLimit(1)
                     .contentTransition(.numericText())
-                if balances.count > 1 && !hidden {
-                    Text("Other currencies converted at the mid-market rate").bFont(.caption).foregroundStyle(BColor.textSecondary)
-                }
             }
             .accessibilityElement(children: .combine)
 
+            // Balances as plain tabs, not pills: the chosen one is bold with an underline.
             ScrollView(.horizontal) {
-                HStack(spacing: BSpacing.xs) {
-                    ForEach(balances) { balance in chip(balance) }
-                    Button { onAction(.addMoney(Currency.allCases.first { balances.balance(in: $0) == 0 } ?? selected)) } label: {
-                        Ph(.plus, .bold, size: 16).foregroundStyle(BColor.accent)
-                            .frame(width: 44, height: 44)
-                            .overlay(Circle().strokeBorder(BColor.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4])))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Add a currency"))
+                HStack(spacing: BSpacing.lg) {
+                    ForEach(balances) { balance in tab(balance) }
                 }
-                .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
 
-            HStack(spacing: BSpacing.xs) {
+            // Four equal columns, so the icons line up with the rows below.
+            HStack(alignment: .top, spacing: 0) {
+                action("Send", .paperPlaneTilt, primary: true) { onAction(.send(nil, from: selected)) }
                 action("Add money", .plus) { onAction(.addMoney(selected)) }
                 action("Convert", .globe) { onAction(.convert(from: selected)) }
+                if let onMore { action("More", .dotsThree, onMore) }
             }
         }
     }
 
     private var total: String { balances.totalInEuro.compact(in: locale) }
 
-    private func chip(_ balance: Balance) -> some View {
+    private func tab(_ balance: Balance) -> some View {
         let isSelected = balance.currency == selected
         return Button { selected = balance.currency } label: {
-            HStack(spacing: BSpacing.xs) {
-                FlagIcon(regionCode: balance.currency.regionCode, size: 22)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(balance.currency.code).bFont(.caption)
-                        .foregroundStyle(isSelected ? BColor.onInk.opacity(0.7) : BColor.textSecondary)
-                    Text(hidden ? Self.mask : balance.money.formatted(in: locale))
-                        .bFont(.callout).fontWeight(.semibold).monospacedDigit()
-                        .foregroundStyle(isSelected ? BColor.onInk : BColor.textPrimary)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(balance.currency.code).bFont(.caption)
+                    .foregroundStyle(BColor.textSecondary)
+                Text(hidden ? Self.mask : balance.money.formatted(in: locale))
+                    .bFont(.callout).fontWeight(isSelected ? .bold : .regular).monospacedDigit()
+                    .foregroundStyle(isSelected ? BColor.textPrimary : BColor.textSecondary)
+                Capsule().fill(isSelected ? BColor.accent : Color.clear).frame(height: 2)
             }
-            .padding(.horizontal, BSpacing.sm)
-            .frame(minHeight: 48)
-            .background(isSelected ? BColor.ink : BColor.surface, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -83,16 +75,22 @@ struct WalletCard: View {
         .accessibilityHint(Text("Send from this balance"))
     }
 
-    private func action(_ title: LocalizedStringKey, _ icon: PhIcon, _ run: @escaping () -> Void) -> some View {
+    /// A round icon with its label beneath, the way Revolut lays out actions.
+    private func action(_ title: LocalizedStringKey, _ icon: PhIcon, primary: Bool = false, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            HStack(spacing: BSpacing.xs) {
-                Ph(icon, .bold, size: 16)
-                Text(title).bFont(.callout).fontWeight(.semibold)
+            VStack(spacing: BSpacing.xxs) {
+                Ph(icon, .bold, size: 20)
+                    .foregroundStyle(primary ? BColor.onAccent : BColor.textPrimary)
+                    .frame(width: 52, height: 52)
+                    .background {
+                        if primary { Circle().fill(BGradient.accent) } else { Circle().fill(BColor.surface) }
+                    }
+                Text(title).bFont(.caption).foregroundStyle(BColor.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(BColor.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(BColor.surface, in: Capsule())
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
     }
 }

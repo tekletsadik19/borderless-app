@@ -68,10 +68,40 @@ enum HomeBanner: Equatable {
 
 struct HomeBannerView: View {
     let banner: HomeBanner
+    /// One line (icon, title, action, dismiss) for promotions; the full card for what blocks sending.
+    var compact = false
     let onAction: (HomeAction) -> Void
     let onDismiss: () -> Void
 
     var body: some View {
+        if compact { compactBody } else { fullBody }
+    }
+
+    private var compactBody: some View {
+        HStack(spacing: BSpacing.sm) {
+            Ph(icon, iconWeight, size: 20).foregroundStyle(tint).accessibilityHidden(true)
+            Text(title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.textPrimary).lineLimit(2)
+            Spacer(minLength: BSpacing.xs)
+            if let cta {
+                Button { onAction(cta.action) } label: {
+                    Text(cta.title).bFont(.callout).fontWeight(.semibold).foregroundStyle(BColor.accent)
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Button(action: onDismiss) {
+                Ph(.x, .bold, size: 14).foregroundStyle(BColor.textSecondary)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Dismiss"))
+        }
+        // No filled shape: a quiet line, so it never competes with the balance.
+        .overlay(alignment: .top) { Rectangle().fill(BColor.separator).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(BColor.separator).frame(height: 1) }
+    }
+
+    private var fullBody: some View {
         HStack(alignment: .top, spacing: BSpacing.sm) {
             Ph(icon, iconWeight, size: 24)
                 .foregroundStyle(tint)

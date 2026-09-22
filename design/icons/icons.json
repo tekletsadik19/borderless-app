@@ -4,6 +4,8 @@
   "icons": {
     "arrow-u-up-left":     ["bold"],
     "arrows-split":        ["regular"],
+    "chat-circle-dots":    ["regular"],
+    "dots-three":          ["bold"],
     "backspace":           ["regular"],
     "bell-ringing":        ["regular"],
     "camera":              ["fill"],
