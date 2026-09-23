@@ -17,10 +17,16 @@ plugins:
   # Swift: mobile client for iOS, via Connect. Generated straight into the
   # BorderlessNetworking package's BorderlessAPI target (committed, like
   # gen/go). apple/swift emits the messages; connectrpc/swift the clients.
+  # Visibility=Public: BorderlessNetworking (the app-facing package) wraps
+  # these types from its own target, e.g. RealTransfersClient wrapping
+  # Borderless_Transfers_V1_TransfersServiceClient — the default Internal
+  # visibility would confine them to BorderlessAPI and make that impossible.
   - remote: buf.build/apple/swift
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
+    opt: Visibility=Public
   - remote: buf.build/connectrpc/swift
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
+    opt: Visibility=Public
 
   # Kotlin: mobile client for Android, via Connect.
   - remote: buf.build/connectrpc/kotlin

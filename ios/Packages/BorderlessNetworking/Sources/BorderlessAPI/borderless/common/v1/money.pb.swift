@@ -24,21 +24,21 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 /// santim for ETB), never a float — this mirrors the ledger's own
 /// invariant (see docs/architecture/ARCHITECTURE.md "Money invariants")
 /// and must be used for every amount anywhere in this API surface.
-nonisolated struct Borderless_Common_V1_Money: Sendable {
+public nonisolated struct Borderless_Common_V1_Money: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// ISO 4217 currency code, e.g. "EUR", "ETB".
-  var currencyCode: String = String()
+  public var currencyCode: String = String()
 
   /// Amount in minor units. For EUR/ETB this is 1/100th of the major
   /// unit. Signed so the same type can represent debits and credits.
-  var minorUnits: Int64 = 0
+  public var minorUnits: Int64 = 0
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -46,10 +46,10 @@ nonisolated struct Borderless_Common_V1_Money: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.common.v1"
 
 nonisolated extension Borderless_Common_V1_Money: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".Money"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}currency_code\0\u{3}minor_units\0")
+  public static let protoMessageName: String = _protobuf_package + ".Money"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}currency_code\0\u{3}minor_units\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -62,7 +62,7 @@ nonisolated extension Borderless_Common_V1_Money: SwiftProtobuf.Message, SwiftPr
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.currencyCode.isEmpty {
       try visitor.visitSingularStringField(value: self.currencyCode, fieldNumber: 1)
     }
@@ -72,7 +72,7 @@ nonisolated extension Borderless_Common_V1_Money: SwiftProtobuf.Message, SwiftPr
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Common_V1_Money, rhs: Borderless_Common_V1_Money) -> Bool {
+  public static func ==(lhs: Borderless_Common_V1_Money, rhs: Borderless_Common_V1_Money) -> Bool {
     if lhs.currencyCode != rhs.currencyCode {return false}
     if lhs.minorUnits != rhs.minorUnits {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}

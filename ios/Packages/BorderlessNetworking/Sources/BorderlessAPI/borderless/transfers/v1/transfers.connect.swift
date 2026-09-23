@@ -19,7 +19,7 @@ import SwiftProtobuf
 /// states the briefing promises ("no transfer stuck halfway", "a
 /// plain-language status, an expected timeline and a named path to a
 /// human").
-internal protocol Borderless_Transfers_V1_TransfersServiceClientInterface: Sendable {
+public protocol Borderless_Transfers_V1_TransfersServiceClientInterface: Sendable {
 
     /// CreateTransfer starts a new transfer saga against a locked quote
     /// (see quotes.v1.QuotesService.LockRate) and a saved recipient.
@@ -63,51 +63,51 @@ internal protocol Borderless_Transfers_V1_TransfersServiceClientInterface: Senda
 }
 
 /// Concrete implementation of `Borderless_Transfers_V1_TransfersServiceClientInterface`.
-internal final class Borderless_Transfers_V1_TransfersServiceClient: Borderless_Transfers_V1_TransfersServiceClientInterface, Sendable {
+public final class Borderless_Transfers_V1_TransfersServiceClient: Borderless_Transfers_V1_TransfersServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `createTransfer`(request: Borderless_Transfers_V1_CreateTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_CreateTransferResponse> {
+    public func `createTransfer`(request: Borderless_Transfers_V1_CreateTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_CreateTransferResponse> {
         return await self.client.unary(path: "/borderless.transfers.v1.TransfersService/CreateTransfer", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `getTransfer`(request: Borderless_Transfers_V1_GetTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_GetTransferResponse> {
+    public func `getTransfer`(request: Borderless_Transfers_V1_GetTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_GetTransferResponse> {
         return await self.client.unary(path: "/borderless.transfers.v1.TransfersService/GetTransfer", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `streamTransferStatus`(headers: Connect.Headers = [:]) -> any Connect.ServerOnlyAsyncStreamInterface<Borderless_Transfers_V1_StreamTransferStatusRequest, Borderless_Transfers_V1_StreamTransferStatusResponse> {
+    public func `streamTransferStatus`(headers: Connect.Headers = [:]) -> any Connect.ServerOnlyAsyncStreamInterface<Borderless_Transfers_V1_StreamTransferStatusRequest, Borderless_Transfers_V1_StreamTransferStatusResponse> {
         return self.client.serverOnlyStream(path: "/borderless.transfers.v1.TransfersService/StreamTransferStatus", headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `listTransfers`(request: Borderless_Transfers_V1_ListTransfersRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_ListTransfersResponse> {
+    public func `listTransfers`(request: Borderless_Transfers_V1_ListTransfersRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_ListTransfersResponse> {
         return await self.client.unary(path: "/borderless.transfers.v1.TransfersService/ListTransfers", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `cancelTransfer`(request: Borderless_Transfers_V1_CancelTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_CancelTransferResponse> {
+    public func `cancelTransfer`(request: Borderless_Transfers_V1_CancelTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_CancelTransferResponse> {
         return await self.client.unary(path: "/borderless.transfers.v1.TransfersService/CancelTransfer", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `requestRefund`(request: Borderless_Transfers_V1_RequestRefundRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_RequestRefundResponse> {
+    public func `requestRefund`(request: Borderless_Transfers_V1_RequestRefundRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Transfers_V1_RequestRefundResponse> {
         return await self.client.unary(path: "/borderless.transfers.v1.TransfersService/RequestRefund", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let createTransfer = Connect.MethodSpec(name: "CreateTransfer", service: "borderless.transfers.v1.TransfersService", type: .unary)
-            internal static let getTransfer = Connect.MethodSpec(name: "GetTransfer", service: "borderless.transfers.v1.TransfersService", type: .unary)
-            internal static let streamTransferStatus = Connect.MethodSpec(name: "StreamTransferStatus", service: "borderless.transfers.v1.TransfersService", type: .serverStream)
-            internal static let listTransfers = Connect.MethodSpec(name: "ListTransfers", service: "borderless.transfers.v1.TransfersService", type: .unary)
-            internal static let cancelTransfer = Connect.MethodSpec(name: "CancelTransfer", service: "borderless.transfers.v1.TransfersService", type: .unary)
-            internal static let requestRefund = Connect.MethodSpec(name: "RequestRefund", service: "borderless.transfers.v1.TransfersService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let createTransfer = Connect.MethodSpec(name: "CreateTransfer", service: "borderless.transfers.v1.TransfersService", type: .unary)
+            public static let getTransfer = Connect.MethodSpec(name: "GetTransfer", service: "borderless.transfers.v1.TransfersService", type: .unary)
+            public static let streamTransferStatus = Connect.MethodSpec(name: "StreamTransferStatus", service: "borderless.transfers.v1.TransfersService", type: .serverStream)
+            public static let listTransfers = Connect.MethodSpec(name: "ListTransfers", service: "borderless.transfers.v1.TransfersService", type: .unary)
+            public static let cancelTransfer = Connect.MethodSpec(name: "CancelTransfer", service: "borderless.transfers.v1.TransfersService", type: .unary)
+            public static let requestRefund = Connect.MethodSpec(name: "RequestRefund", service: "borderless.transfers.v1.TransfersService", type: .unary)
         }
     }
 }

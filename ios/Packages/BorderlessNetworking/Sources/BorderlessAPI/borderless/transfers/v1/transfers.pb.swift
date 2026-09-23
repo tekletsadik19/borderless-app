@@ -23,8 +23,8 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 /// Status mirrors the transfer saga's steps one-to-one — see
 /// docs/architecture/ARCHITECTURE.md "Transfer saga (Temporal)" for the
 /// exact workflow shape this enum tracks.
-nonisolated enum Borderless_Transfers_V1_Status: SwiftProtobuf.Enum, Swift.CaseIterable {
-  typealias RawValue = Int
+public nonisolated enum Borderless_Transfers_V1_Status: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
   case unspecified // = 0
   case quoteReserved // = 1
 
@@ -47,11 +47,11 @@ nonisolated enum Borderless_Transfers_V1_Status: SwiftProtobuf.Enum, Swift.CaseI
   case refunded // = 9
   case UNRECOGNIZED(Int)
 
-  init() {
+  public init() {
     self = .unspecified
   }
 
-  init?(rawValue: Int) {
+  public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .quoteReserved
@@ -67,7 +67,7 @@ nonisolated enum Borderless_Transfers_V1_Status: SwiftProtobuf.Enum, Swift.CaseI
     }
   }
 
-  var rawValue: Int {
+  public var rawValue: Int {
     switch self {
     case .unspecified: return 0
     case .quoteReserved: return 1
@@ -84,7 +84,7 @@ nonisolated enum Borderless_Transfers_V1_Status: SwiftProtobuf.Enum, Swift.CaseI
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Borderless_Transfers_V1_Status] = [
+  public static let allCases: [Borderless_Transfers_V1_Status] = [
     .unspecified,
     .quoteReserved,
     .complianceReview,
@@ -99,123 +99,123 @@ nonisolated enum Borderless_Transfers_V1_Status: SwiftProtobuf.Enum, Swift.CaseI
 
 }
 
-nonisolated struct Borderless_Transfers_V1_CreateTransferRequest: Sendable {
+public nonisolated struct Borderless_Transfers_V1_CreateTransferRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var idempotencyKey: String = String()
+  public var idempotencyKey: String = String()
 
   /// from quotes.v1.LockRate
-  var quoteID: String = String()
+  public var quoteID: String = String()
 
   /// from recipients.v1.AddRecipient
-  var recipientID: String = String()
+  public var recipientID: String = String()
 
   /// Free-text or category code, satisfies the "transfer purpose" Wave
   /// 1 feature and AML documentation requirements.
-  var purpose: String = String()
+  public var purpose: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Transfers_V1_CreateTransferResponse: Sendable {
+public nonisolated struct Borderless_Transfers_V1_CreateTransferResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transfer: Borderless_Transfers_V1_Transfer {
+  public var transfer: Borderless_Transfers_V1_Transfer {
     get {_transfer ?? Borderless_Transfers_V1_Transfer()}
     set {_transfer = newValue}
   }
   /// Returns true if `transfer` has been explicitly set.
-  var hasTransfer: Bool {self._transfer != nil}
+  public var hasTransfer: Bool {self._transfer != nil}
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
-  mutating func clearTransfer() {self._transfer = nil}
+  public mutating func clearTransfer() {self._transfer = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _transfer: Borderless_Transfers_V1_Transfer? = nil
 }
 
-nonisolated struct Borderless_Transfers_V1_GetTransferRequest: Sendable {
+public nonisolated struct Borderless_Transfers_V1_GetTransferRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Transfers_V1_GetTransferResponse: Sendable {
+public nonisolated struct Borderless_Transfers_V1_GetTransferResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transfer: Borderless_Transfers_V1_Transfer {
+  public var transfer: Borderless_Transfers_V1_Transfer {
     get {_transfer ?? Borderless_Transfers_V1_Transfer()}
     set {_transfer = newValue}
   }
   /// Returns true if `transfer` has been explicitly set.
-  var hasTransfer: Bool {self._transfer != nil}
+  public var hasTransfer: Bool {self._transfer != nil}
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
-  mutating func clearTransfer() {self._transfer = nil}
+  public mutating func clearTransfer() {self._transfer = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _transfer: Borderless_Transfers_V1_Transfer? = nil
 }
 
-nonisolated struct Borderless_Transfers_V1_StreamTransferStatusRequest: Sendable {
+public nonisolated struct Borderless_Transfers_V1_StreamTransferStatusRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Transfers_V1_StreamTransferStatusResponse: Sendable {
+public nonisolated struct Borderless_Transfers_V1_StreamTransferStatusResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transfer: Borderless_Transfers_V1_Transfer {
+  public var transfer: Borderless_Transfers_V1_Transfer {
     get {_transfer ?? Borderless_Transfers_V1_Transfer()}
     set {_transfer = newValue}
   }
   /// Returns true if `transfer` has been explicitly set.
-  var hasTransfer: Bool {self._transfer != nil}
+  public var hasTransfer: Bool {self._transfer != nil}
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
-  mutating func clearTransfer() {self._transfer = nil}
+  public mutating func clearTransfer() {self._transfer = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _transfer: Borderless_Transfers_V1_Transfer? = nil
 }
 
-nonisolated struct Borderless_Transfers_V1_Transfer: Sendable {
+public nonisolated struct Borderless_Transfers_V1_Transfer: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
-  var status: Borderless_Transfers_V1_Status = .unspecified
+  public var status: Borderless_Transfers_V1_Status = .unspecified
 
   /// Server-generated, already localized to the user's preferred
   /// language (see identity.v1.SetPinRequest.preferred_language) —
@@ -223,152 +223,152 @@ nonisolated struct Borderless_Transfers_V1_Transfer: Sendable {
   /// copy from the Status enum. This is what makes "plain-language
   /// review status" a backend guarantee rather than a per-client
   /// reimplementation.
-  var plainLanguageStatus: String = String()
+  public var plainLanguageStatus: String = String()
 
-  var plainLanguageDetail: String = String()
+  public var plainLanguageDetail: String = String()
 
-  var sendAmount: Borderless_Common_V1_Money {
+  public var sendAmount: Borderless_Common_V1_Money {
     get {_sendAmount ?? Borderless_Common_V1_Money()}
     set {_sendAmount = newValue}
   }
   /// Returns true if `sendAmount` has been explicitly set.
-  var hasSendAmount: Bool {self._sendAmount != nil}
+  public var hasSendAmount: Bool {self._sendAmount != nil}
   /// Clears the value of `sendAmount`. Subsequent reads from it will return its default value.
-  mutating func clearSendAmount() {self._sendAmount = nil}
+  public mutating func clearSendAmount() {self._sendAmount = nil}
 
-  var receiveAmount: Borderless_Common_V1_Money {
+  public var receiveAmount: Borderless_Common_V1_Money {
     get {_receiveAmount ?? Borderless_Common_V1_Money()}
     set {_receiveAmount = newValue}
   }
   /// Returns true if `receiveAmount` has been explicitly set.
-  var hasReceiveAmount: Bool {self._receiveAmount != nil}
+  public var hasReceiveAmount: Bool {self._receiveAmount != nil}
   /// Clears the value of `receiveAmount`. Subsequent reads from it will return its default value.
-  mutating func clearReceiveAmount() {self._receiveAmount = nil}
+  public mutating func clearReceiveAmount() {self._receiveAmount = nil}
 
-  var recipientID: String = String()
+  public var recipientID: String = String()
 
   /// RFC 3339. Set once known; absent while still in early saga steps.
-  var estimatedCompletionAt: String = String()
+  public var estimatedCompletionAt: String = String()
 
   /// True once a named human-escalation path exists for this transfer
   /// (e.g. during a compliance hold) — drives the "human escalation
   /// promise" UI affordance.
-  var humanEscalationAvailable: Bool = false
+  public var humanEscalationAvailable: Bool = false
 
   /// RFC 3339
-  var createdAt: String = String()
+  public var createdAt: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _sendAmount: Borderless_Common_V1_Money? = nil
   fileprivate var _receiveAmount: Borderless_Common_V1_Money? = nil
 }
 
-nonisolated struct Borderless_Transfers_V1_ListTransfersRequest: Sendable {
+public nonisolated struct Borderless_Transfers_V1_ListTransfersRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var page: Borderless_Common_V1_PageRequest {
+  public var page: Borderless_Common_V1_PageRequest {
     get {_page ?? Borderless_Common_V1_PageRequest()}
     set {_page = newValue}
   }
   /// Returns true if `page` has been explicitly set.
-  var hasPage: Bool {self._page != nil}
+  public var hasPage: Bool {self._page != nil}
   /// Clears the value of `page`. Subsequent reads from it will return its default value.
-  mutating func clearPage() {self._page = nil}
+  public mutating func clearPage() {self._page = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _page: Borderless_Common_V1_PageRequest? = nil
 }
 
-nonisolated struct Borderless_Transfers_V1_ListTransfersResponse: Sendable {
+public nonisolated struct Borderless_Transfers_V1_ListTransfersResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transfers: [Borderless_Transfers_V1_Transfer] = []
+  public var transfers: [Borderless_Transfers_V1_Transfer] = []
 
-  var page: Borderless_Common_V1_PageResponse {
+  public var page: Borderless_Common_V1_PageResponse {
     get {_page ?? Borderless_Common_V1_PageResponse()}
     set {_page = newValue}
   }
   /// Returns true if `page` has been explicitly set.
-  var hasPage: Bool {self._page != nil}
+  public var hasPage: Bool {self._page != nil}
   /// Clears the value of `page`. Subsequent reads from it will return its default value.
-  mutating func clearPage() {self._page = nil}
+  public mutating func clearPage() {self._page = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _page: Borderless_Common_V1_PageResponse? = nil
 }
 
-nonisolated struct Borderless_Transfers_V1_CancelTransferRequest: Sendable {
+public nonisolated struct Borderless_Transfers_V1_CancelTransferRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Transfers_V1_CancelTransferResponse: Sendable {
+public nonisolated struct Borderless_Transfers_V1_CancelTransferResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var cancelled: Bool = false
+  public var cancelled: Bool = false
 
   /// Set when cancelled is false, e.g. "already past the point where
   /// this transfer can be cancelled — request a refund instead."
-  var reason: String = String()
+  public var reason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Transfers_V1_RequestRefundRequest: Sendable {
+public nonisolated struct Borderless_Transfers_V1_RequestRefundRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
-  var reason: String = String()
+  public var reason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Transfers_V1_RequestRefundResponse: Sendable {
+public nonisolated struct Borderless_Transfers_V1_RequestRefundResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transfer: Borderless_Transfers_V1_Transfer {
+  public var transfer: Borderless_Transfers_V1_Transfer {
     get {_transfer ?? Borderless_Transfers_V1_Transfer()}
     set {_transfer = newValue}
   }
   /// Returns true if `transfer` has been explicitly set.
-  var hasTransfer: Bool {self._transfer != nil}
+  public var hasTransfer: Bool {self._transfer != nil}
   /// Clears the value of `transfer`. Subsequent reads from it will return its default value.
-  mutating func clearTransfer() {self._transfer = nil}
+  public mutating func clearTransfer() {self._transfer = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _transfer: Borderless_Transfers_V1_Transfer? = nil
 }
@@ -378,14 +378,14 @@ nonisolated struct Borderless_Transfers_V1_RequestRefundResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.transfers.v1"
 
 nonisolated extension Borderless_Transfers_V1_Status: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATUS_UNSPECIFIED\0\u{1}STATUS_QUOTE_RESERVED\0\u{1}STATUS_COMPLIANCE_REVIEW\0\u{1}STATUS_PAY_IN_PENDING\0\u{1}STATUS_PAY_IN_SETTLED\0\u{1}STATUS_PAYOUT_PENDING\0\u{1}STATUS_COMPLETED\0\u{1}STATUS_FAILED\0\u{1}STATUS_CANCELLED\0\u{1}STATUS_REFUNDED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATUS_UNSPECIFIED\0\u{1}STATUS_QUOTE_RESERVED\0\u{1}STATUS_COMPLIANCE_REVIEW\0\u{1}STATUS_PAY_IN_PENDING\0\u{1}STATUS_PAY_IN_SETTLED\0\u{1}STATUS_PAYOUT_PENDING\0\u{1}STATUS_COMPLETED\0\u{1}STATUS_FAILED\0\u{1}STATUS_CANCELLED\0\u{1}STATUS_REFUNDED\0")
 }
 
 nonisolated extension Borderless_Transfers_V1_CreateTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CreateTransferRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}quote_id\0\u{3}recipient_id\0\u{1}purpose\0")
+  public static let protoMessageName: String = _protobuf_package + ".CreateTransferRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}quote_id\0\u{3}recipient_id\0\u{1}purpose\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -400,7 +400,7 @@ nonisolated extension Borderless_Transfers_V1_CreateTransferRequest: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.idempotencyKey.isEmpty {
       try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 1)
     }
@@ -416,7 +416,7 @@ nonisolated extension Borderless_Transfers_V1_CreateTransferRequest: SwiftProtob
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_CreateTransferRequest, rhs: Borderless_Transfers_V1_CreateTransferRequest) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_CreateTransferRequest, rhs: Borderless_Transfers_V1_CreateTransferRequest) -> Bool {
     if lhs.idempotencyKey != rhs.idempotencyKey {return false}
     if lhs.quoteID != rhs.quoteID {return false}
     if lhs.recipientID != rhs.recipientID {return false}
@@ -427,10 +427,10 @@ nonisolated extension Borderless_Transfers_V1_CreateTransferRequest: SwiftProtob
 }
 
 nonisolated extension Borderless_Transfers_V1_CreateTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CreateTransferResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
+  public static let protoMessageName: String = _protobuf_package + ".CreateTransferResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -442,7 +442,7 @@ nonisolated extension Borderless_Transfers_V1_CreateTransferResponse: SwiftProto
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -453,7 +453,7 @@ nonisolated extension Borderless_Transfers_V1_CreateTransferResponse: SwiftProto
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_CreateTransferResponse, rhs: Borderless_Transfers_V1_CreateTransferResponse) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_CreateTransferResponse, rhs: Borderless_Transfers_V1_CreateTransferResponse) -> Bool {
     if lhs._transfer != rhs._transfer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -461,10 +461,10 @@ nonisolated extension Borderless_Transfers_V1_CreateTransferResponse: SwiftProto
 }
 
 nonisolated extension Borderless_Transfers_V1_GetTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetTransferRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetTransferRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -476,14 +476,14 @@ nonisolated extension Borderless_Transfers_V1_GetTransferRequest: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.transferID.isEmpty {
       try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_GetTransferRequest, rhs: Borderless_Transfers_V1_GetTransferRequest) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_GetTransferRequest, rhs: Borderless_Transfers_V1_GetTransferRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -491,10 +491,10 @@ nonisolated extension Borderless_Transfers_V1_GetTransferRequest: SwiftProtobuf.
 }
 
 nonisolated extension Borderless_Transfers_V1_GetTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetTransferResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetTransferResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -506,7 +506,7 @@ nonisolated extension Borderless_Transfers_V1_GetTransferResponse: SwiftProtobuf
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -517,7 +517,7 @@ nonisolated extension Borderless_Transfers_V1_GetTransferResponse: SwiftProtobuf
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_GetTransferResponse, rhs: Borderless_Transfers_V1_GetTransferResponse) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_GetTransferResponse, rhs: Borderless_Transfers_V1_GetTransferResponse) -> Bool {
     if lhs._transfer != rhs._transfer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -525,10 +525,10 @@ nonisolated extension Borderless_Transfers_V1_GetTransferResponse: SwiftProtobuf
 }
 
 nonisolated extension Borderless_Transfers_V1_StreamTransferStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".StreamTransferStatusRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".StreamTransferStatusRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -540,14 +540,14 @@ nonisolated extension Borderless_Transfers_V1_StreamTransferStatusRequest: Swift
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.transferID.isEmpty {
       try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_StreamTransferStatusRequest, rhs: Borderless_Transfers_V1_StreamTransferStatusRequest) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_StreamTransferStatusRequest, rhs: Borderless_Transfers_V1_StreamTransferStatusRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -555,10 +555,10 @@ nonisolated extension Borderless_Transfers_V1_StreamTransferStatusRequest: Swift
 }
 
 nonisolated extension Borderless_Transfers_V1_StreamTransferStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".StreamTransferStatusResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
+  public static let protoMessageName: String = _protobuf_package + ".StreamTransferStatusResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -570,7 +570,7 @@ nonisolated extension Borderless_Transfers_V1_StreamTransferStatusResponse: Swif
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -581,7 +581,7 @@ nonisolated extension Borderless_Transfers_V1_StreamTransferStatusResponse: Swif
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_StreamTransferStatusResponse, rhs: Borderless_Transfers_V1_StreamTransferStatusResponse) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_StreamTransferStatusResponse, rhs: Borderless_Transfers_V1_StreamTransferStatusResponse) -> Bool {
     if lhs._transfer != rhs._transfer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -589,10 +589,10 @@ nonisolated extension Borderless_Transfers_V1_StreamTransferStatusResponse: Swif
 }
 
 nonisolated extension Borderless_Transfers_V1_Transfer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".Transfer"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}status\0\u{3}plain_language_status\0\u{3}plain_language_detail\0\u{3}send_amount\0\u{3}receive_amount\0\u{3}recipient_id\0\u{3}estimated_completion_at\0\u{3}human_escalation_available\0\u{3}created_at\0")
+  public static let protoMessageName: String = _protobuf_package + ".Transfer"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}status\0\u{3}plain_language_status\0\u{3}plain_language_detail\0\u{3}send_amount\0\u{3}receive_amount\0\u{3}recipient_id\0\u{3}estimated_completion_at\0\u{3}human_escalation_available\0\u{3}created_at\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -613,7 +613,7 @@ nonisolated extension Borderless_Transfers_V1_Transfer: SwiftProtobuf.Message, S
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -651,7 +651,7 @@ nonisolated extension Borderless_Transfers_V1_Transfer: SwiftProtobuf.Message, S
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_Transfer, rhs: Borderless_Transfers_V1_Transfer) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_Transfer, rhs: Borderless_Transfers_V1_Transfer) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
     if lhs.status != rhs.status {return false}
     if lhs.plainLanguageStatus != rhs.plainLanguageStatus {return false}
@@ -668,10 +668,10 @@ nonisolated extension Borderless_Transfers_V1_Transfer: SwiftProtobuf.Message, S
 }
 
 nonisolated extension Borderless_Transfers_V1_ListTransfersRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ListTransfersRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}page\0")
+  public static let protoMessageName: String = _protobuf_package + ".ListTransfersRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}page\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -683,7 +683,7 @@ nonisolated extension Borderless_Transfers_V1_ListTransfersRequest: SwiftProtobu
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -694,7 +694,7 @@ nonisolated extension Borderless_Transfers_V1_ListTransfersRequest: SwiftProtobu
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_ListTransfersRequest, rhs: Borderless_Transfers_V1_ListTransfersRequest) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_ListTransfersRequest, rhs: Borderless_Transfers_V1_ListTransfersRequest) -> Bool {
     if lhs._page != rhs._page {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -702,10 +702,10 @@ nonisolated extension Borderless_Transfers_V1_ListTransfersRequest: SwiftProtobu
 }
 
 nonisolated extension Borderless_Transfers_V1_ListTransfersResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ListTransfersResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfers\0\u{1}page\0")
+  public static let protoMessageName: String = _protobuf_package + ".ListTransfersResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfers\0\u{1}page\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -718,7 +718,7 @@ nonisolated extension Borderless_Transfers_V1_ListTransfersResponse: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -732,7 +732,7 @@ nonisolated extension Borderless_Transfers_V1_ListTransfersResponse: SwiftProtob
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_ListTransfersResponse, rhs: Borderless_Transfers_V1_ListTransfersResponse) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_ListTransfersResponse, rhs: Borderless_Transfers_V1_ListTransfersResponse) -> Bool {
     if lhs.transfers != rhs.transfers {return false}
     if lhs._page != rhs._page {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -741,10 +741,10 @@ nonisolated extension Borderless_Transfers_V1_ListTransfersResponse: SwiftProtob
 }
 
 nonisolated extension Borderless_Transfers_V1_CancelTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CancelTransferRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".CancelTransferRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -756,14 +756,14 @@ nonisolated extension Borderless_Transfers_V1_CancelTransferRequest: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.transferID.isEmpty {
       try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_CancelTransferRequest, rhs: Borderless_Transfers_V1_CancelTransferRequest) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_CancelTransferRequest, rhs: Borderless_Transfers_V1_CancelTransferRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -771,10 +771,10 @@ nonisolated extension Borderless_Transfers_V1_CancelTransferRequest: SwiftProtob
 }
 
 nonisolated extension Borderless_Transfers_V1_CancelTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CancelTransferResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cancelled\0\u{1}reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".CancelTransferResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cancelled\0\u{1}reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -787,7 +787,7 @@ nonisolated extension Borderless_Transfers_V1_CancelTransferResponse: SwiftProto
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.cancelled != false {
       try visitor.visitSingularBoolField(value: self.cancelled, fieldNumber: 1)
     }
@@ -797,7 +797,7 @@ nonisolated extension Borderless_Transfers_V1_CancelTransferResponse: SwiftProto
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_CancelTransferResponse, rhs: Borderless_Transfers_V1_CancelTransferResponse) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_CancelTransferResponse, rhs: Borderless_Transfers_V1_CancelTransferResponse) -> Bool {
     if lhs.cancelled != rhs.cancelled {return false}
     if lhs.reason != rhs.reason {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -806,10 +806,10 @@ nonisolated extension Borderless_Transfers_V1_CancelTransferResponse: SwiftProto
 }
 
 nonisolated extension Borderless_Transfers_V1_RequestRefundRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RequestRefundRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".RequestRefundRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -822,7 +822,7 @@ nonisolated extension Borderless_Transfers_V1_RequestRefundRequest: SwiftProtobu
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.transferID.isEmpty {
       try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
     }
@@ -832,7 +832,7 @@ nonisolated extension Borderless_Transfers_V1_RequestRefundRequest: SwiftProtobu
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_RequestRefundRequest, rhs: Borderless_Transfers_V1_RequestRefundRequest) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_RequestRefundRequest, rhs: Borderless_Transfers_V1_RequestRefundRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
     if lhs.reason != rhs.reason {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -841,10 +841,10 @@ nonisolated extension Borderless_Transfers_V1_RequestRefundRequest: SwiftProtobu
 }
 
 nonisolated extension Borderless_Transfers_V1_RequestRefundResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RequestRefundResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
+  public static let protoMessageName: String = _protobuf_package + ".RequestRefundResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}transfer\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -856,7 +856,7 @@ nonisolated extension Borderless_Transfers_V1_RequestRefundResponse: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -867,7 +867,7 @@ nonisolated extension Borderless_Transfers_V1_RequestRefundResponse: SwiftProtob
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Transfers_V1_RequestRefundResponse, rhs: Borderless_Transfers_V1_RequestRefundResponse) -> Bool {
+  public static func ==(lhs: Borderless_Transfers_V1_RequestRefundResponse, rhs: Borderless_Transfers_V1_RequestRefundResponse) -> Bool {
     if lhs._transfer != rhs._transfer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

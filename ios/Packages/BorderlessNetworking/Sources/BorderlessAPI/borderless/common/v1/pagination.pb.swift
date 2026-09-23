@@ -21,7 +21,7 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 }
 
 /// PageRequest is embedded in any list RPC's request message.
-nonisolated struct Borderless_Common_V1_PageRequest: Sendable {
+public nonisolated struct Borderless_Common_V1_PageRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -30,29 +30,29 @@ nonisolated struct Borderless_Common_V1_PageRequest: Sendable {
   /// empty for the first page. Cursor-based, not offset-based, so
   /// pagination stays stable while new rows (e.g. new transfers) are
   /// being inserted concurrently.
-  var pageToken: String = String()
+  public var pageToken: String = String()
 
   /// Maximum rows to return. Server may clamp to a service-defined max.
-  var pageSize: Int32 = 0
+  public var pageSize: Int32 = 0
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 /// PageResponse is embedded in any list RPC's response message.
-nonisolated struct Borderless_Common_V1_PageResponse: Sendable {
+public nonisolated struct Borderless_Common_V1_PageResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// Pass back as PageRequest.page_token to fetch the next page. Empty
   /// when there are no more results.
-  var nextPageToken: String = String()
+  public var nextPageToken: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -60,10 +60,10 @@ nonisolated struct Borderless_Common_V1_PageResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.common.v1"
 
 nonisolated extension Borderless_Common_V1_PageRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".PageRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}page_token\0\u{3}page_size\0")
+  public static let protoMessageName: String = _protobuf_package + ".PageRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}page_token\0\u{3}page_size\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -76,7 +76,7 @@ nonisolated extension Borderless_Common_V1_PageRequest: SwiftProtobuf.Message, S
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.pageToken.isEmpty {
       try visitor.visitSingularStringField(value: self.pageToken, fieldNumber: 1)
     }
@@ -86,7 +86,7 @@ nonisolated extension Borderless_Common_V1_PageRequest: SwiftProtobuf.Message, S
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Common_V1_PageRequest, rhs: Borderless_Common_V1_PageRequest) -> Bool {
+  public static func ==(lhs: Borderless_Common_V1_PageRequest, rhs: Borderless_Common_V1_PageRequest) -> Bool {
     if lhs.pageToken != rhs.pageToken {return false}
     if lhs.pageSize != rhs.pageSize {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -95,10 +95,10 @@ nonisolated extension Borderless_Common_V1_PageRequest: SwiftProtobuf.Message, S
 }
 
 nonisolated extension Borderless_Common_V1_PageResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".PageResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}next_page_token\0")
+  public static let protoMessageName: String = _protobuf_package + ".PageResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}next_page_token\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -110,14 +110,14 @@ nonisolated extension Borderless_Common_V1_PageResponse: SwiftProtobuf.Message, 
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.nextPageToken.isEmpty {
       try visitor.visitSingularStringField(value: self.nextPageToken, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Common_V1_PageResponse, rhs: Borderless_Common_V1_PageResponse) -> Bool {
+  public static func ==(lhs: Borderless_Common_V1_PageResponse, rhs: Borderless_Common_V1_PageResponse) -> Bool {
     if lhs.nextPageToken != rhs.nextPageToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
