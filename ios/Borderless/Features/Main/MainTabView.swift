@@ -98,9 +98,11 @@ struct MainTabView: View {
         Label { Text(title) } icon: { Image(phTab: icon, selected ? .fill : .regular) }
     }
 
-    /// Opens Send, pre-typing the amount picked on Home.
-    private func openSend(_ amountText: String?, to recipient: Recipient? = nil, from currency: Currency = .eur) {
-        guard !frozen else { sheet = .frozen; return }
+    /// Opens Send, pre-typing the amount picked on Home. Re-checks the
+    /// freeze live rather than trusting the cached flag (#bugfix: a stale
+    /// copy could block Send after the account was already unfrozen).
+    private func openSend(_ amountText: String?, to recipient: Recipient? = nil, from currency: Currency = .eur) async {
+        guard await !model.refreshFrozen() else { sheet = .frozen; return }
         model.send.reset()
         model.send.send(.sourceSelected(currency))
         model.send.send(.preferRecipient(recipient))
@@ -112,16 +114,16 @@ struct MainTabView: View {
 
     /// Routes what Home asks for. Only Send and Recipients exist so far; the
     /// rest say so honestly instead of dead-ending.
-    private func handle(_ action: HomeAction) {
+    private func handle(_ action: HomeAction) async {
         // A frozen account can't move money; everything else still works.
+        // Checked live, not from the cached flag (see openSend).
         switch action {
-        case .send, .addMoney, .convert where frozen:
-            sheet = .frozen
-            return
+        case .send, .addMoney, .convert:
+            if await model.refreshFrozen() { sheet = .frozen; return }
         default: break
         }
         switch action {
-        case .send(let amountText, let recipient, let currency): openSend(amountText, to: recipient, from: currency)
+        case .send(let amountText, let recipient, let currency): await openSend(amountText, to: recipient, from: currency)
         case .addMoney(let currency):
             walletFlow = .addMoney(AddMoneyViewModel(
                 client: model.send.walletClient, currency: currency,
@@ -154,21 +156,21 @@ struct MainTabView: View {
     }
 
     /// Repeats a past transfer: same person, same amount.
-    private func sendAgain(_ transfer: Transfer) {
+    private func sendAgain(_ transfer: Transfer) async {
         let recipient = model.send.state.recipients.first { $0.displayName == transfer.recipientName }
         sheet = nil
-        openSend(String(transfer.send.minorUnits / 100), to: recipient, from: transfer.send.asCurrency ?? .eur)
+        await openSend(String(transfer.send.minorUnits / 100), to: recipient, from: transfer.send.asCurrency ?? .eur)
     }
 
     var body: some View {
         TabView(selection: $selection) {
-            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, frozen: frozen, onAction: handle)
+            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, frozen: frozen) { action in Task { await handle(action) } }
                 .tabItem { tabLabel("Home", .house, selected: selection == .home) }
                 .tag(Tab.home)
             Color.clear
                 .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
-            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in openSend(nil, to: recipient) } onMessage: { recipient in chatDestination = .recipient(recipient) } onOpenGroup: { id, title in chatDestination = .group(id: id, title: title) }
+            RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in Task { await openSend(nil, to: recipient) } } onMessage: { recipient in chatDestination = .recipient(recipient) } onOpenGroup: { id, title in chatDestination = .group(id: id, title: title) }
                 .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model, flags: flags)
@@ -203,8 +205,8 @@ struct MainTabView: View {
         .task(id: model.pendingQuickAction) {
             guard let action = model.pendingQuickAction else { return }
             switch action {
-            case .send: openSend(nil)
-            case .addMoney: handle(.addMoney(.eur))
+            case .send: await openSend(nil)
+            case .addMoney: await handle(.addMoney(.eur))
             }
             model.pendingQuickAction = nil
         }
@@ -216,7 +218,7 @@ struct MainTabView: View {
                 ProfileEditView(model: model)
             case .pickCurrency:
                 AddCurrencySheet(held: Set(model.send.state.balances.map(\.currency))) { currency in
-                    handle(.addMoney(currency))
+                    Task { await handle(.addMoney(currency)) }
                 }
             case .card:
                 CardView(model: CardViewModel(client: model.send.cardClient, currencies: model.send.state.balances.map(\.currency)))
@@ -247,7 +249,7 @@ struct MainTabView: View {
                 // Look the transfer up live so a review that changes while the sheet is open shows at once.
                 let live = model.send.transfers.first { $0.id == transfer.id } ?? transfer
                 TransferDetailView(
-                    transfer: live, onSendAgain: { sendAgain(live) }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) }, onRepeat: { self.sheet = .recurring(live) },
+                    transfer: live, onSendAgain: { Task { await sendAgain(live) } }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) }, onRepeat: { self.sheet = .recurring(live) },
                     onAnswer: { response in await model.send.submitReview(live, response) }
                 )
                     .presentationDetents([.large])
@@ -261,7 +263,7 @@ struct MainTabView: View {
             await model.send.loadRecipientsIfNeeded()
             await model.send.loadBalances()
             let tracking = args[index + 1] == "tracking"
-            openSend(tracking ? "1500" : "200", to: tracking ? model.send.state.recipients.first : model.send.state.recipients.last)
+            await openSend(tracking ? "1500" : "200", to: tracking ? model.send.state.recipients.first : model.send.state.recipients.last)
             while !model.send.state.canContinueFromAmount { try? await Task.sleep(for: .milliseconds(100)) }
             model.send.send(.continueFromAmount)
             while model.send.state.step != .details { try? await Task.sleep(for: .milliseconds(100)) }
@@ -286,7 +288,7 @@ struct MainTabView: View {
             for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
                 guard let index = args.firstIndex(of: flag) else { continue }
                 await model.send.loadBalances()
-                handle(action)
+                await handle(action)
                 let digits = args.indices.contains(index + 1) ? args[index + 1] : ""
                 switch walletFlow {
                 case .addMoney(let flowModel): digits.compactMap(\.wholeNumberValue).forEach(flowModel.digit)
@@ -303,10 +305,10 @@ struct MainTabView: View {
                     model: ChatPayThreadViewModel(client: model.send.chatPayClient, transfers: model.send.transfersClient, bills: model.send.billsClient, recipientID: recipient.id),
                     fallbackTitle: recipient.displayName,
                     onOpenTransfer: { transfer in chatDestination = nil; self.sheet = .receipt(transfer) },
-                    onSend: { chatDestination = nil; openSend(nil, to: recipient) },
+                    onSend: { chatDestination = nil; Task { await openSend(nil, to: recipient) } },
                     onApproveRequest: { request in
                         chatDestination = nil
-                        openSend(String(request.amount.minorUnits / 100), to: recipient)
+                        Task { await openSend(String(request.amount.minorUnits / 100), to: recipient) }
                     }
                 )
             case .group(let id, let title):

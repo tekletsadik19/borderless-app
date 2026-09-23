@@ -161,6 +161,17 @@ final class AppModel {
         return on
     }
 
+    /// Re-checks the server directly rather than trusting the cached
+    /// `frozen` — called right before a money-moving action gates on it, so
+    /// a stale local copy can never block (or fail to block) a real send.
+    /// Also self-heals `frozen` for anything else reading it.
+    @discardableResult
+    func refreshFrozen() async -> Bool {
+        guard let state = try? await sendDependencies.security.state() else { return frozen }
+        frozen = state.frozen
+        return state.frozen
+    }
+
     /// The identity service, for signed-in flows such as change passcode.
     var identityClient: any IdentityClient { identity }
 
