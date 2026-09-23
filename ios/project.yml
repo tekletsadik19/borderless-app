@@ -29,9 +29,15 @@ targets:
       base:
         # Override with APP_BUNDLE_ID=... to run on a device under another team.
         # (Never override PRODUCT_BUNDLE_IDENTIFIER: it hits the package resource bundles too.)
-        APP_BUNDLE_ID: app.borderless.Borderless
+        # Matches the App ID registered in the Apple Developer portal for the
+        # App Store Connect listing (app.borderless.Borderless was already taken).
+        APP_BUNDLE_ID: app.borderless.app
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         GENERATE_INFOPLIST_FILE: YES
+        # iPhone-only: the whole UI is designed phone-width, no iPad layout
+        # exists. Without this, App Store validation rejects the universal
+        # binary for declaring iPhone orientations but not iPad's.
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Borderless
