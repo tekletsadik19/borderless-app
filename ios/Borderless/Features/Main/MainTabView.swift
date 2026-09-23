@@ -65,6 +65,7 @@ struct MainTabView: View {
         case bills
         case rateAlerts
         case profile
+        case pickCurrency
 
         var id: String {
             switch self {
@@ -80,6 +81,7 @@ struct MainTabView: View {
             case .bills: "bills"
             case .rateAlerts: "rateAlerts"
             case .profile: "profile"
+            case .pickCurrency: "pickCurrency"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -127,6 +129,7 @@ struct MainTabView: View {
                 client: model.send.walletClient, from: currency,
                 balances: { [send = model.send] in send.state.balances }, reload: { [send = model.send] in await send.loadBalances() }
             ))
+        case .addCurrency: sheet = .pickCurrency
         case .addRecipient:
             selection = .recipients
             showsAddRecipient = true
@@ -210,6 +213,10 @@ struct MainTabView: View {
                 ComingSoonView(title: title).presentationDetents([.medium])
             case .profile:
                 ProfileEditView(model: model)
+            case .pickCurrency:
+                AddCurrencySheet(held: Set(model.send.state.balances.map(\.currency))) { currency in
+                    handle(.addMoney(currency))
+                }
             case .invite:
                 InviteFriendsView(model: RewardsViewModel())
             case .frozen:

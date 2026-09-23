@@ -45,6 +45,7 @@ struct WalletCard: View {
             ScrollView(.horizontal) {
                 HStack(spacing: BSpacing.lg) {
                     ForEach(balances) { balance in tab(balance) }
+                    addCurrencyTab
                 }
             }
             .scrollIndicators(.hidden)
@@ -109,4 +110,16 @@ struct WalletCard: View {
         .accessibilityHint(Text("Send from this balance"))
     }
 
+    private var addCurrencyTab: some View {
+        Button { onAction(.addCurrency) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Ph(.plus, .bold, size: 16).foregroundStyle(BColor.textSecondary)
+                Capsule().fill(Color.clear).frame(height: 2)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Add a currency"))
+    }
 }

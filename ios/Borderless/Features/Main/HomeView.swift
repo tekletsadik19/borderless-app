@@ -8,6 +8,8 @@ enum HomeAction: Equatable {
     case send(String?, to: Recipient? = nil, from: Currency = .eur)
     case addMoney(Currency)
     case convert(from: Currency)
+    /// Start holding a currency the wallet doesn't have a balance in yet (#43).
+    case addCurrency
     case addRecipient
     case verify
     case invite
