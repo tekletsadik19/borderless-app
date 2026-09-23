@@ -68,11 +68,12 @@ struct HomeView: View {
     let send: SendViewModel
     let verification: VerificationStatus
     var flags: FeatureFlags = .allOn
+    /// The one true freeze flag, owned by `AppModel` (see its doc comment).
+    let frozen: Bool
     let onAction: (HomeAction) -> Void
 
     @State private var currency: Currency = .eur
     @AppStorage("hideBalances") private var hideBalances = false
-    @AppStorage("accountFrozen") private var frozen = false
     @State private var dismissedBanners: Set<String> = []
     @State private var pendingRequest: PendingMoneyRequest?
     @Environment(\.locale) private var locale

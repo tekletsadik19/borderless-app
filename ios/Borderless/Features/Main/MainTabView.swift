@@ -32,7 +32,8 @@ struct MainTabView: View {
     }
     /// Kept for the session so schedules survive closing the sheet.
     @State private var recurring = RecurringViewModel()
-    @AppStorage("accountFrozen") private var frozen = false
+    /// The one true freeze flag, owned by `AppModel` (see its doc comment).
+    private var frozen: Bool { model.frozen }
     @State private var walletFlow: WalletFlow?
     @State private var showsAddRecipient = false
 
@@ -161,7 +162,7 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, onAction: handle)
+            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, frozen: frozen, onAction: handle)
                 .tabItem { tabLabel("Home", .house, selected: selection == .home) }
                 .tag(Tab.home)
             Color.clear
@@ -182,11 +183,8 @@ struct MainTabView: View {
             selection = previous == .send ? .home : previous
             showsSend = true
         }
-        // The freeze lives on the server; pick up its state so a change made
-        // from another device shows here.
-        .task {
-            if let state = try? await model.securityClient.state() { frozen = state.frozen }
-        }
+        // The freeze lives on the server; AppModel syncs it once at launch
+        // (see AppModel.start()) and keeps it current through setFrozen.
         // A tapped notification: open what it is about (#25). `.task(id:)` also
         // catches a tap that arrived before this screen appeared.
         .task(id: model.pendingRoute) {

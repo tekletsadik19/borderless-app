@@ -14,6 +14,11 @@ final class AppModel {
     private(set) var onboarding: OnboardingViewModel!
     private(set) var unlockFailed = false
     private(set) var send: SendViewModel
+    /// The one place this app asks "is the account frozen?" — previously
+    /// mirrored independently in three views via `@AppStorage`, which could
+    /// show one screen a stale answer relative to another. Now there is
+    /// exactly one value, synced once at launch and updated by `setFrozen`.
+    private(set) var frozen = false
 
     private let store: any SessionStore
     private let biometrics: any BiometricAuthenticator
@@ -66,6 +71,7 @@ final class AppModel {
         guard phase == .launching else { return }
         // Deliberately no artificial delay: launch is as fast as the Keychain read.
         if splashDuration > .zero { try? await Task.sleep(for: splashDuration) }
+        if let state = try? await sendDependencies.security.state() { frozen = state.frozen }
         if let saved = store.load() {
             session = saved
             phase = saved.biometricsEnabled ? .locked : .main
@@ -141,6 +147,15 @@ final class AppModel {
 
     /// The account-security service: freeze and trusted devices.
     var securityClient: any AccountSecurityClient { sendDependencies.security }
+
+    /// The server owns the freeze; `frozen` only mirrors it, and only ever
+    /// changes here.
+    @discardableResult
+    func setFrozen(_ on: Bool) async -> Bool {
+        guard (try? await sendDependencies.security.setFrozen(on)) != nil else { return frozen }
+        frozen = on
+        return on
+    }
 
     /// The identity service, for signed-in flows such as change passcode.
     var identityClient: any IdentityClient { identity }

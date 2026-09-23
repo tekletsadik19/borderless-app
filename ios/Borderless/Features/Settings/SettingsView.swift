@@ -10,17 +10,15 @@ struct SettingsView: View {
     var flags = FeatureFlags()
 
     @AppStorage("hideBalances") private var hideBalances = false
-    @AppStorage("accountFrozen") private var frozen = false
     @State private var sheet: SettingsSheet?
     @State private var confirmsFreeze = false
     @State private var confirmsSignOut = false
     @State private var membershipTier: MembershipTier = .free
 
-    /// The server owns the freeze; the local flag only mirrors it for the UI.
+    private var frozen: Bool { model.frozen }
+
     private func setFrozen(_ on: Bool) {
-        Task {
-            if (try? await model.securityClient.setFrozen(on)) != nil { frozen = on }
-        }
+        Task { await model.setFrozen(on) }
     }
 
     enum SettingsSheet: Identifiable {
