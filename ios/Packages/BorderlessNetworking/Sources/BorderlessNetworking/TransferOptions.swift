@@ -2,7 +2,7 @@ import Foundation
 
 /// Why the sender is sending. A regulatory question every licensed provider
 /// asks; it also helps spot patterns that look like fraud.
-public enum TransferPurpose: String, CaseIterable, Sendable, Identifiable {
+public enum TransferPurpose: String, CaseIterable, Sendable, Identifiable, Codable {
     case family, education, medical, housing, gift, savings, business, other
     public var id: String { rawValue }
 }

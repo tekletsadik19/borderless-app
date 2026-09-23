@@ -2,7 +2,7 @@ import Foundation
 
 /// An amount in minor units (cents), never a floating point number.
 /// Mirrors `borderless.common.v1.Money`.
-public struct Money: Equatable, Hashable, Sendable {
+public struct Money: Equatable, Hashable, Sendable, Codable {
     public let minorUnits: Int64
     public let currency: String
 

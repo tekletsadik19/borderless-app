@@ -3,7 +3,7 @@ import Foundation
 /// A message inside a thread (#32/#36-#39): text, a live transfer, a money
 /// request, a bill photo, or a voice note. Every wave is one more case here,
 /// so the thread UI never has to change shape.
-public enum ChatPayMessage: Equatable, Identifiable, Sendable {
+public enum ChatPayMessage: Equatable, Identifiable, Sendable, Codable {
     case text(ChatPayText)
     case transferCard(ChatPayTransferCard)
     case moneyRequest(ChatPayMoneyRequest)
@@ -53,8 +53,8 @@ public enum ChatPayMessage: Equatable, Identifiable, Sendable {
     }
 }
 
-public struct ChatPayText: Equatable, Sendable {
-    public enum Delivery: Equatable, Sendable { case sending, sent, failed }
+public struct ChatPayText: Equatable, Sendable, Codable {
+    public enum Delivery: Equatable, Sendable, Codable { case sending, sent, failed }
     public let id: String
     public let body: String
     public let sentAt: Date
@@ -74,7 +74,7 @@ public struct ChatPayText: Equatable, Sendable {
 
 /// A transfer, live in the thread. `status` is read fresh from the transfer
 /// each time the thread renders, so the card is never stale (#37).
-public struct ChatPayTransferCard: Equatable, Sendable {
+public struct ChatPayTransferCard: Equatable, Sendable, Codable {
     public let id: String
     public let transferID: String
     public let sentAt: Date
@@ -91,7 +91,7 @@ public struct ChatPayTransferCard: Equatable, Sendable {
 /// A specific amount asked for, for a stated reason (#38). `isMine` is true
 /// when it's a request *you* sent; a request someone else sent to you starts
 /// `.pending` and is answered with `respond(to:_:)`.
-public struct ChatPayMoneyRequest: Equatable, Identifiable, Sendable {
+public struct ChatPayMoneyRequest: Equatable, Identifiable, Sendable, Codable {
     public enum Status: Equatable, Sendable { case pending, approved, declined(reason: String?) }
     public let id: String
     public let requesterName: String
@@ -115,7 +115,7 @@ public struct ChatPayMoneyRequest: Equatable, Identifiable, Sendable {
 /// A photo of a bill, on its way to becoming a payable item (#39). The demo
 /// build has no camera/OCR partner behind it, so attaching one is simulated;
 /// turning it into money still runs through the real #30 bill-pay flow.
-public struct ChatPayBillPhoto: Equatable, Identifiable, Sendable {
+public struct ChatPayBillPhoto: Equatable, Identifiable, Sendable, Codable {
     public enum Status: Equatable, Sendable { case attached, paid(reference: String) }
     public let id: String
     public let filename: String
@@ -136,7 +136,7 @@ public struct ChatPayBillPhoto: Equatable, Identifiable, Sendable {
 
 /// A recorded voice note (#39): a real recording via the microphone, played
 /// back in place — this needs no partner behind it, unlike bill photos.
-public struct ChatPayVoiceNote: Equatable, Identifiable, Sendable {
+public struct ChatPayVoiceNote: Equatable, Identifiable, Sendable, Codable {
     public let id: String
     public let fileURL: URL
     public let duration: TimeInterval
@@ -156,7 +156,7 @@ public struct ChatPayVoiceNote: Equatable, Identifiable, Sendable {
 
 /// One thread: a 1:1 conversation with a recipient, or a family group of
 /// several (#39). `participantIDs.count > 1` is what makes it a group.
-public struct ChatPayThread: Identifiable, Sendable {
+public struct ChatPayThread: Identifiable, Sendable, Codable {
     public let id: String
     public let participantIDs: [String]
     public let participantNames: [String]
@@ -370,5 +370,76 @@ public actor StubChatPayClient: ChatPayClient {
 
     private static func reply(to text: String, name: String) -> String {
         replies(name)[abs(text.hashValue) % replies(name).count]
+    }
+}
+
+// MARK: - Wire codecs for the associated-value enums
+
+extension ChatPayMoneyRequest.Status: Codable {
+    private enum Kind: String, Codable { case pending, approved, declined }
+    private struct Box: Codable { let kind: Kind; let reason: String? }
+
+    public init(from decoder: Decoder) throws {
+        let box = try Box(from: decoder)
+        switch box.kind {
+        case .pending: self = .pending
+        case .approved: self = .approved
+        case .declined: self = .declined(reason: box.reason)
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        switch self {
+        case .pending: try Box(kind: .pending, reason: nil).encode(to: encoder)
+        case .approved: try Box(kind: .approved, reason: nil).encode(to: encoder)
+        case .declined(let reason): try Box(kind: .declined, reason: reason).encode(to: encoder)
+        }
+    }
+}
+
+extension ChatPayBillPhoto.Status: Codable {
+    private enum Kind: String, Codable { case attached, paid }
+    private struct Box: Codable { let kind: Kind; let reference: String? }
+
+    public init(from decoder: Decoder) throws {
+        let box = try Box(from: decoder)
+        switch box.kind {
+        case .attached: self = .attached
+        case .paid: self = .paid(reference: box.reference ?? "")
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        switch self {
+        case .attached: try Box(kind: .attached, reference: nil).encode(to: encoder)
+        case .paid(let reference): try Box(kind: .paid, reference: reference).encode(to: encoder)
+        }
+    }
+}
+
+extension ChatPayMessage {
+    private enum Kind: String, Codable { case text, transferCard, moneyRequest, billPhoto, voiceNote }
+    private enum CodingKeys: String, CodingKey { case kind, text, transferCard, moneyRequest, billPhoto, voiceNote }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Kind.self, forKey: .kind) {
+        case .text: self = .text(try container.decode(ChatPayText.self, forKey: .text))
+        case .transferCard: self = .transferCard(try container.decode(ChatPayTransferCard.self, forKey: .transferCard))
+        case .moneyRequest: self = .moneyRequest(try container.decode(ChatPayMoneyRequest.self, forKey: .moneyRequest))
+        case .billPhoto: self = .billPhoto(try container.decode(ChatPayBillPhoto.self, forKey: .billPhoto))
+        case .voiceNote: self = .voiceNote(try container.decode(ChatPayVoiceNote.self, forKey: .voiceNote))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .text(let m): try container.encode(Kind.text, forKey: .kind); try container.encode(m, forKey: .text)
+        case .transferCard(let m): try container.encode(Kind.transferCard, forKey: .kind); try container.encode(m, forKey: .transferCard)
+        case .moneyRequest(let m): try container.encode(Kind.moneyRequest, forKey: .kind); try container.encode(m, forKey: .moneyRequest)
+        case .billPhoto(let m): try container.encode(Kind.billPhoto, forKey: .kind); try container.encode(m, forKey: .billPhoto)
+        case .voiceNote(let m): try container.encode(Kind.voiceNote, forKey: .kind); try container.encode(m, forKey: .voiceNote)
+        }
     }
 }
