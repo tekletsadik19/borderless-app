@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var sheet: SettingsSheet?
     @State private var confirmsFreeze = false
     @State private var confirmsSignOut = false
+    @State private var membershipTier: MembershipTier = .free
 
     /// The server owns the freeze; the local flag only mirrors it for the UI.
     private func setFrozen(_ on: Bool) {
@@ -23,7 +24,7 @@ struct SettingsView: View {
     }
 
     enum SettingsSheet: Identifiable {
-        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help, chat, profile
+        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help, chat, profile, membership
         case comingSoon(LocalizedStringKey)
 
         var id: String {
@@ -39,6 +40,7 @@ struct SettingsView: View {
             case .help: "help"
             case .chat: "chat"
             case .profile: "profile"
+            case .membership: "membership"
             case .comingSoon: "soon"
             }
         }
@@ -58,6 +60,7 @@ struct SettingsView: View {
                 ProfileHeader(name: name, hasName: hasName, phone: session?.phone, verification: session?.verification ?? .notStarted) {
                     sheet = .profile
                 }
+                plan
                 security
                 preferences
                 help
@@ -71,6 +74,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .background(BColor.background)
+        .task { membershipTier = (try? await model.send.membershipClient.current().tier) ?? .free }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .language: SettingsLanguageSheet(model: model)
@@ -84,6 +88,10 @@ struct SettingsView: View {
             case .chat: ChatView(model: ChatViewModel())
             case .help: HelpCenterView().presentationDetents([.large])
             case .profile: ProfileEditView(model: model)
+            case .membership:
+                let membershipModel = MembershipViewModel(client: model.send.membershipClient)
+                MembershipView(model: membershipModel)
+                    .onAppear { membershipModel.onChange = { membershipTier = $0 } }
             case .comingSoon(let title): ComingSoonView(title: title).presentationDetents([.medium])
             }
         }
@@ -96,6 +104,17 @@ struct SettingsView: View {
         .confirmationDialog("Sign out of Borderless?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
             Button("Sign out", role: .destructive) { model.signOut() }
             Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    // MARK: Plan (#41)
+
+    private var plan: some View {
+        SettingsGroup(title: "Plan") {
+            SettingsRow(
+                icon: .star, title: "Borderless Premium",
+                detail: String(localized: membershipTier == .premium ? "Premium" : "Free"), isLast: true
+            ) { sheet = .membership }
         }
     }
 

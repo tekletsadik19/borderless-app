@@ -47,8 +47,13 @@ public actor StubQuotesClient: QuotesClient {
 
     private let latency: Duration
     private var issued: [String: Quote] = [:]
+    /// When set and the tier is premium, the fee is waived (#41).
+    private let membership: MembershipGate?
 
-    public init(latency: Duration = .milliseconds(250)) { self.latency = latency }
+    public init(latency: Duration = .milliseconds(250), membership: MembershipGate? = nil) {
+        self.latency = latency
+        self.membership = membership
+    }
 
     public static func rate(for currency: String) -> Double {
         Currency(rawValue: currency)?.etbRate ?? exchangeRate
@@ -59,7 +64,7 @@ public actor StubQuotesClient: QuotesClient {
         Currency(rawValue: currency)?.minimumSendMinorUnits ?? minimumSend.minorUnits
     }
 
-    public static func compute(send: Money) -> (fee: Money, receive: Money) {
+    public static func compute(send: Money, feeRate: Double = StubQuotesClient.feeRate) -> (fee: Money, receive: Money) {
         let fee = Int64((Double(send.minorUnits) * feeRate).rounded())
         let net = send.minorUnits - fee
         return (Money(minorUnits: fee, currency: send.currency), .etb(Int64((Double(net) * rate(for: send.currency)).rounded())))
@@ -68,7 +73,8 @@ public actor StubQuotesClient: QuotesClient {
     public func getQuote(send: Money) async throws -> Quote {
         try await Task.sleep(for: latency)
         guard send.minorUnits >= Self.minimum(for: send.currency) else { throw QuoteError.amountTooSmall }
-        let (fee, receive) = Self.compute(send: send)
+        let isPremium = await membership?.isPremium ?? false
+        let (fee, receive) = Self.compute(send: send, feeRate: isPremium ? 0 : Self.feeRate)
         let quote = Quote(id: UUID().uuidString, send: send, fee: fee, rate: Self.rate(for: send.currency), receive: receive, validFor: .seconds(60))
         issued[quote.id] = quote
         return quote
