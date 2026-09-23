@@ -3,6 +3,10 @@ import Foundation
 /// How the money reaches the recipient. Mirrors `recipients.v1.PayoutRail`.
 public enum PayoutRail: String, CaseIterable, Sendable, Identifiable {
     case telebirr, mpesa, kacha, yaya, bank, cbeBirr
+    /// No account or wallet: the recipient shows ID at an agent location
+    /// (#45). `Recipient.accountReference` holds the `CashPickupLocation`
+    /// raw value instead of an account number for this rail.
+    case cashPickup
 
     public var id: String { rawValue }
 
@@ -15,11 +19,36 @@ public enum PayoutRail: String, CaseIterable, Sendable, Identifiable {
         case .yaya: "Yaya"
         case .bank: "Bank"
         case .cbeBirr: "CBE Birr"
+        case .cashPickup: "Cash pickup"
         }
     }
 
+    /// Whether this rail has an account/wallet a name check can run
+    /// against. Cash pickup has neither — the recipient is identified in
+    /// person, not by a network lookup ahead of time.
+    public var hasAccountLookup: Bool { self != .cashPickup }
+
     /// The registry id `partner-adapters` uses for this rail.
     public var partnerID: String { rawValue }
+}
+
+/// A cash-pickup agent location (#45). A short, simulated list — the real
+/// set comes from whichever pickup network is signed.
+public enum CashPickupLocation: String, CaseIterable, Sendable, Identifiable {
+    case addisAbabaBole, addisAbabaMerkato, adama, bahirDar, hawassa, mekelle
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .addisAbabaBole: "Addis Ababa – Bole"
+        case .addisAbabaMerkato: "Addis Ababa – Merkato"
+        case .adama: "Adama"
+        case .bahirDar: "Bahir Dar"
+        case .hawassa: "Hawassa"
+        case .mekelle: "Mekelle"
+        }
+    }
 }
 
 public struct Recipient: Identifiable, Equatable, Sendable {
@@ -98,7 +127,11 @@ public actor StubRecipientsClient: RecipientsClient {
 
     public func add(rail: PayoutRail, accountReference: String, displayName: String, confirmedResolvedName: String) async throws -> Recipient {
         try await Task.sleep(for: latency)
-        guard Self.resolvedName(for: accountReference) == confirmedResolvedName else { throw RecipientError.nameMismatch }
+        // Cash pickup has no network record to check the name against —
+        // the sender's own declaration is what's confirmed at the counter.
+        if rail.hasAccountLookup {
+            guard Self.resolvedName(for: accountReference) == confirmedResolvedName else { throw RecipientError.nameMismatch }
+        }
         guard !recipients.contains(where: { $0.rail == rail && $0.accountReference == accountReference }) else { throw RecipientError.duplicate }
         let recipient = Recipient(
             id: UUID().uuidString, rail: rail, accountReference: accountReference,

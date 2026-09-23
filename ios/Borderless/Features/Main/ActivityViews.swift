@@ -316,6 +316,7 @@ struct TransferDetailView: View {
             if transfer.status == .complianceReview, let review = transfer.review {
                 ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: onTalk)
             }
+            if let pickupCode = transfer.pickupCode { PickupCodeCard(code: pickupCode, isReady: transfer.status == .completed) }
             VStack(spacing: 0) {
                 line("You sent", transfer.send.formatted(in: locale))
                 line("They received", transfer.receive.formatted(in: locale))

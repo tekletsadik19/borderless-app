@@ -25,9 +25,13 @@ extension Recipient {
         displayName.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
     }
 
-    /// "telebirr •••3344": enough to recognise, not enough to leak.
+    /// "telebirr •••3344": enough to recognise, not enough to leak. Cash
+    /// pickup has no account to mask — the location is the point.
     var maskedAccount: String {
-        "\(rail.displayName) •••\(accountReference.suffix(4))"
+        if rail == .cashPickup, let location = CashPickupLocation(rawValue: accountReference) {
+            return "\(rail.displayName) · \(location.displayName)"
+        }
+        return "\(rail.displayName) •••\(accountReference.suffix(4))"
     }
 }
 

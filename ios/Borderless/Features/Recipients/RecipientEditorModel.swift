@@ -27,6 +27,15 @@ final class RecipientEditorModel {
     var displayName = "" {
         didSet { if displayName.count > Self.maximumNameLength { displayName = String(displayName.prefix(Self.maximumNameLength)) } }
     }
+    /// Cash pickup only: the recipient's own full name, as shown on their
+    /// ID — self-declared, not network-verified (#45).
+    private(set) var pickupLocation: CashPickupLocation?
+    var pickupRecipientName = "" {
+        didSet {
+            if pickupRecipientName.count > Self.maximumNameLength { pickupRecipientName = String(pickupRecipientName.prefix(Self.maximumNameLength)) }
+            updatePickupNameCheck()
+        }
+    }
 
     init(client: any RecipientsClient, existing: [Recipient]) {
         self.client = client
@@ -42,7 +51,17 @@ final class RecipientEditorModel {
 
     func selectRail(_ new: PayoutRail) {
         guard new != rail else { return }
+        let previous = rail
         rail = new
+        // An account number typed for one rail can still be valid on
+        // another (same phone, different wallet) — kept and rechecked,
+        // same as before. A pickup location or its self-declared name
+        // never carries across a rail that isn't cash pickup, though.
+        if new == .cashPickup || previous == .cashPickup {
+            reference = ""
+            pickupLocation = nil
+            pickupRecipientName = ""
+        }
         recheck()
     }
 
@@ -51,6 +70,25 @@ final class RecipientEditorModel {
         guard digits != reference else { return }
         reference = digits
         recheck()
+    }
+
+    func selectPickupLocation(_ location: CashPickupLocation) {
+        pickupLocation = location
+        reference = location.rawValue
+        updatePickupNameCheck()
+    }
+
+    private func updatePickupNameCheck() {
+        guard rail == .cashPickup else { return }
+        failure = nil
+        let trimmed = pickupRecipientName.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, pickupLocation != nil else { nameCheck = .idle; return }
+        if let saved = existing.first(where: { $0.rail == rail && $0.accountReference == reference }) {
+            failure = .duplicate(saved.displayName)
+            nameCheck = .idle
+            return
+        }
+        nameCheck = .found(trimmed)
     }
 
     /// Runs the network name check for the current rail and number. A slow

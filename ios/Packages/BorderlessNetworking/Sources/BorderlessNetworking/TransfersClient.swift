@@ -25,8 +25,11 @@ public struct Transfer: Equatable, Identifiable, Sendable {
     public let payIn: PayInMethod?
     /// Present while the transfer is being checked (status `complianceReview`).
     public let review: TransferReview?
+    /// Set only for a cash-pickup recipient (#45): what the recipient shows,
+    /// with ID, at the agent location to collect the money.
+    public let pickupCode: String?
 
-    public init(id: String, status: TransferStatus, send: Money, receive: Money, recipientName: String, createdAt: Date, purpose: TransferPurpose? = nil, payIn: PayInMethod? = nil, review: TransferReview? = nil) {
+    public init(id: String, status: TransferStatus, send: Money, receive: Money, recipientName: String, createdAt: Date, purpose: TransferPurpose? = nil, payIn: PayInMethod? = nil, review: TransferReview? = nil, pickupCode: String? = nil) {
         self.id = id
         self.status = status
         self.send = send
@@ -36,11 +39,12 @@ public struct Transfer: Equatable, Identifiable, Sendable {
         self.purpose = purpose
         self.payIn = payIn
         self.review = review
+        self.pickupCode = pickupCode
     }
 
     /// The same transfer in a new status. The review only lives while it is being checked, so it is dropped unless passed.
     public func with(status: TransferStatus, review: TransferReview? = nil) -> Transfer {
-        Transfer(id: id, status: status, send: send, receive: receive, recipientName: recipientName, createdAt: createdAt, purpose: purpose, payIn: payIn, review: review)
+        Transfer(id: id, status: status, send: send, receive: receive, recipientName: recipientName, createdAt: createdAt, purpose: purpose, payIn: payIn, review: review, pickupCode: pickupCode)
     }
 }
 
@@ -126,7 +130,8 @@ public actor StubTransfersClient: TransfersClient {
         guard quote.isLocked else { throw TransferError.quoteExpired }
         let transfer = Transfer(
             id: UUID().uuidString, status: .quoteReserved, send: quote.send, receive: quote.receive,
-            recipientName: recipient.displayName, createdAt: Date(), purpose: purpose, payIn: payIn
+            recipientName: recipient.displayName, createdAt: Date(), purpose: purpose, payIn: payIn,
+            pickupCode: recipient.rail == .cashPickup ? Self.pickupCode() : nil
         )
         created[idempotencyKey] = transfer
         failingAccounts[transfer.id] = recipient.accountReference.hasSuffix("999")
@@ -221,4 +226,11 @@ public actor StubTransfersClient: TransfersClient {
     }
 
     private func willFail(_ id: String) -> Bool { failingAccounts[id] ?? false }
+
+    /// "BL-4K7Q9X": short enough to read over a phone call, unambiguous
+    /// characters only (no 0/O, 1/I).
+    private static func pickupCode() -> String {
+        let alphabet = Array("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
+        return "BL-" + String((0..<6).map { _ in alphabet.randomElement()! })
+    }
 }

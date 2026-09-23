@@ -26,7 +26,12 @@ struct AddRecipientSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: BSpacing.md) {
                         railPicker
-                        accountField
+                        if model.rail == .cashPickup {
+                            pickupLocationPicker
+                            pickupNameField
+                        } else {
+                            accountField
+                        }
                         nameCheck
                         if model.resolvedName != nil { nicknameField }
                         failure
@@ -66,6 +71,41 @@ struct AddRecipientSheet: View {
         }
     }
 
+    private var pickupLocationPicker: some View {
+        VStack(alignment: .leading, spacing: BSpacing.xs) {
+            Text("Pickup location").bFont(.callout).foregroundStyle(BColor.textSecondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: BSpacing.xs) {
+                    ForEach(CashPickupLocation.allCases) { location in
+                        let selected = model.pickupLocation == location
+                        Button { model.selectPickupLocation(location) } label: {
+                            Text(location.displayName).bFont(.headline)
+                                .foregroundStyle(selected ? BColor.onAccent : BColor.textPrimary)
+                                .padding(.horizontal, BSpacing.md)
+                                .frame(minHeight: 44)
+                                .background(selected ? BColor.accent : BColor.surface, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+        }
+    }
+
+    private var pickupNameField: some View {
+        VStack(alignment: .leading, spacing: BSpacing.xs) {
+            Text("Recipient's full name, as shown on their ID").bFont(.callout).foregroundStyle(BColor.textSecondary)
+            TextField("Full name", text: Binding(get: { model.pickupRecipientName }, set: { model.pickupRecipientName = $0 }))
+                .textInputAutocapitalization(.words)
+                .focused($focused, equals: .account)
+                .bFont(.body)
+                .padding(.horizontal, BSpacing.md)
+                .frame(height: BSize.field)
+                .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
+        }
+    }
+
     private var accountField: some View {
         VStack(alignment: .leading, spacing: BSpacing.xs) {
             Text("Account number").bFont(.callout).foregroundStyle(BColor.textSecondary)
@@ -92,7 +132,8 @@ struct AddRecipientSheet: View {
                 Ph(.checkCircle, .fill, size: 26).foregroundStyle(BColor.success)
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
                     Text(verbatim: name).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                    Text("Name on the account").bFont(.caption).foregroundStyle(BColor.textSecondary)
+                    Text(model.rail == .cashPickup ? "They'll show ID with this name" : "Name on the account")
+                        .bFont(.caption).foregroundStyle(BColor.textSecondary)
                 }
                 Spacer()
             }
