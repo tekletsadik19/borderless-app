@@ -64,6 +64,7 @@ struct MainTabView: View {
         case familyPot
         case bills
         case rateAlerts
+        case profile
 
         var id: String {
             switch self {
@@ -78,6 +79,7 @@ struct MainTabView: View {
             case .familyPot: "pot"
             case .bills: "bills"
             case .rateAlerts: "rateAlerts"
+            case .profile: "profile"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -128,7 +130,7 @@ struct MainTabView: View {
         case .addRecipient:
             selection = .recipients
             showsAddRecipient = true
-        case .verify: sheet = .comingSoon("Identity verification")
+        case .verify: sheet = .profile
         case .invite: sheet = flags.referral ? .invite : .comingSoon("Invite friends")
         case .notifications: sheet = .comingSoon("Notifications")
         case .help: sheet = .chat(nil)
@@ -206,6 +208,8 @@ struct MainTabView: View {
             switch sheet {
             case .comingSoon(let title):
                 ComingSoonView(title: title).presentationDetents([.medium])
+            case .profile:
+                ProfileEditView(model: model)
             case .invite:
                 InviteFriendsView(model: RewardsViewModel())
             case .frozen:

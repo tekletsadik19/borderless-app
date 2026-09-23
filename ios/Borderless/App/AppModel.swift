@@ -145,6 +145,24 @@ final class AppModel {
     /// The identity service, for signed-in flows such as change passcode.
     var identityClient: any IdentityClient { identity }
 
+    /// The identity-verification vendor boundary, for re-entering KYC from Settings (#21).
+    var kycClient: any KycClient { kyc }
+
+    func updateVerification(_ status: VerificationStatus) {
+        guard var current = session else { return }
+        current.verification = status
+        session = current
+        try? store.save(current)
+    }
+
+    func updateName(firstName: String, lastName: String) {
+        guard var current = session else { return }
+        current.firstName = firstName.isEmpty ? nil : firstName
+        current.lastName = lastName.isEmpty ? nil : lastName
+        session = current
+        try? store.save(current)
+    }
+
     private func makeOnboarding() -> OnboardingViewModel {
         OnboardingViewModel(identity: identity, permissions: permissions, profile: profile, kyc: kyc, apple: apple) { [weak self] session, language, biometrics, verification in
             self?.finishOnboarding(session, language: language, biometricsEnabled: biometrics, verification: verification)

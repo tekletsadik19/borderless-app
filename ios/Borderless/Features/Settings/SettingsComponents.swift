@@ -147,9 +147,9 @@ struct ProfileHeader: View {
     @ViewBuilder private var statusRow: some View {
         switch verification {
         case .verified:
-            status(icon: .shieldCheck, fill: true, title: "Identity verified", detail: "You're all set to send.", tint: BColor.success, action: nil)
+            status(icon: .shieldCheck, fill: true, title: "Identity verified", detail: "You're all set to send.", tint: BColor.success, action: onVerify)
         case .pending:
-            status(icon: .clock, fill: true, title: "Verification in review", detail: "Usually up to a day. We'll notify you.", tint: BColor.textPrimary, action: nil)
+            status(icon: .clock, fill: true, title: "Verification in review", detail: "Usually up to a day. We'll notify you.", tint: BColor.textPrimary, action: onVerify)
         case .notStarted:
             status(icon: .identificationCard, fill: false, title: "Verify your identity", detail: "Needed before your first transfer.", tint: BColor.ink, action: onVerify)
         }

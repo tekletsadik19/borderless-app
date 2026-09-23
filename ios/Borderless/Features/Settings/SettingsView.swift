@@ -23,7 +23,7 @@ struct SettingsView: View {
     }
 
     enum SettingsSheet: Identifiable {
-        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help, chat
+        case language, notifications, scamTips, device, reportProblem, invite, rewards, changePasscode, help, chat, profile
         case comingSoon(LocalizedStringKey)
 
         var id: String {
@@ -38,6 +38,7 @@ struct SettingsView: View {
             case .changePasscode: "changePasscode"
             case .help: "help"
             case .chat: "chat"
+            case .profile: "profile"
             case .comingSoon: "soon"
             }
         }
@@ -55,7 +56,7 @@ struct SettingsView: View {
                 Text("Settings").bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 ProfileHeader(name: name, hasName: hasName, phone: session?.phone, verification: session?.verification ?? .notStarted) {
-                    sheet = .comingSoon("Identity verification")
+                    sheet = .profile
                 }
                 security
                 preferences
@@ -82,6 +83,7 @@ struct SettingsView: View {
             case .changePasscode: ChangePasscodeSheet(identity: model.identityClient) { self.sheet = nil }
             case .chat: ChatView(model: ChatViewModel())
             case .help: HelpCenterView().presentationDetents([.large])
+            case .profile: ProfileEditView(model: model)
             case .comingSoon(let title): ComingSoonView(title: title).presentationDetents([.medium])
             }
         }
