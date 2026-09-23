@@ -149,11 +149,15 @@ final class AppModel {
     var securityClient: any AccountSecurityClient { sendDependencies.security }
 
     /// The server owns the freeze; `frozen` only mirrors it, and only ever
-    /// changes here.
+    /// changes here. Persisted locally too — the simulated server
+    /// "remembers" a freeze across launches, the way a real one would,
+    /// since `SendDependencies.stubs()` re-seeds `AccountGate` from this
+    /// same key at the next launch (see SendViewModel.swift).
     @discardableResult
     func setFrozen(_ on: Bool) async -> Bool {
         guard (try? await sendDependencies.security.setFrozen(on)) != nil else { return frozen }
         frozen = on
+        UserDefaults.standard.set(on, forKey: "accountFrozen")
         return on
     }
 
