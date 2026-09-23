@@ -13,6 +13,7 @@ struct SendDependencies {
     var pot: any FamilyPotClient = StubFamilyPotClient()
     var bills: any BillPayClient = StubBillPayClient()
     var chatPay: any ChatPayClient = StubChatPayClient(recipients: [])
+    var card: any CardClient = StubCardClient(wallet: StubWalletClient())
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
@@ -22,16 +23,18 @@ struct SendDependencies {
         // One gate for all of them: a freeze holds no matter which call is made.
         // The simulated server remembers a freeze across launches, like the real one would.
         let gate = AccountGate(frozen: UserDefaults.standard.bool(forKey: "accountFrozen"))
+        let wallet = StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate)
         return SendDependencies(
             quotes: StubQuotesClient(),
             recipients: StubRecipientsClient(seed: people),
             transfers: StubTransfersClient(seed: StubTransfersClient.demoHistory(recipients: people), gate: gate),
-            wallet: StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate),
+            wallet: wallet,
             security: StubAccountSecurityClient(gate: gate),
             split: StubSplitClient(gate: gate),
             pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate),
             bills: StubBillPayClient(gate: gate),
-            chatPay: StubChatPayClient(recipients: people)
+            chatPay: StubChatPayClient(recipients: people),
+            card: StubCardClient(wallet: wallet)
         )
     }
 }
@@ -117,6 +120,7 @@ final class SendViewModel {
     var billsClient: any BillPayClient { deps.bills }
     var chatPayClient: any ChatPayClient { deps.chatPay }
     var transfersClient: any TransfersClient { deps.transfers }
+    var cardClient: any CardClient { deps.card }
 
     /// The recipients client the Recipients tab manages saved people with.
     var recipientsClient: any RecipientsClient { deps.recipients }

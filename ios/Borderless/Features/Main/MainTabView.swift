@@ -66,6 +66,7 @@ struct MainTabView: View {
         case rateAlerts
         case profile
         case pickCurrency
+        case card
 
         var id: String {
             switch self {
@@ -82,6 +83,7 @@ struct MainTabView: View {
             case .rateAlerts: "rateAlerts"
             case .profile: "profile"
             case .pickCurrency: "pickCurrency"
+            case .card: "card"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -145,6 +147,7 @@ struct MainTabView: View {
         case .service(.rateAlerts): sheet = .rateAlerts
         case .service(.bills): sheet = frozen ? .frozen : .bills
         case .service(.split): sheet = frozen ? .frozen : .split
+        case .service(.card): sheet = .card
         case .service(let service): sheet = .comingSoon(service.title)
         }
     }
@@ -217,6 +220,8 @@ struct MainTabView: View {
                 AddCurrencySheet(held: Set(model.send.state.balances.map(\.currency))) { currency in
                     handle(.addMoney(currency))
                 }
+            case .card:
+                CardView(model: CardViewModel(client: model.send.cardClient, currencies: model.send.state.balances.map(\.currency)))
             case .invite:
                 InviteFriendsView(model: RewardsViewModel())
             case .frozen:
