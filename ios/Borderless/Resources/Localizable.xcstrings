@@ -10216,6 +10216,986 @@
           }
         }
       }
+    },
+    "Add a recipient to start a conversation.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a recipient to start a conversation."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ውይይት ለመጀመር ተቀባይ ይጨምሩ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haasawa jalqabuuf simataa dabali."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ዝርርብ ንምጅማር ተቐባሊ ወስኽ።"
+          }
+        }
+      }
+    },
+    "Amount in euro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount in euro"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "በዩሮ የተገለጸ መጠን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hanga yuroodhaan"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "መጠን ብዩሮ"
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "አጽድቅ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mirkaneessi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ኣጽድቕ"
+          }
+        }
+      }
+    },
+    "Approved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ጸድቋል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mirkanaa'eera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ጸዲቑ"
+          }
+        }
+      }
+    },
+    "Attach a bill photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach a bill photo"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "የክፍያ ደረሰኝ ፎቶ አያይዝ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Suuraa herregaa (bill) maxxansi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ስእሊ ወረቐት ክፍሊት ኣተሓሕዝ"
+          }
+        }
+      }
+    },
+    "Cancel recording": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel recording"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ቅረጻ ሰርዝ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Waraabbii haqi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ቀረጻ ሰርዝ"
+          }
+        }
+      }
+    },
+    "Confirmed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed: %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተረጋግጧል፦ %@"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mirkanaa'e: %@"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተረጋጊጹ፦ %@"
+          }
+        }
+      }
+    },
+    "Create group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create group"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ቡድን ፍጠር"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Garee uumi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ጉጅለ ፍጠር"
+          }
+        }
+      }
+    },
+    "Decline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decline"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "አትቀበል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Didi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ኣይትቕበል"
+          }
+        }
+      }
+    },
+    "Decline %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decline %@?"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ ውድቅ ይደረግ?"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ ni didamaa?"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ ይንጸግ?"
+          }
+        }
+      }
+    },
+    "Decline request": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decline request"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ጥያቄ አትቀበል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gaaffii didi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ሕቶ ኣይትቕበል"
+          }
+        }
+      }
+    },
+    "Declined": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declined"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተቀባይነት አላገኘም"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Didameera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተነጺጉ"
+          }
+        }
+      }
+    },
+    "Members": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Members"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "አባላት"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Miseensota"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ኣባላት"
+          }
+        }
+      }
+    },
+    "Messages and transfers with %@ show up here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages and transfers with %@ show up here."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ከ%@ ጋር ያሉ መልዕክቶች እና ዝውውሮች እዚህ ይታያሉ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ergaawwanii fi dabarsaawwan %@ waliin asitti mul'atu."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "መልእኽትታትን ምስግጋራትን ምስ %@ ኣብዚ ይረኣዩ።"
+          }
+        }
+      }
+    },
+    "Microphone access is off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone access is off"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "የማይክሮፎን መዳረሻ ጠፍቷል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikiroofoonii hin banamne"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ናይ ማይክሮፎን ተጠቃምነት ጠፊኡ"
+          }
+        }
+      }
+    },
+    "More ways to send": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More ways to send"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተጨማሪ የመላኪያ መንገዶች"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Karaawwan ergaa dabalataa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተወሳኺ መገዲ መስደዲ"
+          }
+        }
+      }
+    },
+    "New group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New group"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "አዲስ ቡድን"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Garee haaraa"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ሓድሽ ጉጅለ"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "እሺ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tole"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "እሺ"
+          }
+        }
+      }
+    },
+    "Paid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተከፍሏል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kaffalameera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተኸፊሉ"
+          }
+        }
+      }
+    },
+    "Paid · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid · %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተከፍሏል · %@"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kaffalameera · %@"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ተኸፊሉ · %@"
+          }
+        }
+      }
+    },
+    "Pay %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ ክፈል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ kaffali"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ ክፈል"
+          }
+        }
+      }
+    },
+    "Pay this bill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay this bill"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ይህን ክፍያ ክፈል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Herrega kana kaffali"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "እዚ ክፍሊት እዚ ክፈል"
+          }
+        }
+      }
+    },
+    "Record a voice note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record a voice note"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "የድምጽ መልዕክት ቅረጽ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yaadannoo sagalee waraabi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ድምጺ መልእኽቲ ቀርጽ"
+          }
+        }
+      }
+    },
+    "Request money": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request money"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ገንዘብ ጠይቅ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Maallaqa gaafadhu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ገንዘብ ሕተት"
+          }
+        }
+      }
+    },
+    "Say hello to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say hello to %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ለ%@ ሰላም በል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ nagaa gaafadhu"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ን%@ ሰላም በል"
+          }
+        }
+      }
+    },
+    "Send message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send message"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "መልዕክት ላክ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ergaa ergi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "መልእኽቲ ስደድ"
+          }
+        }
+      }
+    },
+    "Send request": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send request"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ጥያቄ ላክ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gaaffii ergi"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ሕቶ ስደድ"
+          }
+        }
+      }
+    },
+    "Stop and send": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop and send"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "አቁም እና ላክ"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dhaabi ergis"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ኣቁም እሞ ስደድ"
+          }
+        }
+      }
+    },
+    "Turn it on in Settings to record a voice note.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on in Settings to record a voice note."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "የድምጽ መልዕክት ለመቅረጽ በቅንብሮች ውስጥ አብራ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yaadannoo sagalee waraabuuf Qindaa'ina keessatti banii."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ድምጺ መልእኽቲ ንምቕራጽ ኣብ ቅንብራት ኣብራዕ።"
+          }
+        }
+      }
+    },
+    "Typing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "እየፃፈ ነው"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Barreessaa jira"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ይጽሕፍ ኣሎ"
+          }
+        }
+      }
+    },
+    "Voice note, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice note, %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "የድምጽ መልዕክት፣ %@"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yaadannoo sagalee, %@"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ድምጺ መልእኽቲ፣ %@"
+          }
+        }
+      }
+    },
+    "Waiting for an answer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for an answer."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ምላሽ በመጠበቅ ላይ።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deebii eeggachaa jira."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ምላሽ ይጽበ ኣሎ።"
+          }
+        }
+      }
+    },
+    "%lld people": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld people"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%lld ሰዎች"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Namoota %lld"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%lld ሰባት"
+          }
+        }
+      }
+    },
+    "%@ will see that you declined.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will see that you declined."
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "እርስዎ ውድቅ እንዳደረጉት %@ ያያል።"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ati akka didde %@ ni argu."
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ንስኻ ከም ዝነጸግካ %@ ክርኢ እዩ።"
+          }
+        }
+      }
+    },
+    "%@ asked for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ asked for %@"
+          }
+        },
+        "am": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ %@ ጠይቋል"
+          }
+        },
+        "om": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ %@ gaafateera"
+          }
+        },
+        "ti": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ %@ ሓቲቱ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
