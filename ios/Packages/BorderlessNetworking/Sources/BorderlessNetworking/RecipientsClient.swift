@@ -2,7 +2,7 @@ import Foundation
 
 /// How the money reaches the recipient. Mirrors `recipients.v1.PayoutRail`.
 public enum PayoutRail: String, CaseIterable, Sendable, Identifiable {
-    case telebirr, mpesa, kacha, yaya, bank
+    case telebirr, mpesa, kacha, yaya, bank, cbeBirr
 
     public var id: String { rawValue }
 
@@ -14,6 +14,7 @@ public enum PayoutRail: String, CaseIterable, Sendable, Identifiable {
         case .kacha: "Kacha"
         case .yaya: "Yaya"
         case .bank: "Bank"
+        case .cbeBirr: "CBE Birr"
         }
     }
 

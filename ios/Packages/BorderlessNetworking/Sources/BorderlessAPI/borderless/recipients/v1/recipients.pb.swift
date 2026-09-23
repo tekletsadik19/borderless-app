@@ -31,6 +31,7 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
   case kacha // = 3
   case yaya // = 4
   case bank // = 5
+  case cbeBirr // = 6
   case UNRECOGNIZED(Int)
 
   init() {
@@ -45,6 +46,7 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
     case 3: self = .kacha
     case 4: self = .yaya
     case 5: self = .bank
+    case 6: self = .cbeBirr
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -57,6 +59,7 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
     case .kacha: return 3
     case .yaya: return 4
     case .bank: return 5
+    case .cbeBirr: return 6
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -68,6 +71,7 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
     .mpesa,
     .kacha,
     .yaya,
+    .cbeBirr,
     .bank,
   ]
 

@@ -45,6 +45,7 @@ enum PayoutRail {
   PAYOUT_RAIL_KACHA = 3;
   PAYOUT_RAIL_YAYA = 4;
   PAYOUT_RAIL_BANK = 5;
+  PAYOUT_RAIL_CBE_BIRR = 6;
 }
 
 message CheckRecipientNameRequest {
