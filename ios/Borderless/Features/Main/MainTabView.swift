@@ -210,6 +210,19 @@ struct MainTabView: View {
             }
             model.pendingQuickAction = nil
         }
+        // Siri, Spotlight or Shortcuts (#siri): opens the front of a flow, never
+        // finishes one. Send re-checks the freeze like every other entry to it.
+        .task(id: model.pendingSiriRequest) {
+            guard let request = model.pendingSiriRequest else { return }
+            switch request {
+            case .send(let recipientID):
+                await model.send.loadRecipientsIfNeeded()
+                await openSend(nil, to: model.send.state.recipients.first { $0.id == recipientID })
+            case .addMoney: await handle(.addMoney(.eur))
+            case .rateAlerts: sheet = .rateAlerts
+            }
+            model.pendingSiriRequest = nil
+        }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .comingSoon(let title):

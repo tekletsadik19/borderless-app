@@ -65,6 +65,7 @@ struct RecipientDetailView: View {
         }
         .scrollIndicators(.hidden)
         .background(BColor.background)
+        .onscreenRecipient(recipient.id)
         .alert("Rename", isPresented: $renaming) {
             TextField("Name", text: $newName)
             Button("Save") { rename() }

@@ -104,9 +104,15 @@ final class SendViewModel {
     }
 
     func send(_ action: SendAction) {
-        guard let effect = SendState.reduce(&state, action) else { return }
+        let before = state.recipients
+        let effect = SendState.reduce(&state, action)
+        if state.recipients != before { onRecipientsChanged?(state.recipients) }
+        guard let effect else { return }
         Task { await run(effect) }
     }
+
+    /// Told whenever the saved recipients change, so Spotlight and Siri can follow.
+    var onRecipientsChanged: (@MainActor ([Recipient]) -> Void)?
 
     /// Home shows recent recipients, so load them without opening the flow.
     func loadRecipientsIfNeeded() async {
@@ -124,6 +130,7 @@ final class SendViewModel {
     var chatPayClient: any ChatPayClient { deps.chatPay }
     var transfersClient: any TransfersClient { deps.transfers }
     var cardClient: any CardClient { deps.card }
+    var quotesClient: any QuotesClient { deps.quotes }
     var membershipClient: any MembershipClient { deps.membership }
 
     /// The recipients client the Recipients tab manages saved people with.

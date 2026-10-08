@@ -33,6 +33,8 @@ final class AppModel {
     var pendingRoute: NotificationRoute?
     /// A Home Screen long-press quick action waiting for the main screen to open it.
     var pendingQuickAction: HomeQuickAction?
+    /// What Siri, Spotlight or Shortcuts asked to open, waiting for the main screen.
+    var pendingSiriRequest: SiriRequest?
     private let splashDuration: Duration
 
     /// The language the UI is shown in: the onboarding choice until an
@@ -65,6 +67,19 @@ final class AppModel {
         send = SendViewModel(deps: sendDependencies, notifier: notifier)
         self.splashDuration = splashDuration
         onboarding = makeOnboarding()
+        send.onRecipientsChanged = Self.indexRecipients
+    }
+
+    /// Spotlight and Siri's Send shortcut learn the saved recipients as they change.
+    private static let indexRecipients: @MainActor ([Recipient]) -> Void = { RecipientSpotlight.shared.update($0) }
+
+    /// The saved recipients for Siri and Spotlight. The system can launch the
+    /// app only to ask this, before `start()` has run, so it reads the saved
+    /// session itself; nothing is returned without one.
+    func recipientsForSystem() async -> [Recipient] {
+        guard session != nil || store.load() != nil else { return [] }
+        await send.loadRecipientsIfNeeded()
+        return send.state.recipients
     }
 
     func start() async {
@@ -129,6 +144,9 @@ final class AppModel {
         unlockFailed = false
         onboarding = makeOnboarding()
         send = SendViewModel(deps: sendDependencies, notifier: notifier)
+        send.onRecipientsChanged = Self.indexRecipients
+        RecipientSpotlight.shared.clear()
+        pendingSiriRequest = nil
         phase = .onboarding
     }
 

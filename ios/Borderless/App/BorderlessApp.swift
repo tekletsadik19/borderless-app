@@ -6,16 +6,7 @@ import UserNotifications
 @main
 struct BorderlessApp: App {
     @UIApplicationDelegateAdaptor(QuickActionAppDelegate.self) private var appDelegate
-    @State private var model = AppModel(
-        store: BorderlessApp.makeStore(),
-        biometrics: LocalBiometricAuthenticator(),
-        identity: StubIdentityClient(),
-        permissions: BorderlessApp.makePermissions(),
-        profile: StubProfileClient(),
-        kyc: StubKycClient(),
-        apple: BorderlessApp.makeApple(),
-        notifier: LocalTransferNotifier()
-    )
+    @State private var model: AppModel
     @State private var router: NotificationRouter?
 
     private static func makeStore() -> any SessionStore {
@@ -46,6 +37,30 @@ struct BorderlessApp: App {
 
     init() {
         LaunchTimer.report("app-init")
+        // Built here, not as a property default, so Siri can reach it too: the
+        // system may launch the app only to run an intent, with no view yet.
+        let model = AppModel(
+            store: BorderlessApp.makeStore(),
+            biometrics: LocalBiometricAuthenticator(),
+            identity: StubIdentityClient(),
+            permissions: BorderlessApp.makePermissions(),
+            profile: StubProfileClient(),
+            kyc: StubKycClient(),
+            apple: BorderlessApp.makeApple(),
+            notifier: LocalTransferNotifier()
+        )
+        _model = State(initialValue: model)
+        SiriBridge.shared.attach(model)
+        #if DEBUG
+        // Design review: -DEBUG_SIRI send:<recipientID> | addMoney | rateAlerts files the request an intent would.
+        let args = ProcessInfo.processInfo.arguments
+        if let index = args.firstIndex(of: "-DEBUG_SIRI"), args.indices.contains(index + 1) {
+            let value = args[index + 1]
+            if value.hasPrefix("send:") { SiriBridge.shared.open(.send(recipientID: String(value.dropFirst(5)))) }
+            else if value == "addMoney" { SiriBridge.shared.open(.addMoney) }
+            else if value == "rateAlerts" { SiriBridge.shared.open(.rateAlerts) }
+        }
+        #endif
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-DEBUG_ICON_CHECK") { Task { @MainActor in PhDiagnostics.run() } }
         #endif
