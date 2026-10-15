@@ -69,6 +69,14 @@ struct MainTabView: View {
         case pickCurrency
         case card
 
+        /// The "more ways to send" destinations are whole pages, shown full screen. Everything else is a sheet.
+        var isPage: Bool {
+            switch self {
+            case .recurring, .split, .familyPot, .bills, .rateAlerts, .card: true
+            default: false
+            }
+        }
+
         var id: String {
             switch self {
             case .comingSoon: "soon"
@@ -223,7 +231,7 @@ struct MainTabView: View {
             }
             model.pendingSiriRequest = nil
         }
-        .sheet(item: $sheet) { sheet in
+        .sheet(item: Binding(get: { sheet.flatMap { $0.isPage ? nil : $0 } }, set: { if $0 == nil, sheet?.isPage == false { sheet = nil } })) { sheet in
             switch sheet {
             case .comingSoon(let title):
                 ComingSoonView(title: title).presentationDetents([.medium])
@@ -233,14 +241,32 @@ struct MainTabView: View {
                 AddCurrencySheet(held: Set(model.send.state.balances.map(\.currency))) { currency in
                     Task { await handle(.addMoney(currency)) }
                 }
-            case .card:
-                CardView(model: CardViewModel(client: model.send.cardClient, currencies: model.send.state.balances.map(\.currency)))
             case .invite:
                 InviteFriendsView(model: RewardsViewModel())
             case .frozen:
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
                 ActivityView(transfers: model.send.transfers, walletEntries: model.send.walletEntries) { transfer in self.sheet = .receipt(transfer) }
+            case .chat(let transfer):
+                ChatView(model: ChatViewModel(transferID: transfer?.id, transferSummary: transfer.map(ChatViewModel.summary(of:))))
+            case .report(let transfer):
+                ReportProblemView(transfers: model.send.transfers, prefill: transfer)
+            case .card, .bills, .rateAlerts, .familyPot, .split, .recurring:
+                EmptyView()
+            case .receipt(let transfer):
+                // Look the transfer up live so a review that changes while the sheet is open shows at once.
+                let live = model.send.transfers.first { $0.id == transfer.id } ?? transfer
+                TransferDetailView(
+                    transfer: live, onSendAgain: { Task { await sendAgain(live) } }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) }, onRepeat: { self.sheet = nil; Task { try? await Task.sleep(for: .milliseconds(450)); self.sheet = .recurring(live) } },
+                    onAnswer: { response in await model.send.submitReview(live, response) }
+                )
+                    .presentationDetents([.large])
+            }
+        }
+        .fullScreenCover(item: Binding(get: { sheet.flatMap { $0.isPage ? $0 : nil } }, set: { if $0 == nil, sheet?.isPage == true { sheet = nil } })) { page in
+            switch page {
+            case .card:
+                CardView(model: CardViewModel(client: model.send.cardClient, currencies: model.send.state.balances.map(\.currency)))
             case .bills:
                 BillPayView(model: BillPayViewModel(client: model.send.billsClient, wallet: model.send.walletClient, flags: flags, balance: model.send.state.balances.balance(in: .eur)))
             case .rateAlerts:
@@ -254,18 +280,8 @@ struct MainTabView: View {
                 }))
             case .recurring(let transfer):
                 RecurringView(model: recurring, recipients: model.send.state.recipients, prefill: transfer)
-            case .chat(let transfer):
-                ChatView(model: ChatViewModel(transferID: transfer?.id, transferSummary: transfer.map(ChatViewModel.summary(of:))))
-            case .report(let transfer):
-                ReportProblemView(transfers: model.send.transfers, prefill: transfer)
-            case .receipt(let transfer):
-                // Look the transfer up live so a review that changes while the sheet is open shows at once.
-                let live = model.send.transfers.first { $0.id == transfer.id } ?? transfer
-                TransferDetailView(
-                    transfer: live, onSendAgain: { Task { await sendAgain(live) } }, onHelp: { self.sheet = .report(live) }, onTalk: { self.sheet = .chat(live) }, onRepeat: { self.sheet = .recurring(live) },
-                    onAnswer: { response in await model.send.submitReview(live, response) }
-                )
-                    .presentationDetents([.large])
+            default:
+                EmptyView()
             }
         }
         #if DEBUG
@@ -297,6 +313,8 @@ struct MainTabView: View {
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_POT") { sheet = .familyPot }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_BILLS") { await model.send.loadBalances(); sheet = .bills }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SPLIT") { sheet = .split }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CARD") { sheet = .card }
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RATES") { sheet = .rateAlerts }
             for (flag, action) in [("-DEBUG_OPEN_ADD_MONEY", HomeAction.addMoney(.eur)), ("-DEBUG_OPEN_CONVERT", .convert(from: .eur))] {
                 guard let index = args.firstIndex(of: flag) else { continue }
                 await model.send.loadBalances()

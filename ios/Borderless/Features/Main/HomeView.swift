@@ -247,17 +247,19 @@ struct HomeView: View {
     /// A frozen account can't move money. Say so first, and where to undo it.
     @ViewBuilder private var frozenNotice: some View {
         if frozen {
-            HStack(alignment: .top, spacing: BSpacing.sm) {
-                HomeChip(icon: .warning, weight: .fill, tint: BColor.danger)
-                VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                    Text("Your account is frozen").bFont(.headline).foregroundStyle(BColor.textPrimary)
-                    Text("Sending and adding money are paused. You can unfreeze in Settings.")
-                        .bFont(.callout).foregroundStyle(BColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: BSpacing.sm) {
+                Ph(.lock, .fill, size: 16).foregroundStyle(BColor.danger)
+                    .frame(width: 32, height: 32).background(BColor.danger.opacity(0.12), in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Your account is frozen").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary)
+                    Text("Sending and adding money are paused. Unfreeze in Settings.")
+                        .bFont(.caption).foregroundStyle(BColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(BSpacing.md)
-            .homeCard(fill: BColor.danger.opacity(0.06), border: BColor.danger.opacity(0.4))
+            .padding(.horizontal, BSpacing.sm + 4).padding(.vertical, BSpacing.sm)
+            .homeCard(fill: BColor.danger.opacity(0.07))
             .accessibilityElement(children: .combine)
         }
     }

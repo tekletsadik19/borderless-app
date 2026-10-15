@@ -103,57 +103,41 @@ struct HomeBannerView: View {
         if banner.isDismissible { promo } else { blocking }
     }
 
-    /// Verification: the one card with colour. It says what is needed (two
-    /// things), gives one button as wide as the card, and says why it is safe.
-    private var blocking: some View {
-        VStack(alignment: .leading, spacing: BSpacing.md) {
-            HStack(alignment: .top, spacing: BSpacing.sm) {
+    /// Verification: the one card with colour. Blue and confident, two small
+    /// chips for what is needed, one white button, and why it is safe.
+    @ViewBuilder private var blocking: some View {
+        if banner == .verificationNeeded {
+            VStack(alignment: .leading, spacing: BSpacing.sm) {
+                HStack(spacing: BSpacing.sm) {
+                    Ph(.shieldCheck, .fill, size: 18).foregroundStyle(.white)
+                        .frame(width: 36, height: 36).background(Color.white.opacity(0.18), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Verify your identity").bFont(.headline).foregroundStyle(BColor.onHero)
+                        Text("A photo of your ID and a quick selfie. Encrypted, and only used to verify you.")
+                            .bFont(.caption).foregroundStyle(BColor.onHeroMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let cta {
+                    Button { onAction(cta.action) } label: {
+                        Text(cta.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accentEnd)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(Color.white, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(BSpacing.sm + 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(BGradient.hero, in: RoundedRectangle(cornerRadius: BRadius.md))
+        } else {
+            HStack(alignment: .center, spacing: BSpacing.sm) {
                 HomeChip(icon: icon, weight: iconWeight, tint: tint)
                 texts
             }
-            if banner == .verificationNeeded {
-                VStack(spacing: 0) {
-                    step(.identificationCard, "A photo of your ID")
-                    Divider().overlay(BColor.separator)
-                    step(.scanSmiley, "A quick selfie")
-                }
-                .padding(.horizontal, BSpacing.sm)
-                .background(BColor.background, in: RoundedRectangle(cornerRadius: BRadius.md))
-            }
-            if let cta {
-                Button { onAction(cta.action) } label: {
-                    Text(cta.title).bFont(.headline).foregroundStyle(BColor.onAccent)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(BGradient.accent, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-            if banner == .verificationNeeded {
-                HStack(alignment: .firstTextBaseline, spacing: BSpacing.xxs) {
-                    Ph(.lock, .fill, size: 14).foregroundStyle(BColor.success)
-                    Text("Your photos are encrypted and only used to verify you")
-                        .bFont(.caption).foregroundStyle(BColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
+            .padding(BSpacing.md)
+            .homeCard()
         }
-        .padding(BSpacing.md)
-        .homeCard(
-            fill: banner == .verificationNeeded ? BColor.accent.opacity(0.08) : BColor.surface,
-            border: banner == .verificationNeeded ? BColor.accent.opacity(0.28) : .clear
-        )
-    }
-
-    private func step(_ icon: PhIcon, _ text: LocalizedStringKey) -> some View {
-        HStack(spacing: BSpacing.sm) {
-            Ph(icon, .regular, size: 20).foregroundStyle(BColor.accent)
-                .frame(width: 36, height: 36).background(BColor.accent.opacity(0.12), in: Circle())
-            Text(text).bFont(.callout, weight: .medium).foregroundStyle(BColor.textPrimary)
-            Spacer(minLength: 0)
-        }
-        .frame(minHeight: 52)
-        .accessibilityElement(children: .combine)
     }
 
     /// The close button sits over the corner, so the row keeps its full width
