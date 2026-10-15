@@ -87,11 +87,7 @@ struct WalletSuccessView: View {
         ScreenScaffold {
             VStack(spacing: BSpacing.lg) {
                 Spacer(minLength: 0)
-                Ph(.check, .bold, size: 36)
-                    .foregroundStyle(Color.white)
-                    .frame(width: 88, height: 88)
-                    .background(BColor.success, in: Circle())
-                    .accessibilityHidden(true)
+                SuccessBadge()
                 VStack(spacing: BSpacing.xs) {
                     Text(verbatim: headline).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
                         .multilineTextAlignment(.center).minimumScaleFactor(0.6)

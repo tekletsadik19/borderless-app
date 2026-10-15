@@ -142,7 +142,7 @@ struct SettingsView: View {
             SettingsRow(icon: .globe, title: "Language", detail: model.language.option.nativeName) { sheet = .language }
             AppearanceRow()
             SettingsRow(icon: .bellRinging, title: "Notifications") { sheet = .notifications }
-            SettingsToggleRow(icon: .eye, title: "Hide balances", subtitle: "Show •••• instead of amounts on Home.", isLast: true, isOn: $hideBalances)
+            SettingsToggleRow(icon: .eye, title: "Hide balances", subtitle: "Show **** instead of amounts on Home.", isLast: true, isOn: $hideBalances)
         }
     }
 

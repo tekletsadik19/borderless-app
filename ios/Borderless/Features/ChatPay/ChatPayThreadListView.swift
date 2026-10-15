@@ -83,9 +83,14 @@ struct ChatPayThreadListView: View {
         return ActivityFormat.day(sentAt, locale: locale)
     }
 
-    private func preview(_ thread: ChatPayThread) -> String {
-        switch thread.messages.last {
-        case .text(let m): m.body
+    private func preview(_ thread: ChatPayThread) -> String { thread.previewText(locale: locale) }
+}
+
+extension ChatPayThread {
+    /// One line for a conversation row: the latest thing said or done.
+    func previewText(locale: Locale) -> String {
+        switch messages.last {
+        case .text(let m): m.isMine ? String(localized: "You: \(m.body)", locale: locale) : m.body
         case .transferCard: String(localized: "Transfer", locale: locale)
         case .moneyRequest(let r) where r.status == .pending && !r.isMine:
             String(localized: "Asked for \(r.amount.formatted(in: locale))", locale: locale)
@@ -95,10 +100,16 @@ struct ChatPayThreadListView: View {
         case nil: String(localized: "No messages yet", locale: locale)
         }
     }
+
+    /// Someone is waiting on you: shown in the accent colour so it stands out in the list.
+    var needsAnswer: Bool {
+        if case .moneyRequest(let r)? = messages.last { return r.status == .pending && !r.isMine }
+        return false
+    }
 }
 
 /// A family group thread (#39): pick who's in it, name it or not.
-private struct NewGroupSheet: View {
+struct NewGroupSheet: View {
     let recipients: [Recipient]
     let onCreate: (String?, [String]) async -> Void
     @State private var name = ""

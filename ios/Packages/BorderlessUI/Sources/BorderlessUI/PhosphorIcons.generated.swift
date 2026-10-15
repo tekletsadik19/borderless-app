@@ -3,7 +3,9 @@
 /// Phosphor icon names (https://phosphoricons.com, MIT). Add icons in
 /// `design/icons/icons.json`, never by hand here.
 public enum PhIcon: String, CaseIterable, Sendable {
+    case addressBook = "address-book"
     case arrowUUpLeft = "arrow-u-up-left"
+    case asterisk = "asterisk"
     case arrowsSplit = "arrows-split"
     case chatCircleDots = "chat-circle-dots"
     case dotsThree = "dots-three"
@@ -50,7 +52,9 @@ public enum PhWeight: String, Sendable {
 extension PhIcon {
     /// Every icon with the weights that were vendored for it.
     static let available: [(icon: PhIcon, weights: [PhWeight])] = [
+        (.addressBook, [.regular, .fill]),
         (.arrowUUpLeft, [.bold]),
+        (.asterisk, [.bold]),
         (.arrowsSplit, [.regular]),
         (.chatCircleDots, [.regular]),
         (.dotsThree, [.bold]),

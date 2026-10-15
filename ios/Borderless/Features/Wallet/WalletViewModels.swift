@@ -54,6 +54,11 @@ final class AddMoneyViewModel {
     func digit(_ digit: Int) { entry.digit(digit) }
     func decimal() { entry.decimal() }
     func delete() { entry.delete() }
+    /// A quick amount: replaces whatever was typed with this whole number.
+    func setAmount(_ whole: Int) {
+        entry.clear()
+        for character in String(whole) { if let digit = character.wholeNumberValue { entry.digit(digit) } }
+    }
 
     func addMore() {
         entry.clear()

@@ -17,6 +17,10 @@ packages:
   SnapshotTesting:
     url: https://github.com/pointfreeco/swift-snapshot-testing
     from: 1.17.0
+  # The Chat Pay thread: message list, composer, voice notes, keyboard handling.
+  ExyteChat:
+    url: https://github.com/exyte/Chat
+    exactVersion: 3.3.7
 targets:
   Borderless:
     type: application
@@ -25,6 +29,7 @@ targets:
     dependencies:
       - package: BorderlessUI
       - package: BorderlessNetworking
+      - package: ExyteChat
     settings:
       base:
         # Override with APP_BUNDLE_ID=... to run on a device under another team.

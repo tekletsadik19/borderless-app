@@ -30,10 +30,13 @@ struct AddMoneyView: View {
     private var editing: some View {
         ScreenScaffold {
             ScrollView {
-                VStack(alignment: .leading, spacing: BSpacing.sm) {
-                    Text("Add money").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                    amountRow
-                    limitLine
+                VStack(alignment: .leading, spacing: BSpacing.md) {
+                    VStack(alignment: .leading, spacing: BSpacing.xs) {
+                        Text("Add money").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                        amountRow
+                        limitLine
+                    }
+                    presetChips
                     methods
                     summary
                     if model.failed {
@@ -60,7 +63,8 @@ struct AddMoneyView: View {
     private var amountRow: some View {
         HStack(alignment: .center, spacing: BSpacing.xs) {
             HStack(alignment: .top, spacing: 6) {
-                Text(model.currency.symbol(in: locale)).bFont(.title).padding(.top, 6)
+                Text(model.currency.symbol(in: locale)).bFont(.title, weight: .regular)
+                    .foregroundStyle(BColor.textSecondary).padding(.top, 6)
                 Text(model.entry.display(locale: locale)).bFont(.display).lineLimit(1).minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
             }
@@ -87,33 +91,59 @@ struct AddMoneyView: View {
         }
     }
 
+    /// Most top-ups are a round number: one tap instead of five.
+    private var presetChips: some View {
+        HStack(spacing: BSpacing.xs) {
+            ForEach(model.currency.presets, id: \.self) { preset in
+                let selected = model.entry.text == String(preset)
+                Button { model.setAmount(preset) } label: {
+                    Text(verbatim: preset.formatted(.number.locale(locale)))
+                        .bFont(.callout, weight: .semibold).monospacedDigit()
+                        .foregroundStyle(selected ? BColor.onInk : BColor.textPrimary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(selected ? BColor.ink : BColor.surface, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: model.currency.money(Int64(preset) * 100).formatted(in: locale)))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+    }
+
     // MARK: Methods
 
+    /// One grouped list, not two tall cards: the choice reads as a choice.
     private var methods: some View {
-        VStack(spacing: BSpacing.xs) {
-            ForEach(TopUpMethod.allCases) { method in methodRow(method) }
+        VStack(spacing: 0) {
+            ForEach(Array(TopUpMethod.allCases.enumerated()), id: \.element.id) { index, method in
+                methodRow(method)
+                if index < TopUpMethod.allCases.count - 1 {
+                    Rectangle().fill(BColor.separator).frame(height: 1).padding(.leading, 64)
+                }
+            }
         }
+        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
     }
 
     private func methodRow(_ method: TopUpMethod) -> some View {
         let selected = model.method == method
         return Button { model.method = method } label: {
             HStack(spacing: BSpacing.sm) {
-                Ph(method == .bank ? .shieldCheck : .creditCard, .fill, size: 22)
-                    .foregroundStyle(selected ? BColor.onInk : BColor.accent)
+                Ph(method == .bank ? .shieldCheck : .creditCard, selected ? .fill : .regular, size: 20)
+                    .foregroundStyle(selected ? BColor.onAccent : BColor.accent)
                     .frame(width: 40, height: 40)
-                    .background(selected ? BColor.ink : BColor.background, in: Circle())
-                VStack(alignment: .leading, spacing: BSpacing.xxs) {
+                    .background(selected ? AnyShapeStyle(BGradient.accent) : AnyShapeStyle(BColor.accent.opacity(0.12)), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
                     Text(methodTitle(method)).bFont(.headline).foregroundStyle(BColor.textPrimary)
                     Text(methodDetail(method)).bFont(.caption).foregroundStyle(BColor.textSecondary)
                 }
                 Spacer(minLength: 0)
                 SelectionMark(selected: selected)
             }
-            .padding(BSpacing.sm)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-            .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(selected ? BColor.accent : .clear, lineWidth: 1.5))
+            .padding(.horizontal, BSpacing.sm)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -139,7 +169,6 @@ struct AddMoneyView: View {
     @ViewBuilder private var summary: some View {
         if let quote = model.quote, model.limit == .none {
             VStack(spacing: BSpacing.sm) {
-                SummaryLine(title: "You add", value: quote.credited.formatted(in: locale))
                 SummaryLine(title: "Fee", value: quote.fee.minorUnits == 0 ? String(localized: "Free", locale: locale) : quote.fee.formatted(in: locale),
                             tint: quote.fee.minorUnits == 0 ? BColor.success : nil)
                 Divider().overlay(BColor.separator)

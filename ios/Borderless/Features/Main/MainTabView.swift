@@ -171,7 +171,7 @@ struct MainTabView: View {
                 .tabItem { tabLabel("Send", .paperPlaneTilt, selected: selection == .send) }
                 .tag(Tab.send)
             RecipientsTabView(send: model.send, showsAdd: $showsAddRecipient) { recipient in Task { await openSend(nil, to: recipient) } } onMessage: { recipient in chatDestination = .recipient(recipient) } onOpenGroup: { id, title in chatDestination = .group(id: id, title: title) }
-                .tabItem { tabLabel("Recipients", .users, selected: selection == .recipients) }
+                .tabItem { tabLabel("Recipients", .addressBook, selected: selection == .recipients) }
                 .tag(Tab.recipients)
             SettingsView(model: model, flags: flags)
                 .tabItem { tabLabel("Settings", .gear, selected: selection == .settings) }

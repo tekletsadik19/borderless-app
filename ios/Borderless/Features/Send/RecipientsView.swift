@@ -173,19 +173,20 @@ struct RecipientsView: View {
 
     private var skeleton: some View {
         VStack(spacing: BSpacing.sm) {
-            ForEach(0..<3, id: \.self) { _ in
+            ForEach(0..<4, id: \.self) { _ in
                 HStack(spacing: BSpacing.sm) {
-                    Circle().fill(BColor.surface).frame(width: 48, height: 48)
+                    SkeletonBlock(height: 48, circle: true)
                     VStack(alignment: .leading, spacing: BSpacing.xs) {
-                        RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 120, height: 14)
-                        RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 200, height: 10)
+                        SkeletonBlock(width: 120, height: 14, radius: 5)
+                        SkeletonBlock(width: 200, height: 10, radius: 4)
                     }
                     Spacer()
                 }
                 .frame(minHeight: BSize.row)
             }
         }
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Loading"))
     }
 }
 

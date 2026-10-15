@@ -368,16 +368,28 @@ struct HomeView: View {
         }
     }
 
-    /// Same shape as the real balance card, so nothing jumps when it swaps in.
+    /// Same shape as the real balance card (total, currency chips, the three
+    /// actions), so nothing jumps when it swaps in.
     private var walletSkeleton: some View {
         VStack(alignment: .leading, spacing: BSpacing.md) {
-            VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                RoundedRectangle(cornerRadius: 4).fill(BColor.surface).frame(width: 96, height: 14)
-                RoundedRectangle(cornerRadius: 8).fill(BColor.surface).frame(width: 160, height: 40)
+            VStack(alignment: .leading, spacing: BSpacing.xs) {
+                SkeletonBlock(width: 96, height: 14, radius: 5)
+                SkeletonBlock(width: 190, height: 44, radius: 10)
             }
-            RoundedRectangle(cornerRadius: BRadius.md).fill(BColor.surface).frame(height: 56)
+            HStack(spacing: BSpacing.xs) {
+                SkeletonBlock(width: 78, height: 44, radius: 22)
+                SkeletonBlock(width: 64, height: 44, radius: 22)
+                SkeletonBlock(width: 92, height: 44, radius: 22)
+            }
+            SkeletonBlock(height: 52, radius: 26)
+            HStack(spacing: BSpacing.sm) {
+                SkeletonBlock(height: 56, radius: BRadius.md)
+                SkeletonBlock(height: 56, radius: BRadius.md)
+            }
         }
-        .accessibilityHidden(true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Loading your balance"))
     }
 
     // MARK: Recipients
@@ -400,9 +412,12 @@ struct HomeView: View {
                     .buttonStyle(.plain)
                     if !send.state.recipientsLoaded {
                         ForEach(0..<3, id: \.self) { _ in
-                            Circle().fill(BColor.surface).frame(width: 56, height: 56)
+                            VStack(spacing: BSpacing.xs) {
+                                SkeletonBlock(height: 56, circle: true)
+                                SkeletonBlock(width: 44, height: 10, radius: 4)
+                            }
+                            .frame(width: 64)
                         }
-                        .accessibilityHidden(true)
                     }
                     ForEach(recipients) { recipient in
                         Button { onAction(.send(nil, to: recipient, from: currency)) } label: {
@@ -506,7 +521,25 @@ struct HomeView: View {
                     .buttonStyle(.plain)
                 }
             }
-            if send.transfers.isEmpty {
+            if send.transfers.isEmpty && !send.historyLoaded {
+                // Not "no transfers": we simply haven't heard back yet.
+                VStack(spacing: BSpacing.sm) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        HStack(spacing: BSpacing.sm) {
+                            SkeletonBlock(height: 44, circle: true)
+                            VStack(alignment: .leading, spacing: BSpacing.xs) {
+                                SkeletonBlock(width: 120, height: 14, radius: 5)
+                                SkeletonBlock(width: 80, height: 10, radius: 4)
+                            }
+                            Spacer(minLength: 0)
+                            SkeletonBlock(width: 64, height: 14, radius: 5)
+                        }
+                        .frame(minHeight: 56)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Loading your activity"))
+            } else if send.transfers.isEmpty {
                 VStack(spacing: BSpacing.sm) {
                     RouteIllustration(dotted: BColor.separator, plane: BColor.gold).frame(height: 56)
                     Text("No transfers yet").bFont(.headline).foregroundStyle(BColor.textPrimary)

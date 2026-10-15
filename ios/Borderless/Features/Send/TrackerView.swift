@@ -103,6 +103,15 @@ struct TrackerView: View {
 
     @ViewBuilder
     private func statusIcon(_ status: TransferStatus) -> some View {
+        if status == .completed {
+            SuccessBadge(size: 72)
+        } else {
+            neutralStatusIcon(status)
+        }
+    }
+
+    @ViewBuilder
+    private func neutralStatusIcon(_ status: TransferStatus) -> some View {
         let (icon, color): (PhIcon, Color) = switch status {
         case .completed: (.check, BColor.success)
         case .failed, .refunded, .cancelled: (.arrowUUpLeft, BColor.danger)

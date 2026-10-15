@@ -65,7 +65,8 @@ final class SendViewModel {
     /// Every transfer, newest first: history from the server plus any sent
     /// this session, kept live while one is in flight.
     private(set) var transfers: [Transfer] = []
-    private var historyLoaded = false
+    /// False until the history has answered once, so Home can tell "still loading" from "no transfers".
+    private(set) var historyLoaded = false
 
     /// Top-ups, conversions and refunds, newest first (#24).
     private(set) var walletEntries: [WalletEntry] = []
