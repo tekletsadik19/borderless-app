@@ -3,9 +3,9 @@ import Foundation
 
 /// Everything the Send flow renders, changed only by `SendState.reduce`.
 ///
-/// amount -> recipient (pick or add) -> details (purpose, how to pay) -> review (rate locked 15 min) -> tracking
+/// amount -> recipient (pick or add) -> review (purpose, how to pay, rate locked 15 min) -> tracking
 struct SendState: Equatable {
-    enum Step: Equatable { case amount, recipients, addRecipient, details, review, tracking }
+    enum Step: Equatable { case amount, recipients, addRecipient, review, tracking }
 
     enum Failure: Equatable {
         case amountTooSmall, quoteExpired, network, nameNotFound, nameMismatch, cancelTooLate
@@ -127,7 +127,6 @@ enum SendAction: Equatable {
     case sourceSelected(Currency)
     case purposeSelected(TransferPurpose)
     case payInSelected(PayInMethod)
-    case continueFromDetails
     case acknowledgeRisk(Bool)
     case sentBeforeLoaded(Set<String>)
     case cancelTransfer
@@ -214,17 +213,12 @@ extension SendState {
             state.balancesLoaded = true
 
         case .purposeSelected(let purpose):
-            guard state.step == .details else { return nil }
+            guard state.step == .review else { return nil }
             state.purpose = purpose
 
         case .payInSelected(let method):
-            guard state.step == .details, state.availablePayIns.contains(method) else { return nil }
+            guard state.step == .review, state.availablePayIns.contains(method) else { return nil }
             state.payIn = method
-
-        case .continueFromDetails:
-            guard state.step == .details, state.purpose != nil, state.effectivePayIn != nil else { return nil }
-            state.failure = nil
-            state.step = .review
 
         case .acknowledgeRisk(let value):
             guard state.step == .review else { return nil }
@@ -331,7 +325,7 @@ extension SendState {
             state.lockedQuote = quote
             state.lockedAt = date
             state.acknowledgedRisk = false
-            state.step = .details
+            state.step = .review
 
         case .rateLocked(.failure(let error), _):
             state.isBusy = false
@@ -375,13 +369,11 @@ extension SendState {
             switch state.step {
             case .recipients: state.step = .amount
             case .addRecipient: state.step = .recipients
-            case .details:
+            case .review:
                 state.selected = nil
                 state.lockedQuote = nil
-                state.step = .recipients
-            case .review:
                 state.acknowledgedRisk = false
-                state.step = .details
+                state.step = .recipients
             default: return nil
             }
         }

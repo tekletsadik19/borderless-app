@@ -15,7 +15,10 @@ struct BorderlessApp: App {
         if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_SESSION") { store.clear() }
         // Design review: start already signed in (verified, no Face ID prompt).
         if ProcessInfo.processInfo.arguments.contains("-DEBUG_SEED_SESSION") {
-            try? store.save(StoredSession(userID: "debug-user", languageRaw: AppLanguage.deviceDefault.rawValue, biometricsEnabled: false, verification: .verified))
+            // -DEBUG_VERIFICATION notStarted|pending shows Home before verification.
+            let args = ProcessInfo.processInfo.arguments
+            let status = args.firstIndex(of: "-DEBUG_VERIFICATION").flatMap { args.indices.contains($0 + 1) ? VerificationStatus(rawValue: args[$0 + 1]) : nil } ?? .verified
+            try? store.save(StoredSession(userID: "debug-user", languageRaw: AppLanguage.deviceDefault.rawValue, biometricsEnabled: false, verification: status, firstName: "Tekle", lastName: "Tesfa"))
         }
         #endif
         return store
@@ -37,6 +40,7 @@ struct BorderlessApp: App {
 
     init() {
         LaunchTimer.report("app-init")
+        BorderlessFonts.applyChrome()
         // Built here, not as a property default, so Siri can reach it too: the
         // system may launch the app only to run an intent, with no view yet.
         let model = AppModel(

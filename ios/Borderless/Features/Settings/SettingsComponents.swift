@@ -126,13 +126,16 @@ struct ProfileHeader: View {
                 }
                 .foregroundStyle(BColor.onInk)
                 .frame(width: 64, height: 64).background(BColor.ink, in: Circle())
-                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
                     Text(verbatim: name).bFont(.title).foregroundStyle(BColor.textPrimary).lineLimit(1).minimumScaleFactor(0.7)
                     if let phone { Text(verbatim: phone).bFont(.callout).foregroundStyle(BColor.textSecondary) }
                 }
                 Spacer(minLength: 0)
             }
+            // One element, read as the name and number: the initials are a picture of
+            // the name, not something to read out a second time.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: [name, phone].compactMap { $0 }.joined(separator: ", ")))
             statusRow
         }
     }

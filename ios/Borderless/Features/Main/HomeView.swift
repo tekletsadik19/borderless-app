@@ -12,6 +12,8 @@ enum HomeAction: Equatable {
     case addCurrency
     case addRecipient
     case verify
+    /// The person's own profile, from their initials at the top of Home.
+    case profile
     case invite
     case notifications
     case service(HomeService)
@@ -62,14 +64,18 @@ enum HomeService: String, CaseIterable, Identifiable {
     }
 }
 
-/// Home, in the order a sender's attention runs: what needs me now, how much
-/// will they get, who do I send to, what else can I do, what happened.
+/// Home, in the order a sender's attention runs: how much do I have and how
+/// do I send it, what needs me now, who do I send to, what else can I do,
+/// what happened. Offers come last.
 struct HomeView: View {
     let send: SendViewModel
     let verification: VerificationStatus
     var flags: FeatureFlags = .allOn
     /// The one true freeze flag, owned by `AppModel` (see its doc comment).
     let frozen: Bool
+    /// Who is signed in. Without a name there is no avatar: a stock silhouette says nothing.
+    var firstName: String?
+    var lastName: String?
     let onAction: (HomeAction) -> Void
 
     @State private var currency: Currency = .eur
@@ -83,11 +89,12 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: BSpacing.xl) {
                 topBar
-                priority
                 wallet
-                promo
+                priority
+                campaignPromo
                 recipientsStrip
                 servicesStrip
+                invitePromo
                 activity
             }
             .padding(.horizontal, BSpacing.lg)
@@ -114,15 +121,34 @@ struct HomeView: View {
 
     // MARK: Top bar
 
+    private var profileInitials: String? {
+        let initials = ActivityFormat.initials([firstName, lastName].compactMap { $0 }.joined(separator: " "))
+        return initials.isEmpty ? nil : initials
+    }
+
     private var topBar: some View {
         HStack {
-            Ph(.user, .fill, size: 22)
-                .foregroundStyle(BColor.onInk)
-                .frame(width: BSize.avatar, height: BSize.avatar)
-                .background(BColor.ink, in: Circle())
-                .accessibilityHidden(true)
-            Text("Selam").bFont(.title).foregroundStyle(BColor.textPrimary)
+            HStack(spacing: BSpacing.sm) {
+                if let initials = profileInitials {
+                    Button { onAction(.profile) } label: {
+                        Text(verbatim: initials).bFont(.headline).foregroundStyle(BColor.onInk)
+                            .frame(width: BSize.avatar + 4, height: BSize.avatar + 4)
+                            .background(BColor.ink, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Your account"))
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    if let firstName, !firstName.isEmpty {
+                        Text("Selam").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                        Text(verbatim: firstName).bFont(.title).foregroundStyle(BColor.textPrimary).lineLimit(1)
+                    } else {
+                        Text("Selam").bFont(.title).foregroundStyle(BColor.textPrimary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
+            }
             Spacer()
             Button { onAction(.help) } label: {
                 Ph(.chatCircleDots, .regular, size: 22)
@@ -172,8 +198,8 @@ struct HomeView: View {
         return Button {
             if let recipient { onAction(.openThread(recipient)) }
         } label: {
-            HStack(alignment: .top, spacing: BSpacing.sm) {
-                Ph(.arrowUUpLeft, .fill, size: 24).foregroundStyle(BColor.gold).frame(width: 32, height: 32)
+            HStack(alignment: .center, spacing: BSpacing.sm) {
+                HomeChip(icon: .arrowUUpLeft, weight: .fill, tint: BColor.gold)
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
                     Text("\(pending.request.requesterName) asked for \(pending.request.amount.formatted(in: locale))")
                         .bFont(.headline).foregroundStyle(BColor.textPrimary)
@@ -182,7 +208,8 @@ struct HomeView: View {
                 Spacer(minLength: 0)
                 Ph(.caretRight, .bold, size: 14).foregroundStyle(BColor.textSecondary)
             }
-            .cardStyle()
+            .padding(BSpacing.md)
+            .homeCard()
         }
         .buttonStyle(.plain)
         .disabled(recipient == nil)
@@ -194,10 +221,21 @@ struct HomeView: View {
         HomeBanner.next(verification: verification, campaign: HomeCampaign.upcoming(), dismissed: dismissedBanners, flags: flags)
     }
 
-    /// A promotion never pushes the balance down: it waits below it, one line, dismissible.
-    @ViewBuilder private var promo: some View {
-        if let next = currentBanner, next.isDismissible, !frozen {
-            HomeBannerView(banner: next, compact: true, onAction: onAction) {
+    /// A holiday nudge to send sits just under the balance, next to Send.
+    @ViewBuilder private var campaignPromo: some View {
+        if let next = currentBanner, case .campaign = next, !frozen {
+            HomeBannerView(banner: next, onAction: onAction) {
+                withAnimation(.snappy) { _ = dismissedBanners.insert(next.id) }
+            }
+            .transition(.opacity)
+        }
+    }
+
+    /// The invite is an offer, not a task: it waits below everything a sender
+    /// came here to do, and goes away for good when dismissed.
+    @ViewBuilder private var invitePromo: some View {
+        if let next = currentBanner, case .invite = next, !frozen {
+            HomeBannerView(banner: next, onAction: onAction) {
                 withAnimation(.snappy) { _ = dismissedBanners.insert(next.id) }
             }
             .transition(.opacity)
@@ -210,7 +248,7 @@ struct HomeView: View {
     @ViewBuilder private var frozenNotice: some View {
         if frozen {
             HStack(alignment: .top, spacing: BSpacing.sm) {
-                Ph(.warning, .fill, size: 24).foregroundStyle(BColor.danger).frame(width: 32, height: 32)
+                HomeChip(icon: .warning, weight: .fill, tint: BColor.danger)
                 VStack(alignment: .leading, spacing: BSpacing.xxs) {
                     Text("Your account is frozen").bFont(.headline).foregroundStyle(BColor.textPrimary)
                     Text("Sending and adding money are paused. You can unfreeze in Settings.")
@@ -218,8 +256,8 @@ struct HomeView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .cardStyle()
-            .overlay(RoundedRectangle(cornerRadius: BRadius.md).strokeBorder(BColor.danger.opacity(0.5), lineWidth: 1))
+            .padding(BSpacing.md)
+            .homeCard(fill: BColor.danger.opacity(0.06), border: BColor.danger.opacity(0.4))
             .accessibilityElement(children: .combine)
         }
     }
@@ -229,7 +267,7 @@ struct HomeView: View {
     @ViewBuilder private var banner: some View {
         let next = HomeBanner.next(verification: verification, campaign: HomeCampaign.upcoming(), dismissed: dismissedBanners, flags: flags)
         if let next {
-            HomeBannerView(banner: next, compact: false, onAction: onAction) {
+            HomeBannerView(banner: next, onAction: onAction) {
                 withAnimation(.snappy) { _ = dismissedBanners.insert(next.id) }
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -238,35 +276,41 @@ struct HomeView: View {
 
     // MARK: Live transfer
 
-    /// A transfer in flight outranks everything but the banner: it is the one
-    /// thing a sender opens the app to check.
+    /// A transfer in flight is the one thing a sender opens the app to check, so
+    /// it is the darkest card on the page, right under the balance.
     @ViewBuilder private var liveTransfer: some View {
         if let transfer = send.activeTransfer {
             let step = progressStep(transfer.status)
             let needsSender = transfer.review?.needsSender == true
             let liveMessage: LocalizedStringKey = needsSender ? "We need one thing from you to continue. Tap to answer." : liveText(transfer.status)
             Button { onAction(.openTransfer(transfer)) } label: {
-            VStack(alignment: .leading, spacing: BSpacing.sm) {
-                HStack {
-                    Text("On its way to \(transfer.recipientName)").bFont(.headline).foregroundStyle(BColor.onHero)
-                    Spacer(minLength: BSpacing.xs)
-                    Text(transfer.receive.formatted(in: locale, fractionDigits: 0))
-                        .bFont(.headline).monospacedDigit().foregroundStyle(BColor.onHero)
-                }
-                HStack(spacing: BSpacing.xxs) {
-                    ForEach(0..<4, id: \.self) { index in
-                        Capsule().fill(index < step ? BColor.onHero : BColor.onHero.opacity(0.25)).frame(height: 4)
+                VStack(alignment: .leading, spacing: BSpacing.md) {
+                    HStack(spacing: BSpacing.sm) {
+                        Text(verbatim: initials(transfer.recipientName)).bFont(.headline).foregroundStyle(BColor.onInk)
+                            .frame(width: 44, height: 44).background(BColor.onInk.opacity(0.16), in: Circle())
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("On its way to \(transfer.recipientName)").bFont(.callout, weight: .semibold).foregroundStyle(BColor.onInk.opacity(0.75))
+                            Text(transfer.receive.formatted(in: locale, fractionDigits: 0))
+                                .bFont(.title).monospacedDigit().foregroundStyle(BColor.onInk)
+                        }
+                        Spacer(minLength: BSpacing.xs)
+                        LiveDot(tint: needsSender ? BColor.gold : BColor.onInk)
                     }
+                    HStack(spacing: BSpacing.xxs) {
+                        ForEach(0..<4, id: \.self) { index in
+                            Capsule().fill(index < step ? BColor.onInk : BColor.onInk.opacity(0.2)).frame(height: 6)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                    Text(liveMessage).bFont(.callout, weight: needsSender ? .semibold : .regular)
+                        .foregroundStyle(needsSender ? BColor.onInk : BColor.onInk.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityHidden(true)
-                Text(liveMessage).bFont(.callout, weight: needsSender ? .semibold : .regular)
-                    .foregroundStyle(needsSender ? BColor.onHero : BColor.onHeroMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(BSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BGradient.hero, in: RoundedRectangle(cornerRadius: BRadius.lg))
-            .overlay(RoundedRectangle(cornerRadius: BRadius.lg).strokeBorder(BColor.gold, lineWidth: needsSender ? 2 : 0))
+                .padding(BSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(BColor.ink, in: RoundedRectangle(cornerRadius: BRadius.lg))
+                .overlay(RoundedRectangle(cornerRadius: BRadius.lg).strokeBorder(BColor.gold, lineWidth: needsSender ? 2 : 0))
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("Shows the transfer"))
@@ -308,8 +352,7 @@ struct HomeView: View {
                 .disabled(frozen)
             Button { onAction(.addMoney(.eur)) } label: {
                 HStack(spacing: BSpacing.sm) {
-                    Ph(.plus, .bold, size: 20).foregroundStyle(BColor.onAccent)
-                        .frame(width: 44, height: 44).background(BGradient.accent, in: Circle())
+                    HomeChip(icon: .plus, weight: .bold, tint: BColor.accent)
                     VStack(alignment: .leading, spacing: BSpacing.xxs) {
                         Text("Add money").bFont(.headline).foregroundStyle(BColor.textPrimary)
                         Text("Hold euros in your wallet and send in one tap.").bFont(.callout).foregroundStyle(BColor.textSecondary)
@@ -318,7 +361,8 @@ struct HomeView: View {
                     Spacer(minLength: 0)
                     Ph(.caretRight, .bold, size: 14).foregroundStyle(BColor.textSecondary)
                 }
-                .cardStyle()
+                .padding(BSpacing.md)
+                .homeCard()
             }
             .buttonStyle(.plain)
         }
@@ -501,5 +545,27 @@ struct ComingSoonView: View {
 private extension Money {
     func formatted(in locale: Locale, fractionDigits: Int) -> String {
         majorUnits.formatted(.currency(code: currency).locale(locale).precision(.fractionLength(fractionDigits)))
+    }
+}
+
+/// A small pulsing dot: this card is live, it updates by itself. Still when
+/// Reduce Motion is on.
+private struct LiveDot: View {
+    let tint: Color
+    @State private var pulsing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Circle().fill(tint.opacity(0.35)).frame(width: 18, height: 18)
+                .scaleEffect(pulsing ? 1 : 0.4).opacity(pulsing ? 0 : 1)
+            Circle().fill(tint).frame(width: 8, height: 8)
+        }
+        .frame(width: 18, height: 18)
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulsing = true }
+        }
     }
 }

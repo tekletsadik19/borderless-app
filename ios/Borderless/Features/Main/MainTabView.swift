@@ -138,7 +138,7 @@ struct MainTabView: View {
         case .addRecipient:
             selection = .recipients
             showsAddRecipient = true
-        case .verify: sheet = .profile
+        case .verify, .profile: sheet = .profile
         case .invite: sheet = flags.referral ? .invite : .comingSoon("Invite friends")
         case .notifications: sheet = .comingSoon("Notifications")
         case .help: sheet = .chat(nil)
@@ -164,7 +164,7 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, frozen: frozen) { action in Task { await handle(action) } }
+            HomeView(send: model.send, verification: model.session?.verification ?? .notStarted, flags: flags, frozen: frozen, firstName: model.session?.firstName, lastName: model.session?.lastName) { action in Task { await handle(action) } }
                 .tabItem { tabLabel("Home", .house, selected: selection == .home) }
                 .tag(Tab.home)
             Color.clear
@@ -269,7 +269,7 @@ struct MainTabView: View {
             }
         }
         #if DEBUG
-        // Design review: -DEBUG_SEND_STEP details|review drives Send to that step for a first-time recipient.
+        // Design review: -DEBUG_SEND_STEP review|tracking drives Send to that step for a first-time recipient.
         .task {
             let args = ProcessInfo.processInfo.arguments
             guard let index = args.firstIndex(of: "-DEBUG_SEND_STEP"), args.indices.contains(index + 1) else { return }
@@ -279,10 +279,9 @@ struct MainTabView: View {
             await openSend(tracking ? "1500" : "200", to: tracking ? model.send.state.recipients.first : model.send.state.recipients.last)
             while !model.send.state.canContinueFromAmount { try? await Task.sleep(for: .milliseconds(100)) }
             model.send.send(.continueFromAmount)
-            while model.send.state.step != .details { try? await Task.sleep(for: .milliseconds(100)) }
+            while model.send.state.step != .review { try? await Task.sleep(for: .milliseconds(100)) }
             if args[index + 1] == "review" || tracking {
                 model.send.send(.purposeSelected(.family))
-                model.send.send(.continueFromDetails)
             }
             if tracking {
                 model.send.send(.acknowledgeRisk(true))

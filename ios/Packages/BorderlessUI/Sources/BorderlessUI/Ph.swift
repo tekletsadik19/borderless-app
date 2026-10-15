@@ -75,7 +75,7 @@ public enum PhDiagnostics {
             }
         }
         print("ICONCHECK done, bad =", missing, "of", PhIcon.available.reduce(0) { $0 + $1.weights.count })
-        print("ICONCHECK fonts:", UIFont.familyNames.filter { $0.contains("Bricolage") || $0.contains("Noto") })
+        print("ICONCHECK fonts:", UIFont.familyNames.filter { $0.contains("Manrope") || $0.contains("Noto") })
     }
 }
 #endif

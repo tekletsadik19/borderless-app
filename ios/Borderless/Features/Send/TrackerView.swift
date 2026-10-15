@@ -22,25 +22,32 @@ struct TrackerView: View {
         if let transfer = state.transfer {
             ScreenScaffold(title: nil) {
                 ScrollView {
-                VStack(alignment: .leading, spacing: BSpacing.lg) {
-                    header(transfer)
-                    if transfer.status == .complianceReview, let review = transfer.review {
-                        ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: { showsChat = true })
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Stage.allCases, id: \.self) { stage in
-                            timelineRow(stage, mark: mark(stage, transfer.status), transfer: transfer, isLast: stage == .delivered)
+                    VStack(spacing: BSpacing.lg) {
+                        header(transfer)
+                        if transfer.status == .complianceReview, let review = transfer.review {
+                            ReviewStatusCard(review: review, onAnswer: { answering = true }, onTalk: { showsChat = true })
                         }
+                        summary(transfer)
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Stage.allCases, id: \.self) { stage in
+                                timelineRow(stage, mark: mark(stage, transfer.status), transfer: transfer, isLast: stage == .delivered)
+                            }
+                        }
+                        .padding(BSpacing.md)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
                     }
-                }
+                    .padding(.bottom, BSpacing.lg)
                 }
                 .scrollIndicators(.hidden)
             } footer: {
-                VStack(spacing: BSpacing.xs) {
+                VStack(spacing: BSpacing.xxs) {
                     if state.failure == .cancelTooLate { SendFailureBanner(failure: state.failure) }
                     PrimaryButton("Done", style: transfer.status.isTerminal ? .primary : .secondary) { finish() }
                     if transfer.status.canCancel {
-                        PrimaryButton("Cancel transfer", style: .outline, isLoading: state.isBusy) { confirmsCancel = true }
+                        quietButton("Cancel transfer", tint: BColor.danger, isLoading: state.isBusy) { confirmsCancel = true }
+                    } else if transfer.status == .failed || transfer.status == .refunded {
+                        quietButton("Report a problem", tint: BColor.accent) { showsSupport = true }
                     }
                 }
             }
@@ -78,15 +85,19 @@ struct TrackerView: View {
     // MARK: header
 
     private func header(_ transfer: Transfer) -> some View {
-        VStack(alignment: .leading, spacing: BSpacing.md) {
+        VStack(spacing: BSpacing.md) {
             statusIcon(transfer.status)
-            VStack(alignment: .leading, spacing: BSpacing.xs) {
-                Text(headline(transfer)).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
-                Text(detail(transfer)).bFont(.body).foregroundStyle(BColor.textSecondary)
+            // While a review card is showing it already says this, in more detail.
+            if !(transfer.status == .complianceReview && transfer.review != nil) {
+                VStack(spacing: BSpacing.xs) {
+                    Text(headline(transfer)).bFont(.largeTitle).foregroundStyle(BColor.textPrimary)
+                    Text(detail(transfer)).bFont(.body).foregroundStyle(BColor.textSecondary)
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.updatesFrequently)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.updatesFrequently)
         }
     }
 
@@ -97,10 +108,10 @@ struct TrackerView: View {
         case .failed, .refunded, .cancelled: (.arrowUUpLeft, BColor.danger)
         default: (.paperPlaneTilt, BColor.accent)
         }
-        Circle().fill(color.opacity(0.12)).frame(width: 72, height: 72)
+        Circle().fill(color.opacity(0.12)).frame(width: 88, height: 88)
             .overlay {
                 if status.isTerminal {
-                    Ph(icon, .bold, size: 30).foregroundStyle(color)
+                    Ph(icon, .bold, size: 36).foregroundStyle(color)
                 } else {
                     ProgressView().controlSize(.large)
                 }
@@ -142,6 +153,35 @@ struct TrackerView: View {
         case .cancelled: refundNote(transfer)
         case .failed, .refunded: "The payout didn't go through. Your money has been returned to you."
         }
+    }
+
+    /// Who and how much, so the sender never has to remember what they just sent.
+    private func summary(_ transfer: Transfer) -> some View {
+        VStack(spacing: BSpacing.sm) {
+            row("To", Text(verbatim: transfer.recipientName))
+            row("You send", Text(verbatim: transfer.send.formatted(in: locale)).monospacedDigit())
+            row("They receive", Text(verbatim: transfer.receive.formatted(in: locale)).monospacedDigit())
+        }
+        .cardStyle()
+    }
+
+    private func row(_ title: LocalizedStringKey, _ value: Text) -> some View {
+        HStack {
+            Text(title).bFont(.callout).foregroundStyle(BColor.textSecondary)
+            Spacer(minLength: BSpacing.xs)
+            value.bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary)
+        }
+    }
+
+    private func quietButton(_ title: LocalizedStringKey, tint: Color, isLoading: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if isLoading { ProgressView() } else { Text(title).bFont(.headline).foregroundStyle(tint) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: timeline

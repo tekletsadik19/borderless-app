@@ -13,36 +13,32 @@ struct ReviewView: View {
             if let quote = state.lockedQuote, let recipient = state.selected {
                 ScrollView {
                     VStack(alignment: .leading, spacing: BSpacing.md) {
+                        hero(quote, recipient: recipient)
+                        // A flagged transfer needs a tick before Send turns on, so the
+                        // reason sits where it can be seen, not below the fold.
+                        if !state.riskReasons.isEmpty { safety(state, recipient: recipient) }
+
                         VStack(spacing: BSpacing.sm) {
                             line("You send", quote.send.formatted(in: locale), emphasized: true)
                             line("Fee", quote.fee.formatted(in: locale))
                             line("Amount converted", Money(minorUnits: quote.send.minorUnits - quote.fee.minorUnits, currency: quote.send.currency).formatted(in: locale))
                             line("Exchange rate", "1 \(quote.send.currency) = \(quote.rate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
-                            Divider().overlay(BColor.separator)
-                            line("They receive", quote.receive.formatted(in: locale), emphasized: true)
-                        }
-                        .cardStyle()
-
-                        VStack(spacing: BSpacing.sm) {
-                            if let purpose = state.purpose { line("Purpose", purpose.title) }
-                            if let method = state.effectivePayIn { line("Paying with", method.summaryTitle) }
                             if let fee = state.payInFee {
                                 line("Card fee", fee.formatted(in: locale))
+                                Divider().overlay(BColor.separator)
                                 line("You pay in total", Money(minorUnits: quote.send.minorUnits + fee.minorUnits, currency: quote.send.currency).formatted(in: locale), emphasized: true)
                             }
                         }
                         .cardStyle()
 
-                        HStack(spacing: BSpacing.sm) {
-                            Circle().fill(BColor.surface).frame(width: 44, height: 44)
-                                .overlay(Text(recipient.initials).font(.system(size: 16, weight: .semibold)).foregroundStyle(BColor.textPrimary))
-                            VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                                Text(recipient.displayName).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                                Text("\(recipient.resolvedName) · \(recipient.maskedAccount)").bFont(.caption).foregroundStyle(BColor.textSecondary)
-                            }
-                            Spacer()
+                        VStack(spacing: BSpacing.sm) {
+                            line("To", "\(recipient.resolvedName) · \(recipient.maskedAccount)")
+                            purposeRow(state)
+                            payRow(state)
                         }
-                        safety(state, recipient: recipient)
+                        .cardStyle()
+
+                        if state.riskReasons.isEmpty { safety(state, recipient: recipient) }
                         lockBanner(state)
                         SendFailureBanner(failure: state.failure)
                     }
@@ -58,6 +54,70 @@ struct ReviewView: View {
             ) { model.send(.confirmSend) }
                 .disabled(expired || !state.canConfirm)
         }
+    }
+
+    /// Required by every licensed provider. One tap opens the list; until it is
+    /// answered the row asks for it and Send stays off.
+    private func purposeRow(_ state: SendState) -> some View {
+        Menu {
+            Picker("Purpose", selection: Binding(get: { state.purpose }, set: { if let value = $0 { model.send(.purposeSelected(value)) } })) {
+                ForEach(TransferPurpose.allCases) { purpose in Text(purpose.title).tag(Optional(purpose)) }
+            }
+        } label: {
+            HStack {
+                Text("Why are you sending?").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                Spacer(minLength: BSpacing.xs)
+                if let purpose = state.purpose {
+                    Text(purpose.title).bFont(.callout).foregroundStyle(BColor.textPrimary)
+                } else {
+                    Text("Choose").bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
+                }
+                Ph(.caretDown, .bold, size: 10).foregroundStyle(state.purpose == nil ? BColor.accent : BColor.textSecondary)
+            }
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Why are you sending?"))
+    }
+
+    /// Defaults to the sensible choice; only a menu when there is a choice to make.
+    @ViewBuilder
+    private func payRow(_ state: SendState) -> some View {
+        if let method = state.effectivePayIn {
+            if state.availablePayIns.count > 1 {
+                Menu {
+                    Picker("Paying with", selection: Binding(get: { method }, set: { model.send(.payInSelected($0)) })) {
+                        ForEach(state.availablePayIns) { option in Text(option.title(currency: state.currency)).tag(option) }
+                    }
+                } label: {
+                    HStack {
+                        Text("Paying with").bFont(.callout).foregroundStyle(BColor.textSecondary)
+                        Spacer(minLength: BSpacing.xs)
+                        Text(method.summaryTitle).bFont(.callout).foregroundStyle(BColor.textPrimary)
+                        Ph(.caretDown, .bold, size: 10).foregroundStyle(BColor.textSecondary)
+                    }
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Paying with"))
+            } else {
+                line("Paying with", method.summaryTitle)
+            }
+        }
+    }
+
+    /// The one number that matters most: what lands, and for whom.
+    private func hero(_ quote: Quote, recipient: Recipient) -> some View {
+        VStack(spacing: BSpacing.xs) {
+            RecipientAvatar(recipient: recipient, size: 56)
+            Text("\(recipient.displayName) receives").bFont(.callout).foregroundStyle(BColor.textSecondary)
+            Text(verbatim: quote.receive.formatted(in: locale))
+                .bFont(.display).foregroundStyle(BColor.textPrimary)
+                .lineLimit(1).minimumScaleFactor(0.5).monospacedDigit()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, BSpacing.xs)
+        .accessibilityElement(children: .combine)
     }
 
     /// A specific warning when this transfer looks risky, a quiet reminder when not.

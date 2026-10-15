@@ -25,17 +25,28 @@ struct SendDependencies {
         // The simulated server remembers a freeze across launches, like the real one would.
         let gate = AccountGate(frozen: UserDefaults.standard.bool(forKey: "accountFrozen"))
         let wallet = StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate)
+        var history = StubTransfersClient.demoHistory(recipients: people)
+        var chatPeople = people
+        #if DEBUG
+        // Design review: -DEBUG_LIVE_TRANSFER puts a transfer in flight on Home
+        // (and drops the family request that would outrank it there).
+        if arguments.contains("-DEBUG_LIVE_TRANSFER"), let first = people.first {
+            chatPeople = []
+            let quote = StubQuotesClient.compute(send: .eur(20_000))
+            history.append(Transfer(id: "demo-live", status: .payoutPending, send: .eur(20_000), receive: quote.receive, recipientName: first.displayName, createdAt: Date()))
+        }
+        #endif
         let membershipGate = MembershipGate()
         return SendDependencies(
             quotes: StubQuotesClient(membership: membershipGate),
             recipients: StubRecipientsClient(seed: people),
-            transfers: StubTransfersClient(seed: StubTransfersClient.demoHistory(recipients: people), gate: gate),
+            transfers: StubTransfersClient(seed: history, gate: gate),
             wallet: wallet,
             security: StubAccountSecurityClient(gate: gate),
             split: StubSplitClient(gate: gate),
             pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate),
             bills: StubBillPayClient(gate: gate),
-            chatPay: StubChatPayClient(recipients: people),
+            chatPay: StubChatPayClient(recipients: chatPeople),
             card: StubCardClient(wallet: wallet),
             membership: StubMembershipClient(gate: membershipGate)
         )

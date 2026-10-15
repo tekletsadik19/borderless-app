@@ -80,7 +80,7 @@ struct WelcomeView: View {
         Button { showsLanguages = true } label: {
             HStack(spacing: BSpacing.xxs) {
                 Ph(.globe, .bold, size: 16)
-                Text(language.option.nativeName).font(.system(size: 15, weight: .semibold))
+                Text(language.option.nativeName).bFont(.headline)
                 Ph(.caretDown, .bold, size: 12)
             }
             .foregroundStyle(BColor.textPrimary)
