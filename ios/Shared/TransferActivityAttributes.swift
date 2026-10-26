@@ -13,6 +13,11 @@ struct TransferActivityAttributes: ActivityAttributes {
         var phase: Phase
         /// Already localized by the app, so the extension needs no string catalog.
         var headline: String
+        /// Whether the money can still be stopped: shows the Cancel button.
+        var canCancel: Bool = false
+        /// Button titles, localized by the app for the same reason as `headline`.
+        var cancelLabel: String = "Cancel"
+        var receiptLabel: String = "View receipt"
     }
 
     static let stageCount = 4

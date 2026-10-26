@@ -55,6 +55,7 @@ struct BorderlessApp: App {
         )
         _model = State(initialValue: model)
         SiriBridge.shared.attach(model)
+        TransferActionBridge.shared.attach { [model] id in await model.send.cancelFromOutside(transferID: id) }
         #if DEBUG
         // Design review: -DEBUG_SIRI send:<recipientID> | addMoney | rateAlerts files the request an intent would.
         let args = ProcessInfo.processInfo.arguments
@@ -79,9 +80,14 @@ struct BorderlessApp: App {
         WindowGroup {
             AppRootView(model: model)
                 .duoFrameForReview()
-                // The rate widget opens Send: borderless://send.
+                // Widgets, Control Center and the Live Activity open the app by link.
                 .onOpenURL { url in
-                    if url.scheme == "borderless", url.host == "send" { model.pendingQuickAction = .send }
+                    switch DeepLink(url) {
+                    case .send: model.pendingQuickAction = .send
+                    case .addMoney: model.pendingQuickAction = .addMoney
+                    case .receipt(let id): model.pendingRoute = .transfer(id: id)
+                    case nil: break
+                    }
                 }
                 .modifier(AppearanceApplier())
                 .task {

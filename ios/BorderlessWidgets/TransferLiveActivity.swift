@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -18,7 +19,10 @@ struct TransferLiveActivity: Widget {
                     Text(context.state.headline).font(.headline).lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    StageBar(stage: context.state.stage, phase: context.state.phase)
+                    VStack(spacing: 8) {
+                        StageBar(stage: context.state.stage, phase: context.state.phase)
+                        TransferActions(attributes: context.attributes, state: context.state)
+                    }
                 }
             } compactLeading: {
                 StatusGlyph(phase: context.state.phase)
@@ -45,8 +49,34 @@ private struct LockScreenView: View {
                 Spacer(minLength: 0)
             }
             StageBar(stage: state.stage, phase: state.phase)
+            TransferActions(attributes: attributes, state: state)
         }
-        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Cancel while the money can still be stopped; a link to the receipt once it
+/// has arrived. Both are deliberate taps: Cancel needs the phone unlocked.
+private struct TransferActions: View {
+    let attributes: TransferActivityAttributes
+    let state: TransferActivityAttributes.ContentState
+
+    var body: some View {
+        if state.canCancel {
+            Button(intent: CancelTransferIntent(transferID: attributes.transferID)) {
+                Label(state.cancelLabel, systemImage: "xmark.circle")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(.red)
+        } else if state.phase == .delivered, let url = URL(string: "borderless://receipt/\(attributes.transferID)") {
+            Link(destination: url) {
+                Label(state.receiptLabel, systemImage: "doc.text")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+        }
     }
 }
 

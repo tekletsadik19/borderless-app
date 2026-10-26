@@ -86,6 +86,22 @@ final class SendViewModel {
         }
     }
 
+    /// Stops a transfer from outside the Send flow: the Live Activity's Cancel
+    /// button. Only works until payout starts; true when it was stopped.
+    @discardableResult
+    func cancelFromOutside(transferID: String) async -> Bool {
+        await loadHistoryIfNeeded()
+        guard let transfer = transfers.first(where: { $0.id == transferID }), transfer.status.canCancel else { return false }
+        let result = await attempt(TransferError.network) { try await self.deps.transfers.cancel(transfer) }
+        guard case .success(let cancelled) = result else { return false }
+        upsert(cancelled)
+        await settleRefund(cancelled)
+        await notifier.transferChanged(cancelled)
+        // Keep the tracker in step if the flow is open on this transfer.
+        if state.transfer?.id == cancelled.id { send(.transferCancelled(result)) }
+        return true
+    }
+
     /// A transfer paid from the balance that ends refunded or cancelled gets
     /// its money back. The reference makes a repeat harmless.
     private func settleRefund(_ transfer: Transfer) async {

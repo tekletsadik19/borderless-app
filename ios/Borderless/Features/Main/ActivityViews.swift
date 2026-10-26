@@ -291,9 +291,20 @@ struct TransferDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var answering = false
 
+    /// A plain-text receipt, for Messages or Mail.
+    private var shareText: String {
+        "Borderless receipt: \(transfer.send.formatted(in: locale)) sent, \(transfer.receive.formatted(in: locale)) to \(transfer.recipientName). Reference \(String(transfer.id.prefix(8)).uppercased())."
+    }
+
     var body: some View {
         VStack(spacing: BSpacing.lg) {
             HStack {
+                ShareLink(item: shareText) {
+                    Ph(.paperPlaneTilt, .bold, size: 18).foregroundStyle(BColor.textPrimary)
+                        .frame(width: BSize.avatar, height: BSize.avatar)
+                        .background(BColor.surface, in: Circle())
+                }
+                .accessibilityLabel(Text("Share receipt"))
                 Spacer()
                 Button { dismiss() } label: {
                     Ph(.x, .bold, size: 18).foregroundStyle(BColor.textPrimary)

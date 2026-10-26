@@ -30,6 +30,14 @@ struct TransferLiveActivityNotifier: TransferNotifier {
     }
 
     static func contentState(for transfer: Transfer) -> TransferActivityAttributes.ContentState {
+        var state = baseState(for: transfer)
+        state.canCancel = transfer.status.canCancel
+        state.cancelLabel = String(localized: "Cancel transfer")
+        state.receiptLabel = String(localized: "View receipt")
+        return state
+    }
+
+    private static func baseState(for transfer: Transfer) -> TransferActivityAttributes.ContentState {
         let name = transfer.recipientName
         switch transfer.status {
         case .completed:
