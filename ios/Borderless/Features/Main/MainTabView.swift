@@ -36,6 +36,7 @@ struct MainTabView: View {
     private var frozen: Bool { model.frozen }
     @State private var walletFlow: WalletFlow?
     @State private var showsAddRecipient = false
+    @State private var showsWidgetPrompt = false
 
     /// Full-screen money flows that start from the wallet card.
     enum WalletFlow: Identifiable {
@@ -186,6 +187,7 @@ struct MainTabView: View {
                 .tag(Tab.settings)
         }
         .tint(BColor.accent)
+        .widgetDialog(isPresented: $showsWidgetPrompt)
         // Send is a task, not a place: it opens over the tabs like Revolut's
         // send sheet and returns to wherever the user was.
         .onChange(of: selection) { previous, current in
@@ -217,6 +219,13 @@ struct MainTabView: View {
             case .addMoney: await handle(.addMoney(.eur))
             }
             model.pendingQuickAction = nil
+        }
+        // Once Home has settled, suggest the rate widget if it isn't installed yet.
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            guard sheet == nil, !showsSend, selection == .home, await WidgetPromptPolicy.evaluate() else { return }
+            WidgetPromptPolicy.markShown()
+            withTransaction(Transaction(animation: nil)) { showsWidgetPrompt = true }
         }
         // Siri, Spotlight or Shortcuts (#siri): opens the front of a flow, never
         // finishes one. Send re-checks the freeze like every other entry to it.

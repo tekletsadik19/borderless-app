@@ -63,10 +63,16 @@ targets:
         NSCameraUsageDescription: Borderless uses the camera to photograph your ID and take a selfie so we can verify who you are.
         NSMicrophoneUsageDescription: Borderless uses the microphone to record voice notes in a conversation.
         NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: app.borderless.deeplink
+            CFBundleURLSchemes: [borderless]
   BorderlessWidgets:
     type: app-extension
     platform: iOS
     sources: [BorderlessWidgets, Shared]
+    dependencies:
+      - package: BorderlessNetworking
+      - package: BorderlessUI
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets

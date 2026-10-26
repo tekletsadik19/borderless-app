@@ -5,5 +5,6 @@ import WidgetKit
 struct BorderlessWidgetsBundle: WidgetBundle {
     var body: some Widget {
         TransferLiveActivity()
+        RateWidget()
     }
 }

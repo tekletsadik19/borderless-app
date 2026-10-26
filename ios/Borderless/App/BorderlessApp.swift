@@ -74,6 +74,10 @@ struct BorderlessApp: App {
         WindowGroup {
             AppRootView(model: model)
                 .duoFrameForReview()
+                // The rate widget opens Send: borderless://send.
+                .onOpenURL { url in
+                    if url.scheme == "borderless", url.host == "send" { model.pendingQuickAction = .send }
+                }
                 .modifier(AppearanceApplier())
                 .task {
                     guard router == nil else { return }

@@ -9,10 +9,25 @@ struct SendFlowView: View {
 
     var body: some View {
         let state = model.state
+        GeometryReader { proxy in
+            content(state, wide: proxy.size.width >= SendLayout.twoPaneWidth)
+        }
+        .background(BColor.background.ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.2), value: state.step)
+        .duoFrameForReview()
+    }
+
+    private func content(_ state: SendState, wide: Bool) -> some View {
         VStack(spacing: 0) {
             topBar(state)
             Group {
                 switch state.step {
+                case .amount where wide:
+                    HStack(spacing: 0) {
+                        RecipientSidebar(model: model).frame(maxWidth: .infinity)
+                        Rectangle().fill(BColor.separator).frame(width: 1)
+                        AmountView(model: model).frame(maxWidth: .infinity)
+                    }
                 case .amount: AmountView(model: model)
                 case .recipients: RecipientsView(model: model)
                 case .addRecipient: AddRecipientView(model: model)
@@ -21,8 +36,6 @@ struct SendFlowView: View {
                 }
             }
         }
-        .background(BColor.background.ignoresSafeArea())
-        .animation(.easeInOut(duration: 0.2), value: state.step)
     }
 
     private func topBar(_ state: SendState) -> some View {
