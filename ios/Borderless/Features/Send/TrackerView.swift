@@ -14,8 +14,8 @@ struct TrackerView: View {
     @State private var showsSupport = false
     @State private var showsChat = false
 
-    private enum Stage: Int, CaseIterable { case safety, collecting, sending, delivered }
-    private enum Mark { case done, active, pending, failed }
+    private typealias Stage = TrackerStage
+    private typealias Mark = TrackerMark
 
     var body: some View {
         let state = model.state
@@ -40,6 +40,8 @@ struct TrackerView: View {
                     .padding(.bottom, BSpacing.lg)
                 }
                 .scrollIndicators(.hidden)
+                .animation(.smooth, value: transfer.status)
+                .sensoryFeedback(trigger: transfer.status) { _, new in feedback(for: new) }
             } footer: {
                 VStack(spacing: BSpacing.xxs) {
                     if state.failure == .cancelTooLate { SendFailureBanner(failure: state.failure) }
@@ -66,6 +68,16 @@ struct TrackerView: View {
             } message: {
                 Text(refundNote(transfer))
             }
+        }
+    }
+
+    /// Haptics only on the moments that matter: delivered, and trouble.
+    private func feedback(for status: TransferStatus) -> SensoryFeedback? {
+        switch status {
+        case .completed: .success
+        case .failed, .refunded: .warning
+        case .complianceReview, .payInPending, .payInSettled, .payoutPending: .impact(weight: .light)
+        default: nil
         }
     }
 
@@ -114,7 +126,8 @@ struct TrackerView: View {
     private func neutralStatusIcon(_ status: TransferStatus) -> some View {
         let (icon, color): (PhIcon, Color) = switch status {
         case .completed: (.check, BColor.success)
-        case .failed, .refunded, .cancelled: (.arrowUUpLeft, BColor.danger)
+        case .failed, .refunded: (.arrowUUpLeft, BColor.danger)
+        case .cancelled: (.x, BColor.textSecondary)
         default: (.paperPlaneTilt, BColor.accent)
         }
         Circle().fill(color.opacity(0.12)).frame(width: 88, height: 88)
@@ -196,20 +209,7 @@ struct TrackerView: View {
     // MARK: timeline
 
     private func mark(_ stage: Stage, _ status: TransferStatus) -> Mark {
-        let active: Int? = switch status {
-        case .quoteReserved: nil
-        case .complianceReview: Stage.safety.rawValue
-        case .payInPending: Stage.collecting.rawValue
-        case .payInSettled, .payoutPending: Stage.sending.rawValue
-        case .completed, .failed, .refunded, .cancelled: nil
-        }
-        switch status {
-        case .completed: return .done
-        case .failed, .refunded, .cancelled: return stage.rawValue < Stage.sending.rawValue ? .done : (stage == .sending ? .failed : .pending)
-        default:
-            guard let active else { return .pending }
-            return stage.rawValue < active ? .done : (stage.rawValue == active ? .active : .pending)
-        }
+        TrackerTimeline.mark(stage, for: status)
     }
 
     private func timelineRow(_ stage: Stage, mark: Mark, transfer: Transfer, isLast: Bool) -> some View {
@@ -227,6 +227,7 @@ struct TrackerView: View {
                 }
                 if !isLast {
                     Rectangle().fill(mark == .done ? BColor.accent : BColor.separator).frame(width: 2).frame(minHeight: 28)
+                        .animation(.smooth, value: mark)
                 }
             }
             Text(label(stage, transfer))
@@ -234,6 +235,18 @@ struct TrackerView: View {
                 .foregroundStyle(mark == .pending ? BColor.textSecondary : BColor.textPrimary)
                 .frame(minHeight: 28, alignment: .leading)
             Spacer()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label(stage, transfer)))
+        .accessibilityValue(Text(accessibilityState(mark)))
+    }
+
+    private func accessibilityState(_ mark: Mark) -> LocalizedStringKey {
+        switch mark {
+        case .done: "Done"
+        case .active: "In progress"
+        case .pending: "Waiting"
+        case .failed: "Didn't go through"
         }
     }
 

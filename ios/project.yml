@@ -25,11 +25,12 @@ targets:
   Borderless:
     type: application
     platform: iOS
-    sources: [Borderless]
+    sources: [Borderless, Shared]
     dependencies:
       - package: BorderlessUI
       - package: BorderlessNetworking
       - package: ExyteChat
+      - target: BorderlessWidgets
     settings:
       base:
         # Override with APP_BUNDLE_ID=... to run on a device under another team.
@@ -39,12 +40,12 @@ targets:
         APP_BUNDLE_ID: app.borderless.app
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         GENERATE_INFOPLIST_FILE: YES
-        # iPhone-only: the whole UI is designed phone-width, no iPad layout
-        # exists. Without this, App Store validation rejects the universal
+        # iPhone-only (iPhone Duo included: it is an iPhone, folded or open).
+        # No iPad layout exists. Without this, App Store validation rejects the universal
         # binary for declaring iPhone orientations but not iPad's.
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_CFBundleDisplayName: Borderless
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         DEVELOPMENT_ASSET_PATHS: ""
@@ -61,6 +62,25 @@ targets:
         NSFaceIDUsageDescription: Unlock Borderless and confirm transfers with Face ID.
         NSCameraUsageDescription: Borderless uses the camera to photograph your ID and take a selfie so we can verify who you are.
         NSMicrophoneUsageDescription: Borderless uses the microphone to record voice notes in a conversation.
+        NSSupportsLiveActivities: true
+  BorderlessWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [BorderlessWidgets, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
+        APP_BUNDLE_ID: app.borderless.app
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Borderless
+    info:
+      path: BorderlessWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Borderless
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   BorderlessTests:
     type: bundle.unit-test
     platform: iOS

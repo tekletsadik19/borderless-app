@@ -51,7 +51,7 @@ struct BorderlessApp: App {
             profile: StubProfileClient(),
             kyc: StubKycClient(),
             apple: BorderlessApp.makeApple(),
-            notifier: LocalTransferNotifier()
+            notifier: CompositeTransferNotifier(notifiers: [LocalTransferNotifier(), TransferLiveActivityNotifier()])
         )
         _model = State(initialValue: model)
         SiriBridge.shared.attach(model)
@@ -73,6 +73,7 @@ struct BorderlessApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView(model: model)
+                .duoFrameForReview()
                 .modifier(AppearanceApplier())
                 .task {
                     guard router == nil else { return }

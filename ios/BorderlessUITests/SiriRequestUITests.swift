@@ -30,10 +30,7 @@ final class SiriRequestUITests: XCTestCase {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: next)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 5), .completed)
         next.tap()
-        // The recipient picker is skipped: straight to the details step.
-        XCTAssertTrue(app.staticTexts["A few details"].waitForExistence(timeout: 5))
-        app.buttons["Family support"].tap()
-        app.buttons["Continue"].tap()
+        // The recipient picker is skipped: straight to Review (purpose is picked there).
         // Review names Mom's account holder (Home behind it only says "Mom"), and
         // the money still waits for the final tap.
         XCTAssertTrue(app.staticTexts["Review your transfer"].waitForExistence(timeout: 5))

@@ -85,26 +85,54 @@ struct HomeView: View {
     @Environment(\.locale) private var locale
 
     private var balances: [Balance] { flags.wallet ? send.state.balances : [] }
+    /// Wide enough for two columns: a landscape phone or an unfolded foldable.
+    private static let twoColumnWidth: CGFloat = 760
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: BSpacing.xl) {
-                topBar
-                wallet
-                priority
-                campaignPromo
-                recipientsStrip
-                servicesStrip
-                invitePromo
-                activity
+        GeometryReader { proxy in
+            ScrollView {
+                if proxy.size.width >= Self.twoColumnWidth {
+                    VStack(alignment: .leading, spacing: BSpacing.xl) {
+                        topBar
+                        HStack(alignment: .top, spacing: BSpacing.xl) {
+                            VStack(alignment: .leading, spacing: BSpacing.xl) {
+                                wallet
+                                priority
+                                campaignPromo
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            VStack(alignment: .leading, spacing: BSpacing.xl) {
+                                recipientsStrip
+                                servicesStrip
+                                invitePromo
+                                activity
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        }
+                    }
+                    .padding(.horizontal, BSpacing.lg)
+                    .padding(.bottom, BSpacing.xl)
+                } else {
+                    VStack(alignment: .leading, spacing: BSpacing.xl) {
+                        topBar
+                        wallet
+                        priority
+                        campaignPromo
+                        recipientsStrip
+                        servicesStrip
+                        invitePromo
+                        activity
+                    }
+                    .padding(.horizontal, BSpacing.lg)
+                    .padding(.bottom, BSpacing.xl)
+                }
             }
-            .padding(.horizontal, BSpacing.lg)
-            .padding(.bottom, BSpacing.xl)
-        }
-        .scrollIndicators(.hidden)
-        .refreshable {
-            await send.loadHistoryIfNeeded(force: true)
-            await send.loadBalances()
-            await loadPendingRequest()
+            .scrollIndicators(.hidden)
+            .refreshable {
+                await send.loadHistoryIfNeeded(force: true)
+                await send.loadBalances()
+                await loadPendingRequest()
+            }
         }
         .background(BColor.background)
         .task {

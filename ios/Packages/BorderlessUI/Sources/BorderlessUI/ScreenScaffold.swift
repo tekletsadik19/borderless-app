@@ -32,6 +32,10 @@ public struct ScreenHeading: View {
 ///   the bottom safe area (it rides above the keyboard automatically).
 public struct ScreenScaffold<Content: View, Footer: View>: View {
     public static var horizontalMargin: CGFloat { BSpacing.lg }
+    /// Widest the content column grows. A folded phone is narrower than this,
+    /// so nothing changes there; an unfolded inner screen or landscape keeps a
+    /// readable column centred instead of stretching edge to edge.
+    public static var maxContentWidth: CGFloat { 560 }
 
     private let title: LocalizedStringKey?
     private let subtitle: LocalizedStringKey?
@@ -59,12 +63,14 @@ public struct ScreenScaffold<Content: View, Footer: View>: View {
         }
         .padding(.horizontal, Self.horizontalMargin)
         .padding(.top, BSpacing.xs)
+        .frame(maxWidth: Self.maxContentWidth + 2 * Self.horizontalMargin, maxHeight: .infinity, alignment: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             footer
                 .padding(.horizontal, Self.horizontalMargin)
                 .padding(.top, BSpacing.sm)
                 .padding(.bottom, BSpacing.md)
+                .frame(maxWidth: Self.maxContentWidth + 2 * Self.horizontalMargin)
                 .frame(maxWidth: .infinity)
                 .background(BColor.background)
         }
