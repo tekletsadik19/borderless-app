@@ -39,6 +39,16 @@ final class SiriRequestUITests: XCTestCase {
         shot("review-for-mom")
     }
 
+    func testSendWithAnAmountGoesStraightToReview() {
+        // "Send 50 euros to Mom": the amount and person arrive together.
+        let app = launch("send:demo-mom:50")
+        XCTAssertTrue(app.staticTexts["Review your transfer"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tigist Alemu'")).firstMatch.waitForExistence(timeout: 5))
+        // Review, not a sent transfer: the money still waits for the final tap.
+        XCTAssertTrue(app.buttons["Send €50.00"].exists)
+        shot("review-for-mom-with-amount")
+    }
+
     func testAddMoneyRequestOpensAddMoney() {
         let app = launch("addMoney")
         XCTAssertTrue(app.buttons["Add money"].waitForExistence(timeout: 10))

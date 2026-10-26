@@ -2,25 +2,30 @@ import AppIntents
 import BorderlessNetworking
 import Foundation
 
-/// Opens Send with the person already chosen. Siri never completes a
-/// transfer on its own: the amount, the review step and Face ID all stay in
-/// the app, so this is only a shortcut to the front of the flow.
+/// Opens Review for an amount to someone you've saved. Siri never completes a
+/// transfer on its own: the final tap and Face ID stay in the app, so this is
+/// only a shortcut to the front of the flow.
 struct SendMoneyIntent: AppIntent {
     static let title: LocalizedStringResource = "Send money"
-    static let description = IntentDescription("Start a transfer to someone you've saved.")
+    static let description = IntentDescription("Start a transfer of an amount to someone you've saved.")
     static let openAppWhenRun = true
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Recipient", requestValueDialog: "Who do you want to send money to?")
     var recipient: RecipientEntity
 
+    // Spoken phrases can't hold a free number, so Siri asks for it, and the
+    // answer ("fifty dollars") is read for its number and currency together.
+    @Parameter(title: "Amount", requestValueDialog: "How much do you want to send? For example, 50 euros.")
+    var amount: AmountEntity
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Send money to \(\.$recipient)")
+        Summary("Send \(\.$amount) to \(\.$recipient)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        SiriBridge.shared.open(.send(recipientID: recipient.id))
+        SiriBridge.shared.open(.send(recipientID: recipient.id, amount: amount.amount))
         return .result()
     }
 }

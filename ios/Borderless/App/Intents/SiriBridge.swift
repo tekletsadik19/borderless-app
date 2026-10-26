@@ -4,9 +4,32 @@ import Foundation
 /// What Siri, Spotlight or Shortcuts asked the app to open. The intents only
 /// ever *open* a flow: moving money still goes through Review and Face ID.
 enum SiriRequest: Equatable, Hashable, Sendable {
-    case send(recipientID: String)
+    /// With an amount, the app goes on to Review once the rate is in; without,
+    /// it stops at the amount screen.
+    case send(recipientID: String, amount: SiriAmount? = nil)
     case addMoney
     case rateAlerts
+}
+
+/// How much Siri or a Shortcut asked to send. Kept in minor units, like every
+/// amount in the app; `text` is what the Send flow's keypad would have typed.
+struct SiriAmount: Equatable, Hashable, Sendable {
+    let minorUnits: Int64
+    let currency: Currency
+
+    /// Nil for anything that isn't a sensible positive amount.
+    init?(amount: Double, currency: Currency) {
+        guard amount.isFinite, amount > 0, amount <= 1_000_000 else { return nil }
+        let minor = Int64((amount * 100).rounded())
+        guard minor > 0 else { return nil }
+        self.minorUnits = minor
+        self.currency = currency
+    }
+
+    var text: String {
+        let (whole, cents) = minorUnits.quotientAndRemainder(dividingBy: 100)
+        return cents == 0 ? "\(whole)" : String(format: "%lld.%02lld", whole, cents)
+    }
 }
 
 /// The seam between App Intents and the app. The system can run an intent

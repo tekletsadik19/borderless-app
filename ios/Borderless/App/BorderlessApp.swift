@@ -60,7 +60,12 @@ struct BorderlessApp: App {
         let args = ProcessInfo.processInfo.arguments
         if let index = args.firstIndex(of: "-DEBUG_SIRI"), args.indices.contains(index + 1) {
             let value = args[index + 1]
-            if value.hasPrefix("send:") { SiriBridge.shared.open(.send(recipientID: String(value.dropFirst(5)))) }
+            // send:<recipient id>[:<euros>]
+            if value.hasPrefix("send:") {
+                let parts = value.dropFirst(5).split(separator: ":", maxSplits: 1).map(String.init)
+                let amount = parts.dropFirst().first.flatMap(Double.init).flatMap { SiriAmount(amount: $0, currency: .eur) }
+                SiriBridge.shared.open(.send(recipientID: parts.first ?? "", amount: amount))
+            }
             else if value == "addMoney" { SiriBridge.shared.open(.addMoney) }
             else if value == "rateAlerts" { SiriBridge.shared.open(.rateAlerts) }
         }

@@ -116,9 +116,23 @@ struct MainTabView: View {
         model.send.send(.sourceSelected(currency))
         model.send.send(.preferRecipient(recipient))
         for character in amountText ?? "" {
-            if let digit = character.wholeNumberValue { model.send.send(.amountDigit(digit)) }
+            if character == "." { model.send.send(.amountDecimal) }
+            else if let digit = character.wholeNumberValue { model.send.send(.amountDigit(digit)) }
         }
         showsSend = true
+    }
+
+    /// For an amount Siri already gave: once the quote is in, go on to Review
+    /// (the recipient is chosen, so that step is skipped). If the amount can't
+    /// continue (too small, can't fund), it stays on the amount screen, where
+    /// the reason is shown.
+    private func continueToReview() async {
+        for _ in 0..<50 where showsSend {
+            let state = model.send.state
+            if state.canContinueFromAmount { model.send.send(.continueFromAmount); return }
+            if state.failure != nil { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 
     /// Routes what Home asks for. Only Send and Recipients exist so far; the
@@ -232,9 +246,10 @@ struct MainTabView: View {
         .task(id: model.pendingSiriRequest) {
             guard let request = model.pendingSiriRequest else { return }
             switch request {
-            case .send(let recipientID):
+            case .send(let recipientID, let amount):
                 await model.send.loadRecipientsIfNeeded()
-                await openSend(nil, to: model.send.state.recipients.first { $0.id == recipientID })
+                await openSend(amount?.text, to: model.send.state.recipients.first { $0.id == recipientID }, from: amount?.currency ?? .eur)
+                if amount != nil { await continueToReview() }
             case .addMoney: await handle(.addMoney(.eur))
             case .rateAlerts: sheet = .rateAlerts
             }
