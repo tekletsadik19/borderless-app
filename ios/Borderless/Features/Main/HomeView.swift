@@ -17,6 +17,8 @@ enum HomeAction: Equatable {
     case invite
     case notifications
     case service(HomeService)
+    /// Straight to adding money to Savings, optionally with an amount already typed.
+    case savingsAdd(euros: Int?)
     case help
     case allActivity
     case openTransfer(Transfer)
@@ -27,7 +29,7 @@ enum HomeAction: Equatable {
 /// The Wave 2 "more ways to help" tiles. Each maps to launch features
 /// #24-#31 and is gated by its own feature flag in the real build.
 enum HomeService: String, CaseIterable, Identifiable {
-    case bills, familyPot, recurring, rateAlerts, split, card
+    case bills, familyPot, recurring, rateAlerts, split, card, savings
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
@@ -38,6 +40,7 @@ enum HomeService: String, CaseIterable, Identifiable {
         case .rateAlerts: "Rate alerts"
         case .split: "Split a send"
         case .card: "Card"
+        case .savings: "Savings"
         }
     }
 
@@ -49,6 +52,7 @@ enum HomeService: String, CaseIterable, Identifiable {
         case .rateAlerts: "Send at your rate"
         case .split: "Several people, one send"
         case .card: "Spend from your wallet"
+        case .savings: "Earn while it waits"
         }
     }
 
@@ -60,6 +64,7 @@ enum HomeService: String, CaseIterable, Identifiable {
         case .rateAlerts: .bellRinging
         case .split: .arrowsSplit
         case .card: .creditCard
+        case .savings: .piggyBank
         }
     }
 }
@@ -373,6 +378,10 @@ struct HomeView: View {
     @ViewBuilder private var wallet: some View {
         if !balances.isEmpty {
             WalletCard(balances: balances, selected: $currency, hidden: $hideBalances, onAction: onAction)
+            if flags.services.contains(.savings) {
+                SavingsHomeCard(client: send.savingsClient, balances: balances, hidden: hideBalances,
+                                onOpen: { onAction(.service(.savings)) }, onAdd: { onAction(.savingsAdd(euros: $0)) })
+            }
         } else if flags.wallet && !send.state.balancesLoaded {
             // The balance hasn't answered yet: say so, don't imply it's empty.
             walletSkeleton

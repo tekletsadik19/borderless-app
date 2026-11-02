@@ -22,6 +22,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// YieldStatus is the lifecycle state of a yield deposit or redemption.
+type YieldStatus int32
+
+const (
+	YieldStatus_YIELD_STATUS_UNSPECIFIED YieldStatus = 0
+	YieldStatus_YIELD_STATUS_PENDING     YieldStatus = 1
+	YieldStatus_YIELD_STATUS_SETTLED     YieldStatus = 2
+	YieldStatus_YIELD_STATUS_FAILED      YieldStatus = 3
+)
+
+// Enum value maps for YieldStatus.
+var (
+	YieldStatus_name = map[int32]string{
+		0: "YIELD_STATUS_UNSPECIFIED",
+		1: "YIELD_STATUS_PENDING",
+		2: "YIELD_STATUS_SETTLED",
+		3: "YIELD_STATUS_FAILED",
+	}
+	YieldStatus_value = map[string]int32{
+		"YIELD_STATUS_UNSPECIFIED": 0,
+		"YIELD_STATUS_PENDING":     1,
+		"YIELD_STATUS_SETTLED":     2,
+		"YIELD_STATUS_FAILED":      3,
+	}
+)
+
+func (x YieldStatus) Enum() *YieldStatus {
+	p := new(YieldStatus)
+	*p = x
+	return p
+}
+
+func (x YieldStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (YieldStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0].Descriptor()
+}
+
+func (YieldStatus) Type() protoreflect.EnumType {
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0]
+}
+
+func (x YieldStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use YieldStatus.Descriptor instead.
+func (YieldStatus) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{0}
+}
+
 // PayInStatus is the lifecycle state of a pay-in.
 type PayInStatus int32
 
@@ -59,11 +112,11 @@ func (x PayInStatus) String() string {
 }
 
 func (PayInStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0].Descriptor()
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1].Descriptor()
 }
 
 func (PayInStatus) Type() protoreflect.EnumType {
-	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0]
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1]
 }
 
 func (x PayInStatus) Number() protoreflect.EnumNumber {
@@ -72,7 +125,7 @@ func (x PayInStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PayInStatus.Descriptor instead.
 func (PayInStatus) EnumDescriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{0}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{1}
 }
 
 // PayoutStatus is the lifecycle state of a payout.
@@ -112,11 +165,11 @@ func (x PayoutStatus) String() string {
 }
 
 func (PayoutStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1].Descriptor()
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[2].Descriptor()
 }
 
 func (PayoutStatus) Type() protoreflect.EnumType {
-	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1]
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[2]
 }
 
 func (x PayoutStatus) Number() protoreflect.EnumNumber {
@@ -125,7 +178,7 @@ func (x PayoutStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PayoutStatus.Descriptor instead.
 func (PayoutStatus) EnumDescriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{1}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{2}
 }
 
 type InitiatePayInRequest struct {
@@ -644,6 +697,494 @@ func (x *GetPayoutStatusResponse) GetFailureReason() string {
 	return ""
 }
 
+type DepositYieldRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// Which yield partner to use, e.g. "sim_yield".
+	PartnerId     string    `protobuf:"bytes,2,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	Amount        *v1.Money `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DepositYieldRequest) Reset() {
+	*x = DepositYieldRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DepositYieldRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DepositYieldRequest) ProtoMessage() {}
+
+func (x *DepositYieldRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DepositYieldRequest.ProtoReflect.Descriptor instead.
+func (*DepositYieldRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *DepositYieldRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *DepositYieldRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *DepositYieldRequest) GetAmount() *v1.Money {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+type DepositYieldResponse struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	YieldId   string                 `protobuf:"bytes,1,opt,name=yield_id,json=yieldId,proto3" json:"yield_id,omitempty"`
+	Status    YieldStatus            `protobuf:"varint,2,opt,name=status,proto3,enum=borderless.partneradapters.v1.YieldStatus" json:"status,omitempty"`
+	Simulated bool                   `protobuf:"varint,3,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	// Set only when status is YIELD_STATUS_FAILED — a stable reason code
+	// (e.g. "PARTNER_UNREACHABLE", "DECLINED").
+	FailureReason string `protobuf:"bytes,4,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DepositYieldResponse) Reset() {
+	*x = DepositYieldResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DepositYieldResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DepositYieldResponse) ProtoMessage() {}
+
+func (x *DepositYieldResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DepositYieldResponse.ProtoReflect.Descriptor instead.
+func (*DepositYieldResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DepositYieldResponse) GetYieldId() string {
+	if x != nil {
+		return x.YieldId
+	}
+	return ""
+}
+
+func (x *DepositYieldResponse) GetStatus() YieldStatus {
+	if x != nil {
+		return x.Status
+	}
+	return YieldStatus_YIELD_STATUS_UNSPECIFIED
+}
+
+func (x *DepositYieldResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+func (x *DepositYieldResponse) GetFailureReason() string {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ""
+}
+
+type RedeemYieldRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// Which yield partner to use, e.g. "sim_yield".
+	PartnerId     string    `protobuf:"bytes,2,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	Amount        *v1.Money `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RedeemYieldRequest) Reset() {
+	*x = RedeemYieldRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedeemYieldRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedeemYieldRequest) ProtoMessage() {}
+
+func (x *RedeemYieldRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedeemYieldRequest.ProtoReflect.Descriptor instead.
+func (*RedeemYieldRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RedeemYieldRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *RedeemYieldRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *RedeemYieldRequest) GetAmount() *v1.Money {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+type RedeemYieldResponse struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	YieldId   string                 `protobuf:"bytes,1,opt,name=yield_id,json=yieldId,proto3" json:"yield_id,omitempty"`
+	Status    YieldStatus            `protobuf:"varint,2,opt,name=status,proto3,enum=borderless.partneradapters.v1.YieldStatus" json:"status,omitempty"`
+	Simulated bool                   `protobuf:"varint,3,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	// Set only when status is YIELD_STATUS_FAILED — a stable reason code
+	// (e.g. "PARTNER_UNREACHABLE", "DECLINED").
+	FailureReason string `protobuf:"bytes,4,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RedeemYieldResponse) Reset() {
+	*x = RedeemYieldResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedeemYieldResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedeemYieldResponse) ProtoMessage() {}
+
+func (x *RedeemYieldResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedeemYieldResponse.ProtoReflect.Descriptor instead.
+func (*RedeemYieldResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RedeemYieldResponse) GetYieldId() string {
+	if x != nil {
+		return x.YieldId
+	}
+	return ""
+}
+
+func (x *RedeemYieldResponse) GetStatus() YieldStatus {
+	if x != nil {
+		return x.Status
+	}
+	return YieldStatus_YIELD_STATUS_UNSPECIFIED
+}
+
+func (x *RedeemYieldResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+func (x *RedeemYieldResponse) GetFailureReason() string {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ""
+}
+
+type GetYieldBalanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId     string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	CurrencyCode  string                 `protobuf:"bytes,2,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetYieldBalanceRequest) Reset() {
+	*x = GetYieldBalanceRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetYieldBalanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetYieldBalanceRequest) ProtoMessage() {}
+
+func (x *GetYieldBalanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetYieldBalanceRequest.ProtoReflect.Descriptor instead.
+func (*GetYieldBalanceRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetYieldBalanceRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *GetYieldBalanceRequest) GetCurrencyCode() string {
+	if x != nil {
+		return x.CurrencyCode
+	}
+	return ""
+}
+
+type GetYieldBalanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Balance       *v1.Money              `protobuf:"bytes,1,opt,name=balance,proto3" json:"balance,omitempty"`
+	Simulated     bool                   `protobuf:"varint,2,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetYieldBalanceResponse) Reset() {
+	*x = GetYieldBalanceResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetYieldBalanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetYieldBalanceResponse) ProtoMessage() {}
+
+func (x *GetYieldBalanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetYieldBalanceResponse.ProtoReflect.Descriptor instead.
+func (*GetYieldBalanceResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetYieldBalanceResponse) GetBalance() *v1.Money {
+	if x != nil {
+		return x.Balance
+	}
+	return nil
+}
+
+func (x *GetYieldBalanceResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type GetYieldRateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId     string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	CurrencyCode  string                 `protobuf:"bytes,2,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetYieldRateRequest) Reset() {
+	*x = GetYieldRateRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetYieldRateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetYieldRateRequest) ProtoMessage() {}
+
+func (x *GetYieldRateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetYieldRateRequest.ProtoReflect.Descriptor instead.
+func (*GetYieldRateRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetYieldRateRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *GetYieldRateRequest) GetCurrencyCode() string {
+	if x != nil {
+		return x.CurrencyCode
+	}
+	return ""
+}
+
+type GetYieldRateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Annual rate in basis points (300 = 3.00%). Variable; never
+	// present it to a user without "variable" and the as_of time.
+	AnnualBasisPoints int32  `protobuf:"varint,1,opt,name=annual_basis_points,json=annualBasisPoints,proto3" json:"annual_basis_points,omitempty"`
+	CurrencyCode      string `protobuf:"bytes,2,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
+	AsOfUnix          int64  `protobuf:"varint,3,opt,name=as_of_unix,json=asOfUnix,proto3" json:"as_of_unix,omitempty"`
+	Simulated         bool   `protobuf:"varint,4,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetYieldRateResponse) Reset() {
+	*x = GetYieldRateResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetYieldRateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetYieldRateResponse) ProtoMessage() {}
+
+func (x *GetYieldRateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetYieldRateResponse.ProtoReflect.Descriptor instead.
+func (*GetYieldRateResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetYieldRateResponse) GetAnnualBasisPoints() int32 {
+	if x != nil {
+		return x.AnnualBasisPoints
+	}
+	return 0
+}
+
+func (x *GetYieldRateResponse) GetCurrencyCode() string {
+	if x != nil {
+		return x.CurrencyCode
+	}
+	return ""
+}
+
+func (x *GetYieldRateResponse) GetAsOfUnix() int64 {
+	if x != nil {
+		return x.AsOfUnix
+	}
+	return 0
+}
+
+func (x *GetYieldRateResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
 var File_borderless_partneradapters_v1_partner_adapters_proto protoreflect.FileDescriptor
 
 const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
@@ -687,7 +1228,49 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\tpayout_id\x18\x01 \x01(\tR\bpayoutId\x12C\n" +
 	"\x06status\x18\x02 \x01(\x0e2+.borderless.partneradapters.v1.PayoutStatusR\x06status\x12\x1c\n" +
 	"\tsimulated\x18\x03 \x01(\bR\tsimulated\x12%\n" +
-	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason*|\n" +
+	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\"\x92\x01\n" +
+	"\x13DepositYieldRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x02 \x01(\tR\tpartnerId\x123\n" +
+	"\x06amount\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\"\xba\x01\n" +
+	"\x14DepositYieldResponse\x12\x19\n" +
+	"\byield_id\x18\x01 \x01(\tR\ayieldId\x12B\n" +
+	"\x06status\x18\x02 \x01(\x0e2*.borderless.partneradapters.v1.YieldStatusR\x06status\x12\x1c\n" +
+	"\tsimulated\x18\x03 \x01(\bR\tsimulated\x12%\n" +
+	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\"\x91\x01\n" +
+	"\x12RedeemYieldRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x02 \x01(\tR\tpartnerId\x123\n" +
+	"\x06amount\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\"\xb9\x01\n" +
+	"\x13RedeemYieldResponse\x12\x19\n" +
+	"\byield_id\x18\x01 \x01(\tR\ayieldId\x12B\n" +
+	"\x06status\x18\x02 \x01(\x0e2*.borderless.partneradapters.v1.YieldStatusR\x06status\x12\x1c\n" +
+	"\tsimulated\x18\x03 \x01(\bR\tsimulated\x12%\n" +
+	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\"\\\n" +
+	"\x16GetYieldBalanceRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12#\n" +
+	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"n\n" +
+	"\x17GetYieldBalanceResponse\x125\n" +
+	"\abalance\x18\x01 \x01(\v2\x1b.borderless.common.v1.MoneyR\abalance\x12\x1c\n" +
+	"\tsimulated\x18\x02 \x01(\bR\tsimulated\"Y\n" +
+	"\x13GetYieldRateRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12#\n" +
+	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"\xa7\x01\n" +
+	"\x14GetYieldRateResponse\x12.\n" +
+	"\x13annual_basis_points\x18\x01 \x01(\x05R\x11annualBasisPoints\x12#\n" +
+	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\x12\x1c\n" +
+	"\n" +
+	"as_of_unix\x18\x03 \x01(\x03R\basOfUnix\x12\x1c\n" +
+	"\tsimulated\x18\x04 \x01(\bR\tsimulated*x\n" +
+	"\vYieldStatus\x12\x1c\n" +
+	"\x18YIELD_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14YIELD_STATUS_PENDING\x10\x01\x12\x18\n" +
+	"\x14YIELD_STATUS_SETTLED\x10\x02\x12\x17\n" +
+	"\x13YIELD_STATUS_FAILED\x10\x03*|\n" +
 	"\vPayInStatus\x12\x1d\n" +
 	"\x19PAY_IN_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PAY_IN_STATUS_PENDING\x10\x01\x12\x19\n" +
@@ -697,12 +1280,16 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\x19PAYOUT_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PAYOUT_STATUS_PENDING\x10\x01\x12\x16\n" +
 	"\x12PAYOUT_STATUS_PAID\x10\x02\x12\x18\n" +
-	"\x14PAYOUT_STATUS_FAILED\x10\x032\x95\x04\n" +
+	"\x14PAYOUT_STATUS_FAILED\x10\x032\x80\b\n" +
 	"\x16PartnerAdaptersService\x12z\n" +
 	"\rInitiatePayIn\x123.borderless.partneradapters.v1.InitiatePayInRequest\x1a4.borderless.partneradapters.v1.InitiatePayInResponse\x12}\n" +
 	"\x0eGetPayInStatus\x124.borderless.partneradapters.v1.GetPayInStatusRequest\x1a5.borderless.partneradapters.v1.GetPayInStatusResponse\x12}\n" +
 	"\x0eInitiatePayout\x124.borderless.partneradapters.v1.InitiatePayoutRequest\x1a5.borderless.partneradapters.v1.InitiatePayoutResponse\x12\x80\x01\n" +
-	"\x0fGetPayoutStatus\x125.borderless.partneradapters.v1.GetPayoutStatusRequest\x1a6.borderless.partneradapters.v1.GetPayoutStatusResponseB\x9a\x02\n" +
+	"\x0fGetPayoutStatus\x125.borderless.partneradapters.v1.GetPayoutStatusRequest\x1a6.borderless.partneradapters.v1.GetPayoutStatusResponse\x12w\n" +
+	"\fDepositYield\x122.borderless.partneradapters.v1.DepositYieldRequest\x1a3.borderless.partneradapters.v1.DepositYieldResponse\x12t\n" +
+	"\vRedeemYield\x121.borderless.partneradapters.v1.RedeemYieldRequest\x1a2.borderless.partneradapters.v1.RedeemYieldResponse\x12\x80\x01\n" +
+	"\x0fGetYieldBalance\x125.borderless.partneradapters.v1.GetYieldBalanceRequest\x1a6.borderless.partneradapters.v1.GetYieldBalanceResponse\x12w\n" +
+	"\fGetYieldRate\x122.borderless.partneradapters.v1.GetYieldRateRequest\x1a3.borderless.partneradapters.v1.GetYieldRateResponseB\x9a\x02\n" +
 	"!com.borderless.partneradapters.v1B\x14PartnerAdaptersProtoP\x01ZIgithub.com/borderless/backend/gen/go/partneradapters/v1;partneradaptersv1\xa2\x02\x03BPX\xaa\x02\x1dBorderless.Partneradapters.V1\xca\x02\x1dBorderless\\Partneradapters\\V1\xe2\x02)Borderless\\Partneradapters\\V1\\GPBMetadata\xea\x02\x1fBorderless::Partneradapters::V1b\x06proto3"
 
 var (
@@ -717,41 +1304,63 @@ func file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP() []b
 	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescData
 }
 
-var file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_borderless_partneradapters_v1_partner_adapters_proto_goTypes = []any{
-	(PayInStatus)(0),                // 0: borderless.partneradapters.v1.PayInStatus
-	(PayoutStatus)(0),               // 1: borderless.partneradapters.v1.PayoutStatus
-	(*InitiatePayInRequest)(nil),    // 2: borderless.partneradapters.v1.InitiatePayInRequest
-	(*InitiatePayInResponse)(nil),   // 3: borderless.partneradapters.v1.InitiatePayInResponse
-	(*GetPayInStatusRequest)(nil),   // 4: borderless.partneradapters.v1.GetPayInStatusRequest
-	(*GetPayInStatusResponse)(nil),  // 5: borderless.partneradapters.v1.GetPayInStatusResponse
-	(*InitiatePayoutRequest)(nil),   // 6: borderless.partneradapters.v1.InitiatePayoutRequest
-	(*InitiatePayoutResponse)(nil),  // 7: borderless.partneradapters.v1.InitiatePayoutResponse
-	(*GetPayoutStatusRequest)(nil),  // 8: borderless.partneradapters.v1.GetPayoutStatusRequest
-	(*GetPayoutStatusResponse)(nil), // 9: borderless.partneradapters.v1.GetPayoutStatusResponse
-	(*v1.Money)(nil),                // 10: borderless.common.v1.Money
+	(YieldStatus)(0),                // 0: borderless.partneradapters.v1.YieldStatus
+	(PayInStatus)(0),                // 1: borderless.partneradapters.v1.PayInStatus
+	(PayoutStatus)(0),               // 2: borderless.partneradapters.v1.PayoutStatus
+	(*InitiatePayInRequest)(nil),    // 3: borderless.partneradapters.v1.InitiatePayInRequest
+	(*InitiatePayInResponse)(nil),   // 4: borderless.partneradapters.v1.InitiatePayInResponse
+	(*GetPayInStatusRequest)(nil),   // 5: borderless.partneradapters.v1.GetPayInStatusRequest
+	(*GetPayInStatusResponse)(nil),  // 6: borderless.partneradapters.v1.GetPayInStatusResponse
+	(*InitiatePayoutRequest)(nil),   // 7: borderless.partneradapters.v1.InitiatePayoutRequest
+	(*InitiatePayoutResponse)(nil),  // 8: borderless.partneradapters.v1.InitiatePayoutResponse
+	(*GetPayoutStatusRequest)(nil),  // 9: borderless.partneradapters.v1.GetPayoutStatusRequest
+	(*GetPayoutStatusResponse)(nil), // 10: borderless.partneradapters.v1.GetPayoutStatusResponse
+	(*DepositYieldRequest)(nil),     // 11: borderless.partneradapters.v1.DepositYieldRequest
+	(*DepositYieldResponse)(nil),    // 12: borderless.partneradapters.v1.DepositYieldResponse
+	(*RedeemYieldRequest)(nil),      // 13: borderless.partneradapters.v1.RedeemYieldRequest
+	(*RedeemYieldResponse)(nil),     // 14: borderless.partneradapters.v1.RedeemYieldResponse
+	(*GetYieldBalanceRequest)(nil),  // 15: borderless.partneradapters.v1.GetYieldBalanceRequest
+	(*GetYieldBalanceResponse)(nil), // 16: borderless.partneradapters.v1.GetYieldBalanceResponse
+	(*GetYieldRateRequest)(nil),     // 17: borderless.partneradapters.v1.GetYieldRateRequest
+	(*GetYieldRateResponse)(nil),    // 18: borderless.partneradapters.v1.GetYieldRateResponse
+	(*v1.Money)(nil),                // 19: borderless.common.v1.Money
 }
 var file_borderless_partneradapters_v1_partner_adapters_proto_depIdxs = []int32{
-	10, // 0: borderless.partneradapters.v1.InitiatePayInRequest.amount:type_name -> borderless.common.v1.Money
-	0,  // 1: borderless.partneradapters.v1.InitiatePayInResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
-	0,  // 2: borderless.partneradapters.v1.GetPayInStatusResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
-	10, // 3: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
-	1,  // 4: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	1,  // 5: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	2,  // 6: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
-	4,  // 7: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
-	6,  // 8: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
-	8,  // 9: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
-	3,  // 10: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
-	5,  // 11: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
-	7,  // 12: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
-	9,  // 13: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	19, // 0: borderless.partneradapters.v1.InitiatePayInRequest.amount:type_name -> borderless.common.v1.Money
+	1,  // 1: borderless.partneradapters.v1.InitiatePayInResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
+	1,  // 2: borderless.partneradapters.v1.GetPayInStatusResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
+	19, // 3: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
+	2,  // 4: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	2,  // 5: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	19, // 6: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
+	0,  // 7: borderless.partneradapters.v1.DepositYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
+	19, // 8: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
+	0,  // 9: borderless.partneradapters.v1.RedeemYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
+	19, // 10: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
+	3,  // 11: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
+	5,  // 12: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
+	7,  // 13: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
+	9,  // 14: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
+	11, // 15: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
+	13, // 16: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
+	15, // 17: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
+	17, // 18: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
+	4,  // 19: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
+	6,  // 20: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
+	8,  // 21: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
+	10, // 22: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
+	12, // 23: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
+	14, // 24: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
+	16, // 25: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
+	18, // 26: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
+	19, // [19:27] is the sub-list for method output_type
+	11, // [11:19] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_borderless_partneradapters_v1_partner_adapters_proto_init() }
@@ -764,8 +1373,8 @@ func file_borderless_partneradapters_v1_partner_adapters_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc), len(file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   8,
+			NumEnums:      3,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

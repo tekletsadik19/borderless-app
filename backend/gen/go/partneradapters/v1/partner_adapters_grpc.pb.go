@@ -23,6 +23,10 @@ const (
 	PartnerAdaptersService_GetPayInStatus_FullMethodName  = "/borderless.partneradapters.v1.PartnerAdaptersService/GetPayInStatus"
 	PartnerAdaptersService_InitiatePayout_FullMethodName  = "/borderless.partneradapters.v1.PartnerAdaptersService/InitiatePayout"
 	PartnerAdaptersService_GetPayoutStatus_FullMethodName = "/borderless.partneradapters.v1.PartnerAdaptersService/GetPayoutStatus"
+	PartnerAdaptersService_DepositYield_FullMethodName    = "/borderless.partneradapters.v1.PartnerAdaptersService/DepositYield"
+	PartnerAdaptersService_RedeemYield_FullMethodName     = "/borderless.partneradapters.v1.PartnerAdaptersService/RedeemYield"
+	PartnerAdaptersService_GetYieldBalance_FullMethodName = "/borderless.partneradapters.v1.PartnerAdaptersService/GetYieldBalance"
+	PartnerAdaptersService_GetYieldRate_FullMethodName    = "/borderless.partneradapters.v1.PartnerAdaptersService/GetYieldRate"
 )
 
 // PartnerAdaptersServiceClient is the client API for PartnerAdaptersService service.
@@ -47,6 +51,13 @@ type PartnerAdaptersServiceClient interface {
 	// side (telebirr, M-Pesa, Kacha, Yaya, bank).
 	InitiatePayout(ctx context.Context, in *InitiatePayoutRequest, opts ...grpc.CallOption) (*InitiatePayoutResponse, error)
 	GetPayoutStatus(ctx context.Context, in *GetPayoutStatusRequest, opts ...grpc.CallOption) (*GetPayoutStatusResponse, error)
+	// Deposit and Redeem move money into and out of the yield partner
+	// behind Savings. GetYieldBalance is what reconciliation compares
+	// with the ledger; GetYieldRate is a variable quote, not a promise.
+	DepositYield(ctx context.Context, in *DepositYieldRequest, opts ...grpc.CallOption) (*DepositYieldResponse, error)
+	RedeemYield(ctx context.Context, in *RedeemYieldRequest, opts ...grpc.CallOption) (*RedeemYieldResponse, error)
+	GetYieldBalance(ctx context.Context, in *GetYieldBalanceRequest, opts ...grpc.CallOption) (*GetYieldBalanceResponse, error)
+	GetYieldRate(ctx context.Context, in *GetYieldRateRequest, opts ...grpc.CallOption) (*GetYieldRateResponse, error)
 }
 
 type partnerAdaptersServiceClient struct {
@@ -97,6 +108,46 @@ func (c *partnerAdaptersServiceClient) GetPayoutStatus(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *partnerAdaptersServiceClient) DepositYield(ctx context.Context, in *DepositYieldRequest, opts ...grpc.CallOption) (*DepositYieldResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DepositYieldResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_DepositYield_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) RedeemYield(ctx context.Context, in *RedeemYieldRequest, opts ...grpc.CallOption) (*RedeemYieldResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RedeemYieldResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_RedeemYield_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) GetYieldBalance(ctx context.Context, in *GetYieldBalanceRequest, opts ...grpc.CallOption) (*GetYieldBalanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetYieldBalanceResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_GetYieldBalance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) GetYieldRate(ctx context.Context, in *GetYieldRateRequest, opts ...grpc.CallOption) (*GetYieldRateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetYieldRateResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_GetYieldRate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PartnerAdaptersServiceServer is the server API for PartnerAdaptersService service.
 // All implementations must embed UnimplementedPartnerAdaptersServiceServer
 // for forward compatibility.
@@ -119,6 +170,13 @@ type PartnerAdaptersServiceServer interface {
 	// side (telebirr, M-Pesa, Kacha, Yaya, bank).
 	InitiatePayout(context.Context, *InitiatePayoutRequest) (*InitiatePayoutResponse, error)
 	GetPayoutStatus(context.Context, *GetPayoutStatusRequest) (*GetPayoutStatusResponse, error)
+	// Deposit and Redeem move money into and out of the yield partner
+	// behind Savings. GetYieldBalance is what reconciliation compares
+	// with the ledger; GetYieldRate is a variable quote, not a promise.
+	DepositYield(context.Context, *DepositYieldRequest) (*DepositYieldResponse, error)
+	RedeemYield(context.Context, *RedeemYieldRequest) (*RedeemYieldResponse, error)
+	GetYieldBalance(context.Context, *GetYieldBalanceRequest) (*GetYieldBalanceResponse, error)
+	GetYieldRate(context.Context, *GetYieldRateRequest) (*GetYieldRateResponse, error)
 	mustEmbedUnimplementedPartnerAdaptersServiceServer()
 }
 
@@ -140,6 +198,18 @@ func (UnimplementedPartnerAdaptersServiceServer) InitiatePayout(context.Context,
 }
 func (UnimplementedPartnerAdaptersServiceServer) GetPayoutStatus(context.Context, *GetPayoutStatusRequest) (*GetPayoutStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPayoutStatus not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) DepositYield(context.Context, *DepositYieldRequest) (*DepositYieldResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DepositYield not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) RedeemYield(context.Context, *RedeemYieldRequest) (*RedeemYieldResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RedeemYield not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) GetYieldBalance(context.Context, *GetYieldBalanceRequest) (*GetYieldBalanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetYieldBalance not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) GetYieldRate(context.Context, *GetYieldRateRequest) (*GetYieldRateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetYieldRate not implemented")
 }
 func (UnimplementedPartnerAdaptersServiceServer) mustEmbedUnimplementedPartnerAdaptersServiceServer() {
 }
@@ -235,6 +305,78 @@ func _PartnerAdaptersService_GetPayoutStatus_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PartnerAdaptersService_DepositYield_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DepositYieldRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).DepositYield(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_DepositYield_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).DepositYield(ctx, req.(*DepositYieldRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_RedeemYield_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RedeemYieldRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).RedeemYield(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_RedeemYield_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).RedeemYield(ctx, req.(*RedeemYieldRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_GetYieldBalance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetYieldBalanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).GetYieldBalance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_GetYieldBalance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).GetYieldBalance(ctx, req.(*GetYieldBalanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_GetYieldRate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetYieldRateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).GetYieldRate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_GetYieldRate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).GetYieldRate(ctx, req.(*GetYieldRateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PartnerAdaptersService_ServiceDesc is the grpc.ServiceDesc for PartnerAdaptersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -257,6 +399,22 @@ var PartnerAdaptersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPayoutStatus",
 			Handler:    _PartnerAdaptersService_GetPayoutStatus_Handler,
+		},
+		{
+			MethodName: "DepositYield",
+			Handler:    _PartnerAdaptersService_DepositYield_Handler,
+		},
+		{
+			MethodName: "RedeemYield",
+			Handler:    _PartnerAdaptersService_RedeemYield_Handler,
+		},
+		{
+			MethodName: "GetYieldBalance",
+			Handler:    _PartnerAdaptersService_GetYieldBalance_Handler,
+		},
+		{
+			MethodName: "GetYieldRate",
+			Handler:    _PartnerAdaptersService_GetYieldRate_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

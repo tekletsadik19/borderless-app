@@ -158,6 +158,8 @@ public struct WalletEntry: Equatable, Identifiable, Sendable {
         case conversion(to: Money)
         /// Returned after a transfer was cancelled or refunded.
         case refund
+        /// Moved to or from Savings; `money` is the amount that moved.
+        case savings(SavingsDirection)
     }
 
     public let id: String
@@ -185,6 +187,10 @@ public protocol WalletClient: Sendable {
     func refund(_ money: Money, reference: String) async throws
     /// Swaps `from` for `to` between two balances. Idempotent per reference.
     func convert(from: Money, to: Money, reference: String) async throws
+    /// Takes `money` out of the balance to put into Savings. Throws `insufficientFunds` if the balance can't cover it. Idempotent per reference.
+    func moveToSavings(_ money: Money, reference: String) async throws
+    /// Puts `money` back into the balance from Savings. Idempotent per reference.
+    func returnFromSavings(_ money: Money, reference: String) async throws
 }
 
 /// Simulated wallet: a lived-in sender by default, or empty. Never real money.
@@ -234,6 +240,22 @@ public actor StubWalletClient: WalletClient {
         applied.insert(reference)
         held[currency, default: 0] += money.minorUnits
         ledger.insert(WalletEntry(id: reference, kind: .refund, money: money, date: .now), at: 0)
+    }
+
+    public func moveToSavings(_ money: Money, reference: String) async throws {
+        if await gate.isFrozen { throw WalletError.accountFrozen }
+        guard let currency = money.asCurrency, !applied.contains(reference) else { return }
+        guard (held[currency] ?? 0) >= money.minorUnits else { throw WalletError.insufficientFunds }
+        applied.insert(reference)
+        held[currency, default: 0] -= money.minorUnits
+        ledger.insert(WalletEntry(id: reference, kind: .savings(.deposited), money: money, date: .now), at: 0)
+    }
+
+    public func returnFromSavings(_ money: Money, reference: String) async throws {
+        guard let currency = money.asCurrency, !applied.contains(reference) else { return }
+        applied.insert(reference)
+        held[currency, default: 0] += money.minorUnits
+        ledger.insert(WalletEntry(id: reference, kind: .savings(.withdrawn), money: money, date: .now), at: 0)
     }
 
     public func convert(from: Money, to: Money, reference: String) async throws {

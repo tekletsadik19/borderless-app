@@ -25,6 +25,22 @@ service PartnerAdaptersService {
   // side (telebirr, M-Pesa, Kacha, Yaya, bank).
   rpc InitiatePayout(InitiatePayoutRequest) returns (InitiatePayoutResponse);
   rpc GetPayoutStatus(GetPayoutStatusRequest) returns (GetPayoutStatusResponse);
+
+  // Deposit and Redeem move money into and out of the yield partner
+  // behind Savings. GetYieldBalance is what reconciliation compares
+  // with the ledger; GetYieldRate is a variable quote, not a promise.
+  rpc DepositYield(DepositYieldRequest) returns (DepositYieldResponse);
+  rpc RedeemYield(RedeemYieldRequest) returns (RedeemYieldResponse);
+  rpc GetYieldBalance(GetYieldBalanceRequest) returns (GetYieldBalanceResponse);
+  rpc GetYieldRate(GetYieldRateRequest) returns (GetYieldRateResponse);
+}
+
+// YieldStatus is the lifecycle state of a yield deposit or redemption.
+enum YieldStatus {
+  YIELD_STATUS_UNSPECIFIED = 0;
+  YIELD_STATUS_PENDING = 1;
+  YIELD_STATUS_SETTLED = 2;
+  YIELD_STATUS_FAILED = 3;
 }
 
 // PayInStatus is the lifecycle state of a pay-in.
@@ -104,4 +120,60 @@ message GetPayoutStatusResponse {
   PayoutStatus status = 2;
   bool simulated = 3;
   string failure_reason = 4;
+}
+
+message DepositYieldRequest {
+  string idempotency_key = 1;
+  // Which yield partner to use, e.g. "sim_yield".
+  string partner_id = 2;
+  borderless.common.v1.Money amount = 3;
+}
+
+message DepositYieldResponse {
+  string yield_id = 1;
+  YieldStatus status = 2;
+  bool simulated = 3;
+  // Set only when status is YIELD_STATUS_FAILED — a stable reason code
+  // (e.g. "PARTNER_UNREACHABLE", "DECLINED").
+  string failure_reason = 4;
+}
+
+message RedeemYieldRequest {
+  string idempotency_key = 1;
+  // Which yield partner to use, e.g. "sim_yield".
+  string partner_id = 2;
+  borderless.common.v1.Money amount = 3;
+}
+
+message RedeemYieldResponse {
+  string yield_id = 1;
+  YieldStatus status = 2;
+  bool simulated = 3;
+  // Set only when status is YIELD_STATUS_FAILED — a stable reason code
+  // (e.g. "PARTNER_UNREACHABLE", "DECLINED").
+  string failure_reason = 4;
+}
+
+message GetYieldBalanceRequest {
+  string partner_id = 1;
+  string currency_code = 2;
+}
+
+message GetYieldBalanceResponse {
+  borderless.common.v1.Money balance = 1;
+  bool simulated = 2;
+}
+
+message GetYieldRateRequest {
+  string partner_id = 1;
+  string currency_code = 2;
+}
+
+message GetYieldRateResponse {
+  // Annual rate in basis points (300 = 3.00%). Variable; never
+  // present it to a user without "variable" and the as_of time.
+  int32 annual_basis_points = 1;
+  string currency_code = 2;
+  int64 as_of_unix = 3;
+  bool simulated = 4;
 }

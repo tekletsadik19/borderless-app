@@ -75,6 +75,10 @@ func (r *Repository) PostEntries(ctx context.Context, entries []ledger.Entry) er
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := checkFunds(ctx, tx, entries); err != nil {
+		return err
+	}
+
 	const q = `
 		INSERT INTO ledger_entries
 			(id, transaction_id, account_id, amount_minor_units, currency, direction, idempotency_key)
@@ -102,5 +106,50 @@ func (r *Repository) PostEntries(ctx context.Context, entries []ledger.Entry) er
 		return fmt.Errorf("postgres: commit: %w", err)
 	}
 
+	return nil
+}
+
+// checkFunds enforces Entry.RequireSufficientFunds inside the posting's
+// own transaction. It locks each guarded account row first, so two
+// concurrent debits against one account serialize and the second sees
+// the first's effect. An entry that is already posted (a retry) is
+// skipped: it has already been subtracted from the balance, and
+// re-checking it would wrongly reject a successful post.
+func checkFunds(ctx context.Context, tx pgx.Tx, entries []ledger.Entry) error {
+	pending := map[string]int64{} // account -> debits in this posting not yet in the balance
+	locked := map[string]bool{}
+
+	for _, e := range entries {
+		if !e.RequireSufficientFunds {
+			continue
+		}
+		if !locked[e.AccountID] {
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, e.AccountID); err != nil {
+				return fmt.Errorf("postgres: lock account: %w", err)
+			}
+			locked[e.AccountID] = true
+		}
+
+		var posted bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM ledger_entries WHERE idempotency_key = $1 AND account_id = $2)`,
+			e.IdempotencyKey, e.AccountID).Scan(&posted); err != nil {
+			return fmt.Errorf("postgres: look up entry: %w", err)
+		}
+		if posted {
+			continue
+		}
+
+		var balance int64
+		if err := tx.QueryRow(ctx, `
+			SELECT COALESCE(SUM(CASE direction WHEN 'credit' THEN amount_minor_units ELSE -amount_minor_units END), 0)
+			FROM ledger_entries WHERE account_id = $1`, e.AccountID).Scan(&balance); err != nil {
+			return fmt.Errorf("postgres: account balance: %w", err)
+		}
+		pending[e.AccountID] += e.AmountMinorUnits
+		if balance < pending[e.AccountID] {
+			return ledger.ErrInsufficientFunds
+		}
+	}
 	return nil
 }

@@ -1,5 +1,7 @@
 go 1.26.6
 
+toolchain go1.26.10
+
 use (
 	./gen/go
 	./libs
@@ -8,6 +10,7 @@ use (
 	./services/ledger
 	./services/partner-adapters
 	./services/quotes-fx
+	./services/savings
 	./services/service-template
 	./services/transfers
 )

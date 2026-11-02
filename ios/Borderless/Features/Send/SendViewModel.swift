@@ -15,6 +15,7 @@ struct SendDependencies {
     var chatPay: any ChatPayClient = StubChatPayClient(recipients: [])
     var card: any CardClient = StubCardClient(wallet: StubWalletClient())
     var membership: any MembershipClient = StubMembershipClient()
+    var savings: any SavingsClient = StubSavingsClient.demo()
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
@@ -48,7 +49,9 @@ struct SendDependencies {
             bills: StubBillPayClient(gate: gate),
             chatPay: StubChatPayClient(recipients: chatPeople),
             card: StubCardClient(wallet: wallet),
-            membership: StubMembershipClient(gate: membershipGate)
+            membership: StubMembershipClient(gate: membershipGate),
+            // -DEBUG_SAVINGS_EMPTY: a funded wallet with nothing in Savings yet (the invitation card).
+            savings: empty || arguments.contains("-DEBUG_SAVINGS_EMPTY") ? StubSavingsClient(gate: gate) : StubSavingsClient.demo(gate: gate)
         )
     }
 }
@@ -155,6 +158,7 @@ final class SendViewModel {
     var splitClient: any SplitClient { deps.split }
     var potClient: any FamilyPotClient { deps.pot }
     var billsClient: any BillPayClient { deps.bills }
+    var savingsClient: any SavingsClient { deps.savings }
     var chatPayClient: any ChatPayClient { deps.chatPay }
     var transfersClient: any TransfersClient { deps.transfers }
     var cardClient: any CardClient { deps.card }

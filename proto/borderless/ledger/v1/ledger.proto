@@ -34,7 +34,7 @@ message EnsureAccountRequest {
   // internal accounts.
   string owner_id = 2;
   string currency = 3;
-  // "wallet", "settlement", "revenue" or "suspense".
+  // "wallet", "settlement", "revenue", "suspense" or "savings".
   string account_type = 4;
 }
 
@@ -51,6 +51,13 @@ message Entry {
   // Unique per (idempotency_key, account_id): the ledger's
   // never-post-twice guarantee.
   string idempotency_key = 5;
+  // Only valid on a DEBIT. When set, the ledger rejects the whole
+  // posting with FAILED_PRECONDITION if the debit would take the
+  // account's balance (credits minus debits) below zero. The check and
+  // the posting happen atomically under a lock on the account, so two
+  // concurrent debits cannot both pass. A retry of an entry that is
+  // already posted is never rejected.
+  bool require_sufficient_funds = 6;
 }
 
 message PostEntriesRequest {

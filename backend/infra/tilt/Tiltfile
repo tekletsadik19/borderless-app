@@ -31,6 +31,7 @@ k8s_yaml([
     "../k8s/base/quotes-fx.yaml",
     "../k8s/base/compliance.yaml",
     "../k8s/base/identity-auth.yaml",
+    "../k8s/base/savings.yaml",
 ])
 
 k8s_resource("postgres", labels=["infra"])
@@ -176,3 +177,22 @@ k8s_resource(
 # ledger's or transfers' k8s_resource block above is the documented
 # path to wiring a new service into this Tiltfile — see this
 # directory's README.
+
+docker_build(
+    "borderless/savings",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/savings/Dockerfile",
+    build_args = {"SERVICE": "savings"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/savings",
+    ],
+)
+k8s_resource(
+    "savings",
+    labels=["services"],
+    resource_deps=["postgres", "ledger", "partner-adapters", "compliance"],
+    port_forwards=["8084:8080"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8084 list)
+)

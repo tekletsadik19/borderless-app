@@ -78,7 +78,7 @@ type EnsureAccountRequest struct {
 	// internal accounts.
 	OwnerId  string `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
-	// "wallet", "settlement", "revenue" or "suspense".
+	// "wallet", "settlement", "revenue", "suspense" or "savings".
 	AccountType   string `protobuf:"bytes,4,opt,name=account_type,json=accountType,proto3" json:"account_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -196,8 +196,15 @@ type Entry struct {
 	// Unique per (idempotency_key, account_id): the ledger's
 	// never-post-twice guarantee.
 	IdempotencyKey string `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Only valid on a DEBIT. When set, the ledger rejects the whole
+	// posting with FAILED_PRECONDITION if the debit would take the
+	// account's balance (credits minus debits) below zero. The check and
+	// the posting happen atomically under a lock on the account, so two
+	// concurrent debits cannot both pass. A retry of an entry that is
+	// already posted is never rejected.
+	RequireSufficientFunds bool `protobuf:"varint,6,opt,name=require_sufficient_funds,json=requireSufficientFunds,proto3" json:"require_sufficient_funds,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Entry) Reset() {
@@ -263,6 +270,13 @@ func (x *Entry) GetIdempotencyKey() string {
 		return x.IdempotencyKey
 	}
 	return ""
+}
+
+func (x *Entry) GetRequireSufficientFunds() bool {
+	if x != nil {
+		return x.RequireSufficientFunds
+	}
+	return false
 }
 
 type PostEntriesRequest struct {
@@ -366,14 +380,15 @@ const file_borderless_ledger_v1_ledger_proto_rawDesc = "" +
 	"\faccount_type\x18\x04 \x01(\tR\vaccountType\"6\n" +
 	"\x15EnsureAccountResponse\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountId\"\xd8\x01\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"\x92\x02\n" +
 	"\x05Entry\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12,\n" +
 	"\x12amount_minor_units\x18\x02 \x01(\x03R\x10amountMinorUnits\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12=\n" +
 	"\tdirection\x18\x04 \x01(\x0e2\x1f.borderless.ledger.v1.DirectionR\tdirection\x12'\n" +
-	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"r\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\x128\n" +
+	"\x18require_sufficient_funds\x18\x06 \x01(\bR\x16requireSufficientFunds\"r\n" +
 	"\x12PostEntriesRequest\x12%\n" +
 	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId\x125\n" +
 	"\aentries\x18\x02 \x03(\v2\x1b.borderless.ledger.v1.EntryR\aentries\"\x15\n" +

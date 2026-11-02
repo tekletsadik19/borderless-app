@@ -69,11 +69,13 @@ struct MainTabView: View {
         case profile
         case pickCurrency
         case card
+        case savings
+        case savingsAdd(Int?)
 
         /// The "more ways to send" destinations are whole pages, shown full screen. Everything else is a sheet.
         var isPage: Bool {
             switch self {
-            case .recurring, .split, .familyPot, .bills, .rateAlerts, .card: true
+            case .recurring, .split, .familyPot, .bills, .rateAlerts, .card, .savings, .savingsAdd: true
             default: false
             }
         }
@@ -94,6 +96,8 @@ struct MainTabView: View {
             case .profile: "profile"
             case .pickCurrency: "pickCurrency"
             case .card: "card"
+            case .savings: "savings"
+            case .savingsAdd: "savingsAdd"
             case .receipt(let transfer): transfer.id
             }
         }
@@ -135,6 +139,15 @@ struct MainTabView: View {
         }
     }
 
+    private func savingsModel() -> SavingsViewModel {
+        SavingsViewModel(
+            client: model.send.savingsClient, wallet: model.send.walletClient,
+            balances: { [send = model.send] in send.state.balances },
+            reload: { [send = model.send] in await send.loadBalances() },
+            confirm: { [model] reason in await model.confirmMoneyMove(reason: reason) }
+        )
+    }
+
     /// Routes what Home asks for. Only Send and Recipients exist so far; the
     /// rest say so honestly instead of dead-ending.
     private func handle(_ action: HomeAction) async {
@@ -174,6 +187,8 @@ struct MainTabView: View {
         case .service(.bills): sheet = frozen ? .frozen : .bills
         case .service(.split): sheet = frozen ? .frozen : .split
         case .service(.card): sheet = .card
+        case .service(.savings): sheet = frozen ? .frozen : .savings
+        case .savingsAdd(let euros): sheet = frozen ? .frozen : .savingsAdd(euros)
         case .service(let service): sheet = .comingSoon(service.title)
         }
     }
@@ -275,7 +290,7 @@ struct MainTabView: View {
                 ChatView(model: ChatViewModel(transferID: transfer?.id, transferSummary: transfer.map(ChatViewModel.summary(of:))))
             case .report(let transfer):
                 ReportProblemView(transfers: model.send.transfers, prefill: transfer)
-            case .card, .bills, .rateAlerts, .familyPot, .split, .recurring:
+            case .card, .bills, .rateAlerts, .familyPot, .split, .recurring, .savings, .savingsAdd:
                 EmptyView()
             case .receipt(let transfer):
                 // Look the transfer up live so a review that changes while the sheet is open shows at once.
@@ -295,6 +310,10 @@ struct MainTabView: View {
                 BillPayView(model: BillPayViewModel(client: model.send.billsClient, wallet: model.send.walletClient, flags: flags, balance: model.send.state.balances.balance(in: .eur)))
             case .rateAlerts:
                 RateAlertsView()
+            case .savings:
+                SavingsView(model: savingsModel())
+            case .savingsAdd(let euros):
+                SavingsView(model: savingsModel(), startAdding: euros ?? 0)
             case .familyPot:
                 FamilyPotView(model: FamilyPotViewModel(client: model.send.potClient, wallet: model.send.walletClient))
             case .split:
@@ -331,6 +350,7 @@ struct MainTabView: View {
         // Design review: -DEBUG_OPEN_ADD_MONEY 100 / -DEBUG_OPEN_CONVERT 100 open a flow with an amount typed.
         .task {
             let args = ProcessInfo.processInfo.arguments
+            if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_SAVINGS") { sheet = .savings }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_CHAT") { sheet = .chat(nil) }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_MESSAGES") { await model.send.loadRecipientsIfNeeded(); if let mom = model.send.state.recipients.first { chatDestination = .recipient(mom) } }
             if ProcessInfo.processInfo.arguments.contains("-DEBUG_OPEN_RECURRING") { sheet = .recurring(nil) }

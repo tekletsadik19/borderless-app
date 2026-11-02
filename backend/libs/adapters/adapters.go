@@ -147,3 +147,50 @@ type BillPaymentResult struct {
 type BillerAdapter interface {
 	PayBill(ctx context.Context, req BillPaymentRequest) (BillPaymentResult, error)
 }
+
+// YieldRequest describes moving money into or out of the yield partner
+// that backs Savings. Used for both deposits and redemptions.
+type YieldRequest struct {
+	IdempotencyKey string
+	PartnerID      string
+	Amount         Money
+}
+
+// YieldStatus is the lifecycle state of a YieldRequest.
+type YieldStatus string
+
+// YieldStatus values a YieldAdapter reports.
+const (
+	YieldStatusPending YieldStatus = "PENDING"
+	YieldStatusSettled YieldStatus = "SETTLED"
+	YieldStatusFailed  YieldStatus = "FAILED"
+)
+
+// YieldResult is what a YieldAdapter returns for Deposit and Redeem.
+type YieldResult struct {
+	YieldID   string
+	Status    YieldStatus
+	Simulated bool
+}
+
+// YieldRate is the partner's current variable rate. It is a quote, not
+// a promise — callers must show it as variable and as of AsOfUnix.
+type YieldRate struct {
+	// AnnualBasisPoints is the annual rate in basis points (300 = 3.00%).
+	AnnualBasisPoints int32
+	Currency          string // ISO 4217
+	AsOfUnix          int64
+	Simulated         bool
+}
+
+// YieldAdapter is the boundary to the regulated yield partner (money
+// market fund, partner bank savings product) behind Savings.
+// Implemented once per partner plus one simulated implementation.
+type YieldAdapter interface {
+	Deposit(ctx context.Context, req YieldRequest) (YieldResult, error)
+	Redeem(ctx context.Context, req YieldRequest) (YieldResult, error)
+	// GetBalance returns the partner-side balance for partnerID in
+	// currency; reconciliation compares it with the ledger.
+	GetBalance(ctx context.Context, partnerID, currency string) (Money, error)
+	GetRate(ctx context.Context, partnerID, currency string) (YieldRate, error)
+}

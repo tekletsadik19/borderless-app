@@ -13,6 +13,8 @@ struct BorderlessApp: App {
         let store = KeychainSessionStore()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_SESSION") { store.clear() }
+        // So a UI test always starts with the Savings invitation showing.
+        if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_PROMO") { UserDefaults.standard.removeObject(forKey: "savings.promo.dismissed") }
         // Design review: start already signed in (verified, no Face ID prompt).
         if ProcessInfo.processInfo.arguments.contains("-DEBUG_SEED_SESSION") {
             // -DEBUG_VERIFICATION notStarted|pending shows Home before verification.

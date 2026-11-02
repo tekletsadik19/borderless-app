@@ -36,6 +36,12 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
     }
 
+    func testSavingsAudit() throws {
+        let app = launch("-DEBUG_OPEN_SAVINGS")
+        XCTAssertTrue(app.staticTexts["Earn while your money waits."].waitForExistence(timeout: 10))
+        try audit(app)
+    }
+
     func testHomeAudit() throws {
         let app = launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 8))

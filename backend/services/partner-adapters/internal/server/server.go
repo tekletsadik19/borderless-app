@@ -37,11 +37,17 @@ type Server struct {
 	Registry      *registry.Registry
 	RegistryStore registry.Store
 	Transactions  *postgres.TransactionsStore
+
+	// Yield is the yield-partner adapter. It is long-lived, not built
+	// per call like the pay-in/payout adapters, because the simulated
+	// implementation holds partner balances in memory. Yield moves are
+	// not persisted yet: the savings service's ledger is the record.
+	Yield adapters.YieldAdapter
 }
 
 // New returns a Server wired to the given registry and transaction store.
 func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore) *Server {
-	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions}
+	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store)}
 }
 
 var _ partneradaptersv1.PartnerAdaptersServiceServer = (*Server)(nil)

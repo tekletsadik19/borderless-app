@@ -182,3 +182,18 @@ func TestEnsureAccount_ReturnsExistingForSameIdentity(t *testing.T) {
 		t.Fatalf("EnsureAccount() returned %q then %q for the same identity, want the same account", first, second)
 	}
 }
+
+func TestPost_RequireSufficientFundsOnCredit_Rejected(t *testing.T) {
+	repo := newFakeRepository()
+	l := New(repo)
+
+	entries := balancedEURPair(t, "tx-1", 100, "idem-1")
+	entries[1].RequireSufficientFunds = true // the credit leg
+
+	if err := l.Post(context.Background(), entries); !errors.Is(err, ErrInvalidEntry) {
+		t.Fatalf("Post() error = %v, want ErrInvalidEntry", err)
+	}
+	if len(repo.entries) != 0 {
+		t.Fatalf("persisted %d entries for an invalid posting, want 0", len(repo.entries))
+	}
+}

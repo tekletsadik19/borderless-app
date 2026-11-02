@@ -64,6 +64,12 @@ var (
 // always simulate latency before returning (respecting context
 // cancellation).
 func resolveOutcome(ctx context.Context, resolver registry.Store, capability, partnerID, targetRef string, latency LatencyProfile) error {
+	return resolveOutcomeRate(ctx, resolver, capability, partnerID, targetRef, latency, BaselineFailureRate)
+}
+
+// resolveOutcomeRate is resolveOutcome with an explicit baseline
+// failure rate, so a caller (and its tests) can pin it to 0.
+func resolveOutcomeRate(ctx context.Context, resolver registry.Store, capability, partnerID, targetRef string, latency LatencyProfile, failureRate float64) error {
 	scenario, forced, err := resolver.ActiveScenario(ctx, capability, partnerID, targetRef)
 	if err != nil {
 		return err
@@ -92,7 +98,7 @@ func resolveOutcome(ctx context.Context, resolver registry.Store, capability, pa
 		return err
 	}
 
-	if !forced && rand.Float64() < BaselineFailureRate { //nolint:gosec // simulator, not a security-relevant RNG use
+	if !forced && rand.Float64() < failureRate { //nolint:gosec // simulator, not a security-relevant RNG use
 		return ErrPartnerUnreachable
 	}
 

@@ -70,13 +70,17 @@ func (s *Server) PostEntries(ctx context.Context, req *ledgerv1.PostEntriesReque
 			Currency:         e.GetCurrency(),
 			Direction:        dir,
 			IdempotencyKey:   e.GetIdempotencyKey(),
+
+			RequireSufficientFunds: e.GetRequireSufficientFunds(),
 		})
 	}
 
 	err := s.Ledger.Post(ctx, entries)
 	switch {
-	case errors.Is(err, ledger.ErrUnbalancedTransaction), errors.Is(err, ledger.ErrNoEntries):
+	case errors.Is(err, ledger.ErrUnbalancedTransaction), errors.Is(err, ledger.ErrNoEntries), errors.Is(err, ledger.ErrInvalidEntry):
 		return nil, status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, ledger.ErrInsufficientFunds):
+		return nil, status.Error(codes.FailedPrecondition, ledger.ErrInsufficientFunds.Error())
 	case err != nil:
 		return nil, status.Errorf(codes.Internal, "post entries: %v", err)
 	}

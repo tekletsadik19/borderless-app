@@ -698,7 +698,27 @@
 
     },
     "Add" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ያክሉ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dabali"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወስኹ"
+          }
+        }
+      }
     },
     "Add %@" : {
       "extractionState" : "stale",
@@ -7038,7 +7058,27 @@
 
     },
     "Savings" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoo"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ"
+          }
+        }
+      }
     },
     "Say hello to %@" : {
       "localizations" : {
@@ -12252,6 +12292,1156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ምስዳዳትካ ኣብዚ ክርኣዩ እዮም።"
+          }
+        }
+      }
+    },
+    "Earn while it waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ገንዘብዎ ሲጠብቅ ያትርፉ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utuu eegaa jiruu argadhu"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ገንዘብኩም ኣብ ዝጽበየሉ እዋን ረብሓ ርከቡ"
+          }
+        }
+      }
+    },
+    "Earn while your money waits." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ገንዘብዎ ሲጠብቅ ያትርፉ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maallaqni kee utuu eegaa jiruu argadhu."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ገንዘብኩም ኣብ ዝጽበየሉ እዋን ረብሓ ርከቡ።"
+          }
+        }
+      }
+    },
+    "Savings balance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቁጠባ ሂሳብ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haalli qusannoo"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ ቁጠባ ሚዛን"
+          }
+        }
+      }
+    },
+    "%@ a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ በዓመት"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ waggaatti"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ኣብ ዓመት"
+          }
+        }
+      }
+    },
+    "The rate isn't available right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ዋጋው አሁን አይገኝም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sadarkaan kun amma hin argamu."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እቲ ምጣኔ ሕጂ የለን።"
+          }
+        }
+      }
+    },
+    "Variable rate, as of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ተለዋዋጭ ዋጋ፣ እስከ %@"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sadarkaa jijjiiramuu danda'u, %@ eegalee"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ተለዋዋጢ ምጣኔ፡ ካብ %@"
+          }
+        }
+      }
+    },
+    "Put idle money to work" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ስራ ፈት ገንዘብዎን ያሰሩ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maallaqa hojii malee jiru hojii irra oolchi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ዘይሰርሕ ገንዘብኩም ኣሰርሑ"
+          }
+        }
+      }
+    },
+    "Money you move here earns a variable rate while it waits. Move it back to your balance any time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወደዚህ የሚያስተላልፉት ገንዘብ ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል። በማንኛውም ጊዜ ወደ ሂሳብዎ ይመልሱት።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maallaqni as galchitu utuu eegaa jiruu gatii jijjiiramuu danda'u argata. Yeroo kamiyyuu gara herrega keetii deebisi."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብዚ ዘእትዎ ገንዘብ ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ይረክብ። ኣብ ዝኾነ ግዜ ናብ ሚዛንኩም መልሱዎ።"
+          }
+        }
+      }
+    },
+    "We couldn't load your Savings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባዎን መጫን አልቻልንም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoo kee fe'uu hin dandeenye."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባኹም ከነምጽእ ኣይከኣልናን።"
+          }
+        }
+      }
+    },
+    "Add to Savings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወደ ቁጠባ ያክሉ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannootti dabali"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብ ቁጠባ ወስኹ"
+          }
+        }
+      }
+    },
+    "Withdraw" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ያውጡ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Baasi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣውጽኡ"
+          }
+        }
+      }
+    },
+    "Earned this month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በዚህ ወር የተገኘ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ji'a kana keessatti argame"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብዚ ወርሒ ዝተረኽበ"
+          }
+        }
+      }
+    },
+    "The rate is variable and can change. It isn't guaranteed. You can move your money back to your balance whenever you like." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ዋጋው ተለዋዋጭ ነው እና ሊቀየር ይችላል። ዋስትና የለውም። ገንዘብዎን በፈለጉት ጊዜ ወደ ሂሳብዎ መመለስ ይችላሉ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sadarkaan kun jijjiiramuu danda'a. Mirkanaa'aa miti. Yeroo barbaaddetti maallaqa kee gara herrega keetii deebisuu dandeessa."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እቲ ምጣኔ ተለዋዋጢ እዩ፣ ክቕየር ይኽእል። ሓላፍነት የብሉን። ገንዘብኩም ኣብ ዝደለኹምዎ እዋን ናብ ሚዛንኩም ክትመልሱ ትኽእሉ።"
+          }
+        }
+      }
+    },
+    "Moves from your balance. You can take it back any time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከሂሳብዎ ይተላለፋል። በማንኛውም ጊዜ መልሰው ማውጣት ይችላሉ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herrega keetii kaʼa. Yeroo kamiyyuu deebisuu dandeessa."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ካብ ሚዛንኩም ይሕልፍ። ኣብ ዝኾነ ግዜ ክትመልስዎ ትኽእሉ።"
+          }
+        }
+      }
+    },
+    "Goes back to your balance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወደ ሂሳብዎ ይመለሳል።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gara herrega keetii deebi'a."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብ ሚዛንኩም ይምለስ።"
+          }
+        }
+      }
+    },
+    "In your balance: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በሂሳብዎ ውስጥ፦ %@"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herrega kee keessa: %@"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ሚዛንኩም፦ %@"
+          }
+        }
+      }
+    },
+    "In Savings: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በቁጠባ ውስጥ፦ %@"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoo keessa: %@"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ቁጠባ፦ %@"
+          }
+        }
+      }
+    },
+    "Max" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከፍተኛ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Olaanaa"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ልዑል"
+          }
+        }
+      }
+    },
+    "Moved to Savings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወደ ቁጠባ ተላልፏል"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannootti dabalame"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብ ቁጠባ ተሓሊፉ"
+          }
+        }
+      }
+    },
+    "Withdrawn from Savings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከቁጠባ ወጥቷል"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoo keessaa baafame"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ካብ ቁጠባ ወጺኡ"
+          }
+        }
+      }
+    },
+    "Your balance doesn't hold that much." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሂሳብዎ ያን ያህል የለውም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herregni kee hamma sana hin qabu."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሚዛንኩም ከምኡ ዝኣክል የብሉን።"
+          }
+        }
+      }
+    },
+    "Your account is on hold, so nothing can move right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "መለያዎ ተይዟል፣ ስለዚህ አሁን ምንም ማንቀሳቀስ አይቻልም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herregni kee dhaabameera, kanaaf amma homtuu socho'uu hin danda'u."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሕሳብኩም ተሓዚ ስለዘሎ ሕጂ ዋላ ሓንቲ ክሰጋገር ኣይከኣልን።"
+          }
+        }
+      }
+    },
+    "We couldn't reach Savings. Nothing was moved, so you can try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባን ማግኘት አልቻልንም። ምንም አልተንቀሳቀሰም፣ ስለዚህ እንደገና መሞከር ይችላሉ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoo qunnamuu hin dandeenye. Homtuu hin socho'ine, kanaaf irra deebi'ii yaaluu dandeessa."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብ ቁጠባ ክንበጽሕ ኣይከኣልናን። ዋላ ሓንቲ ኣይተሰጋገረትን፣ ስለዚ ከም ብሓድሽ ክትፍትኑ ትኽእሉ።"
+          }
+        }
+      }
+    },
+    "Savings doesn't hold that much." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ ያን ያህል የለውም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoon hamma sana hin qabu."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ ከምኡ ዝኣክል የብሉን።"
+          }
+        }
+      }
+    },
+    "Savings is busy right now. Your money hasn't moved. Try again in a moment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ አሁን ስራ በዝቶበታል። ገንዘብዎ አልተንቀሳቀሰም። ከትንሽ ጊዜ በኋላ እንደገና ይሞክሩ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoon amma hojii irra jira. Maallaqni kee hin socho'ine. Yeroo muraasa booda irra deebi'ii yaali."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ ሕጂ ተጸሚዱ ኣሎ። ገንዘብኩም ኣይተሰጋገረን። ድሕሪ ቁሩብ ከም ብሓድሽ ፈትኑ።"
+          }
+        }
+      }
+    },
+    "That move was declined. Your money hasn't moved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ይህ ዝውውር ተቀባይነት አላገኘም። ገንዘብዎ አልተንቀሳቀሰም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sochiin kun hin fudhatamne. Maallaqni kee hin socho'ine."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እቲ ምሰጋገር ኣይተቐበለን። ገንዘብኩም ኣይተሰጋገረን።"
+          }
+        }
+      }
+    },
+    "That didn't go through. Your money hasn't moved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ይህ አልተሳካም። ገንዘብዎ አልተንቀሳቀሰም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kun hin milkoofne. Maallaqni kee hin socho'ine."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "እዚ ኣይሰለጠን። ገንዘብኩም ኣይተሰጋገረን።"
+          }
+        }
+      }
+    },
+    "Confirm adding to Savings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወደ ቁጠባ መጨመሩን ያረጋግጡ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannootti dabaluu mirkaneessi."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብ ቁጠባ ምውሳኽ ኣረጋግጹ።"
+          }
+        }
+      }
+    },
+    "Confirm withdrawing from Savings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከቁጠባ ማውጣቱን ያረጋግጡ።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusannoo keessaa baasuu mirkaneessi."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ካብ ቁጠባ ምውጻእ ኣረጋግጹ።"
+          }
+        }
+      }
+    },
+    "That wasn't confirmed, so nothing moved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "አልተረጋገጠም፣ ስለዚህ ምንም አልተንቀሳቀሰም።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hin mirkanaa'ne, kanaaf homtuu hin socho'ine."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣይተረጋገጸን፣ ስለዚ ዋላ ሓንቲ ኣይተሰጋገረትን።"
+          }
+        }
+      }
+    },
+    "%@ added to Savings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ወደ ቁጠባ ተጨምሯል"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Qusannootti dabalame"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ናብ ቁጠባ ተወሲኹ"
+          }
+        }
+      }
+    },
+    "%@ withdrawn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ወጥቷል"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ baafame"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ወጺኡ"
+          }
+        }
+      }
+    },
+    "Your Savings balance is now %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የቁጠባ ሂሳብዎ አሁን %@ ነው።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haalli qusannoo kee amma %@ dha."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናይ ቁጠባ ሚዛንኩም ሕጂ %@ እዩ።"
+          }
+        }
+      }
+    },
+    "It's back in your balance. Savings now holds %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወደ ሂሳብዎ ተመልሷል። ቁጠባ አሁን %@ ይዟል።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gara herrega keetii deebi'eera. Qusannoon amma %@ qaba."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ናብ ሚዛንኩም ተመሊሱ። ቁጠባ ሕጂ %@ ሒዙ።"
+          }
+        }
+      }
+    },
+    "Withdraw more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ተጨማሪ ያውጡ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dabalataan baasi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ተወሳኺ ኣውጽኡ"
+          }
+        }
+      }
+    },
+    "%@ a year, variable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ በዓመት፣ ተለዋዋጭ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ waggaatti, jijjiiramuu danda'a"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ኣብ ዓመት፡ ተለዋዋጢ"
+          }
+        }
+      }
+    },
+    "About a year, at today's rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በዓመት ገደማ፣ በዛሬው ዋጋ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Waggaatti dhiyoo, sadarkaa har'aatiin"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ዓመት ዳርጋ፡ ብናይ ሎሚ ምጣኔ"
+          }
+        }
+      }
+    },
+    "Daily earnings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "የየቀኑ ገቢ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Galii guyyaa guyyaa"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ዕለታዊ ኣታዊ"
+          }
+        }
+      }
+    },
+    "Show every day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሁሉንም ቀናት አሳይ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guyyaa hunda agarsiisi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኩሉ መዓልቲ ኣርእይ"
+          }
+        }
+      }
+    },
+    "Hide every day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቀናትን ደብቅ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guyyoota dhoksi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "መዓልታት ሕባእ"
+          }
+        }
+      }
+    },
+    "About %@ a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በዓመት ገደማ %@"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Waggaatti dhiyoo %@"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ዓመት ዳርጋ %@"
+          }
+        }
+      }
+    },
+    "At today's rate. It can change." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በዛሬው ዋጋ። ሊቀየር ይችላል።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sadarkaa har'aatiin. Jijjiiramuu danda'a."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ብናይ ሎሚ ምጣኔ። ክቕየር ይኽእል።"
+          }
+        }
+      }
+    },
+    "Earns a variable rate while it waits." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utuu eegaa jiruu gatii jijjiiramuu danda'u argata."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ይረክብ።"
+          }
+        }
+      }
+    },
+    "Back in your balance right away." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ወዲያውኑ ወደ ሂሳብዎ ይመለሳል።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Battaluma gara herrega keetii deebi'a."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቀልጢፉ ናብ ሚዛንኩም ይምለስ።"
+          }
+        }
+      }
+    },
+    "It stops earning from now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ከአሁን ጀምሮ መገኘቱን ያቆማል።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Amma irraa kaasee argachuu dhaabata."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ካብ ሕጂ ምርካብ የቋርጽ።"
+          }
+        }
+      }
+    },
+    "Earn %@ a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "በዓመት %@ ያግኙ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Waggaatti %@ argadhu"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ዓመት %@ ርከቡ"
+          }
+        }
+      }
+    },
+    "Earn a variable rate while it waits. Take it back any time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ገንዘብዎ ሲጠብቅ ተለዋዋጭ ትርፍ ያግኙ። በማንኛውም ጊዜ መልሰው ይውሰዱት።"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utuu eegaa jiruu gatii jijjiiramuu danda'u argadhu. Yeroo kamiyyuu deebisii fudhadhu."
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ርከቡ። ኣብ ዝኾነ ግዜ ተመሊስኩም ውሰዱ።"
+          }
+        }
+      }
+    },
+    "Start saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ቁጠባ ይጀምሩ"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qusachuu jalqabi"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ምቕታጥ ጀምሩ"
+          }
+        }
+      }
+    },
+    "%@ earns about %@ a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ በዓመት ገደማ %@ ያስገኛል"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ waggaatti dhiyoo %@ argamsiisa"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ኣብ ዓመት ዳርጋ %@ የትርፍ"
+          }
+        }
+      }
+    },
+    "%@ this month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ በዚህ ወር"
+          }
+        },
+        "om" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ji'a kana"
+          }
+        },
+        "ti" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ኣብዚ ወርሒ"
           }
         }
       }

@@ -59,12 +59,12 @@ final class SendClientsTests: XCTestCase {
         let recipient = Recipient(id: "r", rail: .telebirr, accountReference: "0911223344", displayName: "Mom", resolvedName: "Abebe Kebede")
         let unlocked = try await quotes.getQuote(send: .eur(20_000))
         do {
-            _ = try await transfers.create(idempotencyKey: "k", quote: unlocked, recipient: recipient)
+            _ = try await transfers.create(idempotencyKey: "k", quote: unlocked, recipient: recipient, purpose: .family, payIn: .bank)
             XCTFail("an unlocked quote must be refused")
         } catch { XCTAssertEqual(error as? TransferError, .quoteExpired) }
         let locked = try await quotes.lockRate(quoteID: unlocked.id)
-        let first = try await transfers.create(idempotencyKey: "k", quote: locked, recipient: recipient)
-        let retry = try await transfers.create(idempotencyKey: "k", quote: locked, recipient: recipient)
+        let first = try await transfers.create(idempotencyKey: "k", quote: locked, recipient: recipient, purpose: .family, payIn: .bank)
+        let retry = try await transfers.create(idempotencyKey: "k", quote: locked, recipient: recipient, purpose: .family, payIn: .bank)
         XCTAssertEqual(first.id, retry.id)
     }
 
@@ -72,7 +72,7 @@ final class SendClientsTests: XCTestCase {
         let transfers = StubTransfersClient(step: .zero, holdDuration: .zero)
         let recipient = Recipient(id: "r", rail: .mpesa, accountReference: "0911223344", displayName: "Mom", resolvedName: "X")
         let quote = Quote(id: "q", send: .eur(20_000), fee: .eur(300), rate: 165, receive: .etb(3_250_500), validFor: .seconds(900), isLocked: true)
-        let transfer = try await transfers.create(idempotencyKey: "a", quote: quote, recipient: recipient)
+        let transfer = try await transfers.create(idempotencyKey: "a", quote: quote, recipient: recipient, purpose: .family, payIn: .bank)
         var seen: [TransferStatus] = []
         for await update in transfers.updates(for: transfer) { seen.append(update.status) }
         XCTAssertEqual(seen, [.complianceReview, .payInPending, .payInSettled, .payoutPending, .completed])
@@ -82,7 +82,7 @@ final class SendClientsTests: XCTestCase {
         let transfers = StubTransfersClient(step: .zero, holdDuration: .zero)
         let recipient = Recipient(id: "r", rail: .telebirr, accountReference: "0911223999", displayName: "Mom", resolvedName: "X")
         let quote = Quote(id: "q", send: .eur(5_000), fee: .eur(75), rate: 165, receive: .etb(812_625), validFor: .seconds(900), isLocked: true)
-        let transfer = try await transfers.create(idempotencyKey: "b", quote: quote, recipient: recipient)
+        let transfer = try await transfers.create(idempotencyKey: "b", quote: quote, recipient: recipient, purpose: .family, payIn: .bank)
         var last: TransferStatus?
         for await update in transfers.updates(for: transfer) { last = update.status }
         XCTAssertEqual(last, .refunded)

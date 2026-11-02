@@ -4,6 +4,8 @@
 /// `design/icons/icons.json`, never by hand here.
 public enum PhIcon: String, CaseIterable, Sendable {
     case addressBook = "address-book"
+    case piggyBank = "piggy-bank"
+    case trendUp = "trend-up"
     case arrowUUpLeft = "arrow-u-up-left"
     case asterisk = "asterisk"
     case arrowsSplit = "arrows-split"
@@ -53,6 +55,8 @@ extension PhIcon {
     /// Every icon with the weights that were vendored for it.
     static let available: [(icon: PhIcon, weights: [PhWeight])] = [
         (.addressBook, [.regular, .fill]),
+        (.piggyBank, [.regular, .fill]),
+        (.trendUp, [.bold]),
         (.arrowUUpLeft, [.bold]),
         (.asterisk, [.bold]),
         (.arrowsSplit, [.regular]),
