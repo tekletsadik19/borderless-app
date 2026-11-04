@@ -58,8 +58,9 @@ final class SiriIntentsTests: XCTestCase {
         XCTAssertEqual(byNickname.map(\.name), ["Mom"])
         let byHolder = try await query.entities(matching: "Dawit")
         XCTAssertEqual(byHolder.map(\.id), ["demo-dawit"])
+        // No match: everyone is offered, so Siri can ask which one.
         let none = try await query.entities(matching: "nobody")
-        XCTAssertTrue(none.isEmpty)
+        XCTAssertEqual(Set(none.map(\.id)), Set(StubRecipientsClient.demoRecipients.map(\.id)))
     }
 
     func testEntityDoesNotExposeTheAccountNumber() {
@@ -156,5 +157,14 @@ final class SiriIntentsTests: XCTestCase {
         SiriBridge.shared.attach(model)
         let rate = await SiriBridge.shared.rate(for: .usd)
         XCTAssertEqual(rate, Currency.usd.etbRate)
+    }
+
+    // MARK: Savings
+
+    func testSavingsBalanceIsSpokenOnlyWhenSignedIn() async {
+        let model = makeModel(store: signedIn())
+        SiriBridge.shared.attach(model)
+        let balance = await SiriBridge.shared.savingsBalance()
+        XCTAssertNotNil(balance)
     }
 }

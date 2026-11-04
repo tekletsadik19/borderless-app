@@ -64,4 +64,11 @@ final class SiriBridge {
         guard let client = model?.send.quotesClient else { return nil }
         return try? await client.getQuote(send: Money(minorUnits: 10_000, currency: currency.code)).rate
     }
+
+    /// Savings balance for a voice answer. Nil with no signed-in session, so
+    /// a locked or signed-out app never speaks a balance.
+    func savingsBalance() async -> Money? {
+        guard let model, await model.hasSessionForSystem() else { return nil }
+        return try? await model.send.savingsClient.overview().balance
+    }
 }

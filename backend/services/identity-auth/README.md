@@ -9,7 +9,8 @@ the EdDSA access tokens every other service verifies. See
 
 Implemented and tested end to end: OTP sign-up/login, PIN, biometric
 (device-bound) login, rotating refresh tokens, device management,
-account freeze, and token introspection. **Not production-ready**: real
+signed-in PIN change, account freeze, and token introspection, served to
+mobile apps over the Connect protocol. **Not production-ready**: real
 SMS/email delivery and real App Attest / Play Integrity verification
 need vendor credentials, so those are simulated and the service refuses
 to start unless `AUTH_ENV=development` (see "Configuration").
@@ -33,7 +34,13 @@ to start unless `AUTH_ENV=development` (see "Configuration").
 6. `ResetPin` (forgot passcode): after OTP or Apple verification of an
    existing account, sets a new PIN, clears any lockout, revokes **every**
    existing session (devices stay bound) and opens a fresh session.
-7. `FreezeAccount` revokes every session and device at once; access
+7. `ChangePin` (signed in): verifies the current PIN against the same
+   failure counter and 15-minute lockout as login, then sets the new one
+   and ends every *other* session. Refusals (wrong current with attempts
+   left, locked with retry time, weak new, same as current) are returned in
+   the response rather than as errors, so the app can explain them. A
+   refusal about the *new* PIN never counts as a failed attempt.
+8. `FreezeAccount` revokes every session and device at once; access
    tokens stop working on the next request (see below).
 
 ## Security design
@@ -48,6 +55,18 @@ to start unless `AUTH_ENV=development` (see "Configuration").
 | Device binding | Ed25519 proof of possession over a server-issued single-use challenge; one public key can be bound once |
 | Errors | Coarse on purpose: wrong/expired/unknown all return `Unauthenticated` |
 
+## Transports
+
+| Port | Protocol | Exposes | For |
+| --- | --- | --- | --- |
+| `PORT` (8080) | gRPC | `IdentityService`, `TokenIntrospectionService` | other services |
+| `HTTP_PORT` (8081) | Connect (unary, `application/proto`) over HTTP | `IdentityService` only; `/healthz` | iOS and Android |
+
+`internal/connectbridge` serves the generated gRPC service descriptors over
+the Connect protocol, running the same handlers and the same auth
+interceptor, so behaviour and error mapping exist once. Introspection is
+deliberately not on the public port. TLS terminates at the ingress.
+
 ## Layout
 
 ```
@@ -59,6 +78,8 @@ internal/apple/      Sign in with Apple token verification + cached JWKS
 internal/auth/       domain service + Store port (unit-tested with an in-memory store)
 internal/postgres/   pool, embedded migrations, Store implementation
 internal/server/     gRPC handlers, auth interceptor, error mapping
+internal/connectbridge/  Connect-protocol HTTP front for the gRPC service
+e2e/                 end-to-end tests against the running docker-compose stack
 ```
 
 ## Configuration
@@ -70,7 +91,21 @@ internal/server/     gRPC handlers, auth interceptor, error mapping
 | `JWT_PRIVATE_KEY_PEM` | outside dev | PKCS#8 Ed25519 private key |
 | `APPLE_CLIENT_ID` | no | app bundle ID; enables Sign in with Apple |
 | `AUTH_ENV` | dev only | `development` enables ephemeral key, logged OTPs, simulated attestation |
-| `PORT` | no | default 8080 |
+| `PORT` | no | gRPC port, default 8080 |
+| `HTTP_PORT` | no | Connect HTTP port, default 8081 |
+| `OTP_RESEND_COOLDOWN_SECONDS` | dev only | shortens the 60s resend cooldown so automated flows can run |
+
+## Running it locally
+
+```
+docker compose -f backend/docker-compose.yml up --build -d   # Postgres + identity-auth
+curl http://127.0.0.1:8081/healthz
+docker compose -f backend/docker-compose.yml logs identity-auth   # OTPs appear here in dev
+```
+
+The iOS app uses it when launched with `-AUTH_BASE_URL http://127.0.0.1:8081`
+(Debug builds only). Release builds read `BorderlessAuthURL` from Info.plist
+and accept https only; with neither, the app falls back to its in-memory stub.
 
 ## Running the tests
 
@@ -81,7 +116,23 @@ docker run -d --name ida-pg -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=identity_auth -p 5437:5432 postgres:16-alpine
 IDENTITY_AUTH_TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5437/identity_auth?sslmode=disable" \
   go test -race ./...
+
+# end to end, through the docker-compose stack (real HTTP, real Postgres):
+go test -tags e2e -count=1 ./e2e/
 ```
+
+iOS: `LIVE_IDENTITY_URL=http://127.0.0.1:8081 swift test --filter LiveIdentityTests`
+in `ios/Packages/BorderlessNetworking` (real Swift client against this service),
+and `ios/tools/live-auth-ui-test.sh` (the real app, driven through sign-up).
+
+## Before production
+
+Not done, and each needs something outside this repo: a real SMS/email
+`otp.Sender`; App Attest / Play Integrity verification (the iOS client's
+`SimulatedAttestation` is the one function to replace); a stable
+`JWT_PRIVATE_KEY_PEM` from a secret manager and key rotation; per-IP rate
+limiting at the ingress; and moving `connectbridge` to `backend/libs` when a
+second service needs the same front.
 
 ## Known accepted vulnerability
 

@@ -45,6 +45,13 @@ service IdentityService {
   // device assertion (see RegisterDevice) and issues a session.
   rpc Login(LoginRequest) returns (LoginResponse);
 
+  // ChangePin changes the PIN of a signed-in user. The current PIN is
+  // verified server-side and counts toward the same lockout as login.
+  // Every other session ends; the caller's own session continues. Needs
+  // a bearer token. Wrong/locked/weak outcomes are in the response, not
+  // errors, so the app can show attempts left and the lockout time.
+  rpc ChangePin(ChangePinRequest) returns (ChangePinResponse);
+
   // CreateLoginChallenge issues a single-use, short-lived random
   // challenge the device must sign with its hardware-backed key to log
   // in biometrically. Without a server-issued challenge a captured
@@ -159,6 +166,28 @@ message BiometricCredential {
   bytes assertion = 2;
   // The challenge_id returned by CreateLoginChallenge. Single use.
   string challenge_id = 3;
+}
+
+message ChangePinRequest {
+  string current_pin = 1;
+  string new_pin = 2;
+}
+
+enum ChangePinStatus {
+  CHANGE_PIN_STATUS_UNSPECIFIED = 0;
+  CHANGE_PIN_STATUS_CHANGED = 1;
+  // The current PIN was wrong; attempts_left says how many tries remain.
+  CHANGE_PIN_STATUS_WRONG_CURRENT_PIN = 2;
+  // Too many wrong attempts; retry_after_seconds says when to try again.
+  CHANGE_PIN_STATUS_LOCKED = 3;
+  CHANGE_PIN_STATUS_WEAK_NEW_PIN = 4;
+  CHANGE_PIN_STATUS_SAME_AS_CURRENT = 5;
+}
+
+message ChangePinResponse {
+  ChangePinStatus status = 1;
+  int32 attempts_left = 2;
+  int32 retry_after_seconds = 3;
 }
 
 message CreateLoginChallengeRequest {

@@ -34,6 +34,7 @@ const (
 	PayoutRail_PAYOUT_RAIL_KACHA       PayoutRail = 3
 	PayoutRail_PAYOUT_RAIL_YAYA        PayoutRail = 4
 	PayoutRail_PAYOUT_RAIL_BANK        PayoutRail = 5
+	PayoutRail_PAYOUT_RAIL_CBE_BIRR    PayoutRail = 6
 )
 
 // Enum value maps for PayoutRail.
@@ -45,6 +46,7 @@ var (
 		3: "PAYOUT_RAIL_KACHA",
 		4: "PAYOUT_RAIL_YAYA",
 		5: "PAYOUT_RAIL_BANK",
+		6: "PAYOUT_RAIL_CBE_BIRR",
 	}
 	PayoutRail_value = map[string]int32{
 		"PAYOUT_RAIL_UNSPECIFIED": 0,
@@ -53,6 +55,7 @@ var (
 		"PAYOUT_RAIL_KACHA":       3,
 		"PAYOUT_RAIL_YAYA":        4,
 		"PAYOUT_RAIL_BANK":        5,
+		"PAYOUT_RAIL_CBE_BIRR":    6,
 	}
 )
 
@@ -625,7 +628,7 @@ const file_borderless_recipients_v1_recipients_proto_rawDesc = "" +
 	"\x04page\x18\x02 \x01(\v2\".borderless.common.v1.PageResponseR\x04page\";\n" +
 	"\x16RemoveRecipientRequest\x12!\n" +
 	"\frecipient_id\x18\x01 \x01(\tR\vrecipientId\"\x19\n" +
-	"\x17RemoveRecipientResponse*\x9d\x01\n" +
+	"\x17RemoveRecipientResponse*\xb7\x01\n" +
 	"\n" +
 	"PayoutRail\x12\x1b\n" +
 	"\x17PAYOUT_RAIL_UNSPECIFIED\x10\x00\x12\x18\n" +
@@ -633,7 +636,8 @@ const file_borderless_recipients_v1_recipients_proto_rawDesc = "" +
 	"\x11PAYOUT_RAIL_MPESA\x10\x02\x12\x15\n" +
 	"\x11PAYOUT_RAIL_KACHA\x10\x03\x12\x14\n" +
 	"\x10PAYOUT_RAIL_YAYA\x10\x04\x12\x14\n" +
-	"\x10PAYOUT_RAIL_BANK\x10\x052\xf0\x03\n" +
+	"\x10PAYOUT_RAIL_BANK\x10\x05\x12\x18\n" +
+	"\x14PAYOUT_RAIL_CBE_BIRR\x10\x062\xf0\x03\n" +
 	"\x11RecipientsService\x12m\n" +
 	"\fAddRecipient\x12-.borderless.recipients.v1.AddRecipientRequest\x1a..borderless.recipients.v1.AddRecipientResponse\x12\x7f\n" +
 	"\x12CheckRecipientName\x123.borderless.recipients.v1.CheckRecipientNameRequest\x1a4.borderless.recipients.v1.CheckRecipientNameResponse\x12s\n" +

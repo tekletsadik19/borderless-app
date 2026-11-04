@@ -13,7 +13,7 @@ import SwiftProtobuf
 /// ledger — see backend/services/ledger/README.md and
 /// docs/architecture/ARCHITECTURE.md "Ledger". Internal service-to-
 /// service API only: never exposed to mobile clients.
-internal protocol Borderless_Ledger_V1_LedgerServiceClientInterface: Sendable {
+public protocol Borderless_Ledger_V1_LedgerServiceClientInterface: Sendable {
 
     /// EnsureAccount returns the account matching (owner_type, owner_id,
     /// currency, account_type), creating it if it doesn't exist yet.
@@ -30,27 +30,27 @@ internal protocol Borderless_Ledger_V1_LedgerServiceClientInterface: Sendable {
 }
 
 /// Concrete implementation of `Borderless_Ledger_V1_LedgerServiceClientInterface`.
-internal final class Borderless_Ledger_V1_LedgerServiceClient: Borderless_Ledger_V1_LedgerServiceClientInterface, Sendable {
+public final class Borderless_Ledger_V1_LedgerServiceClient: Borderless_Ledger_V1_LedgerServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `ensureAccount`(request: Borderless_Ledger_V1_EnsureAccountRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_EnsureAccountResponse> {
+    public func `ensureAccount`(request: Borderless_Ledger_V1_EnsureAccountRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_EnsureAccountResponse> {
         return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/EnsureAccount", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `postEntries`(request: Borderless_Ledger_V1_PostEntriesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_PostEntriesResponse> {
+    public func `postEntries`(request: Borderless_Ledger_V1_PostEntriesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_PostEntriesResponse> {
         return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/PostEntries", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let ensureAccount = Connect.MethodSpec(name: "EnsureAccount", service: "borderless.ledger.v1.LedgerService", type: .unary)
-            internal static let postEntries = Connect.MethodSpec(name: "PostEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let ensureAccount = Connect.MethodSpec(name: "EnsureAccount", service: "borderless.ledger.v1.LedgerService", type: .unary)
+            public static let postEntries = Connect.MethodSpec(name: "PostEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
         }
     }
 }

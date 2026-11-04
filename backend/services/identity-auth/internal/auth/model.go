@@ -66,6 +66,9 @@ type User struct {
 	Language    int32
 	Status      string
 	LockedUntil *time.Time
+	// PinFailures is the count of consecutive wrong PINs since the last
+	// success or lock (the counter restarts when a lock is applied).
+	PinFailures int
 }
 
 // OTPRequest is an issued one-time code (stored only as a keyed hash).
@@ -178,6 +181,9 @@ type Store interface {
 	// ResetPin atomically replaces the PIN hash, clears any failure count
 	// and lockout, and revokes every session the user has.
 	ResetPin(ctx context.Context, userID, pinHash string, now time.Time) error
+	// UpdatePinHash replaces the PIN hash for a signed-in change, clears
+	// the failure count, and revokes every session except keepSessionID.
+	UpdatePinHash(ctx context.Context, userID, pinHash, keepSessionID string, now time.Time) error
 
 	CreateSession(ctx context.Context, s Session, first RefreshToken) error
 	GetSession(ctx context.Context, id string) (Session, bool, error)

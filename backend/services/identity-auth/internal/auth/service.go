@@ -26,10 +26,13 @@ type Service struct {
 	Sender otp.Sender
 	Attest attest.Verifier
 	// Apple verifies Sign in with Apple tokens; nil disables that method.
-	Apple  AppleVerifier
-	Now    func() time.Time
-	NewID  func() string
-	Random func(n int) ([]byte, error)
+	Apple AppleVerifier
+	// ResendCooldown overrides the default OTP resend cooldown. Zero means
+	// the default; only development shortens it (see main.go).
+	ResendCooldown time.Duration
+	Now            func() time.Time
+	NewID          func() string
+	Random         func(n int) ([]byte, error)
 }
 
 // New returns a Service with production defaults for the clock, IDs
@@ -73,6 +76,13 @@ type AppleVerifier interface {
 	Verify(ctx context.Context, idToken, rawNonce string) (apple.Identity, error)
 }
 
+func (s *Service) resendCooldown() time.Duration {
+	if s.ResendCooldown > 0 {
+		return s.ResendCooldown
+	}
+	return ResendCooldown
+}
+
 // RequestOTP issues a one-time code for identifier and delivers it. It
 // behaves identically whether or not an account exists, so it can't be
 // used to discover who has one.
@@ -81,7 +91,7 @@ func (s *Service) RequestOTP(ctx context.Context, identifier string) (requestID 
 
 	if last, found, err := s.Store.LatestOTPRequest(ctx, identifier); err != nil {
 		return "", 0, err
-	} else if found && now.Sub(last.CreatedAt) < ResendCooldown {
+	} else if found && now.Sub(last.CreatedAt) < s.resendCooldown() {
 		return "", 0, ErrTooManyRequests
 	}
 
@@ -99,7 +109,7 @@ func (s *Service) RequestOTP(ctx context.Context, identifier string) (requestID 
 	if err := s.Sender.Send(ctx, identifier, code); err != nil {
 		return "", 0, fmt.Errorf("auth: deliver code: %w", err)
 	}
-	return id, ResendCooldown, nil
+	return id, s.resendCooldown(), nil
 }
 
 // VerifyOTP checks a code and, if right, returns a pre-auth token and
@@ -206,6 +216,81 @@ func (s *Service) ResetPin(ctx context.Context, preAuthToken, newPIN string) (To
 		return Tokens{}, err
 	}
 	return s.openSession(ctx, user.ID, "")
+}
+
+// ChangePinStatus is the outcome of a signed-in PIN change.
+type ChangePinStatus int
+
+// ChangePinStatus values.
+const (
+	PinChanged ChangePinStatus = iota
+	PinWrongCurrent
+	PinLocked
+	PinWeakNew
+	PinSameAsCurrent
+)
+
+// ChangePinResult carries what the app needs to explain a refusal.
+type ChangePinResult struct {
+	Status       ChangePinStatus
+	AttemptsLeft int           // PinWrongCurrent only
+	RetryAfter   time.Duration // PinLocked only
+}
+
+// ChangePin changes the PIN of a signed-in user. The current PIN is
+// verified here and shares login's failure counter and lockout, so this
+// endpoint cannot be used to guess the PIN past the limit. On success it
+// ends every other session (a thief holding one loses it) and keeps the
+// caller's. Refusals are results, not errors, so the app can show
+// "2 attempts left" or when the lock ends.
+func (s *Service) ChangePin(ctx context.Context, userID, sessionID, current, next string) (ChangePinResult, error) {
+	now := s.Now()
+
+	user, found, err := s.Store.UserByID(ctx, userID)
+	if err != nil {
+		return ChangePinResult{}, err
+	}
+	if !found {
+		return ChangePinResult{}, ErrUnauthenticated
+	}
+	if user.Status == StatusFrozen {
+		return ChangePinResult{}, ErrAccountFrozen
+	}
+	if user.LockedUntil != nil && now.Before(*user.LockedUntil) {
+		return ChangePinResult{Status: PinLocked, RetryAfter: user.LockedUntil.Sub(now)}, nil
+	}
+
+	ok, err := pin.Verify(current, user.PinHash)
+	if err != nil {
+		return ChangePinResult{}, err
+	}
+	if !ok {
+		lockedUntil, err := s.Store.RecordPinFailure(ctx, user.ID, MaxPinAttempts, PinLockDuration, now)
+		if err != nil {
+			return ChangePinResult{}, err
+		}
+		if lockedUntil != nil {
+			return ChangePinResult{Status: PinLocked, RetryAfter: lockedUntil.Sub(now)}, nil
+		}
+		return ChangePinResult{Status: PinWrongCurrent, AttemptsLeft: max(MaxPinAttempts-user.PinFailures-1, 0)}, nil
+	}
+
+	// The caller proved they know the current PIN, so a refusal about the
+	// new one is safe to explain and does not count as a failure.
+	if next == current {
+		return ChangePinResult{Status: PinSameAsCurrent}, nil
+	}
+	if err := pin.Validate(next); err != nil {
+		return ChangePinResult{Status: PinWeakNew}, nil //nolint:nilerr // a weak PIN is a result, not a failure
+	}
+	hash, err := pin.Hash(next)
+	if err != nil {
+		return ChangePinResult{}, err
+	}
+	if err := s.Store.UpdatePinHash(ctx, user.ID, hash, sessionID, now); err != nil {
+		return ChangePinResult{}, err
+	}
+	return ChangePinResult{Status: PinChanged}, nil
 }
 
 // SetPinInput is everything onboarding needs beyond the pre-auth token.

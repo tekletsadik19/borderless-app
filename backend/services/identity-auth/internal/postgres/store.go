@@ -113,11 +113,11 @@ func (s *Store) SpendPreAuth(ctx context.Context, h []byte, now time.Time) (bool
 	return tag.RowsAffected() == 1, err
 }
 
-const userCols = `id, identifier, pin_hash, language, status, locked_until`
+const userCols = `id, identifier, pin_hash, language, status, locked_until, pin_failures`
 
 func scanUser(row pgx.Row) (auth.User, bool, error) {
 	var u auth.User
-	err := row.Scan(&u.ID, &u.Identifier, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil)
+	err := row.Scan(&u.ID, &u.Identifier, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil, &u.PinFailures)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.User{}, false, nil
 	}
@@ -184,6 +184,19 @@ func (s *Store) ResetPin(ctx context.Context, userID, pinHash string, now time.T
 		}
 		_, err := tx.Exec(ctx,
 			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $2) WHERE user_id = $1`, userID, now)
+		return err
+	})
+}
+
+// UpdatePinHash replaces the PIN hash and revokes every session but one, atomically.
+func (s *Store) UpdatePinHash(ctx context.Context, userID, pinHash, keepSessionID string, now time.Time) error {
+	return s.withTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx,
+			`UPDATE users SET pin_hash = $2, pin_failures = 0, locked_until = NULL WHERE id = $1`, userID, pinHash); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx,
+			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $3) WHERE user_id = $1 AND id <> $2`, userID, keepSessionID, now)
 		return err
 	})
 }

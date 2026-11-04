@@ -23,8 +23,8 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 /// PayoutRail is the closed set of receiving rails at launch — see
 /// docs/architecture/ARCHITECTURE.md, Wave 1 "Recipients" and the
 /// vendor landscape table.
-nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.CaseIterable {
-  typealias RawValue = Int
+public nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
   case unspecified // = 0
   case telebirr // = 1
   case mpesa // = 2
@@ -34,11 +34,11 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
   case cbeBirr // = 6
   case UNRECOGNIZED(Int)
 
-  init() {
+  public init() {
     self = .unspecified
   }
 
-  init?(rawValue: Int) {
+  public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .telebirr
@@ -51,7 +51,7 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
     }
   }
 
-  var rawValue: Int {
+  public var rawValue: Int {
     switch self {
     case .unspecified: return 0
     case .telebirr: return 1
@@ -65,176 +65,176 @@ nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum, Swift.
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Borderless_Recipients_V1_PayoutRail] = [
+  public static let allCases: [Borderless_Recipients_V1_PayoutRail] = [
     .unspecified,
     .telebirr,
     .mpesa,
     .kacha,
     .yaya,
-    .cbeBirr,
     .bank,
+    .cbeBirr,
   ]
 
 }
 
-nonisolated struct Borderless_Recipients_V1_CheckRecipientNameRequest: Sendable {
+public nonisolated struct Borderless_Recipients_V1_CheckRecipientNameRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var rail: Borderless_Recipients_V1_PayoutRail = .unspecified
+  public var rail: Borderless_Recipients_V1_PayoutRail = .unspecified
 
   /// Wallet phone number for mobile-money rails, or account number +
   /// bank code for PAYOUT_RAIL_BANK.
-  var accountReference: String = String()
+  public var accountReference: String = String()
 
   /// only set when rail == PAYOUT_RAIL_BANK
-  var bankCode: String = String()
+  public var bankCode: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Recipients_V1_CheckRecipientNameResponse: Sendable {
+public nonisolated struct Borderless_Recipients_V1_CheckRecipientNameResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var found: Bool = false
+  public var found: Bool = false
 
   /// The partner's name on record, for the sender to visually confirm
   /// against who they intend to pay — never auto-trusted silently.
-  var resolvedName: String = String()
+  public var resolvedName: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Recipients_V1_AddRecipientRequest: Sendable {
+public nonisolated struct Borderless_Recipients_V1_AddRecipientRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var rail: Borderless_Recipients_V1_PayoutRail = .unspecified
+  public var rail: Borderless_Recipients_V1_PayoutRail = .unspecified
 
-  var accountReference: String = String()
+  public var accountReference: String = String()
 
-  var bankCode: String = String()
+  public var bankCode: String = String()
 
   /// as the sender wants to see it, e.g. "Mom"
-  var displayName: String = String()
+  public var displayName: String = String()
 
   /// must match CheckRecipientNameResponse.resolved_name
-  var confirmedResolvedName: String = String()
+  public var confirmedResolvedName: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Recipients_V1_AddRecipientResponse: Sendable {
+public nonisolated struct Borderless_Recipients_V1_AddRecipientResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var recipientID: String = String()
+  public var recipientID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Recipients_V1_Recipient: Sendable {
+public nonisolated struct Borderless_Recipients_V1_Recipient: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var recipientID: String = String()
+  public var recipientID: String = String()
 
-  var rail: Borderless_Recipients_V1_PayoutRail = .unspecified
+  public var rail: Borderless_Recipients_V1_PayoutRail = .unspecified
 
-  var accountReference: String = String()
+  public var accountReference: String = String()
 
-  var bankCode: String = String()
+  public var bankCode: String = String()
 
-  var displayName: String = String()
+  public var displayName: String = String()
 
-  var resolvedName: String = String()
+  public var resolvedName: String = String()
 
   /// RFC 3339
-  var createdAt: String = String()
+  public var createdAt: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Recipients_V1_ListRecipientsRequest: Sendable {
+public nonisolated struct Borderless_Recipients_V1_ListRecipientsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var page: Borderless_Common_V1_PageRequest {
+  public var page: Borderless_Common_V1_PageRequest {
     get {_page ?? Borderless_Common_V1_PageRequest()}
     set {_page = newValue}
   }
   /// Returns true if `page` has been explicitly set.
-  var hasPage: Bool {self._page != nil}
+  public var hasPage: Bool {self._page != nil}
   /// Clears the value of `page`. Subsequent reads from it will return its default value.
-  mutating func clearPage() {self._page = nil}
+  public mutating func clearPage() {self._page = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _page: Borderless_Common_V1_PageRequest? = nil
 }
 
-nonisolated struct Borderless_Recipients_V1_ListRecipientsResponse: Sendable {
+public nonisolated struct Borderless_Recipients_V1_ListRecipientsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var recipients: [Borderless_Recipients_V1_Recipient] = []
+  public var recipients: [Borderless_Recipients_V1_Recipient] = []
 
-  var page: Borderless_Common_V1_PageResponse {
+  public var page: Borderless_Common_V1_PageResponse {
     get {_page ?? Borderless_Common_V1_PageResponse()}
     set {_page = newValue}
   }
   /// Returns true if `page` has been explicitly set.
-  var hasPage: Bool {self._page != nil}
+  public var hasPage: Bool {self._page != nil}
   /// Clears the value of `page`. Subsequent reads from it will return its default value.
-  mutating func clearPage() {self._page = nil}
+  public mutating func clearPage() {self._page = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _page: Borderless_Common_V1_PageResponse? = nil
 }
 
-nonisolated struct Borderless_Recipients_V1_RemoveRecipientRequest: Sendable {
+public nonisolated struct Borderless_Recipients_V1_RemoveRecipientRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var recipientID: String = String()
+  public var recipientID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Recipients_V1_RemoveRecipientResponse: Sendable {
+public nonisolated struct Borderless_Recipients_V1_RemoveRecipientResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -242,14 +242,14 @@ nonisolated struct Borderless_Recipients_V1_RemoveRecipientResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.recipients.v1"
 
 nonisolated extension Borderless_Recipients_V1_PayoutRail: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYOUT_RAIL_UNSPECIFIED\0\u{1}PAYOUT_RAIL_TELEBIRR\0\u{1}PAYOUT_RAIL_MPESA\0\u{1}PAYOUT_RAIL_KACHA\0\u{1}PAYOUT_RAIL_YAYA\0\u{1}PAYOUT_RAIL_BANK\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYOUT_RAIL_UNSPECIFIED\0\u{1}PAYOUT_RAIL_TELEBIRR\0\u{1}PAYOUT_RAIL_MPESA\0\u{1}PAYOUT_RAIL_KACHA\0\u{1}PAYOUT_RAIL_YAYA\0\u{1}PAYOUT_RAIL_BANK\0\u{1}PAYOUT_RAIL_CBE_BIRR\0")
 }
 
 nonisolated extension Borderless_Recipients_V1_CheckRecipientNameRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CheckRecipientNameRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rail\0\u{3}account_reference\0\u{3}bank_code\0")
+  public static let protoMessageName: String = _protobuf_package + ".CheckRecipientNameRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rail\0\u{3}account_reference\0\u{3}bank_code\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -263,7 +263,7 @@ nonisolated extension Borderless_Recipients_V1_CheckRecipientNameRequest: SwiftP
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.rail != .unspecified {
       try visitor.visitSingularEnumField(value: self.rail, fieldNumber: 1)
     }
@@ -276,7 +276,7 @@ nonisolated extension Borderless_Recipients_V1_CheckRecipientNameRequest: SwiftP
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_CheckRecipientNameRequest, rhs: Borderless_Recipients_V1_CheckRecipientNameRequest) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_CheckRecipientNameRequest, rhs: Borderless_Recipients_V1_CheckRecipientNameRequest) -> Bool {
     if lhs.rail != rhs.rail {return false}
     if lhs.accountReference != rhs.accountReference {return false}
     if lhs.bankCode != rhs.bankCode {return false}
@@ -286,10 +286,10 @@ nonisolated extension Borderless_Recipients_V1_CheckRecipientNameRequest: SwiftP
 }
 
 nonisolated extension Borderless_Recipients_V1_CheckRecipientNameResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CheckRecipientNameResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{3}resolved_name\0")
+  public static let protoMessageName: String = _protobuf_package + ".CheckRecipientNameResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{3}resolved_name\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -302,7 +302,7 @@ nonisolated extension Borderless_Recipients_V1_CheckRecipientNameResponse: Swift
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.found != false {
       try visitor.visitSingularBoolField(value: self.found, fieldNumber: 1)
     }
@@ -312,7 +312,7 @@ nonisolated extension Borderless_Recipients_V1_CheckRecipientNameResponse: Swift
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_CheckRecipientNameResponse, rhs: Borderless_Recipients_V1_CheckRecipientNameResponse) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_CheckRecipientNameResponse, rhs: Borderless_Recipients_V1_CheckRecipientNameResponse) -> Bool {
     if lhs.found != rhs.found {return false}
     if lhs.resolvedName != rhs.resolvedName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -321,10 +321,10 @@ nonisolated extension Borderless_Recipients_V1_CheckRecipientNameResponse: Swift
 }
 
 nonisolated extension Borderless_Recipients_V1_AddRecipientRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".AddRecipientRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rail\0\u{3}account_reference\0\u{3}bank_code\0\u{3}display_name\0\u{3}confirmed_resolved_name\0")
+  public static let protoMessageName: String = _protobuf_package + ".AddRecipientRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rail\0\u{3}account_reference\0\u{3}bank_code\0\u{3}display_name\0\u{3}confirmed_resolved_name\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -340,7 +340,7 @@ nonisolated extension Borderless_Recipients_V1_AddRecipientRequest: SwiftProtobu
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.rail != .unspecified {
       try visitor.visitSingularEnumField(value: self.rail, fieldNumber: 1)
     }
@@ -359,7 +359,7 @@ nonisolated extension Borderless_Recipients_V1_AddRecipientRequest: SwiftProtobu
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_AddRecipientRequest, rhs: Borderless_Recipients_V1_AddRecipientRequest) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_AddRecipientRequest, rhs: Borderless_Recipients_V1_AddRecipientRequest) -> Bool {
     if lhs.rail != rhs.rail {return false}
     if lhs.accountReference != rhs.accountReference {return false}
     if lhs.bankCode != rhs.bankCode {return false}
@@ -371,10 +371,10 @@ nonisolated extension Borderless_Recipients_V1_AddRecipientRequest: SwiftProtobu
 }
 
 nonisolated extension Borderless_Recipients_V1_AddRecipientResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".AddRecipientResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".AddRecipientResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -386,14 +386,14 @@ nonisolated extension Borderless_Recipients_V1_AddRecipientResponse: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.recipientID.isEmpty {
       try visitor.visitSingularStringField(value: self.recipientID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_AddRecipientResponse, rhs: Borderless_Recipients_V1_AddRecipientResponse) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_AddRecipientResponse, rhs: Borderless_Recipients_V1_AddRecipientResponse) -> Bool {
     if lhs.recipientID != rhs.recipientID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -401,10 +401,10 @@ nonisolated extension Borderless_Recipients_V1_AddRecipientResponse: SwiftProtob
 }
 
 nonisolated extension Borderless_Recipients_V1_Recipient: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".Recipient"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0\u{1}rail\0\u{3}account_reference\0\u{3}bank_code\0\u{3}display_name\0\u{3}resolved_name\0\u{3}created_at\0")
+  public static let protoMessageName: String = _protobuf_package + ".Recipient"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0\u{1}rail\0\u{3}account_reference\0\u{3}bank_code\0\u{3}display_name\0\u{3}resolved_name\0\u{3}created_at\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -422,7 +422,7 @@ nonisolated extension Borderless_Recipients_V1_Recipient: SwiftProtobuf.Message,
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.recipientID.isEmpty {
       try visitor.visitSingularStringField(value: self.recipientID, fieldNumber: 1)
     }
@@ -447,7 +447,7 @@ nonisolated extension Borderless_Recipients_V1_Recipient: SwiftProtobuf.Message,
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_Recipient, rhs: Borderless_Recipients_V1_Recipient) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_Recipient, rhs: Borderless_Recipients_V1_Recipient) -> Bool {
     if lhs.recipientID != rhs.recipientID {return false}
     if lhs.rail != rhs.rail {return false}
     if lhs.accountReference != rhs.accountReference {return false}
@@ -461,10 +461,10 @@ nonisolated extension Borderless_Recipients_V1_Recipient: SwiftProtobuf.Message,
 }
 
 nonisolated extension Borderless_Recipients_V1_ListRecipientsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ListRecipientsRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}page\0")
+  public static let protoMessageName: String = _protobuf_package + ".ListRecipientsRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}page\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -476,7 +476,7 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsRequest: SwiftProto
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -487,7 +487,7 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsRequest: SwiftProto
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_ListRecipientsRequest, rhs: Borderless_Recipients_V1_ListRecipientsRequest) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_ListRecipientsRequest, rhs: Borderless_Recipients_V1_ListRecipientsRequest) -> Bool {
     if lhs._page != rhs._page {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -495,10 +495,10 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsRequest: SwiftProto
 }
 
 nonisolated extension Borderless_Recipients_V1_ListRecipientsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ListRecipientsResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}recipients\0\u{1}page\0")
+  public static let protoMessageName: String = _protobuf_package + ".ListRecipientsResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}recipients\0\u{1}page\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -511,7 +511,7 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsResponse: SwiftProt
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -525,7 +525,7 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsResponse: SwiftProt
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_ListRecipientsResponse, rhs: Borderless_Recipients_V1_ListRecipientsResponse) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_ListRecipientsResponse, rhs: Borderless_Recipients_V1_ListRecipientsResponse) -> Bool {
     if lhs.recipients != rhs.recipients {return false}
     if lhs._page != rhs._page {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -534,10 +534,10 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsResponse: SwiftProt
 }
 
 nonisolated extension Borderless_Recipients_V1_RemoveRecipientRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RemoveRecipientRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".RemoveRecipientRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -549,14 +549,14 @@ nonisolated extension Borderless_Recipients_V1_RemoveRecipientRequest: SwiftProt
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.recipientID.isEmpty {
       try visitor.visitSingularStringField(value: self.recipientID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_RemoveRecipientRequest, rhs: Borderless_Recipients_V1_RemoveRecipientRequest) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_RemoveRecipientRequest, rhs: Borderless_Recipients_V1_RemoveRecipientRequest) -> Bool {
     if lhs.recipientID != rhs.recipientID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -564,19 +564,19 @@ nonisolated extension Borderless_Recipients_V1_RemoveRecipientRequest: SwiftProt
 }
 
 nonisolated extension Borderless_Recipients_V1_RemoveRecipientResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RemoveRecipientResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let protoMessageName: String = _protobuf_package + ".RemoveRecipientResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     // Load everything into unknown fields
     while try decoder.nextFieldNumber() != nil {}
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Recipients_V1_RemoveRecipientResponse, rhs: Borderless_Recipients_V1_RemoveRecipientResponse) -> Bool {
+  public static func ==(lhs: Borderless_Recipients_V1_RemoveRecipientResponse, rhs: Borderless_Recipients_V1_RemoveRecipientResponse) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

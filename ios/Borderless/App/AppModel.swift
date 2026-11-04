@@ -82,6 +82,9 @@ final class AppModel {
         return send.state.recipients
     }
 
+    /// True when a session exists, even before `start()` has run.
+    func hasSessionForSystem() async -> Bool { session != nil || store.load() != nil }
+
     func start() async {
         guard phase == .launching else { return }
         // Deliberately no artificial delay: launch is as fast as the Keychain read.

@@ -7,11 +7,15 @@ import Foundation
 /// only a shortcut to the front of the flow.
 struct SendMoneyIntent: AppIntent {
     static let title: LocalizedStringResource = "Send money"
-    static let description = IntentDescription("Start a transfer of an amount to someone you've saved.")
+    static let description = IntentDescription("Send money, pay, or transfer an amount in euros, dollars, pounds or kronor to a saved recipient such as family or a friend in Ethiopia. Opens the review screen; you confirm with Face ID.")
     static let openAppWhenRun = true
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
-    @Parameter(title: "Recipient", requestValueDialog: "Who do you want to send money to?")
+    @Parameter(
+        title: "Recipient",
+        requestValueDialog: "Who do you want to send money to?",
+        requestDisambiguationDialog: "Which recipient?"
+    )
     var recipient: RecipientEntity
 
     // Spoken phrases can't hold a free number, so Siri asks for it, and the
@@ -32,7 +36,7 @@ struct SendMoneyIntent: AppIntent {
 
 struct AddMoneyIntent: AppIntent {
     static let title: LocalizedStringResource = "Add money"
-    static let description = IntentDescription("Top up your Borderless balance.")
+    static let description = IntentDescription("Add money, top up, fund or deposit into your Borderless balance from your bank or card.")
     static let openAppWhenRun = true
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
@@ -45,7 +49,7 @@ struct AddMoneyIntent: AppIntent {
 
 struct OpenRateAlertsIntent: AppIntent {
     static let title: LocalizedStringResource = "Open rate alerts"
-    static let description = IntentDescription("See and set alerts for when the exchange rate reaches a number you want.")
+    static let description = IntentDescription("Set or review rate alerts: get notified when the euro, dollar or another currency reaches the birr exchange rate you want.")
     static let openAppWhenRun = true
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
@@ -80,7 +84,7 @@ enum RateCurrency: String, AppEnum {
 /// the intents above it needs no unlock.
 struct ExchangeRateIntent: AppIntent {
     static let title: LocalizedStringResource = "Exchange rate"
-    static let description = IntentDescription("Hear today's rate to Ethiopian birr.")
+    static let description = IntentDescription("Hear today's exchange rate from euros, dollars, pounds or kronor to Ethiopian birr: how many birr you get right now.")
 
     @Parameter(title: "Currency", default: .eur)
     var currency: RateCurrency
@@ -100,21 +104,44 @@ struct ExchangeRateIntent: AppIntent {
     }
 }
 
+/// Speaks the Savings balance without opening the app. It is private, so it
+/// runs only on an unlocked device and says nothing when signed out.
+struct SavingsBalanceIntent: AppIntent {
+    static let title: LocalizedStringResource = "Savings balance"
+    static let description = IntentDescription("Hear your Savings balance: how much money you have saved or set aside in Borderless Savings.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let balance = await SiriBridge.shared.savingsBalance() else {
+            return .result(dialog: "I couldn't get your Savings balance. Open Borderless and try again.")
+        }
+        let figure = balance.majorUnits.formatted(.currency(code: balance.currency))
+        return .result(dialog: "You have \(figure) in Savings.")
+    }
+}
+
 struct BorderlessShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: SendMoneyIntent(),
             phrases: [
                 "Send money with \(.applicationName)",
+                "Send money using \(.applicationName)",
+                "Send money in \(.applicationName)",
                 "Send money to \(\.$recipient) with \(.applicationName)",
+                "Send money to \(\.$recipient) using \(.applicationName)",
+                "Send money to \(\.$recipient) in \(.applicationName)",
                 "Send \(\.$recipient) money with \(.applicationName)",
+                "Send \(\.$recipient) money using \(.applicationName)",
+                "Send \(\.$recipient) money in \(.applicationName)",
             ],
             shortTitle: "Send money",
             systemImageName: "paperplane.fill"
         )
         AppShortcut(
             intent: AddMoneyIntent(),
-            phrases: ["Add money with \(.applicationName)", "Top up \(.applicationName)"],
+            phrases: ["Add money with \(.applicationName)", "Top up \(.applicationName)", "Deposit into \(.applicationName)", "Fund my \(.applicationName) balance"],
             shortTitle: "Add money",
             systemImageName: "plus.circle.fill"
         )
@@ -126,6 +153,16 @@ struct BorderlessShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Exchange rate",
             systemImageName: "chart.line.uptrend.xyaxis"
+        )
+        AppShortcut(
+            intent: SavingsBalanceIntent(),
+            phrases: [
+                "What's my Savings balance in \(.applicationName)",
+                "How much is in Savings in \(.applicationName)",
+                "How much have I saved with \(.applicationName)",
+            ],
+            shortTitle: "Savings balance",
+            systemImageName: "banknote"
         )
         AppShortcut(
             intent: OpenRateAlertsIntent(),

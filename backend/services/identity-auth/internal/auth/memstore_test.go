@@ -116,6 +116,7 @@ func (m *memStore) UserByIdentifier(_ context.Context, identifier string) (User,
 	defer m.mu.Unlock()
 	for _, u := range m.users {
 		if u.Identifier == identifier {
+			u.PinFailures = m.failures[u.ID]
 			return u, true, nil
 		}
 	}
@@ -126,6 +127,7 @@ func (m *memStore) UserByID(_ context.Context, id string) (User, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	u, ok := m.users[id]
+	u.PinFailures = m.failures[id]
 	return u, ok, nil
 }
 
@@ -179,6 +181,23 @@ func (m *memStore) ResetPin(_ context.Context, userID, pinHash string, now time.
 	m.failures[userID] = 0
 	for id, sess := range m.sessions {
 		if sess.UserID == userID && sess.RevokedAt == nil {
+			sess.RevokedAt = &now
+			m.sessions[id] = sess
+		}
+	}
+	return nil
+}
+
+func (m *memStore) UpdatePinHash(_ context.Context, userID, pinHash, keepSessionID string, now time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u := m.users[userID]
+	u.PinHash = pinHash
+	u.LockedUntil = nil
+	m.users[userID] = u
+	m.failures[userID] = 0
+	for id, sess := range m.sessions {
+		if sess.UserID == userID && id != keepSessionID && sess.RevokedAt == nil {
 			sess.RevokedAt = &now
 			m.sessions[id] = sess
 		}

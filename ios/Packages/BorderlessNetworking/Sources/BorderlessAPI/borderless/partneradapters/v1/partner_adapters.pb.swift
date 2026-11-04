@@ -20,20 +20,20 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-/// PayInStatus is the lifecycle state of a pay-in.
-nonisolated enum Borderless_Partneradapters_V1_PayInStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
-  typealias RawValue = Int
+/// YieldStatus is the lifecycle state of a yield deposit or redemption.
+public nonisolated enum Borderless_Partneradapters_V1_YieldStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
   case unspecified // = 0
   case pending // = 1
   case settled // = 2
   case failed // = 3
   case UNRECOGNIZED(Int)
 
-  init() {
+  public init() {
     self = .unspecified
   }
 
-  init?(rawValue: Int) {
+  public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .pending
@@ -43,7 +43,7 @@ nonisolated enum Borderless_Partneradapters_V1_PayInStatus: SwiftProtobuf.Enum, 
     }
   }
 
-  var rawValue: Int {
+  public var rawValue: Int {
     switch self {
     case .unspecified: return 0
     case .pending: return 1
@@ -54,7 +54,50 @@ nonisolated enum Borderless_Partneradapters_V1_PayInStatus: SwiftProtobuf.Enum, 
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Borderless_Partneradapters_V1_PayInStatus] = [
+  public static let allCases: [Borderless_Partneradapters_V1_YieldStatus] = [
+    .unspecified,
+    .pending,
+    .settled,
+    .failed,
+  ]
+
+}
+
+/// PayInStatus is the lifecycle state of a pay-in.
+public nonisolated enum Borderless_Partneradapters_V1_PayInStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case pending // = 1
+  case settled // = 2
+  case failed // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .pending
+    case 2: self = .settled
+    case 3: self = .failed
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .pending: return 1
+    case .settled: return 2
+    case .failed: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Borderless_Partneradapters_V1_PayInStatus] = [
     .unspecified,
     .pending,
     .settled,
@@ -64,19 +107,19 @@ nonisolated enum Borderless_Partneradapters_V1_PayInStatus: SwiftProtobuf.Enum, 
 }
 
 /// PayoutStatus is the lifecycle state of a payout.
-nonisolated enum Borderless_Partneradapters_V1_PayoutStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
-  typealias RawValue = Int
+public nonisolated enum Borderless_Partneradapters_V1_PayoutStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
   case unspecified // = 0
   case pending // = 1
   case paid // = 2
   case failed // = 3
   case UNRECOGNIZED(Int)
 
-  init() {
+  public init() {
     self = .unspecified
   }
 
-  init?(rawValue: Int) {
+  public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .pending
@@ -86,7 +129,7 @@ nonisolated enum Borderless_Partneradapters_V1_PayoutStatus: SwiftProtobuf.Enum,
     }
   }
 
-  var rawValue: Int {
+  public var rawValue: Int {
     switch self {
     case .unspecified: return 0
     case .pending: return 1
@@ -97,7 +140,7 @@ nonisolated enum Borderless_Partneradapters_V1_PayoutStatus: SwiftProtobuf.Enum,
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Borderless_Partneradapters_V1_PayoutStatus] = [
+  public static let allCases: [Borderless_Partneradapters_V1_PayoutStatus] = [
     .unspecified,
     .pending,
     .paid,
@@ -106,188 +149,355 @@ nonisolated enum Borderless_Partneradapters_V1_PayoutStatus: SwiftProtobuf.Enum,
 
 }
 
-nonisolated struct Borderless_Partneradapters_V1_InitiatePayInRequest: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_InitiatePayInRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var idempotencyKey: String = String()
+  public var idempotencyKey: String = String()
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
   /// Which pay-in partner to use, e.g. "sepa_demo_bank". Resolved
   /// against the adapter registry's (capability, partner_id) -> mode
   /// mapping — the caller names a partner, never a mode.
-  var partnerID: String = String()
+  public var partnerID: String = String()
 
-  var amount: Borderless_Common_V1_Money {
+  public var amount: Borderless_Common_V1_Money {
     get {_amount ?? Borderless_Common_V1_Money()}
     set {_amount = newValue}
   }
   /// Returns true if `amount` has been explicitly set.
-  var hasAmount: Bool {self._amount != nil}
+  public var hasAmount: Bool {self._amount != nil}
   /// Clears the value of `amount`. Subsequent reads from it will return its default value.
-  mutating func clearAmount() {self._amount = nil}
+  public mutating func clearAmount() {self._amount = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _amount: Borderless_Common_V1_Money? = nil
 }
 
-nonisolated struct Borderless_Partneradapters_V1_InitiatePayInResponse: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_InitiatePayInResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var payInID: String = String()
+  public var payInID: String = String()
 
-  var status: Borderless_Partneradapters_V1_PayInStatus = .unspecified
+  public var status: Borderless_Partneradapters_V1_PayInStatus = .unspecified
 
   /// True when this response came from a simulated adapter rather than
   /// a real partner. Propagated to audit logs and demo-build UI badges
   /// — see ARCHITECTURE.md "demo builds are visibly labeled, cannot
   /// move real money".
-  var simulated: Bool = false
+  public var simulated: Bool = false
 
   /// Set only when status is PAY_IN_STATUS_FAILED — a stable reason
   /// code (e.g. "PARTNER_UNREACHABLE", "DECLINED"), not free text, so
   /// callers can branch on it.
-  var failureReason: String = String()
+  public var failureReason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Partneradapters_V1_GetPayInStatusRequest: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_GetPayInStatusRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var payInID: String = String()
+  public var payInID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Partneradapters_V1_GetPayInStatusResponse: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_GetPayInStatusResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var payInID: String = String()
+  public var payInID: String = String()
 
-  var status: Borderless_Partneradapters_V1_PayInStatus = .unspecified
+  public var status: Borderless_Partneradapters_V1_PayInStatus = .unspecified
 
-  var simulated: Bool = false
+  public var simulated: Bool = false
 
-  var failureReason: String = String()
+  public var failureReason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutRequest: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var idempotencyKey: String = String()
+  public var idempotencyKey: String = String()
 
-  var transferID: String = String()
+  public var transferID: String = String()
 
   /// Which payout partner to use: "telebirr", "mpesa", "kacha", "yaya",
   /// or "bank".
-  var partnerID: String = String()
+  public var partnerID: String = String()
 
   /// wallet phone number, or account number for "bank"
-  var recipientRef: String = String()
+  public var recipientRef: String = String()
 
-  var amount: Borderless_Common_V1_Money {
+  public var amount: Borderless_Common_V1_Money {
     get {_amount ?? Borderless_Common_V1_Money()}
     set {_amount = newValue}
   }
   /// Returns true if `amount` has been explicitly set.
-  var hasAmount: Bool {self._amount != nil}
+  public var hasAmount: Bool {self._amount != nil}
   /// Clears the value of `amount`. Subsequent reads from it will return its default value.
-  mutating func clearAmount() {self._amount = nil}
+  public mutating func clearAmount() {self._amount = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _amount: Borderless_Common_V1_Money? = nil
 }
 
-nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutResponse: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var payoutID: String = String()
+  public var payoutID: String = String()
 
-  var status: Borderless_Partneradapters_V1_PayoutStatus = .unspecified
+  public var status: Borderless_Partneradapters_V1_PayoutStatus = .unspecified
 
-  var simulated: Bool = false
+  public var simulated: Bool = false
 
-  var failureReason: String = String()
+  public var failureReason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Partneradapters_V1_GetPayoutStatusRequest: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_GetPayoutStatusRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var payoutID: String = String()
+  public var payoutID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Partneradapters_V1_GetPayoutStatusResponse: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_GetPayoutStatusResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var payoutID: String = String()
+  public var payoutID: String = String()
 
-  var status: Borderless_Partneradapters_V1_PayoutStatus = .unspecified
+  public var status: Borderless_Partneradapters_V1_PayoutStatus = .unspecified
 
-  var simulated: Bool = false
+  public var simulated: Bool = false
 
-  var failureReason: String = String()
+  public var failureReason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_DepositYieldRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var idempotencyKey: String = String()
+
+  /// Which yield partner to use, e.g. "sim_yield".
+  public var partnerID: String = String()
+
+  public var amount: Borderless_Common_V1_Money {
+    get {_amount ?? Borderless_Common_V1_Money()}
+    set {_amount = newValue}
+  }
+  /// Returns true if `amount` has been explicitly set.
+  public var hasAmount: Bool {self._amount != nil}
+  /// Clears the value of `amount`. Subsequent reads from it will return its default value.
+  public mutating func clearAmount() {self._amount = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _amount: Borderless_Common_V1_Money? = nil
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_DepositYieldResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var yieldID: String = String()
+
+  public var status: Borderless_Partneradapters_V1_YieldStatus = .unspecified
+
+  public var simulated: Bool = false
+
+  /// Set only when status is YIELD_STATUS_FAILED — a stable reason code
+  /// (e.g. "PARTNER_UNREACHABLE", "DECLINED").
+  public var failureReason: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_RedeemYieldRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var idempotencyKey: String = String()
+
+  /// Which yield partner to use, e.g. "sim_yield".
+  public var partnerID: String = String()
+
+  public var amount: Borderless_Common_V1_Money {
+    get {_amount ?? Borderless_Common_V1_Money()}
+    set {_amount = newValue}
+  }
+  /// Returns true if `amount` has been explicitly set.
+  public var hasAmount: Bool {self._amount != nil}
+  /// Clears the value of `amount`. Subsequent reads from it will return its default value.
+  public mutating func clearAmount() {self._amount = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _amount: Borderless_Common_V1_Money? = nil
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_RedeemYieldResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var yieldID: String = String()
+
+  public var status: Borderless_Partneradapters_V1_YieldStatus = .unspecified
+
+  public var simulated: Bool = false
+
+  /// Set only when status is YIELD_STATUS_FAILED — a stable reason code
+  /// (e.g. "PARTNER_UNREACHABLE", "DECLINED").
+  public var failureReason: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_GetYieldBalanceRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var partnerID: String = String()
+
+  public var currencyCode: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_GetYieldBalanceResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var balance: Borderless_Common_V1_Money {
+    get {_balance ?? Borderless_Common_V1_Money()}
+    set {_balance = newValue}
+  }
+  /// Returns true if `balance` has been explicitly set.
+  public var hasBalance: Bool {self._balance != nil}
+  /// Clears the value of `balance`. Subsequent reads from it will return its default value.
+  public mutating func clearBalance() {self._balance = nil}
+
+  public var simulated: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _balance: Borderless_Common_V1_Money? = nil
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_GetYieldRateRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var partnerID: String = String()
+
+  public var currencyCode: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Partneradapters_V1_GetYieldRateResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Annual rate in basis points (300 = 3.00%). Variable; never
+  /// present it to a user without "variable" and the as_of time.
+  public var annualBasisPoints: Int32 = 0
+
+  public var currencyCode: String = String()
+
+  public var asOfUnix: Int64 = 0
+
+  public var simulated: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "borderless.partneradapters.v1"
 
+nonisolated extension Borderless_Partneradapters_V1_YieldStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0YIELD_STATUS_UNSPECIFIED\0\u{1}YIELD_STATUS_PENDING\0\u{1}YIELD_STATUS_SETTLED\0\u{1}YIELD_STATUS_FAILED\0")
+}
+
 nonisolated extension Borderless_Partneradapters_V1_PayInStatus: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAY_IN_STATUS_UNSPECIFIED\0\u{1}PAY_IN_STATUS_PENDING\0\u{1}PAY_IN_STATUS_SETTLED\0\u{1}PAY_IN_STATUS_FAILED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAY_IN_STATUS_UNSPECIFIED\0\u{1}PAY_IN_STATUS_PENDING\0\u{1}PAY_IN_STATUS_SETTLED\0\u{1}PAY_IN_STATUS_FAILED\0")
 }
 
 nonisolated extension Borderless_Partneradapters_V1_PayoutStatus: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYOUT_STATUS_UNSPECIFIED\0\u{1}PAYOUT_STATUS_PENDING\0\u{1}PAYOUT_STATUS_PAID\0\u{1}PAYOUT_STATUS_FAILED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYOUT_STATUS_UNSPECIFIED\0\u{1}PAYOUT_STATUS_PENDING\0\u{1}PAYOUT_STATUS_PAID\0\u{1}PAYOUT_STATUS_FAILED\0")
 }
 
 nonisolated extension Borderless_Partneradapters_V1_InitiatePayInRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".InitiatePayInRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}transfer_id\0\u{3}partner_id\0\u{1}amount\0")
+  public static let protoMessageName: String = _protobuf_package + ".InitiatePayInRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}transfer_id\0\u{3}partner_id\0\u{1}amount\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -302,7 +512,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayInRequest: SwiftP
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -322,7 +532,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayInRequest: SwiftP
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayInRequest, rhs: Borderless_Partneradapters_V1_InitiatePayInRequest) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayInRequest, rhs: Borderless_Partneradapters_V1_InitiatePayInRequest) -> Bool {
     if lhs.idempotencyKey != rhs.idempotencyKey {return false}
     if lhs.transferID != rhs.transferID {return false}
     if lhs.partnerID != rhs.partnerID {return false}
@@ -333,10 +543,10 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayInRequest: SwiftP
 }
 
 nonisolated extension Borderless_Partneradapters_V1_InitiatePayInResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".InitiatePayInResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pay_in_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".InitiatePayInResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pay_in_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -351,7 +561,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayInResponse: Swift
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.payInID.isEmpty {
       try visitor.visitSingularStringField(value: self.payInID, fieldNumber: 1)
     }
@@ -367,7 +577,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayInResponse: Swift
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayInResponse, rhs: Borderless_Partneradapters_V1_InitiatePayInResponse) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayInResponse, rhs: Borderless_Partneradapters_V1_InitiatePayInResponse) -> Bool {
     if lhs.payInID != rhs.payInID {return false}
     if lhs.status != rhs.status {return false}
     if lhs.simulated != rhs.simulated {return false}
@@ -378,10 +588,10 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayInResponse: Swift
 }
 
 nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetPayInStatusRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pay_in_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetPayInStatusRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pay_in_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -393,14 +603,14 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusRequest: Swift
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.payInID.isEmpty {
       try visitor.visitSingularStringField(value: self.payInID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_GetPayInStatusRequest, rhs: Borderless_Partneradapters_V1_GetPayInStatusRequest) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetPayInStatusRequest, rhs: Borderless_Partneradapters_V1_GetPayInStatusRequest) -> Bool {
     if lhs.payInID != rhs.payInID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -408,10 +618,10 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusRequest: Swift
 }
 
 nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetPayInStatusResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pay_in_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetPayInStatusResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pay_in_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -426,7 +636,7 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusResponse: Swif
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.payInID.isEmpty {
       try visitor.visitSingularStringField(value: self.payInID, fieldNumber: 1)
     }
@@ -442,7 +652,7 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusResponse: Swif
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_GetPayInStatusResponse, rhs: Borderless_Partneradapters_V1_GetPayInStatusResponse) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetPayInStatusResponse, rhs: Borderless_Partneradapters_V1_GetPayInStatusResponse) -> Bool {
     if lhs.payInID != rhs.payInID {return false}
     if lhs.status != rhs.status {return false}
     if lhs.simulated != rhs.simulated {return false}
@@ -453,10 +663,10 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusResponse: Swif
 }
 
 nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".InitiatePayoutRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}transfer_id\0\u{3}partner_id\0\u{3}recipient_ref\0\u{1}amount\0")
+  public static let protoMessageName: String = _protobuf_package + ".InitiatePayoutRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}transfer_id\0\u{3}partner_id\0\u{3}recipient_ref\0\u{1}amount\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -472,7 +682,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutRequest: Swift
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -495,7 +705,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutRequest: Swift
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayoutRequest, rhs: Borderless_Partneradapters_V1_InitiatePayoutRequest) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayoutRequest, rhs: Borderless_Partneradapters_V1_InitiatePayoutRequest) -> Bool {
     if lhs.idempotencyKey != rhs.idempotencyKey {return false}
     if lhs.transferID != rhs.transferID {return false}
     if lhs.partnerID != rhs.partnerID {return false}
@@ -507,10 +717,10 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutRequest: Swift
 }
 
 nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".InitiatePayoutResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".InitiatePayoutResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -525,7 +735,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: Swif
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.payoutID.isEmpty {
       try visitor.visitSingularStringField(value: self.payoutID, fieldNumber: 1)
     }
@@ -541,7 +751,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: Swif
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayoutResponse, rhs: Borderless_Partneradapters_V1_InitiatePayoutResponse) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayoutResponse, rhs: Borderless_Partneradapters_V1_InitiatePayoutResponse) -> Bool {
     if lhs.payoutID != rhs.payoutID {return false}
     if lhs.status != rhs.status {return false}
     if lhs.simulated != rhs.simulated {return false}
@@ -552,10 +762,10 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: Swif
 }
 
 nonisolated extension Borderless_Partneradapters_V1_GetPayoutStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetPayoutStatusRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetPayoutStatusRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -567,14 +777,14 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayoutStatusRequest: Swif
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.payoutID.isEmpty {
       try visitor.visitSingularStringField(value: self.payoutID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_GetPayoutStatusRequest, rhs: Borderless_Partneradapters_V1_GetPayoutStatusRequest) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetPayoutStatusRequest, rhs: Borderless_Partneradapters_V1_GetPayoutStatusRequest) -> Bool {
     if lhs.payoutID != rhs.payoutID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -582,10 +792,10 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayoutStatusRequest: Swif
 }
 
 nonisolated extension Borderless_Partneradapters_V1_GetPayoutStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetPayoutStatusResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetPayoutStatusResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -600,7 +810,7 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayoutStatusResponse: Swi
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.payoutID.isEmpty {
       try visitor.visitSingularStringField(value: self.payoutID, fieldNumber: 1)
     }
@@ -616,11 +826,343 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayoutStatusResponse: Swi
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Partneradapters_V1_GetPayoutStatusResponse, rhs: Borderless_Partneradapters_V1_GetPayoutStatusResponse) -> Bool {
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetPayoutStatusResponse, rhs: Borderless_Partneradapters_V1_GetPayoutStatusResponse) -> Bool {
     if lhs.payoutID != rhs.payoutID {return false}
     if lhs.status != rhs.status {return false}
     if lhs.simulated != rhs.simulated {return false}
     if lhs.failureReason != rhs.failureReason {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_DepositYieldRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DepositYieldRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}partner_id\0\u{1}amount\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.idempotencyKey) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.partnerID) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._amount) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.idempotencyKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 1)
+    }
+    if !self.partnerID.isEmpty {
+      try visitor.visitSingularStringField(value: self.partnerID, fieldNumber: 2)
+    }
+    try { if let v = self._amount {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_DepositYieldRequest, rhs: Borderless_Partneradapters_V1_DepositYieldRequest) -> Bool {
+    if lhs.idempotencyKey != rhs.idempotencyKey {return false}
+    if lhs.partnerID != rhs.partnerID {return false}
+    if lhs._amount != rhs._amount {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_DepositYieldResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DepositYieldResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}yield_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.yieldID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.simulated) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.failureReason) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.yieldID.isEmpty {
+      try visitor.visitSingularStringField(value: self.yieldID, fieldNumber: 1)
+    }
+    if self.status != .unspecified {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 2)
+    }
+    if self.simulated != false {
+      try visitor.visitSingularBoolField(value: self.simulated, fieldNumber: 3)
+    }
+    if !self.failureReason.isEmpty {
+      try visitor.visitSingularStringField(value: self.failureReason, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_DepositYieldResponse, rhs: Borderless_Partneradapters_V1_DepositYieldResponse) -> Bool {
+    if lhs.yieldID != rhs.yieldID {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.simulated != rhs.simulated {return false}
+    if lhs.failureReason != rhs.failureReason {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_RedeemYieldRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RedeemYieldRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}partner_id\0\u{1}amount\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.idempotencyKey) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.partnerID) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._amount) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.idempotencyKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 1)
+    }
+    if !self.partnerID.isEmpty {
+      try visitor.visitSingularStringField(value: self.partnerID, fieldNumber: 2)
+    }
+    try { if let v = self._amount {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_RedeemYieldRequest, rhs: Borderless_Partneradapters_V1_RedeemYieldRequest) -> Bool {
+    if lhs.idempotencyKey != rhs.idempotencyKey {return false}
+    if lhs.partnerID != rhs.partnerID {return false}
+    if lhs._amount != rhs._amount {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_RedeemYieldResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RedeemYieldResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}yield_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.yieldID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.simulated) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.failureReason) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.yieldID.isEmpty {
+      try visitor.visitSingularStringField(value: self.yieldID, fieldNumber: 1)
+    }
+    if self.status != .unspecified {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 2)
+    }
+    if self.simulated != false {
+      try visitor.visitSingularBoolField(value: self.simulated, fieldNumber: 3)
+    }
+    if !self.failureReason.isEmpty {
+      try visitor.visitSingularStringField(value: self.failureReason, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_RedeemYieldResponse, rhs: Borderless_Partneradapters_V1_RedeemYieldResponse) -> Bool {
+    if lhs.yieldID != rhs.yieldID {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.simulated != rhs.simulated {return false}
+    if lhs.failureReason != rhs.failureReason {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_GetYieldBalanceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetYieldBalanceRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}partner_id\0\u{3}currency_code\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.partnerID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.currencyCode) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.partnerID.isEmpty {
+      try visitor.visitSingularStringField(value: self.partnerID, fieldNumber: 1)
+    }
+    if !self.currencyCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.currencyCode, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetYieldBalanceRequest, rhs: Borderless_Partneradapters_V1_GetYieldBalanceRequest) -> Bool {
+    if lhs.partnerID != rhs.partnerID {return false}
+    if lhs.currencyCode != rhs.currencyCode {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_GetYieldBalanceResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetYieldBalanceResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}balance\0\u{1}simulated\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._balance) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.simulated) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._balance {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.simulated != false {
+      try visitor.visitSingularBoolField(value: self.simulated, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetYieldBalanceResponse, rhs: Borderless_Partneradapters_V1_GetYieldBalanceResponse) -> Bool {
+    if lhs._balance != rhs._balance {return false}
+    if lhs.simulated != rhs.simulated {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_GetYieldRateRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetYieldRateRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}partner_id\0\u{3}currency_code\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.partnerID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.currencyCode) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.partnerID.isEmpty {
+      try visitor.visitSingularStringField(value: self.partnerID, fieldNumber: 1)
+    }
+    if !self.currencyCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.currencyCode, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetYieldRateRequest, rhs: Borderless_Partneradapters_V1_GetYieldRateRequest) -> Bool {
+    if lhs.partnerID != rhs.partnerID {return false}
+    if lhs.currencyCode != rhs.currencyCode {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Partneradapters_V1_GetYieldRateResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetYieldRateResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}annual_basis_points\0\u{3}currency_code\0\u{3}as_of_unix\0\u{1}simulated\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.annualBasisPoints) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.currencyCode) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.asOfUnix) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.simulated) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.annualBasisPoints != 0 {
+      try visitor.visitSingularInt32Field(value: self.annualBasisPoints, fieldNumber: 1)
+    }
+    if !self.currencyCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.currencyCode, fieldNumber: 2)
+    }
+    if self.asOfUnix != 0 {
+      try visitor.visitSingularInt64Field(value: self.asOfUnix, fieldNumber: 3)
+    }
+    if self.simulated != false {
+      try visitor.visitSingularBoolField(value: self.simulated, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Partneradapters_V1_GetYieldRateResponse, rhs: Borderless_Partneradapters_V1_GetYieldRateResponse) -> Bool {
+    if lhs.annualBasisPoints != rhs.annualBasisPoints {return false}
+    if lhs.currencyCode != rhs.currencyCode {return false}
+    if lhs.asOfUnix != rhs.asOfUnix {return false}
+    if lhs.simulated != rhs.simulated {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

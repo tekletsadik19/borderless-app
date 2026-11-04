@@ -195,3 +195,33 @@ func TestResetPinReplacesHashAndRevokesEverySessionAtomically(t *testing.T) {
 		t.Fatal("a passcode reset must not unbind the user's devices")
 	}
 }
+
+func TestUpdatePinHashKeepsOnlyTheCallersSession(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	a := newAccount(t)
+	if err := s.CreateAccount(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	other := auth.Session{ID: uuid.NewString(), UserID: a.User.ID}
+	if err := s.CreateSession(ctx, other, auth.RefreshToken{ID: uuid.NewString(), SessionID: other.ID, TokenHash: []byte(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	_, _ = s.RecordPinFailure(ctx, a.User.ID, 5, time.Minute, now)
+	if u, _, _ := s.UserByID(ctx, a.User.ID); u.PinFailures != 1 {
+		t.Fatalf("PinFailures = %d, want 1", u.PinFailures)
+	}
+	if err := s.UpdatePinHash(ctx, a.User.ID, "new-hash", a.Session.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	u, _, _ := s.UserByID(ctx, a.User.ID)
+	if u.PinHash != "new-hash" || u.PinFailures != 0 || u.LockedUntil != nil {
+		t.Fatalf("hash must change and failures clear: %+v", u)
+	}
+	if sess, _, _ := s.GetSession(ctx, a.Session.ID); sess.RevokedAt != nil {
+		t.Fatal("the caller's session must survive")
+	}
+	if sess, _, _ := s.GetSession(ctx, other.ID); sess.RevokedAt == nil {
+		t.Fatal("the other session must be revoked")
+	}
+}
