@@ -71,13 +71,14 @@ final class RealSavingsClientTests: XCTestCase {
         var error: ConnectError?
         private(set) var lastMove: Borderless_Savings_V1_MoveToSavingsRequest?
         private(set) var lastWithdraw: Borderless_Savings_V1_WithdrawFromSavingsRequest?
+        private(set) var lastHeaders: Connect.Headers = [:]
 
         private func reply<T: ProtobufMessage>(_ message: T) -> ResponseMessage<T> {
             if let error { return ResponseMessage(code: error.code, result: .failure(error)) }
             return ResponseMessage(result: .success(message))
         }
 
-        func getSavings(request: Borderless_Savings_V1_GetSavingsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Savings_V1_GetSavingsResponse> { reply(overview) }
+        func getSavings(request: Borderless_Savings_V1_GetSavingsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Savings_V1_GetSavingsResponse> { lastHeaders = headers; return reply(overview) }
         func moveToSavings(request: Borderless_Savings_V1_MoveToSavingsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Savings_V1_MoveToSavingsResponse> { lastMove = request; return reply(move) }
         func withdrawFromSavings(request: Borderless_Savings_V1_WithdrawFromSavingsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Savings_V1_WithdrawFromSavingsResponse> { lastWithdraw = request; return reply(withdraw) }
         func setPotYield(request: Borderless_Savings_V1_SetPotYieldRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Savings_V1_SetPotYieldResponse> { reply(Borderless_Savings_V1_SetPotYieldResponse()) }
@@ -147,5 +148,18 @@ final class RealSavingsClientTests: XCTestCase {
 
         service.error = ConnectError(code: .invalidArgument, message: "bad")
         do { _ = try await RealSavingsClient(interface: service).moveIn(.eur(1), key: "k"); XCTFail() } catch { XCTAssertEqual(error as? SavingsError, .invalidAmount) }
+    }
+
+    func testEveryCallCarriesTheBearerToken() async throws {
+        let service = FakeService()
+        _ = try await RealSavingsClient(interface: service, token: { "tok-123" }).overview()
+        XCTAssertEqual(service.lastHeaders["Authorization"], ["Bearer tok-123"])
+    }
+
+    func testASignedOutSessionFailsAsNetworkWithoutCallingTheServer() async {
+        struct SignedOut: Error {}
+        let service = FakeService()
+        do { _ = try await RealSavingsClient(interface: service, token: { throw SignedOut() }).overview(); XCTFail() } catch { XCTAssertEqual(error as? SavingsError, .network) }
+        XCTAssertTrue(service.lastHeaders.isEmpty)
     }
 }

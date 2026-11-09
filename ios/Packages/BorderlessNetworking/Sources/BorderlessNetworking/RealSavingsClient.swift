@@ -4,27 +4,34 @@ import Foundation
 
 /// Talks to the real `savings.v1.SavingsService`.
 ///
-/// Not wired into the app yet: `SendDependencies.stubs()` defaults to
-/// `StubSavingsClient`, the same way the transfers and realtime clients stay
-/// behind the simulator until their partner is signed. Construct a
-/// `Connect.ProtocolClient` pointed at a live gateway (one that forwards the
-/// signed-in user as `x-user-id`) and swap the one line in `SendDependencies`.
+/// Every call carries the signed-in user's bearer token; the service checks
+/// it with identity-auth and takes the user from it, so the app never names
+/// a user itself. `token` is typically `RealIdentityClient.validAccessToken`.
+/// If it throws (the session is gone) the call fails as `.network`.
 public actor RealSavingsClient: SavingsClient {
     private nonisolated let client: any Borderless_Savings_V1_SavingsServiceClientInterface
+    private nonisolated let token: (@Sendable () async throws -> String)?
 
-    public init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface, token: (@Sendable () async throws -> String)? = nil) {
         self.client = Borderless_Savings_V1_SavingsServiceClient(client: client)
+        self.token = token
     }
 
     /// For tests: any implementation of the generated client interface.
-    public init(interface: any Borderless_Savings_V1_SavingsServiceClientInterface) {
+    public init(interface: any Borderless_Savings_V1_SavingsServiceClientInterface, token: (@Sendable () async throws -> String)? = nil) {
         self.client = interface
+        self.token = token
+    }
+
+    private nonisolated func headers() async throws -> Connect.Headers {
+        guard let token else { return [:] }
+        do { return ["Authorization": ["Bearer \(try await token())"]] } catch { throw SavingsError.network }
     }
 
     public func overview() async throws -> SavingsOverview {
         var request = Borderless_Savings_V1_GetSavingsRequest()
         request.currencyCode = "EUR"
-        let response = try unwrap(await client.getSavings(request: request, headers: [:]))
+        let response = try unwrap(await client.getSavings(request: request, headers: try await headers()))
         return Self.overview(from: response)
     }
 
@@ -32,7 +39,7 @@ public actor RealSavingsClient: SavingsClient {
         var request = Borderless_Savings_V1_MoveToSavingsRequest()
         request.idempotencyKey = key
         request.amount = Self.proto(money)
-        let response = try unwrap(await client.moveToSavings(request: request, headers: [:]))
+        let response = try unwrap(await client.moveToSavings(request: request, headers: try await headers()))
         return Self.result(status: response.status, balance: response.savingsBalance, reason: response.failureReason)
     }
 
@@ -40,7 +47,7 @@ public actor RealSavingsClient: SavingsClient {
         var request = Borderless_Savings_V1_WithdrawFromSavingsRequest()
         request.idempotencyKey = key
         request.amount = Self.proto(money)
-        let response = try unwrap(await client.withdrawFromSavings(request: request, headers: [:]))
+        let response = try unwrap(await client.withdrawFromSavings(request: request, headers: try await headers()))
         return Self.result(status: response.status, balance: response.savingsBalance, reason: response.failureReason)
     }
 

@@ -26,19 +26,35 @@ struct BorderlessApp: App {
         return store
     }
 
-    /// The real identity service when an auth URL is configured, else the
-    /// in-memory stub. Release builds read `BorderlessAuthURL` from Info.plist
-    /// and accept https only; Debug builds also take `-AUTH_BASE_URL <url>`
-    /// (e.g. http://127.0.0.1:8081 for `docker compose up`).
-    private static func makeIdentity() -> any IdentityClient {
-        var raw = Bundle.main.object(forInfoDictionaryKey: "BorderlessAuthURL") as? String
+    /// A backend URL from Info.plist (`plistKey`, https only). Debug builds
+    /// also take `-<defaultsKey> <url>` (e.g. http://127.0.0.1:8081 for
+    /// `docker compose up`), where plain http is allowed.
+    private static func backendURL(plistKey: String, defaultsKey: String) -> URL? {
+        var raw = Bundle.main.object(forInfoDictionaryKey: plistKey) as? String
         var allowInsecure = false
         #if DEBUG
-        if let override = UserDefaults.standard.string(forKey: "AUTH_BASE_URL") { raw = override; allowInsecure = true }
+        if let override = UserDefaults.standard.string(forKey: defaultsKey) { raw = override; allowInsecure = true }
         #endif
         guard let raw, !raw.isEmpty, let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
-              scheme == "https" || (allowInsecure && scheme == "http") else { return StubIdentityClient() }
+              scheme == "https" || (allowInsecure && scheme == "http") else { return nil }
+        return url
+    }
+
+    /// The real identity service when an auth URL is configured
+    /// (`BorderlessAuthURL` / `-AUTH_BASE_URL`), else the in-memory stub.
+    private static func makeIdentity() -> any IdentityClient {
+        guard let url = backendURL(plistKey: "BorderlessAuthURL", defaultsKey: "AUTH_BASE_URL") else { return StubIdentityClient() }
         return RealIdentityClient(client: ConnectTransport.client(baseURL: url))
+    }
+
+    /// The real Savings service when a URL is configured
+    /// (`BorderlessSavingsURL` / `-SAVINGS_BASE_URL`) *and* sign-in is real,
+    /// because every call is authenticated with the user's identity token.
+    /// Otherwise the simulated one.
+    private static func makeSavings(identity: any IdentityClient) -> (any SavingsClient)? {
+        guard let real = identity as? RealIdentityClient,
+              let url = backendURL(plistKey: "BorderlessSavingsURL", defaultsKey: "SAVINGS_BASE_URL") else { return nil }
+        return RealSavingsClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
     }
 
     private static func makeApple() -> any AppleAuthorizer {
@@ -60,14 +76,18 @@ struct BorderlessApp: App {
         BorderlessFonts.applyChrome()
         // Built here, not as a property default, so Siri can reach it too: the
         // system may launch the app only to run an intent, with no view yet.
+        let identity = BorderlessApp.makeIdentity()
+        var sendDependencies = SendDependencies.stubs()
+        if let savings = BorderlessApp.makeSavings(identity: identity) { sendDependencies.savings = savings }
         let model = AppModel(
             store: BorderlessApp.makeStore(),
             biometrics: LocalBiometricAuthenticator(),
-            identity: BorderlessApp.makeIdentity(),
+            identity: identity,
             permissions: BorderlessApp.makePermissions(),
             profile: StubProfileClient(),
             kyc: StubKycClient(),
             apple: BorderlessApp.makeApple(),
+            sendDependencies: sendDependencies,
             notifier: CompositeTransferNotifier(notifiers: [LocalTransferNotifier(), TransferLiveActivityNotifier()])
         )
         _model = State(initialValue: model)
