@@ -72,14 +72,19 @@ final class LiveSavingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your EUR balance is now €100.00."].exists, "a new user's balance is exactly what was added")
         app.buttons["Done"].tap()
 
-        // Now Savings, from Home. A new saver sees the invitation: pick EUR 50, start saving.
-        // The deposit comes out of that same ledger wallet.
-        let fifty = app.buttons["€50.00"]
-        XCTAssertTrue(fifty.waitForExistence(timeout: 15), "Home offers Savings once the wallet holds money")
-        fifty.tap()
-        app.buttons["Start saving"].tap()
+        // Now Savings. A new saver sees a quiet invitation at the bottom of Home: open it,
+        // add EUR 50. The deposit comes out of that same ledger wallet.
+        let invitation = app.buttons["savings-invitation"]
+        XCTAssertTrue(invitation.waitForExistence(timeout: 15), "Home invites a saver once the wallet holds money")
+        invitation.tap()
+        let addToSavings = app.buttons["savings-open-add"]
+        XCTAssertTrue(addToSavings.waitForExistence(timeout: 10))
+        addToSavings.tap()
         XCTAssertTrue(app.staticTexts["In your balance: €100.00"].waitForExistence(timeout: 10), "Savings sees the wallet's real balance")
-        XCTAssertTrue(app.textFields["50"].waitForExistence(timeout: 5), "the chosen amount is typed in")
+        let field = app.textFields["0"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("50")
         app.buttons["savings-confirm"].tap()
         Thread.sleep(forTimeInterval: 3)
         let shot = XCTAttachment(screenshot: app.screenshot())

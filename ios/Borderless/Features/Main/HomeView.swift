@@ -93,6 +93,9 @@ struct HomeView: View {
     /// Wide enough for two columns: a landscape phone or an unfolded foldable.
     private static let twoColumnWidth: CGFloat = 760
 
+    /// Savings, loaded once and reloaded when the wallet changes (a move changes both).
+    @State private var savingsOverview: SavingsOverview?
+
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
@@ -111,6 +114,7 @@ struct HomeView: View {
                                 servicesStrip
                                 invitePromo
                                 activity
+                                savingsInvitation
                             }
                             .frame(maxWidth: .infinity, alignment: .topLeading)
                         }
@@ -127,6 +131,7 @@ struct HomeView: View {
                         servicesStrip
                         invitePromo
                         activity
+                        savingsInvitation
                     }
                     .padding(.horizontal, BSpacing.lg)
                     .padding(.bottom, BSpacing.xl)
@@ -140,6 +145,10 @@ struct HomeView: View {
             }
         }
         .background(BColor.background)
+        .task(id: balances) {
+            guard flags.services.contains(.savings), !balances.isEmpty else { return }
+            savingsOverview = try? await send.savingsClient.overview()
+        }
         .task {
             await send.loadRecipientsIfNeeded()
             await send.loadBalances()
@@ -373,13 +382,24 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Savings
+
+    /// The invitation to start saving: last on Home, so it never pushes down what a
+    /// sender came to do. Once money is saved, the balance card by the wallet takes over.
+    @ViewBuilder private var savingsInvitation: some View {
+        if flags.services.contains(.savings), !balances.isEmpty {
+            SavingsHomeCard(overview: savingsOverview, placement: .bottom, hidden: hideBalances,
+                            onOpen: { onAction(.service(.savings)) }, onAdd: { onAction(.savingsAdd(euros: $0)) })
+        }
+    }
+
     // MARK: Wallet
 
     @ViewBuilder private var wallet: some View {
         if !balances.isEmpty {
             WalletCard(balances: balances, selected: $currency, hidden: $hideBalances, onAction: onAction)
             if flags.services.contains(.savings) {
-                SavingsHomeCard(client: send.savingsClient, balances: balances, hidden: hideBalances,
+                SavingsHomeCard(overview: savingsOverview, placement: .top, hidden: hideBalances,
                                 onOpen: { onAction(.service(.savings)) }, onAdd: { onAction(.savingsAdd(euros: $0)) })
             }
         } else if flags.wallet && !send.state.balancesLoaded {

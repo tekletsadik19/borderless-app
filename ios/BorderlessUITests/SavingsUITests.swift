@@ -72,24 +72,20 @@ final class SavingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Moves from your balance. You can take it back any time."].exists)
     }
 
-    func testTheInvitationShowsWhatAnAmountEarnsAndStartsWithIt() {
+    func testTheInvitationIsOneQuietLineThatOpensSavings() {
         let app = launch("-DEBUG_SAVINGS_EMPTY", "-UITEST_RESET_PROMO")
-        XCTAssertTrue(app.staticTexts["Put idle money to work"].waitForExistence(timeout: 10))
-        // €100 is picked first: 100.00 at 3.00% is about 3.00 a year.
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '€3.00 a year'")).firstMatch.exists)
-        app.buttons["€500.00"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '€15.00 a year'")).firstMatch.waitForExistence(timeout: 3), "choosing 500 changes the figure")
-        app.buttons["Start saving"].tap()
-        let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "500", "the chosen amount is already typed in")
+        let card = app.buttons["savings-invitation"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Start saving"].exists, "no calculator on Home: Savings does the explaining")
+        card.tap()
+        XCTAssertTrue(app.buttons["savings-open-add"].waitForExistence(timeout: 5), "it opens Savings, where the first deposit starts")
     }
 
     func testTheInvitationCardOpensSavingsAndCanBeDismissed() {
         let app = launch("-DEBUG_SAVINGS_EMPTY", "-UITEST_RESET_PROMO")
         let invitation = app.staticTexts["Put idle money to work"]
         XCTAssertTrue(invitation.waitForExistence(timeout: 10), "a saver with nothing in Savings sees the invitation on Home")
-        app.buttons["Dismiss"].firstMatch.tap()
+        app.buttons["savings-invitation-dismiss"].tap()
         XCTAssertTrue(invitation.waitForNonExistence(timeout: 5), "dismissing removes it")
     }
 
