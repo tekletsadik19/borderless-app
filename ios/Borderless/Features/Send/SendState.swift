@@ -72,14 +72,17 @@ struct SendState: Equatable {
     /// Otherwise EUR is paid by bank transfer (SEPA Instant); other currencies
     /// can only be sent from a balance.
     var paysFromBalance: Bool { balances.balance(in: currency) >= (sendAmount?.minorUnits ?? 0) && balances.balance(in: currency) > 0 }
-    var canFund: Bool { currency == .eur || paysFromBalance }
+    /// The server pays every transfer from the wallet, so the balance must cover it:
+    /// there is no paying by bank or card at the moment of sending.
+    var walletOnly = false
+    var canFund: Bool { (currency == .eur && !walletOnly) || paysFromBalance }
     var canContinueFromAmount: Bool { isAmountValid && quote?.send == sendAmount && !isQuoting && canFund }
 
     /// What to pay with: the balance when it covers the amount, else the bank.
     var availablePayIns: [PayInMethod] {
         var list: [PayInMethod] = []
         if paysFromBalance { list.append(.wallet) }
-        if currency == .eur { list += [.bank, .card] }
+        if currency == .eur && !walletOnly { list += [.bank, .card] }
         return list
     }
 
