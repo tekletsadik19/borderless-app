@@ -220,6 +220,25 @@ func TestSetPin_ForgedAttestation_RejectedAndNoAccountCreated(t *testing.T) {
 	}
 }
 
+func TestSetPin_ADeviceAlreadyBoundToAnAccountIsRefusedWithoutBurningTheCode(t *testing.T) {
+	w := newWorld(t)
+	_, first := w.onboard() // the first account takes this device's key
+
+	w.advance(ResendCooldown + time.Second)
+	pre, _ := w.preAuth("+251911000999") // a second person signs up on the same phone
+	_, err := w.svc.SetPin(context.Background(), SetPinInput{PreAuthToken: pre, PIN: goodPIN, Attestation: first.attestation()})
+	if !errors.Is(err, ErrDeviceAlreadyRegistered) {
+		t.Fatalf("SetPin(same device) error = %v, want ErrDeviceAlreadyRegistered", err)
+	}
+	if len(w.store.users) != 1 {
+		t.Fatalf("a refused sign-up left %d users, want 1", len(w.store.users))
+	}
+	// The one-time sign-in was not spent: the same person can finish on a device of their own.
+	if _, err := w.svc.SetPin(context.Background(), SetPinInput{PreAuthToken: pre, PIN: goodPIN, Attestation: newDevice(t).attestation()}); err != nil {
+		t.Fatalf("SetPin(new device) after a refusal error = %v", err)
+	}
+}
+
 func TestSetPin_WeakPIN_Rejected(t *testing.T) {
 	w := newWorld(t)
 	pre, _ := w.preAuth(testIdentifier)

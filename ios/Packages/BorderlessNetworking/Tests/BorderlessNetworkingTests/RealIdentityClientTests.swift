@@ -123,6 +123,7 @@ final class RealIdentityClientTests: XCTestCase {
         await expect("login", .resourceExhausted, .tooManyAttempts) { _ = try await client.loginPIN(preAuthToken: "p", pin: "1") }
         await expect("requestOtp", .resourceExhausted, .tooManyAttempts) { _ = try await client.requestOTP(identifier: "+31") }
         await expect("setPin", .invalidArgument, .weakPIN) { _ = try await client.setPIN(preAuthToken: "p", pin: "123456", language: .english) }
+        await expect("setPin", .failedPrecondition, .deviceAlreadyRegistered) { _ = try await client.setPIN(preAuthToken: "p", pin: "739184", language: .english) }
         await expect("resetPin", .invalidArgument, .weakPIN) { _ = try await client.resetPIN(preAuthToken: "p", newPIN: "123456") }
         await expect("requestOtp", .invalidArgument, .network) { _ = try await client.requestOTP(identifier: "") }
         await expect("verifyOtp", .unavailable, .network) { _ = try await client.verifyOTP(requestID: "r", code: "1") }

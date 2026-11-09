@@ -112,6 +112,7 @@ extension OnboardingState.Failure {
         case .passcodeMismatch: "The passcodes don't match. Start again."
         case .wrongPasscode: "That passcode isn't right. Try again."
         case .tooManyAttempts: "Too many attempts. Wait a bit and try again."
+        case .deviceAlreadyRegistered: "This phone is already linked to another account. Sign in to that account, or use a different phone."
         case .network: "Something went wrong. Check your connection and try again."
         case .appleFailed: "Sign in with Apple didn't work. Try again or use your phone number."
         }

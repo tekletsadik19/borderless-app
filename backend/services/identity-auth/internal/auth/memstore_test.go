@@ -139,11 +139,27 @@ func (m *memStore) CreateAccount(_ context.Context, a NewAccount) error {
 			return errors.New("identifier taken")
 		}
 	}
+	for _, d := range m.devices {
+		if string(d.PublicKey) == string(a.Device.PublicKey) {
+			return ErrDeviceAlreadyRegistered
+		}
+	}
 	m.users[a.User.ID] = a.User
 	m.devices[a.Device.ID] = a.Device
 	m.sessions[a.Session.ID] = a.Session
 	m.refresh[string(a.Refresh.TokenHash)] = a.Refresh
 	return nil
+}
+
+func (m *memStore) DeviceKeyInUse(_ context.Context, publicKey []byte) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, d := range m.devices {
+		if string(d.PublicKey) == string(publicKey) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (m *memStore) RecordPinFailure(_ context.Context, userID string, max int, lockFor time.Duration, now time.Time) (*time.Time, error) {

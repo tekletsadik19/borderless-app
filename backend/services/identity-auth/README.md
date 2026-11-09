@@ -21,6 +21,10 @@ to start unless `AUTH_ENV=development` (see "Configuration").
 2. `VerifyOtp` → single-use `pre_auth_token` (10 min) + `is_new_user`.
 3. New user: `SetPin` (pre-auth + PIN + device attestation) creates the
    account, binds the device and opens a session in one transaction.
+   A device key belongs to one account: signing up a second account from the
+   same device fails with `FAILED_PRECONDITION` (checked before the one-time
+   sign-in is spent, so the person can retry on another device). The key is
+   never moved between accounts.
    Returning user: `Login` with PIN + pre-auth, or biometric:
    `CreateLoginChallenge` then `Login` with the device's signature.
 4. `RefreshToken` rotates the refresh token. Presenting an already-used

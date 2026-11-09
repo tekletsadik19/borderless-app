@@ -187,6 +187,7 @@ public actor RealIdentityClient: IdentityClient {
             switch error.code {
             case .unauthenticated, .permissionDenied: throw unauthenticated
             case .resourceExhausted: throw IdentityError.tooManyAttempts
+            case .failedPrecondition: throw IdentityError.deviceAlreadyRegistered
             case .invalidArgument: throw invalid
             default: throw IdentityError.network
             }

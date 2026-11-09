@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
@@ -134,6 +135,13 @@ func (s *Store) UserByID(ctx context.Context, id string) (auth.User, bool, error
 	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE id = $1`, id))
 }
 
+// DeviceKeyInUse reports whether a device with this public key exists.
+func (s *Store) DeviceKeyInUse(ctx context.Context, publicKey []byte) (bool, error) {
+	var used bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM devices WHERE public_key = $1)`, publicKey).Scan(&used)
+	return used, err
+}
+
 // CreateAccount persists user, device, session and refresh token atomically.
 func (s *Store) CreateAccount(ctx context.Context, a auth.NewAccount) error {
 	return s.withTx(ctx, func(tx pgx.Tx) error {
@@ -146,6 +154,10 @@ func (s *Store) CreateAccount(ctx context.Context, a auth.NewAccount) error {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO devices (id, user_id, platform, display_name, public_key, last_seen_at) VALUES ($1,$2,$3,$4,$5,$6)`,
 			d.ID, a.User.ID, d.Platform, d.DisplayName, []byte(d.PublicKey), d.LastSeenAt); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_public_key_key" {
+				return auth.ErrDeviceAlreadyRegistered // lost a race with the pre-check
+			}
 			return fmt.Errorf("postgres: insert device: %w", err)
 		}
 		if _, err := tx.Exec(ctx,

@@ -53,6 +53,10 @@ var (
 	// ErrNotFound is returned when the caller references one of their
 	// own resources (a device) that does not exist.
 	ErrNotFound = errors.New("auth: not found")
+	// ErrDeviceAlreadyRegistered is returned at sign-up when this device's
+	// key is already bound to an account. A device belongs to one account;
+	// it is never silently moved to another.
+	ErrDeviceAlreadyRegistered = errors.New("auth: device already registered")
 	// ErrUnsupported is returned when an optional sign-in method (Sign in
 	// with Apple) is not configured on this deployment.
 	ErrUnsupported = errors.New("auth: not supported")
@@ -171,8 +175,11 @@ type Store interface {
 	UserByIdentifier(ctx context.Context, identifier string) (User, bool, error)
 	UserByID(ctx context.Context, id string) (User, bool, error)
 	// CreateAccount persists user, device, session and first refresh
-	// token in one transaction. Fails if the identifier is taken.
+	// token in one transaction. Fails if the identifier is taken, or with
+	// ErrDeviceAlreadyRegistered if the device key is bound to an account.
 	CreateAccount(ctx context.Context, a NewAccount) error
+	// DeviceKeyInUse reports whether a device with this public key exists.
+	DeviceKeyInUse(ctx context.Context, publicKey []byte) (bool, error)
 	// RecordPinFailure atomically increments the failure counter and,
 	// on reaching max, sets the lock. Returns the new locked-until (nil
 	// if not locked).

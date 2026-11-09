@@ -100,6 +100,8 @@ func (s *Server) mapErr(err error) error {
 		return status.Error(codes.PermissionDenied, "account frozen")
 	case errors.Is(err, auth.ErrNotFound):
 		return status.Error(codes.NotFound, "not found")
+	case errors.Is(err, auth.ErrDeviceAlreadyRegistered):
+		return status.Error(codes.FailedPrecondition, "device already registered")
 	case errors.Is(err, auth.ErrUnsupported):
 		return status.Error(codes.Unimplemented, "this sign-in method is not available")
 	default:

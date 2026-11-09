@@ -301,3 +301,18 @@ func TestWeakPINAndBadAttestationRejected(t *testing.T) {
 		t.Fatal("forged attestation accepted")
 	}
 }
+
+// A phone belongs to one account: a second sign-up from the same device is
+// refused with a clear code, and does not use up the person's one-time sign-in.
+func TestASecondAccountOnTheSameDeviceIsRefusedClearly(t *testing.T) {
+	stamp := time.Now().UnixNano() % 100000000
+	dev := newDevice(t)
+
+	first := verifyPhone(t, fmt.Sprintf("+3196%08d", stamp))
+	mustCall(t, "SetPin", &identityv1.SetPinRequest{PreAuthToken: first.PreAuthToken, Pin: "482916", DeviceAttestation: dev.attestation()}, &identityv1.SetPinResponse{}, "")
+
+	second := verifyPhone(t, fmt.Sprintf("+3197%08d", stamp))
+	wantCode(t, call(t, "SetPin", &identityv1.SetPinRequest{PreAuthToken: second.PreAuthToken, Pin: "482916", DeviceAttestation: dev.attestation()}, &identityv1.SetPinResponse{}, ""), "failed_precondition")
+	// The sign-in was not spent: a device of their own finishes it.
+	mustCall(t, "SetPin", &identityv1.SetPinRequest{PreAuthToken: second.PreAuthToken, Pin: "482916", DeviceAttestation: newDevice(t).attestation()}, &identityv1.SetPinResponse{}, "")
+}

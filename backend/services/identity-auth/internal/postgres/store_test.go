@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"os"
 	"sync"
 	"testing"
@@ -223,5 +224,28 @@ func TestUpdatePinHashKeepsOnlyTheCallersSession(t *testing.T) {
 	}
 	if sess, _, _ := s.GetSession(ctx, other.ID); sess.RevokedAt == nil {
 		t.Fatal("the other session must be revoked")
+	}
+}
+
+func TestADeviceKeyBelongsToOneAccount(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	first := newAccount(t)
+	if used, err := s.DeviceKeyInUse(ctx, first.Device.PublicKey); err != nil || used {
+		t.Fatalf("DeviceKeyInUse(new key) = %v, %v, want false", used, err)
+	}
+	if err := s.CreateAccount(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	if used, err := s.DeviceKeyInUse(ctx, first.Device.PublicKey); err != nil || !used {
+		t.Fatalf("DeviceKeyInUse(bound key) = %v, %v, want true", used, err)
+	}
+
+	second := newAccount(t)
+	second.Device.PublicKey = first.Device.PublicKey
+	if err := s.CreateAccount(ctx, second); !errors.Is(err, auth.ErrDeviceAlreadyRegistered) {
+		t.Fatalf("CreateAccount(same key) = %v, want ErrDeviceAlreadyRegistered", err)
+	}
+	if _, ok, _ := s.UserByID(ctx, second.User.ID); ok {
+		t.Fatal("a refused sign-up must leave no user behind")
 	}
 }

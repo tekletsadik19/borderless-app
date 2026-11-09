@@ -321,6 +321,13 @@ func (s *Service) SetPin(ctx context.Context, in SetPinInput) (Tokens, error) {
 	if err != nil {
 		return Tokens{}, ErrInvalidCredentials
 	}
+	// Check before spending the one-time sign-in, so a device that is already
+	// bound to another account doesn't also cost the person a new code.
+	if used, err := s.Store.DeviceKeyInUse(ctx, []byte(pub)); err != nil {
+		return Tokens{}, err
+	} else if used {
+		return Tokens{}, ErrDeviceAlreadyRegistered
+	}
 	pinHash, err := pin.Hash(in.PIN)
 	if err != nil {
 		return Tokens{}, err
