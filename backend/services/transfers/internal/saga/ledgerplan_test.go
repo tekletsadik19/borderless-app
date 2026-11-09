@@ -14,7 +14,7 @@ func testQuote() Quote {
 
 func testAccounts() ledgerAccounts {
 	return ledgerAccounts{
-		SenderWalletEUR: "sender", SettlementEUR: "settle", FeeRevenueEUR: "fee",
+		SenderInFlight: "sender", SettlementEUR: "settle", FeeRevenueEUR: "fee",
 		FXSuspenseEUR: "fx-eur", FXSuspenseETB: "fx-etb", PayoutETB: "payout",
 	}
 }
@@ -88,5 +88,20 @@ func TestPayInEntries_ZeroFee_OmitsFeeLeg(t *testing.T) {
 	entries := payInEntries(testAccounts(), "t1", q)
 	if len(entries) != 2 {
 		t.Fatalf("got %d entries with a zero fee, want 2 (the ledger rejects zero-amount entries)", len(entries))
+	}
+}
+
+func TestPayInEntries_GuardTheSendersInFlightDebit(t *testing.T) {
+	e := payInEntries(testAccounts(), "t1", testQuote())[0]
+	if e.AccountID != "sender" || !e.Debit || !e.RequireSufficientFunds {
+		t.Fatalf("first pay-in entry = %+v, want a guarded debit of the sender's in-flight account", e)
+	}
+}
+
+func TestReversalEntries_GuardOnlyTheDebits(t *testing.T) {
+	for _, e := range reversalEntries(testAccounts(), "t1", testQuote()) {
+		if e.Debit != e.RequireSufficientFunds {
+			t.Fatalf("reversal entry %+v: every debit must be guarded and no credit needs to be", e)
+		}
 	}
 }

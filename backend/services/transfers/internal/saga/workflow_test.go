@@ -1,6 +1,7 @@
 package saga
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -41,7 +42,7 @@ func (s *workflowTestSuite) approved() {
 }
 
 func (s *workflowTestSuite) payInOK() {
-	s.env.OnActivity(s.a.InitiatePayIn, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{ID: "pi1", Succeeded: true}, nil)
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	s.env.OnActivity(s.a.PostLedgerEntryPayIn, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 }
 
@@ -114,12 +115,26 @@ func (s *workflowTestSuite) TestComplianceHold_NeverCleared_FailsWithoutCollecti
 	s.Contains(st.PlainLanguageDetail, "No money was collected")
 }
 
-func (s *workflowTestSuite) TestPayInDeclined_NoCompensationNeeded() {
+func (s *workflowTestSuite) TestNotEnoughMoney_FailsBeforeAnythingMoves() {
 	s.okQuote()
 	s.approved()
-	s.env.OnActivity(s.a.InitiatePayIn, mock.Anything, mock.Anything, mock.Anything).
-		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("declined", errTypePayIn, nil))
-	// No refund/reversal mocks: nothing was collected.
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).
+		Return(temporal.NewNonRetryableApplicationError("poor", errTypeFunds, nil))
+	// No release/reversal mocks: the wallet refused, so nothing left it.
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Equal("Not enough in your balance", st.PlainLanguageStatus)
+	s.Contains(st.PlainLanguageDetail, "No money was taken")
+}
+
+func (s *workflowTestSuite) TestHoldRefusedForAnotherReason_NoCompensationNeeded() {
+	s.okQuote()
+	s.approved()
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).
+		Return(temporal.NewNonRetryableApplicationError("frozen", errTypePayIn, nil))
 
 	st := s.run()
 
@@ -128,31 +143,35 @@ func (s *workflowTestSuite) TestPayInDeclined_NoCompensationNeeded() {
 	s.Contains(st.PlainLanguageDetail, "No money was taken")
 }
 
-func (s *workflowTestSuite) TestPayoutFails_RunsFullCompensation() {
+func (s *workflowTestSuite) TestPayoutFails_ReversesTheSettlementThenGivesTheMoneyBack() {
 	s.okQuote()
 	s.approved()
 	s.payInOK()
 	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).
 		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("telebirr down", errTypePayout, nil))
-	s.env.OnActivity(s.a.RefundPayIn, mock.Anything, mock.Anything).Return(nil).Once()
-	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	var order []string
+	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).
+		Return(func(_ context.Context, _ Input, _ Quote) error { order = append(order, "reverse"); return nil }).Once()
+	s.env.OnActivity(s.a.ReleaseFunds, mock.Anything, mock.Anything, mock.Anything).
+		Return(func(_ context.Context, _ Input, _ Quote) error { order = append(order, "release"); return nil }).Once()
 	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil).Once()
 
 	st := s.run()
 
 	s.Error(s.env.GetWorkflowError())
 	s.Equal(StatusFailed, st.Status)
-	s.Equal("Your payment has been refunded.", st.PlainLanguageDetail)
+	s.Equal("Your money is back in your balance.", st.PlainLanguageDetail)
 	s.True(st.HumanEscalationAvailable)
+	s.Equal([]string{"reverse", "release"}, order, "the ledger reversal must come first: Release can only return what is in flight")
 }
 
-func (s *workflowTestSuite) TestLedgerPayInFails_RefundsButHasNothingToReverse() {
+func (s *workflowTestSuite) TestLedgerPayInFails_ReleasesButHasNothingToReverse() {
 	s.okQuote()
 	s.approved()
-	s.env.OnActivity(s.a.InitiatePayIn, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{Succeeded: true}, nil)
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	s.env.OnActivity(s.a.PostLedgerEntryPayIn, mock.Anything, mock.Anything, mock.Anything).
 		Return(temporal.NewNonRetryableApplicationError("ledger down", "LedgerDown", nil))
-	s.env.OnActivity(s.a.RefundPayIn, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.ReleaseFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
 	// No PostReversalLedgerEntry mock: nothing was booked, so reversing
 	// would post entries that offset nothing.
 	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil).Once()
@@ -169,13 +188,46 @@ func (s *workflowTestSuite) TestCompensationItselfFails_SurfacedNotSwallowed() {
 	s.payInOK()
 	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).
 		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("down", errTypePayout, nil))
-	s.env.OnActivity(s.a.RefundPayIn, mock.Anything, mock.Anything).Return(nil)
 	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).
 		Return(temporal.NewNonRetryableApplicationError("ledger down", "LedgerDown", errors.New("x")))
+	// The reversal failed, so releasing would only be refused: it is not attempted.
 	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil)
 
 	st := s.run()
 
 	s.Error(s.env.GetWorkflowError())
 	s.Contains(st.PlainLanguageDetail, "Our team has been alerted")
+}
+
+func (s *workflowTestSuite) TestRecipientPaid_BookingFails_NeverRefundsTheSender() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayout, mock.Anything, mock.Anything, mock.Anything).
+		Return(temporal.NewNonRetryableApplicationError("ledger down", "LedgerDown", nil))
+	// No release/reversal mocks: the recipient has the money, so giving it
+	// back to the sender too would create it twice.
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Equal("Your transfer was sent", st.PlainLanguageStatus)
+	s.True(st.HumanEscalationAvailable)
+}
+
+func (s *workflowTestSuite) TestCompletionAnnouncementFailing_DoesNotFailTheTransfer() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).Return(PartnerResult{Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayout, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	s.env.OnActivity(s.a.EmitTransferCompletedEvent, mock.Anything, mock.Anything).
+		Return(temporal.NewNonRetryableApplicationError("kafka down", "Kafka", nil))
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError())
+	s.Equal(StatusCompleted, st.Status)
 }

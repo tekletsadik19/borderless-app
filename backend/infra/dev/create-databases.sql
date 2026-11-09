@@ -5,3 +5,4 @@ CREATE DATABASE compliance;
 CREATE DATABASE partner_adapters;
 CREATE DATABASE savings;
 CREATE DATABASE wallet;
+CREATE DATABASE quotes_fx;

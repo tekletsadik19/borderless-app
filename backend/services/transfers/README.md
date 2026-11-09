@@ -5,55 +5,84 @@ over a Temporal workflow. See
 `docs/architecture/ARCHITECTURE.md` "Transfer saga (Temporal)" and
 [GitHub issue #6](https://github.com/tekletsadik19/borderless-app/issues/6).
 
-## Status: real saga against simulated partners (Phase 2, issue #12)
+## Status: real saga, paid from the wallet, against simulated partners
 
-Every money-moving step makes a real call; nothing is stubbed except
-the pieces that have no counterpart yet (see "Still stubs" below).
+Every money-moving step makes a real call. The sender's money comes from
+their **wallet** (the same ledger account Savings and top-ups use), never from
+a bank at the moment of sending: top up first, then send.
 
 ```
-1 ReserveQuote        quotes-fx  GetLockedQuote   (fails if not locked/expired)
-2 RunComplianceCheck  compliance CheckTransfer    (a HOLD pauses the saga,
-                                                   polling GetHoldStatus every
-                                                   30s, up to 12h, until an
-                                                   operator ClearHolds it)
-3 InitiatePayIn       partner-adapters InitiatePayIn   (EUR, sepa_demo_bank)
-4 PostLedgerEntryPayIn ledger PostEntries  sender debit = settlement (net) + fee
-5 InitiatePayout      partner-adapters InitiatePayout  (ETB, recipient's rail)
-6 PostLedgerEntryPayout ledger PostEntries EUR and ETB legs, each balanced
-7 EmitTransferCompletedEvent                       (stub)
+1 ReserveQuote         quotes-fx   GetLockedQuote   (fails if not locked/expired)
+2 RunComplianceCheck   compliance  CheckTransfer    (a HOLD pauses the saga,
+                                                     polling GetHoldStatus every
+                                                     30s, up to 12h, until an
+                                                     operator ClearHolds it)
+3 HoldFunds            wallet      Debit            wallet -> the sender's in-flight
+                                                     account; guarded, so a balance
+                                                     that is too small fails here,
+                                                     before anything has moved
+4 PostLedgerEntryPayIn ledger      PostEntries      in-flight -> settlement (net) + fee
+5 InitiatePayout       partner-adapters InitiatePayout (ETB, recipient's rail)
+6 PostLedgerEntryPayout ledger     PostEntries      EUR and ETB legs, each balanced
+7 EmitTransferCompletedEvent                        (stub, best effort)
 ```
 
-**Compensation** runs on any failure after money was collected, and
-only undoes what actually happened: if the pay-in was collected it is
-refunded; if (and only if) the pay-in was booked in the ledger, the
-exact inverse entries are posted (the ledger is append-only, so a
-reversal is new offsetting entries, never an edit). A pay-in declined
-before collection needs no compensation. If compensation itself fails
-the transfer is surfaced as needing manual intervention, never swallowed.
+**Compensation** runs on any failure *before the recipient is paid*, and only
+undoes what happened, in the order the ledger allows: first the exact inverse
+of step 4 (if it was posted), which puts the money back in the sender's
+in-flight account; then `wallet.Refund`, which returns it to the wallet (the
+wallet refuses to return more than is in flight). The ledger is append-only, so
+a reversal is new offsetting entries, never an edit. If compensation itself
+fails the transfer is surfaced as needing manual intervention, never swallowed.
 
-**Idempotency** is threaded end to end: the workflow ID derives from
-the request's idempotency key; every partner call uses
-`<transfer>:partner:payin|payout`; every ledger entry uses
-`<transfer>:<phase>:<leg>`, with account and transaction UUIDs derived
-deterministically, so a retried activity re-posts identical keys and the
-ledger dedupes it. Business outcomes (declined, quote expired) are
+**The point of no return** is a successful payout. After it the saga only moves
+forward: step 6 is retried (idempotently, for up to 24h) and a failure there is
+surfaced for a person; the sender is never refunded for money the recipient has,
+and a failed announcement (step 7) never fails the transfer.
+
+**Idempotency** is threaded end to end. The workflow ID is
+`transfer-<hash of user>-<idempotency key>`: a retry by the same user attaches
+to the same workflow, and two users reusing a key get different transfers. Every
+wallet call uses `<transfer>:fund:hold|release`, every partner call
+`<transfer>:partner:payout`, every ledger entry `<transfer>:<phase>:<leg>`, with
+account and transaction UUIDs derived deterministically, so a retried activity
+re-posts identical keys and the ledger dedupes it. Business outcomes (not
+enough money, declined, quote expired, a guarded debit refused) are
 non-retryable Temporal errors; transport errors are retried.
 
-### Still stubs
+### Mobile front
 
-- `EmitTransferCompletedEvent` / `EmitTransferFailedEvent`: nothing
-  consumes the events yet (chat and notifications don't exist).
-- `RefundPayIn`: partner-adapters has no refund RPC, so the partner-side
-  refund can't be requested. The ledger reversal is real.
+With `IDENTITY_ADDR` set the service also serves the app over Connect/HTTP
+(`HTTP_PORT`, default 8081): every call needs `Authorization: Bearer <token>`,
+checked with identity-auth, and the sender is taken from the token (any
+client-sent `x-user-id` is discarded). Unset = no HTTP front. Only unary calls
+are served, so the app **polls `GetTransfer`** rather than streaming.
 
-### Stand-ins until other services exist
+A transfer belongs to its sender: `GetTransfer` on someone else's ID answers
+`NOT_FOUND`, the same as for one that doesn't exist. `ListTransfers` lists the
+caller's own (Temporal visibility, `WorkflowId STARTS_WITH` their prefix).
 
-- **Sender identity**: read from the `x-user-id` gRPC metadata header,
-  defaulting to `demo-user`, until identity-auth (issue #14) issues
-  real sessions. Compliance velocity is per this ID.
+### Still stubs / gaps
+
+- `EmitTransferCompletedEvent` / `EmitTransferFailedEvent`: nothing consumes
+  the events yet (chat and notifications don't exist).
+- `CancelTransfer` and `RequestRefund` are not implemented (`UNIMPLEMENTED`);
+  the app shows "can no longer be stopped".
+- A held transfer cannot be answered by the sender (no endpoint).
 - **Recipient**: `recipient_id` is `"<partner>:<account_ref>"`, e.g.
   `telebirr:+251911000000`, until a recipients service resolves saved
-  recipients to a rail and account.
+  recipients to a rail and account. The app builds it from the rail and account.
+- A quote is not bound to the user who got it.
+- Only EUR is sent from the wallet today (the quote service quotes EUR to ETB).
+
+## Configuration
+
+| Env var | Default | Purpose |
+| --- | --- | --- |
+| `TEMPORAL_HOST_PORT` | `localhost:7233` | Temporal frontend |
+| `QUOTES_FX_ADDR`, `COMPLIANCE_ADDR`, `PARTNER_ADAPTERS_ADDR`, `LEDGER_ADDR`, `WALLET_ADDR` | `<service>:8080` | sibling services (gRPC) |
+| `IDENTITY_ADDR` | unset | identity-auth gRPC address. **Setting it turns on the mobile HTTP front** (see above). |
+| `ALLOW_DEMO_USER` | off | local dev only: act as `demo-user` when `x-user-id` is missing. Never in staging or production. |
 
 ## Layout
 
@@ -61,7 +90,7 @@ non-retryable Temporal errors; transport errors are retried.
 internal/saga/
   types.go          Input, State, Status, plus the domain types the
                      activities exchange (Quote, ComplianceCheck, ...)
-  clients.go        the four interfaces the saga talks through — it
+  clients.go        the five interfaces the saga talks through — it
                      never imports the proto layer
   activities.go     the saga steps
   ledgerplan.go     PURE functions that build each phase's ledger
@@ -72,13 +101,18 @@ internal/clients/   gRPC adapters implementing those interfaces
 internal/server/    transfersv1.TransfersServiceServer
 ```
 
+End to end (real stack, over HTTP like the app): `cd backend/services/transfers && go test -tags e2e -count=1 ./e2e/`
+after `docker compose -f backend/docker-compose.yml --profile savings up --build -d`.
+
 Tests: workflow behaviour (happy path, quote unavailable, hold then
-clear, hold never clears, pay-in declined, payout fails → full
-compensation, ledger fails → refund with nothing to reverse,
-compensation itself failing) via Temporal's in-process test
-environment with mocked activities; activity behaviour (retryable vs
-non-retryable, correct partner/amount, ledger keys stable across
-retries) via fake clients.
+clear, hold never clears, not enough money, payout fails → reverse then
+release in that order, ledger fails → release with nothing to reverse,
+compensation itself failing, booking fails after the recipient was paid →
+never refunds, a failed announcement doesn't fail the transfer) via
+Temporal's in-process test environment with mocked activities; activity
+behaviour (retryable vs non-retryable, the wallet hold amount and stable
+keys, ledger keys stable across retries) via fake clients; the server's
+per-user transfer IDs and ownership checks.
 
 ## Running locally
 
@@ -88,6 +122,8 @@ practical way to run it is the whole platform: `tilt up` (see
 `transfers` (8082) and `compliance` (8085):
 
 ```
+# (The docker-compose stack with `--profile savings` is simpler: it runs the
+# whole saga on localhost, and the e2e test drives it.)
 # 1. quote and lock 200.00 EUR
 Q=$(grpcurl -plaintext -d '{"send_amount":{"currency_code":"EUR","minor_units":20000}}' \
   localhost:8084 borderless.quotes.v1.QuotesService/GetQuote | jq -r .quoteId)

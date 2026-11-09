@@ -9,6 +9,8 @@
 // remain logging-only stubs — see activities.go for why.
 package saga
 
+import "time"
+
 // Input starts a TransferWorkflow. IdempotencyKey doubles as the
 // Temporal workflow ID (see internal/server), so starting a transfer
 // twice with the same key attaches to the same workflow execution
@@ -60,10 +62,13 @@ type PartnerResult struct {
 
 // LedgerEntry is one leg posted to the ledger.
 type LedgerEntry struct {
-	AccountID      string
-	Amount         Money
-	Debit          bool
-	IdempotencyKey string
+	AccountID string
+	Amount    Money
+	Debit     bool
+	// RequireSufficientFunds makes the ledger refuse a debit that would
+	// take the account below zero.
+	RequireSufficientFunds bool
+	IdempotencyKey         string
 }
 
 // Status mirrors transfersv1.Status — duplicated here rather than
@@ -87,6 +92,12 @@ const (
 // workflow.go) returns — a snapshot GetTransfer and
 // StreamTransferStatus poll to back the mobile live tracker.
 type State struct {
+	// StartedAt, RecipientID and the amounts let GetTransfer and
+	// ListTransfers describe the transfer without another lookup. The
+	// amounts are set once the quote is reserved.
+	StartedAt                time.Time
+	RecipientID              string
+	Send, Receive            Money
 	Status                   Status
 	PlainLanguageStatus      string
 	PlainLanguageDetail      string

@@ -1,6 +1,14 @@
 package saga
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+// ErrLedgerRefused is returned by LedgerClient.PostEntries when the ledger
+// refuses a posting on its rules (a guarded debit would overdraw). It will
+// not change on retry.
+var ErrLedgerRefused = errors.New("ledger refused the posting")
 
 // QuotesClient reads locked quotes from quotes-fx.
 type QuotesClient interface {
@@ -15,12 +23,30 @@ type ComplianceClient interface {
 	HoldCleared(ctx context.Context, holdID string) (bool, error)
 }
 
+// WalletResult is the outcome of a wallet move.
+type WalletResult struct {
+	Settled bool
+	// Reason is a stable code when the move was refused, e.g. "INSUFFICIENT_FUNDS".
+	Reason string
+}
+
+// WalletClient moves a sender's own money between their wallet and their
+// in-flight account. The wallet service owns user balances; the saga never
+// debits a wallet any other way. Both calls are idempotent on key.
+type WalletClient interface {
+	// Hold takes amount out of the wallet into the user's in-flight account.
+	// A refusal (not enough money) is a result, not an error; an error means
+	// the call itself failed and is safe to retry.
+	Hold(ctx context.Context, userID, key string, amount Money) (WalletResult, error)
+	// Release returns amount from the in-flight account to the wallet.
+	Release(ctx context.Context, userID, key string, amount Money) (WalletResult, error)
+}
+
 // PartnersClient calls partner-adapters. A partner declining is
 // reported as PartnerResult{Succeeded: false}, not an error; an error
 // means the call itself failed and is safe to retry (the idempotency
 // key makes retries return the original result).
 type PartnersClient interface {
-	InitiatePayIn(ctx context.Context, idempotencyKey, transferID, partnerID string, amount Money) (PartnerResult, error)
 	InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount Money) (PartnerResult, error)
 }
 

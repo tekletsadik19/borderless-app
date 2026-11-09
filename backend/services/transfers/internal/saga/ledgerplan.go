@@ -16,12 +16,12 @@ func deterministicUUID(name string) string {
 // ledgerAccounts are the resolved ledger account IDs one transfer
 // posts against.
 type ledgerAccounts struct {
-	SenderWalletEUR string // user wallet: funds received from the sender's bank
-	SettlementEUR   string // internal: EUR held for conversion
-	FeeRevenueEUR   string // internal: our fee
-	FXSuspenseEUR   string // internal: EUR side of the conversion
-	FXSuspenseETB   string // internal: ETB side of the conversion
-	PayoutETB       string // partner: ETB owed to the payout partner
+	SenderInFlight string // the sender's in-flight account: where the wallet hold sits until it is settled
+	SettlementEUR  string // internal: EUR held for conversion
+	FeeRevenueEUR  string // internal: our fee
+	FXSuspenseEUR  string // internal: EUR side of the conversion
+	FXSuspenseETB  string // internal: ETB side of the conversion
+	PayoutETB      string // partner: ETB owed to the payout partner
 }
 
 func txID(transferID, phase string) string {
@@ -30,13 +30,14 @@ func txID(transferID, phase string) string {
 
 func key(transferID, phase, leg string) string { return transferID + ":" + phase + ":" + leg }
 
-// payInEntries books the pay-in: the sender's EUR (debit) is split
-// between the EUR held for conversion (net of fee) and our fee revenue.
+// payInEntries settles the wallet hold: the sender's in-flight EUR (debit)
+// is split between the EUR held for conversion (net of fee) and our fee
+// revenue. The guard means a hold that was never taken can't be settled.
 // Balanced in EUR by construction: send = net + fee.
 func payInEntries(a ledgerAccounts, transferID string, q Quote) []LedgerEntry {
 	net := Money{AmountMinorUnits: q.Send.AmountMinorUnits - q.Fee.AmountMinorUnits, Currency: q.Send.Currency}
 	entries := []LedgerEntry{
-		{AccountID: a.SenderWalletEUR, Amount: q.Send, Debit: true, IdempotencyKey: key(transferID, "payin", "sender-debit")},
+		{AccountID: a.SenderInFlight, Amount: q.Send, Debit: true, RequireSufficientFunds: true, IdempotencyKey: key(transferID, "payin", "sender-debit")},
 		{AccountID: a.SettlementEUR, Amount: net, Debit: false, IdempotencyKey: key(transferID, "payin", "settlement-credit")},
 	}
 	if q.Fee.AmountMinorUnits > 0 {
@@ -58,7 +59,8 @@ func payoutEntries(a ledgerAccounts, transferID string, q Quote) []LedgerEntry {
 	}
 }
 
-// reversalEntries is the exact inverse of payInEntries — the ledger is
+// reversalEntries is the exact inverse of payInEntries: it puts the money
+// back in the sender's in-flight account, from where Release returns it. — the ledger is
 // append-only, so undoing a pay-in means posting offsetting entries,
 // never editing or deleting the originals.
 func reversalEntries(a ledgerAccounts, transferID string, q Quote) []LedgerEntry {
@@ -66,10 +68,13 @@ func reversalEntries(a ledgerAccounts, transferID string, q Quote) []LedgerEntry
 	out := make([]LedgerEntry, 0, len(orig))
 	for _, e := range orig {
 		out = append(out, LedgerEntry{
-			AccountID:      e.AccountID,
-			Amount:         e.Amount,
-			Debit:          !e.Debit,
-			IdempotencyKey: key(transferID, "reversal", e.IdempotencyKey[len(transferID)+len(":payin:"):]),
+			AccountID: e.AccountID,
+			Amount:    e.Amount,
+			Debit:     !e.Debit,
+			// Reversing the settlement account must not overdraw it; the
+			// sender's side is a credit, which needs no guard.
+			RequireSufficientFunds: !e.Debit,
+			IdempotencyKey:         key(transferID, "reversal", e.IdempotencyKey[len(transferID)+len(":payin:"):]),
 		})
 	}
 	return out

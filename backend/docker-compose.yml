@@ -114,5 +114,60 @@ services:
       - "127.0.0.1:8082:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
+  # --- Sending money: quotes-fx (get/lock a rate), Temporal (runs the saga)
+  # and transfers (the saga itself). The app reaches quotes at
+  # http://127.0.0.1:8084 and transfers at http://127.0.0.1:8085.
+  # Temporal keeps its own databases (temporal, temporal_visibility) in the
+  # same Postgres; auto-setup creates them on first start.
+  quotes-fx:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/quotes-fx/Dockerfile, args: {SERVICE: quotes-fx}}
+    depends_on:
+      postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/quotes_fx?sslmode=disable
+      IDENTITY_ADDR: identity-auth:8080
+      HTTP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8084:8081" # Connect over HTTP (the mobile app)
+    restart: unless-stopped
+
+  temporal:
+    profiles: [savings]
+    image: temporalio/auto-setup:1.25.2
+    depends_on: {postgres: {condition: service_healthy}}
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: borderless
+      POSTGRES_PWD: borderless-dev-only
+      POSTGRES_SEEDS: postgres
+    restart: unless-stopped
+
+  transfers:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/transfers/Dockerfile, args: {SERVICE: transfers}}
+    depends_on:
+      temporal: {condition: service_started}
+      identity-auth: {condition: service_started}
+      wallet: {condition: service_started}
+      quotes-fx: {condition: service_started}
+      ledger: {condition: service_started}
+      compliance: {condition: service_started}
+      partner-adapters: {condition: service_started}
+    environment:
+      TEMPORAL_HOST_PORT: temporal:7233
+      IDENTITY_ADDR: identity-auth:8080
+      WALLET_ADDR: wallet:8080
+      QUOTES_FX_ADDR: quotes-fx:8080
+      LEDGER_ADDR: ledger:8080
+      COMPLIANCE_ADDR: compliance:8080
+      PARTNER_ADAPTERS_ADDR: partner-adapters:8080
+      HTTP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8085:8081" # Connect over HTTP (the mobile app)
+    restart: unless-stopped
+
 volumes:
   pgdata:

@@ -5,10 +5,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
@@ -18,14 +21,18 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	"github.com/borderless/backend/libs/bearerauth"
 	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
 
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
+	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 	"github.com/borderless/backend/services/transfers/internal/clients"
 	"github.com/borderless/backend/services/transfers/internal/saga"
 	"github.com/borderless/backend/services/transfers/internal/server"
@@ -76,6 +83,11 @@ func run() error {
 		return err
 	}
 	defer func() { _ = partnersConn.Close() }()
+	walletConn, err := dial("WALLET_ADDR", "wallet:8080")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = walletConn.Close() }()
 	ledgerConn, err := dial("LEDGER_ADDR", "ledger:8080")
 	if err != nil {
 		return err
@@ -92,6 +104,7 @@ func run() error {
 	w.RegisterActivity(&saga.Activities{
 		Quotes:     clients.Quotes{Client: quotesv1.NewQuotesServiceClient(quotesConn)},
 		Compliance: clients.Compliance{Client: compliancev1.NewComplianceServiceClient(complianceConn)},
+		Wallet:     clients.Wallet{Client: walletv1.NewWalletServiceClient(walletConn)},
 		Partners:   clients.Partners{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
 		Ledger:     clients.Ledger{Client: ledgerv1.NewLedgerServiceClient(ledgerConn)},
 	})
@@ -107,7 +120,37 @@ func run() error {
 	defer w.Stop()
 
 	grpcServer := grpc.NewServer()
-	transfersv1.RegisterTransfersServiceServer(grpcServer, server.New(temporalClient))
+	transfersSrv := server.New(temporalClient)
+	transfersSrv.AllowDemoUser = os.Getenv("ALLOW_DEMO_USER") != ""
+	transfersv1.RegisterTransfersServiceServer(grpcServer, transfersSrv)
+
+	// The mobile-facing front: Connect over HTTP, authenticated by the
+	// user's bearer token, which identity-auth verifies on every request.
+	// Off unless IDENTITY_ADDR is set, so it can never run unauthenticated.
+	// Only unary calls are served here; the app polls GetTransfer.
+	var httpServer *http.Server
+	if identityAddr := os.Getenv("IDENTITY_ADDR"); identityAddr != "" {
+		identityConn, err := dial("IDENTITY_ADDR", identityAddr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = identityConn.Close() }()
+		mux := http.NewServeMux()
+		mux.Handle("/"+transfersv1.TransfersService_ServiceDesc.ServiceName+"/", connectbridge.Handler(
+			&transfersv1.TransfersService_ServiceDesc, transfersSrv,
+			bearerauth.Interceptor(bearerauth.Identity{Client: identityv1.NewTokenIntrospectionServiceClient(identityConn)}), logger))
+		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		httpServer = &http.Server{
+			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
+			Handler:           mux,
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       15 * time.Second,
+			WriteTimeout:      35 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+	} else {
+		logger.Info("mobile HTTP front disabled (IDENTITY_ADDR not set)")
+	}
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
@@ -124,7 +167,15 @@ func run() error {
 
 	logger.Info("started temporal worker", "task_queue", server.TaskQueue)
 
-	runErr := make(chan error, 1)
+	runErr := make(chan error, 2)
+	if httpServer != nil {
+		go func() {
+			logger.Info("starting connect http server", "addr", httpServer.Addr)
+			if err := httpServer.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+				runErr <- err
+			}
+		}()
+	}
 	go func() {
 		logger.Info("starting grpc server", "port", port)
 		if err := grpcServer.Serve(lis); err != nil {
@@ -141,6 +192,11 @@ func run() error {
 	}
 
 	logger.Info("shutting down")
+	if httpServer != nil {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = httpServer.Shutdown(shutdownCtx)
+	}
 	grpcServer.GracefulStop()
 	return nil
 }
