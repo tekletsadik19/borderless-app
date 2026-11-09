@@ -153,3 +153,33 @@ func checkFunds(ctx context.Context, tx pgx.Tx, entries []ledger.Entry) error {
 	}
 	return nil
 }
+
+// ListBalances implements ledger.Repository. A LEFT JOIN keeps an account
+// with no entries yet (balance 0) in the result.
+func (r *Repository) ListBalances(ctx context.Context, ownerType ledger.OwnerType, ownerID string, accountType ledger.AccountType) ([]ledger.AccountBalance, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT a.currency,
+		       COALESCE(SUM(CASE e.direction WHEN 'credit' THEN e.amount_minor_units ELSE -e.amount_minor_units END), 0)
+		FROM accounts a
+		LEFT JOIN ledger_entries e ON e.account_id = a.id
+		WHERE a.owner_type = $1 AND a.owner_id = $2 AND a.account_type = $3
+		GROUP BY a.currency
+		ORDER BY a.currency`, ownerType, ownerID, accountType)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: list balances: %w", err)
+	}
+	defer rows.Close()
+
+	var out []ledger.AccountBalance
+	for rows.Next() {
+		var b ledger.AccountBalance
+		if err := rows.Scan(&b.Currency, &b.BalanceMinorUnits); err != nil {
+			return nil, fmt.Errorf("postgres: scan balance: %w", err)
+		}
+		out = append(out, b)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("postgres: list balances: %w", err)
+	}
+	return out, nil
+}

@@ -108,6 +108,16 @@ type Repository interface {
 	// idempotency guarantee only promises "money is never moved
 	// twice", not "the caller is told which retry attempt won".
 	PostEntries(ctx context.Context, entries []Entry) error
+	// ListBalances returns the balance (credits minus debits) of every
+	// account the owner has of accountType, one per currency, ordered by
+	// currency. It never creates an account.
+	ListBalances(ctx context.Context, ownerType OwnerType, ownerID string, accountType AccountType) ([]AccountBalance, error)
+}
+
+// AccountBalance is one account's balance in its currency, in minor units.
+type AccountBalance struct {
+	Currency          string
+	BalanceMinorUnits int64
 }
 
 // Ledger validates and posts double-entry transactions.
@@ -152,6 +162,15 @@ func (l *Ledger) Post(ctx context.Context, entries []Entry) error {
 	}
 
 	return nil
+}
+
+// ListBalances returns the owner's balances for one account type.
+func (l *Ledger) ListBalances(ctx context.Context, ownerType OwnerType, ownerID string, accountType AccountType) ([]AccountBalance, error) {
+	balances, err := l.repo.ListBalances(ctx, ownerType, ownerID, accountType)
+	if err != nil {
+		return nil, fmt.Errorf("ledger: list balances: %w", err)
+	}
+	return balances, nil
 }
 
 func validateBalanced(entries []Entry) error {

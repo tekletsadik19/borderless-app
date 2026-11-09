@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -297,5 +298,36 @@ func TestRepository_RequireSufficientFunds_ConcurrentNeverOverdraws(t *testing.T
 	_ = pool.QueryRow(ctx, `SELECT COALESCE(SUM(CASE direction WHEN 'credit' THEN amount_minor_units ELSE -amount_minor_units END),0) FROM ledger_entries WHERE account_id = $1`, wallet).Scan(&balance)
 	if balance != 1000 {
 		t.Fatalf("wallet balance = %d, want 1000", balance)
+	}
+}
+
+func TestRepository_ListBalances_CreditsMinusDebitsPerCurrency(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	repo := NewRepository(pool)
+	l := ledger.New(repo)
+
+	owner := uuid.NewString()
+	wallet, err := repo.EnsureAccount(ctx, ledger.Account{ID: uuid.NewString(), OwnerType: ledger.OwnerTypeUser, OwnerID: owner, Currency: "EUR", AccountType: ledger.AccountTypeWallet})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.EnsureAccount(ctx, ledger.Account{ID: uuid.NewString(), OwnerType: ledger.OwnerTypeUser, OwnerID: owner, Currency: "SEK", AccountType: ledger.AccountTypeWallet}); err != nil {
+		t.Fatal(err)
+	}
+	fund(t, l, repo, wallet, 8000) // credits the wallet 8000 from a fresh settlement account
+
+	got, err := l.ListBalances(ctx, ledger.OwnerTypeUser, owner, ledger.AccountTypeWallet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0] != (ledger.AccountBalance{Currency: "EUR", BalanceMinorUnits: 8000}) || got[1] != (ledger.AccountBalance{Currency: "SEK"}) {
+		t.Fatalf("ListBalances() = %v, want EUR 8000 then SEK 0", got)
+	}
+
+	// Read-only: an owner with no accounts gets nothing, and none are created.
+	none, err := l.ListBalances(ctx, ledger.OwnerTypeUser, uuid.NewString(), ledger.AccountTypeWallet)
+	if err != nil || len(none) != 0 {
+		t.Fatalf("ListBalances(unknown owner) = %v, %v; want empty", none, err)
 	}
 }

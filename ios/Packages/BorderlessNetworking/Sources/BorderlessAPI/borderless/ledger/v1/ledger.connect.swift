@@ -27,6 +27,13 @@ public protocol Borderless_Ledger_V1_LedgerServiceClientInterface: Sendable {
     /// idempotency keys is a no-op, not a duplicate posting.
     @available(iOS 13, *)
     func `postEntries`(request: Borderless_Ledger_V1_PostEntriesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Ledger_V1_PostEntriesResponse>
+
+    /// ListBalances returns the balance (credits minus debits) of every
+    /// account an owner has of one type, one per currency. Read-only: it
+    /// never creates an account, so an owner with no account gets an empty
+    /// list, not an error. Used by the wallet service for a user's balances.
+    @available(iOS 13, *)
+    func `listBalances`(request: Borderless_Ledger_V1_ListBalancesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Ledger_V1_ListBalancesResponse>
 }
 
 /// Concrete implementation of `Borderless_Ledger_V1_LedgerServiceClientInterface`.
@@ -47,10 +54,16 @@ public final class Borderless_Ledger_V1_LedgerServiceClient: Borderless_Ledger_V
         return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/PostEntries", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `listBalances`(request: Borderless_Ledger_V1_ListBalancesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_ListBalancesResponse> {
+        return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/ListBalances", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let ensureAccount = Connect.MethodSpec(name: "EnsureAccount", service: "borderless.ledger.v1.LedgerService", type: .unary)
             public static let postEntries = Connect.MethodSpec(name: "PostEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
+            public static let listBalances = Connect.MethodSpec(name: "ListBalances", service: "borderless.ledger.v1.LedgerService", type: .unary)
         }
     }
 }

@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	LedgerService_EnsureAccount_FullMethodName = "/borderless.ledger.v1.LedgerService/EnsureAccount"
 	LedgerService_PostEntries_FullMethodName   = "/borderless.ledger.v1.LedgerService/PostEntries"
+	LedgerService_ListBalances_FullMethodName  = "/borderless.ledger.v1.LedgerService/ListBalances"
 )
 
 // LedgerServiceClient is the client API for LedgerService service.
@@ -41,6 +42,11 @@ type LedgerServiceClient interface {
 	// net to zero per currency). A retried call with the same entry
 	// idempotency keys is a no-op, not a duplicate posting.
 	PostEntries(ctx context.Context, in *PostEntriesRequest, opts ...grpc.CallOption) (*PostEntriesResponse, error)
+	// ListBalances returns the balance (credits minus debits) of every
+	// account an owner has of one type, one per currency. Read-only: it
+	// never creates an account, so an owner with no account gets an empty
+	// list, not an error. Used by the wallet service for a user's balances.
+	ListBalances(ctx context.Context, in *ListBalancesRequest, opts ...grpc.CallOption) (*ListBalancesResponse, error)
 }
 
 type ledgerServiceClient struct {
@@ -71,6 +77,16 @@ func (c *ledgerServiceClient) PostEntries(ctx context.Context, in *PostEntriesRe
 	return out, nil
 }
 
+func (c *ledgerServiceClient) ListBalances(ctx context.Context, in *ListBalancesRequest, opts ...grpc.CallOption) (*ListBalancesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBalancesResponse)
+	err := c.cc.Invoke(ctx, LedgerService_ListBalances_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LedgerServiceServer is the server API for LedgerService service.
 // All implementations must embed UnimplementedLedgerServiceServer
 // for forward compatibility.
@@ -89,6 +105,11 @@ type LedgerServiceServer interface {
 	// net to zero per currency). A retried call with the same entry
 	// idempotency keys is a no-op, not a duplicate posting.
 	PostEntries(context.Context, *PostEntriesRequest) (*PostEntriesResponse, error)
+	// ListBalances returns the balance (credits minus debits) of every
+	// account an owner has of one type, one per currency. Read-only: it
+	// never creates an account, so an owner with no account gets an empty
+	// list, not an error. Used by the wallet service for a user's balances.
+	ListBalances(context.Context, *ListBalancesRequest) (*ListBalancesResponse, error)
 	mustEmbedUnimplementedLedgerServiceServer()
 }
 
@@ -104,6 +125,9 @@ func (UnimplementedLedgerServiceServer) EnsureAccount(context.Context, *EnsureAc
 }
 func (UnimplementedLedgerServiceServer) PostEntries(context.Context, *PostEntriesRequest) (*PostEntriesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PostEntries not implemented")
+}
+func (UnimplementedLedgerServiceServer) ListBalances(context.Context, *ListBalancesRequest) (*ListBalancesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBalances not implemented")
 }
 func (UnimplementedLedgerServiceServer) mustEmbedUnimplementedLedgerServiceServer() {}
 func (UnimplementedLedgerServiceServer) testEmbeddedByValue()                       {}
@@ -162,6 +186,24 @@ func _LedgerService_PostEntries_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LedgerService_ListBalances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBalancesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LedgerServiceServer).ListBalances(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LedgerService_ListBalances_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LedgerServiceServer).ListBalances(ctx, req.(*ListBalancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LedgerService_ServiceDesc is the grpc.ServiceDesc for LedgerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -176,6 +218,10 @@ var LedgerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PostEntries",
 			Handler:    _LedgerService_PostEntries_Handler,
+		},
+		{
+			MethodName: "ListBalances",
+			Handler:    _LedgerService_ListBalances_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
