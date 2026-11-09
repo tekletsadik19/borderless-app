@@ -195,7 +195,12 @@ func TestWalletAndSavingsShareOneLedger(t *testing.T) {
 		wantCode(t, call(t, walletURL, walletService, "GetBalances", &walletv1.GetBalancesRequest{}, &walletv1.GetBalancesResponse{}, h), "unauthenticated")
 	}
 
-	// A new user holds nothing.
+	// A new user holds nothing, and still sees EUR then USD listed at zero.
+	var fresh walletv1.GetBalancesResponse
+	must(w("GetBalances", &walletv1.GetBalancesRequest{}, &fresh))
+	if len(fresh.Balances) != 2 || fresh.Balances[0].CurrencyCode != "EUR" || fresh.Balances[1].CurrencyCode != "USD" {
+		t.Fatalf("a new user must see EUR and USD at zero, got %v", fresh.Balances)
+	}
 	if got := balance("EUR"); got != 0 {
 		t.Fatalf("a new user's EUR balance = %d, want 0", got)
 	}

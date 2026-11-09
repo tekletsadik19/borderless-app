@@ -31,6 +31,9 @@ A user's wallet is the same ledger account the Savings service uses
 wallet client must not post it again: with the real wallet the app's
 `moveToSavings` / `returnFromSavings` are deliberate no-ops.
 
+`GetBalances` always lists EUR and USD first (0 for a new user), then any other
+currency the user has used, sorted by code.
+
 Savings balances are *not* part of this service's balances; they live in the
 Savings service.
 

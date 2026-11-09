@@ -24,8 +24,9 @@ import SwiftProtobuf
 /// is signed: responses say so in `simulated`, so a demo build can label it.
 public protocol Borderless_Wallet_V1_WalletServiceClientInterface: Sendable {
 
-    /// GetBalances returns what the caller holds, one Money per currency
-    /// that has an account. Currencies never used are absent.
+    /// GetBalances returns what the caller holds, one Money per currency.
+    /// EUR and USD are always present (0 until money moves), in that order;
+    /// any other currency the caller has used follows, sorted by code.
     @available(iOS 13, *)
     func `getBalances`(request: Borderless_Wallet_V1_GetBalancesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Wallet_V1_GetBalancesResponse>
 

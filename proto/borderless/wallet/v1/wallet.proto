@@ -20,8 +20,9 @@ option go_package = "github.com/borderless/backend/gen/go/wallet/v1;walletv1";
 // Money here comes from simulated partners until a bank or card partner
 // is signed: responses say so in `simulated`, so a demo build can label it.
 service WalletService {
-  // GetBalances returns what the caller holds, one Money per currency
-  // that has an account. Currencies never used are absent.
+  // GetBalances returns what the caller holds, one Money per currency.
+  // EUR and USD are always present (0 until money moves), in that order;
+  // any other currency the caller has used follows, sorted by code.
   rpc GetBalances(GetBalancesRequest) returns (GetBalancesResponse);
 
   // ListEntries returns top-ups, conversions and refunds, newest first.

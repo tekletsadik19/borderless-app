@@ -45,7 +45,7 @@ final class RealWalletClientTests: XCTestCase {
         let service = FakeService()
         service.balances.balances = [money("EUR", 12_000), money("SEK", 500), money("JPY", 9)]
         let balances = try await RealWalletClient(interface: service).balances()
-        XCTAssertEqual(balances, [Balance(currency: .eur, minorUnits: 12_000), Balance(currency: .sek, minorUnits: 500)])
+        XCTAssertEqual(balances, [Balance(currency: .eur, minorUnits: 12_000), Balance(currency: .usd, minorUnits: 0), Balance(currency: .sek, minorUnits: 500)])
     }
 
     func testEntriesMapEveryKindAndKeepTheirDetail() async throws {

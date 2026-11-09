@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -163,9 +164,38 @@ type Result struct {
 	Simulated bool
 }
 
-// Balances returns what the user holds, one Money per currency that has an account.
+// CoreCurrencies are the wallets every user has from the first day. They are
+// always reported, with 0 until money moves, so a client never has to tell
+// "no balance" from "an account that hasn't been touched yet".
+var CoreCurrencies = []string{"EUR", "USD"}
+
+// Balances returns what the user holds. The core currencies come first, in a
+// fixed order, zero-filled when the ledger has no account for them; any other
+// currency the user has used follows, sorted by code. The order is stable so
+// clients can render it as is.
 func (s *Service) Balances(ctx context.Context, userID string) ([]Money, error) {
-	return s.ledger.Balances(ctx, "user", ownerUUID("user:"+userID), "wallet")
+	held, err := s.ledger.Balances(ctx, "user", ownerUUID("user:"+userID), "wallet")
+	if err != nil {
+		return nil, err
+	}
+	byCurrency := make(map[string]int64, len(held))
+	for _, m := range held {
+		byCurrency[m.Currency] += m.AmountMinorUnits
+	}
+	out := make([]Money, 0, len(byCurrency)+len(CoreCurrencies))
+	for _, c := range CoreCurrencies {
+		out = append(out, Money{Currency: c, AmountMinorUnits: byCurrency[c]})
+		delete(byCurrency, c)
+	}
+	others := make([]string, 0, len(byCurrency))
+	for c := range byCurrency {
+		others = append(others, c)
+	}
+	sort.Strings(others)
+	for _, c := range others {
+		out = append(out, Money{Currency: c, AmountMinorUnits: byCurrency[c]})
+	}
+	return out, nil
 }
 
 // History returns top-ups, conversions and refunds, newest first.

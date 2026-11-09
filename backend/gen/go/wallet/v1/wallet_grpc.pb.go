@@ -45,8 +45,9 @@ const (
 // Money here comes from simulated partners until a bank or card partner
 // is signed: responses say so in `simulated`, so a demo build can label it.
 type WalletServiceClient interface {
-	// GetBalances returns what the caller holds, one Money per currency
-	// that has an account. Currencies never used are absent.
+	// GetBalances returns what the caller holds, one Money per currency.
+	// EUR and USD are always present (0 until money moves), in that order;
+	// any other currency the caller has used follows, sorted by code.
 	GetBalances(ctx context.Context, in *GetBalancesRequest, opts ...grpc.CallOption) (*GetBalancesResponse, error)
 	// ListEntries returns top-ups, conversions and refunds, newest first.
 	ListEntries(ctx context.Context, in *ListEntriesRequest, opts ...grpc.CallOption) (*ListEntriesResponse, error)
@@ -152,8 +153,9 @@ func (c *walletServiceClient) Convert(ctx context.Context, in *ConvertRequest, o
 // Money here comes from simulated partners until a bank or card partner
 // is signed: responses say so in `simulated`, so a demo build can label it.
 type WalletServiceServer interface {
-	// GetBalances returns what the caller holds, one Money per currency
-	// that has an account. Currencies never used are absent.
+	// GetBalances returns what the caller holds, one Money per currency.
+	// EUR and USD are always present (0 until money moves), in that order;
+	// any other currency the caller has used follows, sorted by code.
 	GetBalances(context.Context, *GetBalancesRequest) (*GetBalancesResponse, error)
 	// ListEntries returns top-ups, conversions and refunds, newest first.
 	ListEntries(context.Context, *ListEntriesRequest) (*ListEntriesResponse, error)

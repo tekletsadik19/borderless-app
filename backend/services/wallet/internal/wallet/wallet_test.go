@@ -3,6 +3,7 @@ package wallet
 import (
 	"context"
 	"errors"
+	"reflect"
 	"sort"
 	"testing"
 	"time"
@@ -403,4 +404,30 @@ func mustRefund(h *harness, key string, a Money) (Result, error) {
 }
 func mustConvert(h *harness, key string, from, to Money) (Result, error) {
 	return h.svc.Convert(context.Background(), user, key, from, to)
+}
+
+func TestBalances_ANewUserHoldsZeroInEveryCoreCurrency(t *testing.T) {
+	h := newHarness()
+	got, err := h.svc.Balances(context.Background(), "brand-new")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Money{{"EUR", 0}, {"USD", 0}}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestBalances_CoreFirstZeroFilledThenOthersSorted(t *testing.T) {
+	h := newHarness()
+	for currency, amount := range map[string]int64{"SEK": 500, "GBP": 70, "USD": 900} {
+		id, _ := h.ledger.EnsureAccount(context.Background(), "user", ownerUUID("user:"+user), currency, "wallet")
+		h.ledger.balance[id] = amount
+	}
+	got, err := h.svc.Balances(context.Background(), user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Money{{"EUR", 0}, {"USD", 900}, {"GBP", 70}, {"SEK", 500}}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
 }

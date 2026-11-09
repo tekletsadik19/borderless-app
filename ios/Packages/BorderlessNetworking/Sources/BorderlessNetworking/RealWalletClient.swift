@@ -43,9 +43,13 @@ public actor RealWalletClient: WalletClient {
 
     public func balances() async throws -> [Balance] {
         let response = try Self.unwrap(await client.getBalances(request: Borderless_Wallet_V1_GetBalancesRequest(), headers: try await headers()))
-        return response.balances.compactMap { value in
+        let held = response.balances.compactMap { value in
             Currency(rawValue: value.currencyCode).map { Balance(currency: $0, minorUnits: value.minorUnits) }
         }
+        // The ledger only knows currencies that have moved. Everyone still has euro
+        // and dollar accounts, so a new person sees 0 in both, not a missing one.
+        let core = [Currency.eur, .usd].map { currency in held.first { $0.currency == currency } ?? Balance(currency: currency, minorUnits: 0) }
+        return core + held.filter { $0.currency != .eur && $0.currency != .usd }
     }
 
     public func entries() async throws -> [WalletEntry] {
