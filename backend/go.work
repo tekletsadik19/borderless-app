@@ -13,4 +13,5 @@ use (
 	./services/savings
 	./services/service-template
 	./services/transfers
+	./services/wallet
 )

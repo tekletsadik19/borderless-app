@@ -1,4 +1,7 @@
-package server
+// Package bearerauth authenticates the public (mobile-facing) HTTP front of
+// a service: it checks the caller's bearer token with identity-auth and
+// hands the service the user's ID as x-user-id metadata.
+package bearerauth
 
 import (
 	"context"
@@ -8,6 +11,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+
+	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 )
 
 // Introspector asks identity-auth whether an access token is valid right
@@ -17,14 +22,14 @@ type Introspector interface {
 	Introspect(ctx context.Context, accessToken string) (userID string, active bool, err error)
 }
 
-// BearerInterceptor is for the public (mobile-facing) HTTP front. It
+// Interceptor is for the public (mobile-facing) HTTP front. It
 // turns a verified bearer token into the x-user-id the service trusts.
 //
 // Whatever x-user-id the caller sent is discarded first: on this path the
 // header is only ever set from the introspection result, so a client can
 // never act as another user. A missing or inactive token is rejected, and
 // an identity outage fails closed (Unavailable), never open.
-func BearerInterceptor(in Introspector) grpc.UnaryServerInterceptor {
+func Interceptor(in Introspector) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
 		md, _ := metadata.FromIncomingContext(ctx)
 		md = md.Copy()
@@ -47,4 +52,20 @@ func BearerInterceptor(in Introspector) grpc.UnaryServerInterceptor {
 		md.Set("x-user-id", uid)
 		return next(metadata.NewIncomingContext(ctx, md), req)
 	}
+}
+
+// Identity implements Introspector against identity-auth's internal
+// TokenIntrospectionService.
+type Identity struct {
+	Client identityv1.TokenIntrospectionServiceClient
+}
+
+// Introspect reports who an access token belongs to, and whether it is
+// still valid (not expired, revoked or frozen).
+func (c Identity) Introspect(ctx context.Context, accessToken string) (string, bool, error) {
+	r, err := c.Client.IntrospectToken(ctx, &identityv1.IntrospectTokenRequest{AccessToken: accessToken})
+	if err != nil {
+		return "", false, err
+	}
+	return r.GetUserId(), r.GetActive(), nil
 }

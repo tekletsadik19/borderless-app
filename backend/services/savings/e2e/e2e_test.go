@@ -1,6 +1,6 @@
 //go:build e2e
 
-// Package e2e drives the running docker-compose Savings stack over the
+// Package e2e drives the running docker-compose Savings stack (with the Wallet service that funds it) over the
 // Connect protocol exactly as the mobile app does: sign up with
 // identity-auth, then use the access token against Savings. Run with:
 //
@@ -30,6 +30,7 @@ import (
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	savingsv1 "github.com/borderless/backend/gen/go/savings/v1"
+	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 )
 
 func env(key, fallback string) string {
@@ -90,6 +91,7 @@ const (
 
 var identityURL = env("IDENTITY_AUTH_URL", "http://127.0.0.1:8081")
 var savingsURL = env("SAVINGS_URL", "http://127.0.0.1:8082")
+var walletURL = env("WALLET_URL", "http://127.0.0.1:8083")
 
 var otpLine = regexp.MustCompile(`"identifier":"([^"]+)","code":"(\d+)"`)
 
@@ -186,7 +188,15 @@ func TestSavingsOverTheMobileFront(t *testing.T) {
 		return &r
 	}
 
+	// Savings takes its money from the user's wallet, so fund it first, as a
+	// real user would: a bank top-up through the wallet service.
 	key := fmt.Sprintf("e2e-%d", time.Now().UnixNano())
+	var top walletv1.TopUpResponse
+	if err := call(t, walletURL, "borderless.wallet.v1.WalletService", "TopUp", &walletv1.TopUpRequest{
+		IdempotencyKey: key + "-fund", Method: walletv1.TopUpMethod_TOP_UP_METHOD_BANK, Amount: eur(10_000),
+	}, &top, auth); err != nil || top.Status != walletv1.MoveStatus_MOVE_STATUS_SETTLED {
+		t.Fatalf("funding the wallet: %v, %v", &top, err)
+	}
 	if r := move(key, 10_000); r.Status != savingsv1.MoveStatus_MOVE_STATUS_SETTLED || r.SavingsBalance.MinorUnits != 10_000 {
 		t.Fatalf("deposit: %v", r)
 	}

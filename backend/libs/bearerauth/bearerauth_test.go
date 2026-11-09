@@ -1,4 +1,4 @@
-package server
+package bearerauth
 
 import (
 	"context"
@@ -33,7 +33,7 @@ func run(t *testing.T, in Introspector, headers map[string]string) (string, erro
 	}
 	ctx := metadata.NewIncomingContext(context.Background(), md)
 	var seen string
-	_, err := BearerInterceptor(in)(ctx, nil, &grpc.UnaryServerInfo{}, func(ctx context.Context, _ any) (any, error) {
+	_, err := Interceptor(in)(ctx, nil, &grpc.UnaryServerInfo{}, func(ctx context.Context, _ any) (any, error) {
 		got, _ := metadata.FromIncomingContext(ctx)
 		if v := got.Get("x-user-id"); len(v) > 0 {
 			seen = v[0]
@@ -43,7 +43,7 @@ func run(t *testing.T, in Introspector, headers map[string]string) (string, erro
 	return seen, err
 }
 
-func TestBearerInterceptor_SetsUserFromToken(t *testing.T) {
+func TestInterceptor_SetsUserFromToken(t *testing.T) {
 	in := &fakeIntrospector{uid: "user-1", active: true}
 	uid, err := run(t, in, map[string]string{"authorization": "Bearer tok"})
 	if err != nil || uid != "user-1" || in.saw != "tok" {
@@ -51,7 +51,7 @@ func TestBearerInterceptor_SetsUserFromToken(t *testing.T) {
 	}
 }
 
-func TestBearerInterceptor_IgnoresClientSuppliedUserID(t *testing.T) {
+func TestInterceptor_IgnoresClientSuppliedUserID(t *testing.T) {
 	in := &fakeIntrospector{uid: "real-user", active: true}
 	uid, err := run(t, in, map[string]string{"authorization": "Bearer tok", "x-user-id": "someone-else"})
 	if err != nil || uid != "real-user" {
@@ -59,7 +59,7 @@ func TestBearerInterceptor_IgnoresClientSuppliedUserID(t *testing.T) {
 	}
 }
 
-func TestBearerInterceptor_RejectsWithoutValidToken(t *testing.T) {
+func TestInterceptor_RejectsWithoutValidToken(t *testing.T) {
 	cases := map[string]struct {
 		in      *fakeIntrospector
 		headers map[string]string

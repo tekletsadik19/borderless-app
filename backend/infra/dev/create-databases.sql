@@ -4,3 +4,4 @@ CREATE DATABASE ledger;
 CREATE DATABASE compliance;
 CREATE DATABASE partner_adapters;
 CREATE DATABASE savings;
+CREATE DATABASE wallet;

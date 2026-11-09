@@ -45,9 +45,11 @@ services:
     restart: unless-stopped
 
   # --- Savings stack: `docker compose -f backend/docker-compose.yml --profile savings up --build`
-  # Needs a fresh volume once (`down -v`) so create-databases.sql runs.
-  # The app reaches Savings at http://127.0.0.1:8082 with the same bearer
-  # token identity-auth issued; the service checks it with identity-auth.
+  # Needs the extra databases in create-databases.sql: a fresh volume creates
+  # them; on an existing volume create them once by hand (see savings README).
+  # The app reaches Savings at http://127.0.0.1:8082 and the Wallet at
+  # http://127.0.0.1:8083 with the bearer token identity-auth issued; each
+  # service checks it with identity-auth.
   ledger:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/ledger/Dockerfile, args: {SERVICE: ledger}}
@@ -72,6 +74,24 @@ services:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/partner_adapters?sslmode=disable
     restart: unless-stopped
 
+  wallet:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/wallet/Dockerfile, args: {SERVICE: wallet}}
+    depends_on:
+      postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
+      ledger: {condition: service_started}
+      partner-adapters: {condition: service_started}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/wallet?sslmode=disable
+      IDENTITY_ADDR: identity-auth:8080
+      LEDGER_ADDR: ledger:8080
+      PARTNER_ADAPTERS_ADDR: partner-adapters:8080
+      HTTP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8083:8081" # Connect over HTTP (the mobile app)
+    restart: unless-stopped
+
   savings:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/savings/Dockerfile, args: {SERVICE: savings}}
@@ -88,9 +108,8 @@ services:
       COMPLIANCE_ADDR: compliance:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
       HTTP_PORT: "8081"
-      # Dev only: nothing credits a user's ledger wallet yet, so without this
-      # every deposit would fail INSUFFICIENT_FUNDS. Never set in staging/prod.
-      WALLET_FUNDS_CHECK: "off"
+      # The wallet service funds ledger wallets (top-ups), so Savings checks
+      # the wallet can cover a deposit, exactly as it will in production.
     ports:
       - "127.0.0.1:8082:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped

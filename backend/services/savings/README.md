@@ -48,7 +48,7 @@ main.go              wiring and the accrual loop
 
 ## End-to-end test
 
-With the compose stack up (`docker compose -f backend/docker-compose.yml --profile savings up --build -d`), `go test -tags e2e -count=1 ./e2e/` signs up a user and drives Savings over HTTP the way the app does: auth refusals, deposit, idempotent retry, withdrawal, over-withdrawal, and a spoofed `x-user-id`. An existing Postgres volume needs the extra databases created once (`backend/infra/dev/create-databases.sql`).
+With the compose stack up (`docker compose -f backend/docker-compose.yml --profile savings up --build -d`), `go test -tags e2e -count=1 ./e2e/` signs up a user, funds their wallet through the wallet service, and drives Savings over HTTP the way the app does: auth refusals, deposit, idempotent retry, withdrawal, over-withdrawal, and a spoofed `x-user-id`. An existing Postgres volume needs the extra databases created once (`backend/infra/dev/create-databases.sql`).
 
 ## Not built yet
 

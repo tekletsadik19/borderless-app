@@ -29,6 +29,7 @@ import (
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	savingsv1 "github.com/borderless/backend/gen/go/savings/v1"
+	"github.com/borderless/backend/libs/bearerauth"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
@@ -115,7 +116,7 @@ func run() error {
 		mux := http.NewServeMux()
 		mux.Handle("/"+savingsv1.SavingsService_ServiceDesc.ServiceName+"/", connectbridge.Handler(
 			&savingsv1.SavingsService_ServiceDesc, savingsSrv,
-			server.BearerInterceptor(clients.Identity{Client: identityv1.NewTokenIntrospectionServiceClient(identityConn)}), logger))
+			bearerauth.Interceptor(bearerauth.Identity{Client: identityv1.NewTokenIntrospectionServiceClient(identityConn)}), logger))
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
