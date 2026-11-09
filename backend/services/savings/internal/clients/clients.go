@@ -11,6 +11,7 @@ import (
 
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	"github.com/borderless/backend/services/savings/internal/savings"
@@ -128,4 +129,20 @@ func (c Compliance) Screen(ctx context.Context, userID, moveID string, amount sa
 		return false, err
 	}
 	return r.GetOutcome() == compliancev1.Outcome_OUTCOME_HELD, nil
+}
+
+// Identity implements server.Introspector against identity-auth's
+// internal TokenIntrospectionService.
+type Identity struct {
+	Client identityv1.TokenIntrospectionServiceClient
+}
+
+// Introspect reports who an access token belongs to, and whether it is
+// still valid (not expired, revoked or frozen).
+func (c Identity) Introspect(ctx context.Context, accessToken string) (string, bool, error) {
+	r, err := c.Client.IntrospectToken(ctx, &identityv1.IntrospectTokenRequest{AccessToken: accessToken})
+	if err != nil {
+		return "", false, err
+	}
+	return r.GetUserId(), r.GetActive(), nil
 }

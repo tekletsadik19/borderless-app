@@ -9,7 +9,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -23,10 +25,12 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	savingsv1 "github.com/borderless/backend/gen/go/savings/v1"
 	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/services/savings/internal/clients"
 	"github.com/borderless/backend/services/savings/internal/postgres"
@@ -95,7 +99,35 @@ func run() error {
 	)
 
 	grpcServer := grpc.NewServer()
-	savingsv1.RegisterSavingsServiceServer(grpcServer, server.New(svc, strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true")))
+	savingsSrv := server.New(svc, strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"))
+	savingsv1.RegisterSavingsServiceServer(grpcServer, savingsSrv)
+
+	// The mobile-facing front: Connect over HTTP, authenticated by the
+	// user's bearer token, which identity-auth verifies on every request.
+	// Off unless IDENTITY_ADDR is set, so it can never run unauthenticated.
+	var httpServer *http.Server
+	if identityAddr := os.Getenv("IDENTITY_ADDR"); identityAddr != "" {
+		identityConn, err := dial("IDENTITY_ADDR", identityAddr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = identityConn.Close() }()
+		mux := http.NewServeMux()
+		mux.Handle("/"+savingsv1.SavingsService_ServiceDesc.ServiceName+"/", connectbridge.Handler(
+			&savingsv1.SavingsService_ServiceDesc, savingsSrv,
+			server.BearerInterceptor(clients.Identity{Client: identityv1.NewTokenIntrospectionServiceClient(identityConn)}), logger))
+		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		httpServer = &http.Server{
+			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
+			Handler:           mux,
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       15 * time.Second,
+			WriteTimeout:      35 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+	} else {
+		logger.Info("mobile HTTP front disabled (IDENTITY_ADDR not set)")
+	}
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
@@ -116,7 +148,15 @@ func run() error {
 	go accrualLoop(ctx, svc, logger)
 	go maintenanceLoop(ctx, svc, logger, "EUR")
 
-	runErr := make(chan error, 1)
+	runErr := make(chan error, 2)
+	if httpServer != nil {
+		go func() {
+			logger.Info("starting connect http server", "addr", httpServer.Addr)
+			if err := httpServer.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+				runErr <- err
+			}
+		}()
+	}
 	go func() {
 		logger.Info("starting grpc server", "port", port)
 		if err := grpcServer.Serve(lis); err != nil {
@@ -133,6 +173,11 @@ func run() error {
 	}
 
 	logger.Info("shutting down")
+	if httpServer != nil {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = httpServer.Shutdown(shutdownCtx)
+	}
 	grpcServer.GracefulStop()
 	return nil
 }

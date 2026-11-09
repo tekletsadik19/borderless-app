@@ -62,7 +62,7 @@ to start unless `AUTH_ENV=development` (see "Configuration").
 | `PORT` (8080) | gRPC | `IdentityService`, `TokenIntrospectionService` | other services |
 | `HTTP_PORT` (8081) | Connect (unary, `application/proto`) over HTTP | `IdentityService` only; `/healthz` | iOS and Android |
 
-`internal/connectbridge` serves the generated gRPC service descriptors over
+`libs/connectbridge` serves the generated gRPC service descriptors over
 the Connect protocol, running the same handlers and the same auth
 interceptor, so behaviour and error mapping exist once. Introspection is
 deliberately not on the public port. TLS terminates at the ingress.
@@ -78,7 +78,7 @@ internal/apple/      Sign in with Apple token verification + cached JWKS
 internal/auth/       domain service + Store port (unit-tested with an in-memory store)
 internal/postgres/   pool, embedded migrations, Store implementation
 internal/server/     gRPC handlers, auth interceptor, error mapping
-internal/connectbridge/  Connect-protocol HTTP front for the gRPC service
+(libs) connectbridge/  Connect-protocol HTTP front for the gRPC service
 e2e/                 end-to-end tests against the running docker-compose stack
 ```
 

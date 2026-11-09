@@ -29,7 +29,7 @@ import (
 	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
-	"github.com/borderless/backend/services/identity-auth/internal/connectbridge"
+	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/services/identity-auth/internal/otp"
 	"github.com/borderless/backend/services/identity-auth/internal/postgres"
 	"github.com/borderless/backend/services/identity-auth/internal/server"

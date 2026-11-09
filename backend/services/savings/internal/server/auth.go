@@ -1,0 +1,50 @@
+package server
+
+import (
+	"context"
+	"strings"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+)
+
+// Introspector asks identity-auth whether an access token is valid right
+// now (signature, expiry, session not revoked, account not frozen) and,
+// if so, who it belongs to.
+type Introspector interface {
+	Introspect(ctx context.Context, accessToken string) (userID string, active bool, err error)
+}
+
+// BearerInterceptor is for the public (mobile-facing) HTTP front. It
+// turns a verified bearer token into the x-user-id the service trusts.
+//
+// Whatever x-user-id the caller sent is discarded first: on this path the
+// header is only ever set from the introspection result, so a client can
+// never act as another user. A missing or inactive token is rejected, and
+// an identity outage fails closed (Unavailable), never open.
+func BearerInterceptor(in Introspector) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
+		md, _ := metadata.FromIncomingContext(ctx)
+		md = md.Copy()
+		delete(md, "x-user-id")
+
+		var token string
+		if v := md.Get("authorization"); len(v) > 0 {
+			token = strings.TrimSpace(strings.TrimPrefix(v[0], "Bearer "))
+		}
+		if token == "" {
+			return nil, status.Error(codes.Unauthenticated, "missing bearer token")
+		}
+		uid, active, err := in.Introspect(ctx, token)
+		if err != nil {
+			return nil, status.Error(codes.Unavailable, "could not verify the session")
+		}
+		if !active || uid == "" {
+			return nil, status.Error(codes.Unauthenticated, "invalid or revoked token")
+		}
+		md.Set("x-user-id", uid)
+		return next(metadata.NewIncomingContext(ctx, md), req)
+	}
+}

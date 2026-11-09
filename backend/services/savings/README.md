@@ -20,7 +20,10 @@ moves money twice.
 
 The ledger keeps the book (account type `savings`); this service keeps a
 balance table so a withdrawal can be reserved atomically, because the
-ledger has no balance query.
+ledger has no balance query. The wallet-funds check is done by the ledger
+posting itself (`WALLET_FUNDS_CHECK`). `RecoverPending` resumes moves stuck
+`pending` every 5 minutes and `Reconcile` compares what users are owed with
+what the partner holds, logging drift at error level.
 
 ## Layout
 
@@ -37,14 +40,18 @@ main.go              wiring and the accrual loop
 | Env var | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | required | Postgres |
+| `WALLET_FUNDS_CHECK` | on | a deposit fails `INSUFFICIENT_FUNDS` when the ledger wallet cannot cover it; `off` only where wallets are not ledger-funded (local dev) |
+| `IDENTITY_ADDR` | unset | identity-auth gRPC address. **Setting it turns on the mobile HTTP front** (Connect over `HTTP_PORT`, default 8081): every call needs `Authorization: Bearer <access token>`, checked with identity-auth, and any client-sent `x-user-id` is discarded. Unset = no HTTP front. |
 | `LEDGER_ADDR`, `PARTNER_ADAPTERS_ADDR`, `COMPLIANCE_ADDR` | `ledger:8080`, `partner-adapters:8080`, `compliance:8080` | sibling services |
 | `YIELD_PARTNER_ID` | `sim_yield` | which yield partner (simulated until a contract exists) |
 | `ALLOW_DEMO_USER` | off | local dev only: use `demo-user` when `x-user-id` is missing. Never set in staging or production. |
 
+## End-to-end test
+
+With the compose stack up (`docker compose -f backend/docker-compose.yml --profile savings up --build -d`), `go test -tags e2e -count=1 ./e2e/` signs up a user and drives Savings over HTTP the way the app does: auth refusals, deposit, idempotent retry, withdrawal, over-withdrawal, and a spoofed `x-user-id`. An existing Postgres volume needs the extra databases created once (`backend/infra/dev/create-databases.sql`).
+
 ## Not built yet
 
 - Family Pot yield: `pot_id` requests return `Unimplemented`. Needs a pot account model in the ledger.
-- No wallet-balance check: the ledger has no balance query, so a Wallet → Savings deposit is not checked against wallet funds here. The wallet owner must enforce that before this is live.
-- A reconciler for moves stuck `pending` (the partial index is in place) and a daily ledger-vs-partner comparison.
 - Persisted partner-side records; the simulated partner keeps balances in memory.
 - Events via the outbox (yield summary notification).

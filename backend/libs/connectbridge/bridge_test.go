@@ -16,7 +16,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
-	"github.com/borderless/backend/services/identity-auth/internal/connectbridge"
+	"github.com/borderless/backend/libs/connectbridge"
 )
 
 type fake struct {
