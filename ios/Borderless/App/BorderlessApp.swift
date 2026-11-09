@@ -57,6 +57,17 @@ struct BorderlessApp: App {
         return RealSavingsClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
     }
 
+    /// The real Wallet service when a URL is configured
+    /// (`BorderlessWalletURL` / `-WALLET_BASE_URL`), sign-in is real, *and* so is
+    /// Savings. The two share one ledger account for the user's balance, and the
+    /// real Savings service moves that money itself, so a real wallet next to the
+    /// simulated Savings (or the reverse) would show a balance that does not add up.
+    private static func makeWallet(identity: any IdentityClient, savings: (any SavingsClient)?) -> (any WalletClient)? {
+        guard savings != nil, let real = identity as? RealIdentityClient,
+              let url = backendURL(plistKey: "BorderlessWalletURL", defaultsKey: "WALLET_BASE_URL") else { return nil }
+        return RealWalletClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
+    }
+
     private static func makeApple() -> any AppleAuthorizer {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_FAKE_APPLE") { return FakeAppleAuthorizer() }
@@ -77,8 +88,8 @@ struct BorderlessApp: App {
         // Built here, not as a property default, so Siri can reach it too: the
         // system may launch the app only to run an intent, with no view yet.
         let identity = BorderlessApp.makeIdentity()
-        var sendDependencies = SendDependencies.stubs()
-        if let savings = BorderlessApp.makeSavings(identity: identity) { sendDependencies.savings = savings }
+        let savings = BorderlessApp.makeSavings(identity: identity)
+        let sendDependencies = SendDependencies.stubs(wallet: BorderlessApp.makeWallet(identity: identity, savings: savings), savings: savings)
         let model = AppModel(
             store: BorderlessApp.makeStore(),
             biometrics: LocalBiometricAuthenticator(),

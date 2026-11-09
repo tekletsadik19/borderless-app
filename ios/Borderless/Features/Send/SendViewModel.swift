@@ -19,13 +19,15 @@ struct SendDependencies {
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
-    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments) -> SendDependencies {
+    /// `wallet` and `savings` replace the simulated ones when the app talks to the
+    /// real services; the other clients that spend from the wallet follow it.
+    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments, wallet realWallet: (any WalletClient)? = nil, savings realSavings: (any SavingsClient)? = nil) -> SendDependencies {
         let empty = arguments.contains("-EMPTY_STATE")
         let people = empty ? [] : StubRecipientsClient.demoRecipients
         // One gate for all of them: a freeze holds no matter which call is made.
         // The simulated server remembers a freeze across launches, like the real one would.
         let gate = AccountGate(frozen: UserDefaults.standard.bool(forKey: "accountFrozen"))
-        let wallet = StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate)
+        let wallet: any WalletClient = realWallet ?? StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate)
         var history = StubTransfersClient.demoHistory(recipients: people)
         var chatPeople = people
         #if DEBUG
@@ -51,7 +53,7 @@ struct SendDependencies {
             card: StubCardClient(wallet: wallet),
             membership: StubMembershipClient(gate: membershipGate),
             // -DEBUG_SAVINGS_EMPTY: a funded wallet with nothing in Savings yet (the invitation card).
-            savings: empty || arguments.contains("-DEBUG_SAVINGS_EMPTY") ? StubSavingsClient(gate: gate) : StubSavingsClient.demo(gate: gate)
+            savings: realSavings ?? (empty || arguments.contains("-DEBUG_SAVINGS_EMPTY") ? StubSavingsClient(gate: gate) : StubSavingsClient.demo(gate: gate))
         )
     }
 }

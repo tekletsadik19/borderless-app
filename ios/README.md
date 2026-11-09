@@ -53,6 +53,31 @@ stubs behind `ProfileClient` / `KycClient`).
 Try it: the stub accepts code `123456` for any number. Sign out, then Log in
 with the same number to exercise the returning-user and forgot-passcode paths.
 
+## Running against the local backend
+
+Everything runs on simulators by default. To use the real services, start the
+stack (`docker compose -f backend/docker-compose.yml --profile savings up --build -d`)
+and launch a Debug build with:
+
+```
+-AUTH_BASE_URL http://127.0.0.1:8081 -SAVINGS_BASE_URL http://127.0.0.1:8082 -WALLET_BASE_URL http://127.0.0.1:8083
+```
+
+- Sign-in is real once `-AUTH_BASE_URL` is set; the one-time code is in the
+  identity-auth log (`docker compose ... logs identity-auth`).
+- Savings and the wallet are real **together or not at all**. They share one
+  ledger balance and the real Savings service moves that money itself, so a real
+  wallet next to simulated Savings (or the reverse) would not add up. The wallet
+  is used only when `-SAVINGS_BASE_URL` is set too, and both need real sign-in
+  (every call carries the user's access token).
+- A new user's wallet starts empty: use Add money first. Top-ups come from a
+  simulated bank or card partner, so no real money moves.
+- A device key is bound to one account. Signing up a second account on the same
+  simulator fails (a known identity-auth gap); reset with
+  `xcrun simctl keychain <device> reset`.
+- Release builds read `BorderlessAuthURL`, `BorderlessSavingsURL` and
+  `BorderlessWalletURL` from Info.plist (https only).
+
 ## Look and feel
 
 - One layout for every screen (`ScreenScaffold`): fixed top bar, heading,
