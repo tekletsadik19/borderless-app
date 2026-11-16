@@ -98,7 +98,7 @@ func resolveOutcomeRate(ctx context.Context, resolver registry.Store, capability
 		return err
 	}
 
-	if !forced && rand.Float64() < failureRate { //nolint:gosec // simulator, not a security-relevant RNG use
+	if !forced && rand.Float64() < failureRate { // #nosec G404 -- simulator, not a security-relevant RNG use
 		return ErrPartnerUnreachable
 	}
 
@@ -110,7 +110,7 @@ func randomDuration(p LatencyProfile) time.Duration {
 		return p.Min
 	}
 	span := p.Max - p.Min
-	return p.Min + time.Duration(rand.Int64N(int64(span))) //nolint:gosec // simulator, not a security-relevant RNG use
+	return p.Min + time.Duration(rand.Int64N(int64(span))) // #nosec G404 -- simulator, not a security-relevant RNG use
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) error {

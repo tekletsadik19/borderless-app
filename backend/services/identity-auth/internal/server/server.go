@@ -114,7 +114,7 @@ func session(t auth.Tokens) *identityv1.AuthSession {
 	return &identityv1.AuthSession{
 		UserId:                      t.UserID,
 		AccessToken:                 t.AccessToken,
-		AccessTokenExpiresInSeconds: int32(t.AccessExpiresIn / time.Second), //nolint:gosec // bounded by the 10 minute token TTL
+		AccessTokenExpiresInSeconds: int32(t.AccessExpiresIn / time.Second), // #nosec G115 -- bounded by the 10 minute token TTL
 		RefreshToken:                t.RefreshToken,
 	}
 }
@@ -132,7 +132,7 @@ func (s *Server) RequestOtp(ctx context.Context, req *identityv1.RequestOtpReque
 	if err != nil {
 		return nil, s.mapErr(err)
 	}
-	return &identityv1.RequestOtpResponse{OtpRequestId: id, ResendAfterSeconds: int32(after / time.Second)}, nil //nolint:gosec // bounded cooldown
+	return &identityv1.RequestOtpResponse{OtpRequestId: id, ResendAfterSeconds: int32(after / time.Second)}, nil // #nosec G115 -- bounded cooldown
 }
 
 // VerifyOtp implements identityv1.IdentityServiceServer.
@@ -221,8 +221,8 @@ func (s *Server) ChangePin(ctx context.Context, req *identityv1.ChangePinRequest
 		return nil, s.mapErr(err)
 	}
 	out := &identityv1.ChangePinResponse{
-		AttemptsLeft:      int32(r.AttemptsLeft),             //nolint:gosec // bounded by MaxPinAttempts
-		RetryAfterSeconds: int32(r.RetryAfter / time.Second), //nolint:gosec // bounded by the lock duration
+		AttemptsLeft:      int32(r.AttemptsLeft),             // #nosec G115 -- bounded by MaxPinAttempts
+		RetryAfterSeconds: int32(r.RetryAfter / time.Second), // #nosec G115 -- bounded by the lock duration
 	}
 	switch r.Status {
 	case auth.PinChanged:
