@@ -331,3 +331,46 @@ func TestRepository_ListBalances_CreditsMinusDebitsPerCurrency(t *testing.T) {
 		t.Fatalf("ListBalances(unknown owner) = %v, %v; want empty", none, err)
 	}
 }
+
+// The append-only rule is enforced by Postgres itself (migration 0004),
+// not by the repository never issuing these statements.
+func TestRepository_LedgerEntries_AreAppendOnlyInTheDatabase(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+
+	repo := NewRepository(pool)
+
+	senderAccount := newTestAccount(t, repo, ledger.OwnerTypeUser, ledger.AccountTypeWallet)
+	settlementAccount := newTestAccount(t, repo, ledger.OwnerTypeInternal, ledger.AccountTypeSettlement)
+
+	txID := mustIdempotencyKey(t)
+	idemBase := mustIdempotencyKey(t)
+	entries := []ledger.Entry{
+		{ID: mustIdempotencyKey(t), TransactionID: txID, AccountID: senderAccount, AmountMinorUnits: 10000, Currency: "EUR", Direction: ledger.Debit, IdempotencyKey: idemBase + "-debit"},
+		{ID: mustIdempotencyKey(t), TransactionID: txID, AccountID: settlementAccount, AmountMinorUnits: 10000, Currency: "EUR", Direction: ledger.Credit, IdempotencyKey: idemBase + "-credit"},
+	}
+	if err := repo.PostEntries(ctx, entries); err != nil {
+		t.Fatalf("PostEntries() error = %v", err)
+	}
+
+	for name, stmt := range map[string]string{
+		"UPDATE":   `UPDATE ledger_entries SET amount_minor_units = 1 WHERE transaction_id = '` + txID + `'`,
+		"DELETE":   `DELETE FROM ledger_entries WHERE transaction_id = '` + txID + `'`,
+		"TRUNCATE": `TRUNCATE ledger_entries`,
+	} {
+		if _, err := pool.Exec(ctx, stmt); err == nil {
+			t.Fatalf("%s on ledger_entries succeeded, want it rejected as append-only", name)
+		}
+	}
+
+	var count int
+	var total int64
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*), COALESCE(sum(amount_minor_units), 0) FROM ledger_entries WHERE transaction_id = $1`, txID,
+	).Scan(&count, &total); err != nil {
+		t.Fatalf("query entries: %v", err)
+	}
+	if count != 2 || total != 20000 {
+		t.Fatalf("entries after rejected mutations = %d rows totalling %d, want 2 rows totalling 20000", count, total)
+	}
+}

@@ -74,3 +74,34 @@ func TestRepository_InsertFindList(t *testing.T) {
 		t.Fatalf("another user sees %d rows", len(other))
 	}
 }
+
+// The append-only rule is enforced by Postgres itself (migration 0002).
+func TestRepository_WalletEntries_AreAppendOnlyInTheDatabase(t *testing.T) {
+	ctx := context.Background()
+	pool := testPool(t)
+	repo := NewRepository(pool)
+	user := uuid.NewString()
+
+	entry := wallet.Entry{UserID: user, Reference: "r1", Kind: wallet.KindTopUp, Method: wallet.MethodCard, Money: wallet.Money{Currency: "EUR", AmountMinorUnits: 5000}, CreatedAt: time.Now().UTC()}
+	if err := repo.Insert(ctx, entry); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, stmt := range map[string]string{
+		"UPDATE":   `UPDATE wallet_entries SET minor_units = 1 WHERE user_id = '` + user + `'`,
+		"DELETE":   `DELETE FROM wallet_entries WHERE user_id = '` + user + `'`,
+		"TRUNCATE": `TRUNCATE wallet_entries`,
+	} {
+		if _, err := pool.Exec(ctx, stmt); err == nil {
+			t.Fatalf("%s on wallet_entries succeeded, want it rejected as append-only", name)
+		}
+	}
+
+	var minor int64
+	if err := pool.QueryRow(ctx, `SELECT minor_units FROM wallet_entries WHERE user_id = $1`, user).Scan(&minor); err != nil {
+		t.Fatal(err)
+	}
+	if minor != 5000 {
+		t.Fatalf("minor_units after rejected mutations = %d, want 5000", minor)
+	}
+}

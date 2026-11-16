@@ -67,6 +67,51 @@ func TestRateStore_UpdateRate_ThenCurrentRate_RoundTrips(t *testing.T) {
 	}
 }
 
+// Setting a rate appends to the history rather than overwriting it, and
+// Postgres itself refuses to rewrite that history (migration 0002).
+func TestRateStore_UpdateRate_KeepsHistoryAndIsAppendOnly(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	store := NewRateStore(pool)
+
+	var before int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM rates WHERE currency_pair = $1`, CurrencyPairEURETB).Scan(&before); err != nil {
+		t.Fatalf("count rates: %v", err)
+	}
+
+	for _, r := range []float64{170.25, 171.75} {
+		if err := store.UpdateRate(ctx, r); err != nil {
+			t.Fatalf("UpdateRate(%v) error = %v", r, err)
+		}
+	}
+
+	var after int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM rates WHERE currency_pair = $1`, CurrencyPairEURETB).Scan(&after); err != nil {
+		t.Fatalf("count rates: %v", err)
+	}
+	if after != before+2 {
+		t.Fatalf("rate rows = %d, want %d (two updates appended to %d)", after, before+2, before)
+	}
+
+	for name, stmt := range map[string]string{
+		"UPDATE":   `UPDATE rates SET rate = 1`,
+		"DELETE":   `DELETE FROM rates`,
+		"TRUNCATE": `TRUNCATE rates`,
+	} {
+		if _, err := pool.Exec(ctx, stmt); err == nil {
+			t.Fatalf("%s on rates succeeded, want it rejected as append-only", name)
+		}
+	}
+
+	rate, err := store.CurrentRate(ctx)
+	if err != nil {
+		t.Fatalf("CurrentRate() error = %v", err)
+	}
+	if rate != 171.75 {
+		t.Fatalf("CurrentRate() = %v, want the newest rate 171.75", rate)
+	}
+}
+
 func newTestQuote(id string, expiresAt time.Time) quotes.Quote {
 	return quotes.Quote{
 		ID:            id,

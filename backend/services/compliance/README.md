@@ -47,11 +47,14 @@ internal/compliance/   domain logic, no DB dependency:
                         moves a hold from HELD to APPROVED.
 internal/postgres/
   migrations/*.sql        transfer_checks (every check, the audit
-                        trail + velocity source) and holds
+                        trail + velocity source), holds, and
+                        hold_decisions (the one decision that released
+                        a hold). All three are append-only: the
+                        database rejects UPDATE and DELETE.
   store.go                 compliance.Store implementation. ClearHold
-                        is a single conditional UPDATE (WHERE
-                        outcome = 'HELD'), not read-then-write, so a
-                        hold can't be cleared twice.
+                        inserts the hold's decision row; its primary
+                        key (hold_id) means a hold can't be cleared
+                        twice, and the hold row itself never changes.
 internal/server/         gRPC surface over internal/compliance.Service
 ```
 
