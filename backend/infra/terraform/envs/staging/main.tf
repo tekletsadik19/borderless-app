@@ -33,6 +33,7 @@ locals {
     "partner-adapters",
     "identity-auth",
     "savings",
+    "wallet",
   ]
 }
 

@@ -3,7 +3,7 @@
 `tilt up` from here brings up the entire simulated platform on a
 laptop: Postgres, Redpanda, Temporal (+ Web UI), Redis, and every real
 backend service (currently `ledger`, `transfers`, `partner-adapters`,
-`quotes-fx`, `compliance`), matching the real
+`quotes-fx`, `compliance`, `identity-auth`, `savings`, `wallet`), matching the real
 GKE target environment closely enough that "works locally, breaks in
 the cluster" surprises don't happen. See
 `docs/architecture/ARCHITECTURE.md` "Local dev environment strategy"
@@ -37,6 +37,9 @@ and readiness status for every resource. Once everything is green:
   `backend/services/quotes-fx/README.md` for example calls)
 - Compliance: `grpcurl -plaintext localhost:8085 list` (see
   `backend/services/compliance/README.md` for example calls)
+- Savings: `grpcurl -plaintext -H x-user-id:alice localhost:8087 list`
+- Wallet: `grpcurl -plaintext -H x-user-id:alice localhost:8088 list`
+  (gRPC); `localhost:8089` is its bearer-authenticated mobile HTTP front
 - Temporal Web UI: `http://localhost:8233`
 
 `Ctrl-C` stops Tilt; the kind cluster keeps running until you delete

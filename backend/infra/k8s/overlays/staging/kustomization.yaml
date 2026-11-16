@@ -12,7 +12,8 @@
 #
 # Secrets referenced below must already exist in the namespace (synced
 # from Secret Manager); none are stored in git:
-#   <service>-db            key `url`      Postgres DSN, per service
+#   <service>-db            key `url`      Postgres DSN, per service (ledger, quotes-fx,
+#                           compliance, partner-adapters, savings, identity-auth, wallet)
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -98,6 +99,23 @@ patches:
                     valueFrom: { secretKeyRef: { name: savings-db, key: url } }
                   - name: WALLET_FUNDS_CHECK
                     $patch: delete
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  # Drops the demo-user switch; the bearer-authenticated HTTP front stays on.
+  - target: { kind: Deployment, name: wallet }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: wallet }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: wallet
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: wallet-db, key: url } }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
   # AUTH_ENV stays "development" from the base: identity-auth refuses to

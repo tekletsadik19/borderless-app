@@ -16,3 +16,4 @@ resources:
   - compliance.yaml
   - identity-auth.yaml
   - savings.yaml
+  - wallet.yaml

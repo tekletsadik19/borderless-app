@@ -18,6 +18,7 @@ data:
     SELECT 'CREATE DATABASE compliance' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'compliance')\gexec
     SELECT 'CREATE DATABASE identity_auth' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'identity_auth')\gexec
     SELECT 'CREATE DATABASE savings' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'savings')\gexec
+    SELECT 'CREATE DATABASE wallet' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'wallet')\gexec
 ---
 apiVersion: apps/v1
 kind: Deployment

@@ -17,7 +17,7 @@ Render either one with `kubectl kustomize backend/infra/k8s/overlays/<name>`.
 - `namespace.yaml` — the `borderless` namespace everything lives in
 - `ledger.yaml`, `transfers.yaml`, `partner-adapters.yaml`,
   `quotes-fx.yaml`, `compliance.yaml`, `identity-auth.yaml`,
-  `savings.yaml` — the real services
+  `savings.yaml`, `wallet.yaml` — the real services
 - `service-template.yaml` — not deployed (not in `kustomization.yaml`);
   the manifest every new service's own manifest is copied from (see
   `backend/infra/tilt/README.md` "Adding a new service to the loop")

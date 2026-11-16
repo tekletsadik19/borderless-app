@@ -3,6 +3,7 @@ package wallet
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"sort"
 	"testing"
@@ -33,7 +34,7 @@ func (l *fakeLedger) EnsureAccount(_ context.Context, ownerType, ownerID, curren
 	if id, ok := l.byIdent[a]; ok {
 		return id, nil
 	}
-	id := "acct-" + string(rune('a'+len(l.accounts)))
+	id := fmt.Sprintf("acct-%d", len(l.accounts))
 	l.accounts[id], l.byIdent[a] = a, id
 	return id, nil
 }
@@ -90,7 +91,7 @@ func (l *fakeLedger) Balances(_ context.Context, ownerType, ownerID, accountType
 }
 
 // of returns a user's balance of one account type in one currency.
-func (l *fakeLedger) of(user, accountType, currency string) int64 {
+func (l *fakeLedger) of(accountType, currency string) int64 {
 	for _, m := range mustBalances(l, user, accountType) {
 		if m.Currency == currency {
 			return m.AmountMinorUnits
@@ -246,7 +247,7 @@ func TestTopUp_ADeclinedPaymentCreditsNothing(t *testing.T) {
 	if err != nil || r.Settled || r.Reason != ReasonDeclined {
 		t.Fatalf("got %+v, %v; want a DECLINED failure", r, err)
 	}
-	if got := h.ledger.of(user, "wallet", "EUR"); got != 0 {
+	if got := h.ledger.of("wallet", "EUR"); got != 0 {
 		t.Fatalf("a declined top-up credited %d", got)
 	}
 	if len(h.store.rows) != 0 {
@@ -282,8 +283,8 @@ func TestDebit_TakesMoneyIntoInFlightAndNeverOverdraws(t *testing.T) {
 	settle(t)(mustTopUp(h, "fund", MethodBank, eur(10_000)))
 
 	r := settle(t)(mustDebit(h, "d1", eur(4_000)))
-	if r.Balance != eur(6_000) || h.ledger.of(user, "suspense", "EUR") != 4_000 {
-		t.Fatalf("wallet %v / in flight %d, want 60.00 / 40.00", r.Balance, h.ledger.of(user, "suspense", "EUR"))
+	if r.Balance != eur(6_000) || h.ledger.of("suspense", "EUR") != 4_000 {
+		t.Fatalf("wallet %v / in flight %d, want 60.00 / 40.00", r.Balance, h.ledger.of("suspense", "EUR"))
 	}
 
 	over, err := mustDebit(h, "d2", eur(6_001))
@@ -321,7 +322,7 @@ func TestRefund_ReturnsOnlyWhatIsInFlight(t *testing.T) {
 	if err != nil || mint.Settled || mint.Reason != ReasonInsufficientFunds {
 		t.Fatalf("a refund with nothing in flight = %+v, %v; it must be refused", mint, err)
 	}
-	if got := h.ledger.of(user, "wallet", "EUR"); got != 10_000 {
+	if got := h.ledger.of("wallet", "EUR"); got != 10_000 {
 		t.Fatalf("wallet = %d after a refused refund, want 10000", got)
 	}
 }
@@ -347,14 +348,14 @@ func TestConvert_MovesBetweenBalancesAtTheServersRate(t *testing.T) {
 	if to.AmountMinorUnits != 11_562 {
 		t.Fatalf("expected conversion = %d, want 11562", to.AmountMinorUnits)
 	}
-	r := settle(t)(mustConvert(h, "c", from, to))
+	r := settle(t)(mustConvert(h, from, to))
 	if r.Balance != eur(10_000) || r.Balance2 != to {
 		t.Fatalf("balances after = %v / %v, want 100.00 EUR / %v", r.Balance, r.Balance2, to)
 	}
 	if h.ledger.total("EUR") != 0 || h.ledger.total("USD") != 0 {
 		t.Fatalf("each currency must net to zero: EUR %d, USD %d", h.ledger.total("EUR"), h.ledger.total("USD"))
 	}
-	again := settle(t)(mustConvert(h, "c", from, to))
+	again := settle(t)(mustConvert(h, from, to))
 	if again.Balance != eur(10_000) {
 		t.Fatalf("a retried conversion moved twice: %v", again.Balance)
 	}
@@ -363,11 +364,11 @@ func TestConvert_MovesBetweenBalancesAtTheServersRate(t *testing.T) {
 func TestConvert_RefusesARateTheClientMadeUp(t *testing.T) {
 	h := newHarness()
 	settle(t)(mustTopUp(h, "fund", MethodBank, eur(20_000)))
-	r, err := mustConvert(h, "c", eur(10_000), Money{"USD", 99_999})
+	r, err := mustConvert(h, eur(10_000), Money{"USD", 99_999})
 	if err != nil || r.Settled || r.Reason != ReasonRateMismatch {
 		t.Fatalf("got %+v, %v; want RATE_MISMATCH", r, err)
 	}
-	if got := h.ledger.of(user, "wallet", "USD"); got != 0 {
+	if got := h.ledger.of("wallet", "USD"); got != 0 {
 		t.Fatalf("a refused conversion credited %d USD", got)
 	}
 }
@@ -376,7 +377,7 @@ func TestConvert_CannotSpendMoreThanHeld(t *testing.T) {
 	h := newHarness()
 	settle(t)(mustTopUp(h, "fund", MethodBank, eur(1_000)))
 	from := eur(1_001)
-	r, err := mustConvert(h, "c", from, Money{"USD", ExpectedConversion(from, "USD")})
+	r, err := mustConvert(h, from, Money{"USD", ExpectedConversion(from, "USD")})
 	if err != nil || r.Settled || r.Reason != ReasonInsufficientFunds {
 		t.Fatalf("got %+v, %v; want INSUFFICIENT_FUNDS", r, err)
 	}
@@ -402,8 +403,8 @@ func mustDebit(h *harness, key string, a Money) (Result, error) {
 func mustRefund(h *harness, key string, a Money) (Result, error) {
 	return h.svc.Refund(context.Background(), user, key, a)
 }
-func mustConvert(h *harness, key string, from, to Money) (Result, error) {
-	return h.svc.Convert(context.Background(), user, key, from, to)
+func mustConvert(h *harness, from, to Money) (Result, error) {
+	return h.svc.Convert(context.Background(), user, "c", from, to)
 }
 
 func TestBalances_ANewUserHoldsZeroInEveryCoreCurrency(t *testing.T) {

@@ -43,10 +43,22 @@ func newServer(t *testing.T, f *fake) *httptest.Server {
 	return srv
 }
 
-func post(t *testing.T, url, ct string, body []byte, hdr map[string]string) *http.Response {
+// reply is a fully-read HTTP response, so no test has a body left to close.
+type reply struct {
+	StatusCode int
+	Header     http.Header
+	Body       []byte
+}
+
+func do(t *testing.T, method, url, ct string, body []byte, hdr map[string]string) reply {
 	t.Helper()
-	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
-	req.Header.Set("Content-Type", ct)
+	req, err := http.NewRequestWithContext(t.Context(), method, url, bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ct != "" {
+		req.Header.Set("Content-Type", ct)
+	}
 	for k, v := range hdr {
 		req.Header.Set(k, v)
 	}
@@ -54,8 +66,17 @@ func post(t *testing.T, url, ct string, body []byte, hdr map[string]string) *htt
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = resp.Body.Close() })
-	return resp
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return reply{StatusCode: resp.StatusCode, Header: resp.Header, Body: raw}
+}
+
+func post(t *testing.T, url, ct string, body []byte, hdr map[string]string) reply {
+	t.Helper()
+	return do(t, http.MethodPost, url, ct, body, hdr)
 }
 
 const otpPath = "/borderless.identity.v1.IdentityService/RequestOtp"
@@ -68,9 +89,8 @@ func TestUnaryRoundTripCarriesHeadersAsMetadata(t *testing.T) {
 	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "application/proto" {
 		t.Fatalf("status %d ct %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
-	raw, _ := io.ReadAll(resp.Body)
 	var out identityv1.RequestOtpResponse
-	if err := proto.Unmarshal(raw, &out); err != nil || out.GetOtpRequestId() != "id-a" || out.GetResendAfterSeconds() != 60 {
+	if err := proto.Unmarshal(resp.Body, &out); err != nil || out.GetOtpRequestId() != "id-a" || out.GetResendAfterSeconds() != 60 {
 		t.Fatalf("bad response %v %v", &out, err)
 	}
 	if f.sawAuth != "Bearer xyz" {
@@ -86,7 +106,7 @@ func TestGRPCErrorsBecomeConnectErrors(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 	var e struct{ Code, Message string }
-	if err := json.NewDecoder(resp.Body).Decode(&e); err != nil || e.Code != "resource_exhausted" || e.Message != "slow down" {
+	if err := json.Unmarshal(resp.Body, &e); err != nil || e.Code != "resource_exhausted" || e.Message != "slow down" {
 		t.Fatalf("bad error body %+v %v", e, err)
 	}
 }
@@ -114,11 +134,7 @@ func TestRefusesWhatItDoesNotSupport(t *testing.T) {
 			}
 		})
 	}
-	resp, err := http.Get(srv.URL + otpPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
+	resp := do(t, http.MethodGet, srv.URL+otpPath, "", nil, nil)
 	if resp.StatusCode != 404 || resp.Header.Get("Content-Type") != "application/json" {
 		t.Fatalf("GET: %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}

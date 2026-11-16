@@ -183,5 +183,24 @@ k8s_resource(
     "savings",
     labels=["services"],
     resource_deps=["postgres", "ledger", "partner-adapters", "compliance"],
-    port_forwards=["8084:8080"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8084 list)
+    port_forwards=["8087:8080"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8087 list)
+)
+
+docker_build(
+    "borderless/wallet",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/wallet/Dockerfile",
+    build_args = {"SERVICE": "wallet"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/wallet",
+    ],
+)
+k8s_resource(
+    "wallet",
+    labels=["services"],
+    resource_deps=["postgres", "ledger", "partner-adapters", "identity-auth"],
+    port_forwards=["8088:8080", "8089:8081"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8088 list); 8089 = bearer-authenticated mobile HTTP front
 )

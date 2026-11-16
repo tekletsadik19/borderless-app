@@ -20,7 +20,8 @@ func TestTwoUsersReusingAKeyGetDifferentTransfers(t *testing.T) {
 	if workflowIDFor("alice", "k1") == workflowIDFor("bob", "k1") {
 		t.Fatal("the same idempotency key from two users must not map to one transfer")
 	}
-	if workflowIDFor("alice", "k1") != workflowIDFor("alice", "k1") {
+	first, retry := workflowIDFor("alice", "k1"), workflowIDFor("alice", "k1")
+	if first != retry {
 		t.Fatal("a retry by the same user must map to the same transfer")
 	}
 }
