@@ -62,6 +62,9 @@ targets:
         NSFaceIDUsageDescription: Unlock Borderless and confirm transfers with Face ID.
         NSCameraUsageDescription: Borderless uses the camera to photograph your ID and take a selfie so we can verify who you are.
         NSMicrophoneUsageDescription: Borderless uses the microphone to record voice notes in a conversation.
+        # Borderless never asks for your location. A bundled package links CoreLocation, and
+        # App Store validation (ITMS-90683) requires a purpose string whenever the binary does.
+        NSLocationWhenInUseUsageDescription: Borderless does not track your location. If a feature ever asks for it, it is only to show options relevant to where you are.
         NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: app.borderless.deeplink
