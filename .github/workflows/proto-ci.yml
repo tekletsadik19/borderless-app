@@ -27,5 +27,5 @@ jobs:
 
       - name: buf breaking (against main)
         working-directory: proto
-        run: buf breaking --against '.git#branch=main'
+        run: buf breaking --against '../.git#branch=main,subdir=proto'
         if: github.ref != 'refs/heads/main'
