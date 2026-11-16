@@ -22,12 +22,16 @@ final class LiveSendUITests: XCTestCase {
         add(attachment)
     }
 
-    func testSendingPaysFromTheRealWalletBalance() throws {
+    /// Signs up a brand-new user against the real stack and tops the wallet up
+    /// with `euros` whole euro, ending on Home. Needs a keychain without a
+    /// device key (`xcrun simctl keychain <udid> reset`), since a device is
+    /// bound to one account.
+    private func signUpAndTopUp(euros: Int) throws -> XCUIApplication {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: enabledFlag), "needs the live OTP watcher")
         try? FileManager.default.removeItem(atPath: codeFile)
 
         let app = XCUIApplication()
-        app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_RESET_PROMO", "-UITEST_FAKE_PERMISSIONS", "-DEBUG_OPEN_ADD_MONEY", "100",
+        app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_RESET_PROMO", "-UITEST_FAKE_PERMISSIONS", "-DEBUG_OPEN_ADD_MONEY", String(euros),
                                "-AUTH_BASE_URL", "http://127.0.0.1:8081", "-SAVINGS_BASE_URL", "http://127.0.0.1:8082",
                                "-WALLET_BASE_URL", "http://127.0.0.1:8083", "-QUOTES_BASE_URL", "http://127.0.0.1:8084",
                                "-TRANSFERS_BASE_URL", "http://127.0.0.1:8085"]
@@ -69,15 +73,21 @@ final class LiveSendUITests: XCTestCase {
             if notNow.waitForExistence(timeout: 6) { notNow.tap() }
         }
 
-        // Add money opens with 100 typed (-DEBUG_OPEN_ADD_MONEY). A brand-new wallet is
+        // Add money opens with the amount typed (-DEBUG_OPEN_ADD_MONEY). A brand-new wallet is
         // empty, so top it up first: the real wallet service collects from the simulated
         // bank and credits the ledger.
-        let addMoney = app.buttons["Add €100.00"]
+        let addMoney = app.buttons["Add €\(euros).00"]
         XCTAssertTrue(addMoney.waitForExistence(timeout: 15), "Add money should open with 100 typed")
         addMoney.tap()
-        XCTAssertTrue(app.staticTexts["€100.00 added"].waitForExistence(timeout: 20), "the real wallet should settle the top-up")
-        XCTAssertTrue(app.staticTexts["Your EUR balance is now €100.00."].exists, "a new user's balance is exactly what was added")
+        XCTAssertTrue(app.staticTexts["€\(euros).00 added"].waitForExistence(timeout: 20), "the real wallet should settle the top-up")
+        XCTAssertTrue(app.staticTexts["Your EUR balance is now €\(euros).00."].exists, "a new user's balance is exactly what was added")
         app.buttons["Done"].tap()
+
+        return app
+    }
+
+    func testSendingPaysFromTheRealWalletBalance() throws {
+        let app = try signUpAndTopUp(euros: 100)
 
         // Home, with €100 in the wallet. Send €20.
         let sendMoney = app.buttons["Send money"]
@@ -117,5 +127,44 @@ final class LiveSendUITests: XCTestCase {
         // The saga runs against the real services; the tracker reaches the end.
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Delivered' OR label CONTAINS 'delivered' OR label CONTAINS 'on its way' OR label CONTAINS 'sent'")).firstMatch.waitForExistence(timeout: 30), "the transfer should finish")
         shot("tracker")
+    }
+
+    /// A transfer above €1,000 waits for review, which leaves time to change your
+    /// mind: Cancel stops it, nothing is taken, and the balance is unchanged.
+    func testCancellingATransferThatIsBeingReviewed() throws {
+        let app = try signUpAndTopUp(euros: 1500)
+
+        app.buttons["Send money"].tap()
+        XCTAssertTrue(app.staticTexts["You send"].waitForExistence(timeout: 10))
+        tapDigits(app, "1001")
+        let next = app.buttons["Continue"]
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: next)
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 10), .completed)
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Who are you sending to?"].waitForExistence(timeout: 10))
+        let mom = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mom'")).allElementsBoundByIndex.first(where: \.isHittable)
+        XCTAssertNotNil(mom)
+        mom?.tap()
+        XCTAssertTrue(app.staticTexts["Review your transfer"].waitForExistence(timeout: 10))
+        let tick = app.buttons.containing(NSPredicate(format: "label CONTAINS 'I know this person'")).firstMatch
+        XCTAssertTrue(tick.waitForExistence(timeout: 5))
+        tick.tap()
+        app.swipeUp()
+        let purpose = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Why are you sending'")).firstMatch
+        XCTAssertTrue(purpose.waitForExistence(timeout: 5))
+        purpose.tap()
+        app.buttons["Family support"].firstMatch.tap()
+        let confirm = app.buttons["Send €1,001.00"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+
+        // The review holds it; Cancel is offered while it waits.
+        let cancel = app.buttons["Cancel transfer"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 20), "a transfer in review can be cancelled")
+        shot("in-review")
+        cancel.tap()
+        app.buttons["Cancel transfer"].firstMatch.tap() // the confirmation dialog's destructive button
+        shot("after-cancel")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'cancelled'")).firstMatch.waitForExistence(timeout: 20), "the server should confirm the cancel")
     }
 }

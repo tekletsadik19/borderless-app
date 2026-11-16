@@ -113,9 +113,9 @@ final class SendViewModel {
     /// A transfer paid from the balance that ends refunded or cancelled gets
     /// its money back. The reference makes a repeat harmless.
     private func settleRefund(_ transfer: Transfer) async {
-        // A server that funds transfers from the wallet gives the money back itself.
-        guard transfer.payIn == .wallet, !deps.transfers.settlesWalletItself, transfer.status == .refunded || transfer.status == .cancelled else { return }
-        try? await deps.wallet.refund(transfer.send, reference: "refund-\(transfer.id)")
+        guard transfer.payIn == .wallet, transfer.status == .refunded || transfer.status == .cancelled else { return }
+        // A server that funds transfers from the wallet gives the money back itself: just show it.
+        if !deps.transfers.settlesWalletItself { try? await deps.wallet.refund(transfer.send, reference: "refund-\(transfer.id)") }
         await loadBalances()
     }
 

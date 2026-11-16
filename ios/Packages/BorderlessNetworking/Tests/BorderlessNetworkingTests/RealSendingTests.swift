@@ -124,11 +124,23 @@ final class RealSendingTests: XCTestCase {
             var reply = Borderless_Transfers_V1_ListTransfersResponse(); reply.transfers = listed
             return ResponseMessage(result: .success(reply))
         }
+        var cancelled = true
+        var cancelError: Code?
+        var refundError: Code?
+        private(set) var cancelRequest: Borderless_Transfers_V1_CancelTransferRequest?
+        private(set) var refundRequest: Borderless_Transfers_V1_RequestRefundRequest?
         func cancelTransfer(request: Borderless_Transfers_V1_CancelTransferRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Transfers_V1_CancelTransferResponse> {
-            ResponseMessage(code: .unimplemented, result: .failure(ConnectError(code: .unimplemented, message: "x")))
+            cancelRequest = request
+            if let cancelError { return ResponseMessage(code: cancelError, result: .failure(ConnectError(code: cancelError, message: "x"))) }
+            var reply = Borderless_Transfers_V1_CancelTransferResponse(); reply.cancelled = cancelled
+            return ResponseMessage(result: .success(reply))
         }
         func requestRefund(request: Borderless_Transfers_V1_RequestRefundRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Transfers_V1_RequestRefundResponse> {
-            ResponseMessage(code: .unimplemented, result: .failure(ConnectError(code: .unimplemented, message: "x")))
+            refundRequest = request
+            if let refundError { return ResponseMessage(code: refundError, result: .failure(ConnectError(code: refundError, message: "x"))) }
+            var transfer = created; transfer.status = .refunded
+            var reply = Borderless_Transfers_V1_RequestRefundResponse(); reply.transfer = transfer
+            return ResponseMessage(result: .success(reply))
         }
     }
 
@@ -195,10 +207,62 @@ final class RealSendingTests: XCTestCase {
         XCTAssertEqual(history.first?.send, .eur(5_000))
     }
 
-    func testAServerThatCannotCancelYetSaysItIsTooLate() async throws {
-        let client = transfers(FakeTransfers())
-        let early = Transfer(id: "t", status: .quoteReserved, send: .eur(1), receive: .etb(1), recipientName: "Mom", createdAt: Date())
-        do { _ = try await client.cancel(early); XCTFail("should throw") } catch { XCTAssertEqual(error as? TransferError, .tooLate) }
+    private func transfer(_ status: TransferStatus) -> Transfer {
+        Transfer(id: "transfer-ab-k1", status: status, send: .eur(5_000), receive: .etb(813_000), recipientName: "Mom", createdAt: Date(), payIn: .wallet)
+    }
+
+    func testCancellingBeforeTheMoneyWasTakenAsksTheServerToCancel_andReportsWhereItEnded() async throws {
+        let service = FakeTransfers()
+        service.created.transferID = "transfer-ab-k1"
+        service.statuses = [.cancelled]
+
+        let ended = try await transfers(service).cancel(transfer(.complianceReview))
+
+        XCTAssertEqual(service.cancelRequest?.transferID, "transfer-ab-k1")
+        XCTAssertNil(service.refundRequest)
+        XCTAssertEqual(ended.status, .cancelled)
+    }
+
+    func testAMoneyTakenCancelEndsRefunded_asTheServerReportsIt() async throws {
+        let service = FakeTransfers()
+        service.created.transferID = "transfer-ab-k1"
+        service.statuses = [.refunded]
+
+        let ended = try await transfers(service).cancel(transfer(.payInPending))
+
+        XCTAssertEqual(ended.status, .refunded, "the screen must say the money is back, not just cancelled")
+    }
+
+    func testOnceThePaymentWasReceivedItIsARefundRequest() async throws {
+        let service = FakeTransfers()
+        service.created.transferID = "transfer-ab-k1"
+
+        let ended = try await transfers(service).cancel(transfer(.payInSettled))
+
+        XCTAssertEqual(service.refundRequest?.transferID, "transfer-ab-k1")
+        XCTAssertNil(service.cancelRequest)
+        XCTAssertEqual(ended.status, .refunded)
+        XCTAssertEqual(ended.send, .eur(5_000), "the sender still sees what they sent")
+    }
+
+    func testARefusedCancelIsTooLate() async {
+        let service = FakeTransfers()
+        let client = transfers(service)
+        service.cancelled = false
+        do { _ = try await client.cancel(transfer(.complianceReview)); XCTFail("should throw") } catch { XCTAssertEqual(error as? TransferError, .tooLate) }
+        service.cancelError = .failedPrecondition
+        do { _ = try await client.cancel(transfer(.complianceReview)); XCTFail("should throw") } catch { XCTAssertEqual(error as? TransferError, .tooLate) }
+        service.refundError = .failedPrecondition
+        do { _ = try await client.cancel(transfer(.payInSettled)); XCTFail("should throw") } catch { XCTAssertEqual(error as? TransferError, .tooLate) }
+    }
+
+    func testATransferPastThePayoutIsNeverSentToTheServerToCancel() async {
+        let service = FakeTransfers()
+        for status in [TransferStatus.payoutPending, .completed] {
+            do { _ = try await transfers(service).cancel(transfer(status)); XCTFail("should throw") } catch { XCTAssertEqual(error as? TransferError, .tooLate) }
+        }
+        XCTAssertNil(service.cancelRequest)
+        XCTAssertNil(service.refundRequest)
     }
 
     func testRefusalsReadAsTheAppExpectsThem() async {

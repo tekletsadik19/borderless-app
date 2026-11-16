@@ -86,6 +86,10 @@ const (
 	StatusPayoutPending    Status = "STATUS_PAYOUT_PENDING"
 	StatusCompleted        Status = "STATUS_COMPLETED"
 	StatusFailed           Status = "STATUS_FAILED"
+	// StatusCancelled: the sender stopped it before any money moved.
+	StatusCancelled Status = "STATUS_CANCELLED"
+	// StatusRefunded: the sender stopped it after the money was taken, and it was returned.
+	StatusRefunded Status = "STATUS_REFUNDED"
 )
 
 // State is what the workflow's query handler (see QueryGetState in
@@ -103,6 +107,23 @@ type State struct {
 	PlainLanguageDetail      string
 	HumanEscalationAvailable bool
 }
+
+// UpdateCancel is the name of the workflow update that asks the saga to stop
+// and give back what it took. It is an update, not a signal, because the
+// sender must be told right away whether it was too late.
+const UpdateCancel = "cancel"
+
+// CancelResult is the saga's answer to UpdateCancel.
+type CancelResult struct {
+	// Accepted: the saga will not pay the recipient and is giving the money back.
+	Accepted bool
+	// Reason is a stable code when refused: "PAYOUT_STARTED".
+	Reason string
+}
+
+// ReasonPayoutStarted is why a cancel was refused: the recipient is being
+// paid, which cannot be taken back.
+const ReasonPayoutStarted = "PAYOUT_STARTED"
 
 // QueryGetState is the query handler name registered by
 // TransferWorkflow — internal/server queries workflows by this name,

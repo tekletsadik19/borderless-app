@@ -349,3 +349,76 @@ func psql(t *testing.T, statement string) {
 		t.Fatalf("psql: %v\n%s", err, out)
 	}
 }
+
+func (s *sender) cancel(id string) *transfersv1.CancelTransferResponse {
+	s.t.Helper()
+	var r transfersv1.CancelTransferResponse
+	s.must(s.call(transfersURL, transfersService, "CancelTransfer", &transfersv1.CancelTransferRequest{TransferId: id}, &r))
+	return &r
+}
+
+func (s *sender) status(id string) transfersv1.Status {
+	s.t.Helper()
+	var r transfersv1.GetTransferResponse
+	s.must(s.call(transfersURL, transfersService, "GetTransfer", &transfersv1.GetTransferRequest{TransferId: id}, &r))
+	return r.Transfer.Status
+}
+
+// A transfer above €1,000 waits for a compliance review, which leaves a
+// window to change your mind in.
+func TestCancellingATransferThatIsBeingReviewedTakesNothing(t *testing.T) {
+	s := newSender(t)
+	s.topUp(120_000)
+	q := s.lockedQuote(100_100)
+
+	tr, err := s.send(key("review"), q.QuoteId, recipient)
+	s.must(err)
+	for i := 0; i < 40 && s.status(tr.TransferId) != transfersv1.Status_STATUS_COMPLIANCE_REVIEW; i++ {
+		time.Sleep(250 * time.Millisecond)
+	}
+	if got := s.status(tr.TransferId); got != transfersv1.Status_STATUS_COMPLIANCE_REVIEW {
+		t.Fatalf("a €1,001 transfer should wait for review, is %v", got)
+	}
+
+	if r := s.cancel(tr.TransferId); !r.Cancelled {
+		t.Fatalf("cancel refused: %v", r)
+	}
+	if got := s.status(tr.TransferId); got != transfersv1.Status_STATUS_CANCELLED {
+		t.Fatalf("after cancelling the transfer is %v, want CANCELLED", got)
+	}
+	if got := s.balance("EUR"); got != 120_000 {
+		t.Fatalf("balance = %d after cancelling a transfer that took nothing, want 120000", got)
+	}
+	// A repeated tap is harmless.
+	if r := s.cancel(tr.TransferId); !r.Cancelled {
+		t.Fatalf("a repeated cancel = %v, want it accepted", r)
+	}
+}
+
+func TestACompletedTransferCannotBeCancelledOrRefunded(t *testing.T) {
+	s := newSender(t)
+	s.topUp(10_000)
+	q := s.lockedQuote(2_000)
+	tr, err := s.send(key("done"), q.QuoteId, recipient)
+	s.must(err)
+	if done := s.settled(tr.TransferId); done.Status != transfersv1.Status_STATUS_COMPLETED {
+		t.Fatalf("transfer ended %v", done.Status)
+	}
+
+	if r := s.cancel(tr.TransferId); r.Cancelled || r.Reason != "FINISHED" {
+		t.Fatalf("cancel of a completed transfer = %v, want refused as FINISHED", r)
+	}
+	wantCode(t, s.call(transfersURL, transfersService, "RequestRefund", &transfersv1.RequestRefundRequest{TransferId: tr.TransferId}, &transfersv1.RequestRefundResponse{}), "failed_precondition")
+	if got := s.balance("EUR"); got != 8_000 {
+		t.Fatalf("balance = %d, want 8000: a refused cancel must not move money", got)
+	}
+}
+
+func TestSomeoneElsesTransferCannotBeCancelled(t *testing.T) {
+	alice, bob := newSender(t), newSender(t)
+	alice.topUp(120_000)
+	tr, err := alice.send(key("hers"), alice.lockedQuote(100_100).QuoteId, recipient)
+	alice.must(err)
+	t.Cleanup(func() { alice.cancel(tr.TransferId) }) // don't leave a held transfer waiting in the dev stack
+	wantCode(t, bob.call(transfersURL, transfersService, "CancelTransfer", &transfersv1.CancelTransferRequest{TransferId: tr.TransferId}, &transfersv1.CancelTransferResponse{}), "not_found")
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
@@ -230,4 +231,111 @@ func (s *workflowTestSuite) TestCompletionAnnouncementFailing_DoesNotFailTheTran
 
 	s.NoError(s.env.GetWorkflowError())
 	s.Equal(StatusCompleted, st.Status)
+}
+
+// ---- cancelling ----
+
+// cancelAt asks the saga to cancel `after` into the run and records the answer.
+func (s *workflowTestSuite) cancelAt(after time.Duration) *CancelResult {
+	result := &CancelResult{}
+	s.env.RegisterDelayedCallback(func() {
+		s.env.UpdateWorkflow(UpdateCancel, "cancel-1", &testsuite.TestUpdateCallback{
+			OnAccept: func() {},
+			OnReject: func(err error) { s.Fail("the cancel update was rejected", err.Error()) },
+			OnComplete: func(success interface{}, err error) {
+				s.NoError(err)
+				if r, ok := success.(CancelResult); ok {
+					*result = r
+				}
+			},
+		}, "sender changed their mind")
+	}, after)
+	return result
+}
+
+func (s *workflowTestSuite) TestCancelDuringAComplianceHold_TakesNothingAndEndsCancelled() {
+	s.okQuote()
+	s.env.OnActivity(s.a.RunComplianceCheck, mock.Anything, mock.Anything, mock.Anything).
+		Return(ComplianceCheck{Held: true, HoldID: "h1", Reason: "quick review"}, nil)
+	s.env.OnActivity(s.a.CheckHoldCleared, mock.Anything, "h1").Return(false, nil)
+	// No HoldFunds mock: nothing may be taken from a sender who cancelled.
+	result := s.cancelAt(45 * time.Second)
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError(), "a cancel is not a failure")
+	s.True(result.Accepted)
+	s.Equal(StatusCancelled, st.Status)
+	s.Equal("No money was taken.", st.PlainLanguageDetail)
+}
+
+func (s *workflowTestSuite) TestCancelWhileTheMoneyIsBeingHeld_GivesItBack() {
+	s.okQuote()
+	s.approved()
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).After(10 * time.Second).Return(nil)
+	// The settlement was never posted, so there is nothing to reverse.
+	s.env.OnActivity(s.a.ReleaseFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil)
+	result := s.cancelAt(5 * time.Second)
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError())
+	s.True(result.Accepted)
+	s.Equal(StatusRefunded, st.Status)
+	s.Equal("Your money is back in your balance.", st.PlainLanguageDetail)
+}
+
+func (s *workflowTestSuite) TestCancelAfterTheHoldWasSettled_ReversesThenReleases() {
+	s.okQuote()
+	s.approved()
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayIn, mock.Anything, mock.Anything, mock.Anything).After(10 * time.Second).Return(nil)
+	var order []string
+	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).
+		Return(func(_ context.Context, _ Input, _ Quote) error { order = append(order, "reverse"); return nil }).Once()
+	s.env.OnActivity(s.a.ReleaseFunds, mock.Anything, mock.Anything, mock.Anything).
+		Return(func(_ context.Context, _ Input, _ Quote) error { order = append(order, "release"); return nil }).Once()
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil)
+	result := s.cancelAt(5 * time.Second)
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError())
+	s.True(result.Accepted)
+	s.Equal(StatusRefunded, st.Status)
+	s.Equal([]string{"reverse", "release"}, order)
+}
+
+func (s *workflowTestSuite) TestCancelOnceThePayoutHasStarted_IsRefusedAndTheTransferCompletes() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).After(10*time.Second).Return(PartnerResult{Succeeded: true}, nil)
+	s.env.OnActivity(s.a.PostLedgerEntryPayout, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	s.env.OnActivity(s.a.EmitTransferCompletedEvent, mock.Anything, mock.Anything).Return(nil)
+	// No release/reversal mocks: the recipient is being paid, so nothing may be taken back.
+	result := s.cancelAt(5 * time.Second)
+
+	st := s.run()
+
+	s.NoError(s.env.GetWorkflowError())
+	s.False(result.Accepted)
+	s.Equal(ReasonPayoutStarted, result.Reason)
+	s.Equal(StatusCompleted, st.Status)
+}
+
+func (s *workflowTestSuite) TestAskingTwiceToCancelIsFine() {
+	s.okQuote()
+	s.approved()
+	s.env.OnActivity(s.a.HoldFunds, mock.Anything, mock.Anything, mock.Anything).After(10 * time.Second).Return(nil)
+	s.env.OnActivity(s.a.ReleaseFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil)
+	first, second := s.cancelAt(3*time.Second), s.cancelAt(6*time.Second)
+
+	st := s.run()
+
+	s.True(first.Accepted)
+	s.True(second.Accepted)
+	s.Equal(StatusRefunded, st.Status)
 }

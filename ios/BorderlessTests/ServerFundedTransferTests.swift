@@ -11,9 +11,11 @@ final class ServerFundedTransferTests: XCTestCase {
         private let lock = NSLock()
         private var _refunds: [String] = []
         private var _debits: [String] = []
+        private var _reads = 0
+        var balanceReads: Int { lock.withLock { _reads } }
         var refunds: [String] { lock.withLock { _refunds } }
         var debits: [String] { lock.withLock { _debits } }
-        func balances() async throws -> [Balance] { [Balance(currency: .eur, minorUnits: 10_000)] }
+        func balances() async throws -> [Balance] { lock.withLock { _reads += 1 }; return [Balance(currency: .eur, minorUnits: 10_000)] }
         func entries() async throws -> [WalletEntry] { [] }
         func debit(_ money: Money, reference: String) async throws { lock.withLock { _debits.append(reference) } }
         func credit(_ money: Money, method: TopUpMethod, reference: String) async throws {}
@@ -60,6 +62,7 @@ final class ServerFundedTransferTests: XCTestCase {
         XCTAssertTrue(stopped)
         XCTAssertTrue(wallet.refunds.isEmpty, "a second refund would hand the sender the money twice")
         XCTAssertTrue(wallet.debits.isEmpty)
+        XCTAssertGreaterThan(wallet.balanceReads, 0, "but the balance on screen must be reloaded to show the money back")
     }
 
     func testAServerFundedFlowOnlyOffersTheBalance_neverBankOrCard() {

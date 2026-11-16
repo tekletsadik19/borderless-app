@@ -197,6 +197,102 @@ func (s *Server) queryTransfer(ctx context.Context, workflowID string) (*transfe
 	}, nil
 }
 
+// settleWait is how long CancelTransfer and RequestRefund wait for the saga to
+// finish giving the money back before answering with where it has got to.
+const settleWait = 10 * time.Second
+
+// CancelTransfer stops a transfer that has not started paying the recipient.
+// cancelled=false with a reason means it was too late (or already over).
+func (s *Server) CancelTransfer(ctx context.Context, req *transfersv1.CancelTransferRequest) (*transfersv1.CancelTransferResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := ownedBy(uid, req.GetTransferId()); err != nil {
+		return nil, err
+	}
+	accepted, reason, err := s.requestCancel(ctx, req.GetTransferId(), "cancelled by the sender")
+	if err != nil {
+		return nil, err
+	}
+	return &transfersv1.CancelTransferResponse{Cancelled: accepted, Reason: reason}, nil
+}
+
+// RequestRefund stops a transfer whose money has been taken but not yet paid
+// out, and returns the money. It answers with the transfer once it has ended.
+func (s *Server) RequestRefund(ctx context.Context, req *transfersv1.RequestRefundRequest) (*transfersv1.RequestRefundResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := ownedBy(uid, req.GetTransferId()); err != nil {
+		return nil, err
+	}
+	accepted, reason, err := s.requestCancel(ctx, req.GetTransferId(), "refund requested: "+req.GetReason())
+	if err != nil {
+		return nil, err
+	}
+	if !accepted {
+		return nil, status.Errorf(codes.FailedPrecondition, "this transfer can no longer be refunded (%s)", reason)
+	}
+	transfer, err := s.queryTransfer(ctx, req.GetTransferId())
+	if err != nil {
+		return nil, err
+	}
+	return &transfersv1.RequestRefundResponse{Transfer: transfer}, nil
+}
+
+// requestCancel asks the saga to stop and waits (briefly) for it to finish.
+// A transfer that already ended as cancelled or refunded counts as accepted,
+// so a repeated tap is harmless; any other ended transfer is too late.
+func (s *Server) requestCancel(ctx context.Context, transferID, reason string) (accepted bool, refusal string, err error) {
+	current, err := s.queryTransfer(ctx, transferID)
+	if err != nil {
+		return false, "", err
+	}
+	switch current.GetStatus() {
+	case transfersv1.Status_STATUS_CANCELLED, transfersv1.Status_STATUS_REFUNDED:
+		return true, "", nil
+	case transfersv1.Status_STATUS_COMPLETED, transfersv1.Status_STATUS_FAILED:
+		return false, "FINISHED", nil
+	}
+
+	handle, err := s.Temporal.UpdateWorkflow(ctx, client.UpdateWorkflowOptions{
+		WorkflowID:   transferID,
+		UpdateName:   saga.UpdateCancel,
+		WaitForStage: client.WorkflowUpdateStageCompleted,
+		Args:         []any{reason},
+	})
+	if err != nil {
+		var notFound *serviceerror.NotFound
+		if errors.As(err, &notFound) { // it ended between the lookup and the update
+			return false, "FINISHED", nil
+		}
+		return false, "", status.Error(codes.Unavailable, "could not reach the transfer, try again")
+	}
+	var result saga.CancelResult
+	if err := handle.Get(ctx, &result); err != nil {
+		return false, "", status.Error(codes.Unavailable, "could not reach the transfer, try again")
+	}
+	if !result.Accepted {
+		return false, result.Reason, nil
+	}
+
+	// The money is returned by the saga a moment later: wait for the end.
+	waitCtx, cancel := context.WithTimeout(ctx, settleWait)
+	defer cancel()
+	for waitCtx.Err() == nil {
+		if t, err := s.queryTransfer(waitCtx, transferID); err == nil && isTerminal(t.GetStatus()) {
+			break
+		}
+		select {
+		case <-waitCtx.Done():
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return true, "", nil
+}
+
 // ListTransfers returns the caller's transfers, newest first.
 func (s *Server) ListTransfers(ctx context.Context, req *transfersv1.ListTransfersRequest) (*transfersv1.ListTransfersResponse, error) {
 	uid, err := s.userID(ctx)
@@ -306,6 +402,10 @@ func toProtoStatus(s saga.Status) transfersv1.Status {
 		return transfersv1.Status_STATUS_COMPLETED
 	case saga.StatusFailed:
 		return transfersv1.Status_STATUS_FAILED
+	case saga.StatusCancelled:
+		return transfersv1.Status_STATUS_CANCELLED
+	case saga.StatusRefunded:
+		return transfersv1.Status_STATUS_REFUNDED
 	default:
 		return transfersv1.Status_STATUS_UNSPECIFIED
 	}

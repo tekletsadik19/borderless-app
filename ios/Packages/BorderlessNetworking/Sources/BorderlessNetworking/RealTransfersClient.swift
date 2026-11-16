@@ -16,9 +16,8 @@ import Foundation
 ///   `GetTransfer` instead of streaming.
 /// - The recipient is named to the server as `<rail>:<account reference>`,
 ///   which the payout step reads, until a recipients service exists.
-/// - Gaps: the server cannot yet cancel a transfer or take a held one's
-///   answer (both come back as `tooLate` / `network`), and `respond(to:with:)`
-///   has no endpoint.
+/// - Cancelling works until the payout starts (see `cancel`). Gap: a held
+///   transfer's answer has no endpoint, so `respond(to:with:)` cannot be real.
 public actor RealTransfersClient: TransfersClient {
     private nonisolated let client: any Borderless_Transfers_V1_TransfersServiceClientInterface
     private nonisolated let token: (@Sendable () async throws -> String)?
@@ -62,15 +61,35 @@ public actor RealTransfersClient: TransfersClient {
         return domainTransfer(response.transfer, recipientName: recipient.displayName, payIn: .wallet, fallback: (quote.send, quote.receive))
     }
 
+    /// Stops a transfer that has not started paying the recipient. Before the money
+    /// was taken that is a cancel; once it was, a refund request, which returns it
+    /// to the balance. The server answers only after the money is back, so the
+    /// transfer that returns is already `cancelled` or `refunded`. A transfer past
+    /// that point (the payout began, or it already ended) is `tooLate`.
     public func cancel(_ transfer: Transfer) async throws -> Transfer {
         guard transfer.status.canCancel else { throw TransferError.tooLate }
-        // The saga has no cancel yet: the server answers "unimplemented", which
-        // the app can only present as "can no longer be stopped".
+        if transfer.status == .payInSettled {
+            var request = Borderless_Transfers_V1_RequestRefundRequest()
+            request.transferID = transfer.id
+            request.reason = "sender requested cancellation"
+            let response = try unwrap(await client.requestRefund(request: request, headers: try await headers()), refused: .tooLate)
+            return domainTransfer(response.transfer, recipientName: transfer.recipientName, payIn: transfer.payIn, fallback: (transfer.send, transfer.receive))
+        }
         var request = Borderless_Transfers_V1_CancelTransferRequest()
         request.transferID = transfer.id
-        let response = try unwrap(await client.cancelTransfer(request: request, headers: try await headers()))
+        let response = try unwrap(await client.cancelTransfer(request: request, headers: try await headers()), refused: .tooLate)
         guard response.cancelled else { throw TransferError.tooLate }
-        return transfer.with(status: .cancelled)
+        // Nothing had been taken yet: the server ended it as cancelled, or, if the
+        // money had just been taken, as refunded. Ask which, so the screen is right.
+        return try await current(transfer) ?? transfer.with(status: .cancelled)
+    }
+
+    /// The server's view of a transfer right now.
+    private func current(_ transfer: Transfer) async throws -> Transfer? {
+        var request = Borderless_Transfers_V1_GetTransferRequest()
+        request.transferID = transfer.id
+        guard let response = try? unwrap(await client.getTransfer(request: request, headers: try await headers())) else { return nil }
+        return domainTransfer(response.transfer, recipientName: transfer.recipientName, payIn: transfer.payIn, fallback: (transfer.send, transfer.receive))
     }
 
     public func respond(to transfer: Transfer, with response: ReviewResponse) async throws -> Transfer {
@@ -170,14 +189,14 @@ public actor RealTransfersClient: TransfersClient {
         dateFormatter.date(from: rfc3339) ?? ISO8601DateFormatter().date(from: rfc3339)
     }
 
-    /// `unauthenticated` and `permissionDenied` are a gone session or a frozen
-    /// account; `unimplemented` is a move the saga does not offer yet.
-    private func unwrap<T>(_ response: ResponseMessage<T>) throws -> T {
+    /// `permissionDenied` is a frozen account. `failedPrecondition` and `notFound`
+    /// mean the quote is gone when creating, but for a move on an existing transfer
+    /// (`refused`) they mean it is too late.
+    private func unwrap<T>(_ response: ResponseMessage<T>, refused: TransferError = .quoteExpired) throws -> T {
         if let error = response.error {
             switch error.code {
             case .permissionDenied: throw TransferError.accountFrozen
-            case .unimplemented: throw TransferError.tooLate
-            case .failedPrecondition, .notFound: throw TransferError.quoteExpired
+            case .failedPrecondition, .notFound: throw refused
             default: throw TransferError.network
             }
         }
