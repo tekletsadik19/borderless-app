@@ -24,6 +24,7 @@ import (
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
 
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
@@ -57,10 +58,13 @@ func run() error {
 	}
 	defer pool.Close()
 
-	if err := postgres.Migrate(pool); err != nil {
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
 		return err
 	}
-	logger.Info("migrations applied")
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
 
 	rateStore := postgres.NewRateStore(pool)
 	quoteStore := postgres.NewQuoteStore(pool)

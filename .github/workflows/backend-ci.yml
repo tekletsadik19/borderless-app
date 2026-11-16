@@ -76,6 +76,21 @@ jobs:
         working-directory: backend
         run: go test -race -cover $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
 
+      # The same database tests again, but every connection runs as the
+      # restricted role a service has in staging (libs/pgaccess): SELECT and
+      # INSERT everywhere, UPDATE only on each service's MutableTables. A
+      # query that needs more fails here, not in staging.
+      - name: go test (database as the restricted runtime role)
+        working-directory: backend
+        env:
+          BORDERLESS_TEST_AS_RUNTIME_ROLE: "1"
+          PGACCESS_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable"
+        run: |
+          go test -race -count=1 ./libs/pgaccess/...
+          for service in compliance identity-auth ledger partner-adapters quotes-fx savings wallet; do
+            (cd "services/${service}" && go test -race -count=1 ./internal/postgres/)
+          done
+
   # A migration that has merged may already have run against a real
   # database, where golang-migrate will never run it again — editing,
   # renaming, or deleting it makes environments silently diverge.

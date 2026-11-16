@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 	"github.com/borderless/backend/services/savings/internal/savings"
 )
 
@@ -33,7 +34,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	if err := Migrate(pool); err != nil {
 		t.Fatalf("Migrate() error = %v", err)
 	}
-	return pool
+	return pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables)
 }
 
 // freshAccount returns an account for a unique user so tests never

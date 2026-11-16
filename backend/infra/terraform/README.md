@@ -23,9 +23,18 @@ unable to touch anything here.
 
 - **A Postgres instance per service** (`service-postgres`). Private IP
   only, TLS required, point-in-time recovery on, deletion blocked both
-  in Terraform and in the Cloud SQL API. Each service gets one login
-  for its own instance only. The resulting DSN is written to Secret
-  Manager as `<env>-<service>-db-url`, replicated in-region.
+  in Terraform and in the Cloud SQL API. Each service gets two logins on
+  its own instance only:
+  - an **owner**, created here, used only by the PreSync migration Job
+    (`backend/infra/k8s/overlays/staging/migrations.yaml`);
+  - a **runtime** login, which the Job creates itself with SELECT/INSERT
+    plus UPDATE on a few tables (`backend/libs/pgaccess`). It is not
+    created here on purpose: Cloud SQL gives every login created through
+    its API superuser-like membership, which would defeat the point.
+    Terraform only generates its password.
+
+  The DSNs and password go to Secret Manager (`<env>-<service>-db-url`,
+  `-db-owner-url`, `-db-runtime-password`), replicated in-region.
 - **Write-once buckets** (`write-once-bucket`) for KYC documents and
   audit exports: objects cannot be overwritten or deleted until the
   retention period has passed. The policy is **not locked** by
@@ -45,6 +54,14 @@ terraform plan -var project_id=<project> -var network=<vpc self link>
 State contains the generated database passwords: the state bucket must
 be private.
 
+## Unverified against real Cloud SQL
+
+The role handling is tested against a local Postgres (and in CI), not
+Cloud SQL. Check on first apply that the owner login (a
+`cloudsqlsuperuser` member) can create the schema in `public` and can
+`CREATE ROLE`; if the platform restricts either, the migration Job fails
+loudly at the first deploy rather than silently.
+
 ## Not here yet
 
 - GKE cluster, VPC and private services access (this code takes the
@@ -52,12 +69,6 @@ be private.
 - Syncing the Secret Manager secrets into the Kubernetes Secrets the
   staging overlay references (External Secrets or the Secret Manager
   CSI driver).
-- **Insert/select-only database roles.** Each service's login owns its
-  schema, because services run their own migrations at startup. Giving
-  the running service a narrower role than the one that migrates needs
-  migrations to move into a separate job first. Until then the
-  append-only rule is enforced by the triggers in each service's
-  migrations, which bind the owner and superusers too.
 - Managed Kafka, Redis and Temporal.
 - Production (`envs/production`): same modules with
   `high_availability = true`.

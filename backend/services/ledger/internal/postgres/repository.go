@@ -41,19 +41,23 @@ func (r *Repository) CreateAccount(ctx context.Context, account ledger.Account) 
 	return nil
 }
 
-// EnsureAccount implements ledger.Repository. The no-op DO UPDATE
-// (rather than DO NOTHING) is what lets RETURNING yield the existing
-// row's ID on conflict.
+// EnsureAccount implements ledger.Repository. It inserts the account if
+// that (owner, currency, type) has none, then reads back whichever row
+// holds it — insert and select only, so the account is never updated.
 func (r *Repository) EnsureAccount(ctx context.Context, account ledger.Account) (string, error) {
-	var id string
-	err := r.pool.QueryRow(ctx, `
+	if _, err := r.pool.Exec(ctx, `
 		INSERT INTO accounts (id, owner_type, owner_id, currency, account_type)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (owner_type, owner_id, currency, account_type) WHERE owner_id IS NOT NULL
-		DO UPDATE SET owner_type = EXCLUDED.owner_type
-		RETURNING id
-	`, account.ID, account.OwnerType, account.OwnerID, account.Currency, account.AccountType).Scan(&id)
-	if err != nil {
+		DO NOTHING
+	`, account.ID, account.OwnerType, account.OwnerID, account.Currency, account.AccountType); err != nil {
+		return "", fmt.Errorf("postgres: ensure account: %w", err)
+	}
+	var id string
+	if err := r.pool.QueryRow(ctx, `
+		SELECT id FROM accounts
+		WHERE owner_type = $1 AND owner_id = $2 AND currency = $3 AND account_type = $4
+	`, account.OwnerType, account.OwnerID, account.Currency, account.AccountType).Scan(&id); err != nil {
 		return "", fmt.Errorf("postgres: ensure account: %w", err)
 	}
 	return id, nil

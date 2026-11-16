@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 	"github.com/borderless/backend/services/wallet/internal/wallet"
 )
 
@@ -28,7 +29,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	if err := Migrate(pool); err != nil {
 		t.Fatal(err)
 	}
-	return pool
+	return pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables)
 }
 
 func TestRepository_InsertFindList(t *testing.T) {

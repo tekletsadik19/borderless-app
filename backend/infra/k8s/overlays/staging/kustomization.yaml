@@ -12,15 +12,25 @@
 #
 # Secrets referenced below must already exist in the namespace (synced
 # from Secret Manager); none are stored in git:
-#   <service>-db            key `url`      Postgres DSN, per service (ledger, quotes-fx,
+#   <service>-db            key `url`      runtime-login DSN, per service (ledger, quotes-fx,
 #                           compliance, partner-adapters, savings, identity-auth, wallet)
+# and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
+# `<service>-db-runtime-password` (see that file).
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
+  - migrations.yaml
 
 patches:
+  # Pods never migrate: the PreSync Job does, as the owner. They connect as
+  # the runtime login, which could not (and must not) alter the schema.
+  - target: { kind: Deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: RUN_MIGRATIONS, value: "false" }
   - target: { kind: Deployment, name: ledger }
     patch: |-
       apiVersion: apps/v1

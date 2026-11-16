@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/borderless/backend/libs/idempotency"
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 	"github.com/borderless/backend/services/ledger/internal/ledger"
 )
 
@@ -43,7 +44,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("Migrate() error = %v", err)
 	}
 
-	return pool
+	return pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables)
 }
 
 func mustIdempotencyKey(t *testing.T) string {

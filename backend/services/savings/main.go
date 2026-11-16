@@ -33,6 +33,7 @@ import (
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
 	"github.com/borderless/backend/services/savings/internal/clients"
 	"github.com/borderless/backend/services/savings/internal/postgres"
 	"github.com/borderless/backend/services/savings/internal/savings"
@@ -60,10 +61,13 @@ func run() error {
 	}
 	defer pool.Close()
 
-	if err := postgres.Migrate(pool); err != nil {
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
 		return err
 	}
-	logger.Info("migrations applied")
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
 
 	dial := func(envKey, fallback string) (*grpc.ClientConn, error) {
 		return grpc.NewClient(config.GetEnvOrDefault(envKey, fallback), grpc.WithTransportCredentials(insecure.NewCredentials()))

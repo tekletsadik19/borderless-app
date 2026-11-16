@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 )
 
@@ -34,7 +35,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("Migrate() error = %v", err)
 	}
 
-	return pool
+	return pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables)
 }
 
 func TestStore_RecordCheck_ThenRecentStats(t *testing.T) {

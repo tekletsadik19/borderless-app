@@ -68,3 +68,13 @@ func Migrate(pool *pgxpool.Pool) error {
 
 	return nil
 }
+
+// MutableTables lists the tables this service updates; the runtime
+// database role is granted UPDATE on these and only SELECT and INSERT on
+// everything else (see libs/pgaccess). Keep it exact: the integration tests
+// can run as that role, so a missing table fails CI rather than staging.
+//
+// savings_accounts: yield_enabled is a setting. The money facts
+// (moves, outcomes, credits) are insert-only. The row lock a withdrawal
+// takes (SELECT ... FOR UPDATE) also needs UPDATE on this table.
+var MutableTables = []string{"savings_accounts"}

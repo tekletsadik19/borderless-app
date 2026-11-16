@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
 )
 
@@ -30,7 +31,7 @@ func newTestStore(t *testing.T) *Store {
 	if err := Migrate(pool); err != nil {
 		t.Fatal(err)
 	}
-	return NewStore(pool)
+	return NewStore(pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables))
 }
 
 func newAccount(t *testing.T) auth.NewAccount {

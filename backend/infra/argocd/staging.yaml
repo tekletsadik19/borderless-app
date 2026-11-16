@@ -25,4 +25,5 @@ spec:
       prune: true
       selfHeal: true
     syncOptions:
+      - CreateNamespace=true # the PreSync migration Jobs run before the namespace manifest would
       - PruneLast=true

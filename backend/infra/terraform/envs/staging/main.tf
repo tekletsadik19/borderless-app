@@ -66,7 +66,7 @@ module "audit_exports" {
   retention_days = 5 * 365
 }
 
-output "database_url_secrets" {
-  description = "Secret Manager secret per service, to sync into the Kubernetes Secret `<service>-db` (key `url`)."
-  value       = { for service, pg in module.postgres : service => pg.database_url_secret }
+output "database_secrets" {
+  description = "Per service, the Secret Manager secrets to sync into the Kubernetes Secrets the staging overlay names (see modules/service-postgres)."
+  value       = { for service, pg in module.postgres : service => pg.secrets }
 }

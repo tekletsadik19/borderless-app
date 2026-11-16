@@ -27,6 +27,7 @@ import (
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
 	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
@@ -93,10 +94,13 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
-	if err := postgres.Migrate(pool); err != nil {
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
 		return err
 	}
-	logger.Info("migrations applied")
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
 
 	svc := auth.New(postgres.NewStore(pool), token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
 	// Sign in with Apple is optional: it needs the app's bundle ID as the

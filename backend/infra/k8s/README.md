@@ -57,6 +57,15 @@ automated with self-heal and prune). The rules that keep it immutable:
 - **Stateless only.** Postgres, Kafka, Redis and Temporal are
   provisioned outside Argo (Terraform / managed services, see
   `backend/infra/terraform/README.md`) so a sync can never prune data.
+- **Pods never migrate or own their schema.** An Argo PreSync Job per
+  service (`overlays/staging/migrations.yaml`) runs the service's image
+  with `MIGRATE_ONLY=true` as the database owner, applies the schema,
+  and creates and grants the service's runtime login (see
+  `backend/libs/pgaccess`). The Deployment then runs as that login with
+  `RUN_MIGRATIONS=false`: SELECT and INSERT everywhere, UPDATE only on
+  the tables listed in the service's `MutableTables`. Because a
+  migration runs while the previous version is still serving, write it
+  to work with both versions.
 - **No secrets in git.** The overlay replaces every dev literal with a
   `secretKeyRef`; the Secrets it names (listed at the top of its
   `kustomization.yaml`) must be synced into the namespace from Secret
