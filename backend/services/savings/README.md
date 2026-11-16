@@ -18,9 +18,13 @@ moves money twice.
 | Withdraw | reserve the amount from the balance (row lock) → screen → partner `RedeemYield` → ledger: savings → wallet → settle. If the partner refuses, the reservation is released. |
 | Daily yield | `floor(balance × annual_bps / 10000 / 365)`, booked as internal `yield-income` → savings, once per account per day (unique `(account_id, credit_date)`). Runs at startup and hourly; safe to re-run. |
 
-The ledger keeps the book (account type `savings`); this service keeps a
-balance table so a withdrawal can be reserved atomically, because the
-ledger has no balance query. The wallet-funds check is done by the ledger
+The ledger keeps the book (account type `savings`); this service keeps
+its own record so a withdrawal can be reserved atomically, because the
+ledger has no balance query. That record is append-only facts — moves,
+each move's one outcome, and yield credits — and the balance is derived
+from them (`savings_account_balances`), never stored or edited. The
+database rejects `UPDATE`/`DELETE` on those tables and refuses a
+withdrawal the balance cannot cover. The wallet-funds check is done by the ledger
 posting itself (`WALLET_FUNDS_CHECK`). `RecoverPending` resumes moves stuck
 `pending` every 5 minutes and `Reconcile` compares what users are owed with
 what the partner holds, logging drift at error level.

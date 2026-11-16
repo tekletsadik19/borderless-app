@@ -23,7 +23,11 @@ func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: po
 
 var _ savings.Repository = (*Repository)(nil)
 
-const accountCols = `id, user_id, currency, balance_minor_units, yield_enabled`
+// accountSelect reads an account with its balance. The balance is not
+// stored: savings_account_balances derives it from the append-only
+// moves, move outcomes and yield credits (see migration 0002).
+const accountSelect = `SELECT a.id, a.user_id, a.currency, b.balance_minor_units, a.yield_enabled
+	FROM savings_accounts a JOIN savings_account_balances b ON b.account_id = a.id`
 
 func scanAccount(row pgx.Row) (savings.Account, error) {
 	var a savings.Account
@@ -31,13 +35,15 @@ func scanAccount(row pgx.Row) (savings.Account, error) {
 	return a, err
 }
 
-// EnsureAccount implements savings.Repository. The no-op DO UPDATE is
-// what lets RETURNING yield the existing row on conflict.
+// EnsureAccount implements savings.Repository.
 func (r *Repository) EnsureAccount(ctx context.Context, userID, currency string) (savings.Account, error) {
-	a, err := scanAccount(r.pool.QueryRow(ctx, `
+	if _, err := r.pool.Exec(ctx, `
 		INSERT INTO savings_accounts (id, user_id, currency) VALUES ($1, $2, $3)
-		ON CONFLICT (user_id, currency) DO UPDATE SET user_id = EXCLUDED.user_id
-		RETURNING `+accountCols, uuid.NewString(), userID, currency))
+		ON CONFLICT (user_id, currency) DO NOTHING`, uuid.NewString(), userID, currency); err != nil {
+		return savings.Account{}, fmt.Errorf("postgres: ensure account: %w", err)
+	}
+	a, err := scanAccount(r.pool.QueryRow(ctx,
+		accountSelect+` WHERE a.user_id = $1 AND a.currency = $2`, userID, currency))
 	if err != nil {
 		return savings.Account{}, fmt.Errorf("postgres: ensure account: %w", err)
 	}
@@ -47,7 +53,7 @@ func (r *Repository) EnsureAccount(ctx context.Context, userID, currency string)
 // FindAccount implements savings.Repository.
 func (r *Repository) FindAccount(ctx context.Context, userID, currency string) (savings.Account, bool, error) {
 	a, err := scanAccount(r.pool.QueryRow(ctx,
-		`SELECT `+accountCols+` FROM savings_accounts WHERE user_id = $1 AND currency = $2`, userID, currency))
+		accountSelect+` WHERE a.user_id = $1 AND a.currency = $2`, userID, currency))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return savings.Account{}, false, nil
 	}
@@ -57,7 +63,12 @@ func (r *Repository) FindAccount(ctx context.Context, userID, currency string) (
 	return a, true, nil
 }
 
-const moveCols = `id, account_id, idempotency_key, kind, amount_minor_units, currency, status, failure_reason`
+// moveSelect reads a move with its status. A move row is never changed
+// after insert: its status is "pending" until a savings_move_outcomes
+// row records how it ended.
+const moveSelect = `SELECT m.id, m.account_id, m.idempotency_key, m.kind, m.amount_minor_units, m.currency,
+		COALESCE(o.status, 'pending'), COALESCE(o.failure_reason, '')
+	FROM savings_moves m LEFT JOIN savings_move_outcomes o ON o.move_id = m.id`
 
 func scanMove(row pgx.Row) (savings.Move, error) {
 	var m savings.Move
@@ -69,7 +80,9 @@ func scanMove(row pgx.Row) (savings.Move, error) {
 
 // BeginMove implements savings.Repository. The account row is locked
 // for the whole transaction, so two concurrent withdrawals serialize
-// and the second sees the first one's reservation.
+// and the second sees the first one's reservation. A withdrawal
+// reserves its amount simply by existing: the derived balance subtracts
+// every withdrawal that has not failed.
 func (r *Repository) BeginMove(ctx context.Context, m savings.Move) (savings.Move, bool, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -77,13 +90,12 @@ func (r *Repository) BeginMove(ctx context.Context, m savings.Move) (savings.Mov
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var balance int64
-	if err := tx.QueryRow(ctx, `SELECT balance_minor_units FROM savings_accounts WHERE id = $1 FOR UPDATE`, m.AccountID).Scan(&balance); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM savings_accounts WHERE id = $1 FOR UPDATE`, m.AccountID); err != nil {
 		return savings.Move{}, false, fmt.Errorf("postgres: lock account: %w", err)
 	}
 
 	existing, err := scanMove(tx.QueryRow(ctx,
-		`SELECT `+moveCols+` FROM savings_moves WHERE account_id = $1 AND idempotency_key = $2`, m.AccountID, m.IdempotencyKey))
+		moveSelect+` WHERE m.account_id = $1 AND m.idempotency_key = $2`, m.AccountID, m.IdempotencyKey))
 	switch {
 	case err == nil:
 		if existing.Kind != m.Kind || existing.Amount != m.Amount {
@@ -95,18 +107,20 @@ func (r *Repository) BeginMove(ctx context.Context, m savings.Move) (savings.Mov
 	}
 
 	if m.Kind == savings.MoveWithdraw {
+		// Read after the lock, so it includes every reservation made
+		// by a withdrawal that held the lock before this one.
+		var balance int64
+		if err := tx.QueryRow(ctx,
+			`SELECT balance_minor_units FROM savings_account_balances WHERE account_id = $1`, m.AccountID).Scan(&balance); err != nil {
+			return savings.Move{}, false, fmt.Errorf("postgres: read balance: %w", err)
+		}
 		if balance < m.Amount.AmountMinorUnits {
 			return savings.Move{}, false, savings.ErrInsufficientFunds
 		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE savings_accounts SET balance_minor_units = balance_minor_units - $2, updated_at = now() WHERE id = $1`,
-			m.AccountID, m.Amount.AmountMinorUnits); err != nil {
-			return savings.Move{}, false, fmt.Errorf("postgres: reserve: %w", err)
-		}
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO savings_moves (id, account_id, idempotency_key, kind, amount_minor_units, currency, status)
-		VALUES ($1, $2, $3, $4, $5, $6, 'pending')`,
+		INSERT INTO savings_moves (id, account_id, idempotency_key, kind, amount_minor_units, currency)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
 		m.ID, m.AccountID, m.IdempotencyKey, string(m.Kind), m.Amount.AmountMinorUnits, m.Amount.Currency); err != nil {
 		return savings.Move{}, false, fmt.Errorf("postgres: insert move: %w", err)
 	}
@@ -117,51 +131,32 @@ func (r *Repository) BeginMove(ctx context.Context, m savings.Move) (savings.Mov
 	return m, true, nil
 }
 
-// FinishMove implements savings.Repository.
+// FinishMove implements savings.Repository by appending the move's one
+// outcome row; nothing is updated. The balance effect follows from the
+// outcome existing: a settled deposit now counts, a failed withdrawal
+// no longer does. savings_move_outcomes' primary key makes a second
+// finish a no-op — the first outcome stands.
 func (r *Repository) FinishMove(ctx context.Context, moveID string, settled bool, reason string) (savings.Account, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return savings.Account{}, fmt.Errorf("postgres: begin: %w", err)
+	status := savings.MoveFailed
+	if settled {
+		status, reason = savings.MoveSettled, ""
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	m, err := scanMove(tx.QueryRow(ctx, `SELECT `+moveCols+` FROM savings_moves WHERE id = $1 FOR UPDATE`, moveID))
-	if err != nil {
-		return savings.Account{}, fmt.Errorf("postgres: load move: %w", err)
-	}
-
-	if m.Status == savings.MovePending {
-		var delta int64
-		switch {
-		case settled && m.Kind == savings.MoveDeposit:
-			delta = m.Amount.AmountMinorUnits
-		case !settled && m.Kind == savings.MoveWithdraw:
-			delta = m.Amount.AmountMinorUnits // release the reservation
-		}
-		if delta != 0 {
-			if _, err := tx.Exec(ctx,
-				`UPDATE savings_accounts SET balance_minor_units = balance_minor_units + $2, updated_at = now() WHERE id = $1`,
-				m.AccountID, delta); err != nil {
-				return savings.Account{}, fmt.Errorf("postgres: apply balance: %w", err)
-			}
-		}
-		status := savings.MoveFailed
-		if settled {
-			status, reason = savings.MoveSettled, ""
-		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE savings_moves SET status = $2, failure_reason = $3, updated_at = now() WHERE id = $1`,
-			moveID, string(status), reason); err != nil {
-			return savings.Account{}, fmt.Errorf("postgres: finish move: %w", err)
-		}
+	var accountID string
+	if err := r.pool.QueryRow(ctx, `
+		WITH outcome AS (
+			INSERT INTO savings_move_outcomes (move_id, status, failure_reason)
+			SELECT id, $2, $3 FROM savings_moves WHERE id = $1
+			ON CONFLICT (move_id) DO NOTHING
+		)
+		SELECT account_id FROM savings_moves WHERE id = $1`,
+		moveID, string(status), reason).Scan(&accountID); err != nil {
+		return savings.Account{}, fmt.Errorf("postgres: finish move: %w", err)
 	}
 
-	a, err := scanAccount(tx.QueryRow(ctx, `SELECT `+accountCols+` FROM savings_accounts WHERE id = $1`, m.AccountID))
+	// A separate statement, so its snapshot includes the outcome above.
+	a, err := scanAccount(r.pool.QueryRow(ctx, accountSelect+` WHERE a.id = $1`, accountID))
 	if err != nil {
 		return savings.Account{}, fmt.Errorf("postgres: reload account: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return savings.Account{}, fmt.Errorf("postgres: commit: %w", err)
 	}
 	return a, nil
 }
@@ -175,16 +170,12 @@ func (r *Repository) SetYieldEnabled(ctx context.Context, accountID string, enab
 	return nil
 }
 
-// ApplyCredit implements savings.Repository. The unique
-// (account_id, credit_date) constraint is the double-credit guard.
+// ApplyCredit implements savings.Repository. Inserting the credit is
+// the whole operation — the derived balance includes it from then on.
+// The unique (account_id, credit_date) constraint is the double-credit
+// guard.
 func (r *Repository) ApplyCredit(ctx context.Context, accountID, date string, amount int64, rateBps int32) (bool, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return false, fmt.Errorf("postgres: begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	tag, err := tx.Exec(ctx, `
+	tag, err := r.pool.Exec(ctx, `
 		INSERT INTO yield_credits (id, account_id, credit_date, amount_minor_units, annual_basis_points)
 		VALUES ($1, $2, $3::date, $4, $5)
 		ON CONFLICT (account_id, credit_date) DO NOTHING`,
@@ -192,18 +183,7 @@ func (r *Repository) ApplyCredit(ctx context.Context, accountID, date string, am
 	if err != nil {
 		return false, fmt.Errorf("postgres: insert credit: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return false, nil
-	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE savings_accounts SET balance_minor_units = balance_minor_units + $2, updated_at = now() WHERE id = $1`,
-		accountID, amount); err != nil {
-		return false, fmt.Errorf("postgres: credit balance: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return false, fmt.Errorf("postgres: commit: %w", err)
-	}
-	return true, nil
+	return tag.RowsAffected() > 0, nil
 }
 
 // RecentCredits implements savings.Repository.
@@ -239,8 +219,8 @@ func (r *Repository) EarnedSince(ctx context.Context, accountID, fromDate string
 
 // AccrualCandidates implements savings.Repository.
 func (r *Repository) AccrualCandidates(ctx context.Context, currency string) ([]savings.Account, error) {
-	rows, err := r.pool.Query(ctx, `SELECT `+accountCols+` FROM savings_accounts
-		WHERE currency = $1 AND balance_minor_units > 0 AND yield_enabled ORDER BY id`, currency)
+	rows, err := r.pool.Query(ctx, accountSelect+`
+		WHERE a.currency = $1 AND b.balance_minor_units > 0 AND a.yield_enabled ORDER BY a.id`, currency)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: accrual candidates: %w", err)
 	}
@@ -259,9 +239,10 @@ func (r *Repository) AccrualCandidates(ctx context.Context, currency string) ([]
 // PendingMoves implements savings.Repository.
 func (r *Repository) PendingMoves(ctx context.Context, olderThan time.Time, limit int) ([]savings.PendingMove, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT m.id, m.account_id, m.idempotency_key, m.kind, m.amount_minor_units, m.currency, m.status, m.failure_reason, a.user_id
+		SELECT m.id, m.account_id, m.idempotency_key, m.kind, m.amount_minor_units, m.currency, a.user_id
 		FROM savings_moves m JOIN savings_accounts a ON a.id = m.account_id
-		WHERE m.status = 'pending' AND m.created_at < $1
+		WHERE m.created_at < $1
+		  AND NOT EXISTS (SELECT 1 FROM savings_move_outcomes o WHERE o.move_id = m.id)
 		ORDER BY m.created_at LIMIT $2`, olderThan, limit)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: pending moves: %w", err)
@@ -270,11 +251,11 @@ func (r *Repository) PendingMoves(ctx context.Context, olderThan time.Time, limi
 	var out []savings.PendingMove
 	for rows.Next() {
 		var p savings.PendingMove
-		var kind, status string
-		if err := rows.Scan(&p.ID, &p.AccountID, &p.IdempotencyKey, &kind, &p.Amount.AmountMinorUnits, &p.Amount.Currency, &status, &p.FailureReason, &p.UserID); err != nil {
+		var kind string
+		if err := rows.Scan(&p.ID, &p.AccountID, &p.IdempotencyKey, &kind, &p.Amount.AmountMinorUnits, &p.Amount.Currency, &p.UserID); err != nil {
 			return nil, fmt.Errorf("postgres: scan pending move: %w", err)
 		}
-		p.Kind, p.Status = savings.MoveKind(kind), savings.MoveStatus(status)
+		p.Kind, p.Status = savings.MoveKind(kind), savings.MovePending
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -284,7 +265,9 @@ func (r *Repository) PendingMoves(ctx context.Context, olderThan time.Time, limi
 func (r *Repository) TotalBalance(ctx context.Context, currency string) (int64, error) {
 	var sum int64
 	if err := r.pool.QueryRow(ctx,
-		`SELECT COALESCE(SUM(balance_minor_units), 0)::bigint FROM savings_accounts WHERE currency = $1`, currency).Scan(&sum); err != nil {
+		`SELECT COALESCE(SUM(b.balance_minor_units), 0)::bigint
+		 FROM savings_accounts a JOIN savings_account_balances b ON b.account_id = a.id
+		 WHERE a.currency = $1`, currency).Scan(&sum); err != nil {
 		return 0, fmt.Errorf("postgres: total balance: %w", err)
 	}
 	return sum, nil

@@ -286,3 +286,44 @@ func TestTotalBalance_SumsAccountsInCurrency(t *testing.T) {
 		t.Fatalf("total grew by %d, want 1234", after-before)
 	}
 }
+
+// The balance is derived from immutable facts, and Postgres itself
+// (migration 0002) refuses both to rewrite those facts and to record a
+// withdrawal the balance cannot cover.
+func TestMoneyFacts_AreAppendOnlyAndWithdrawalsAreCoveredInTheDatabase(t *testing.T) {
+	ctx := context.Background()
+	pool := testPool(t)
+	r := NewRepository(pool)
+	a := freshAccount(t, r)
+
+	dep, _, err := r.BeginMove(ctx, move(a, "dep", savings.MoveDeposit, 1000))
+	if err != nil {
+		t.Fatalf("BeginMove() error = %v", err)
+	}
+	settle(t, r, dep)
+	if applied, err := r.ApplyCredit(ctx, a.ID, "2026-01-01", 5, 400); err != nil || !applied {
+		t.Fatalf("ApplyCredit() = %v, %v", applied, err)
+	}
+
+	for name, stmt := range map[string]string{
+		"UPDATE savings_moves":           `UPDATE savings_moves SET amount_minor_units = 1 WHERE account_id = '` + a.ID + `'`,
+		"DELETE savings_moves":           `DELETE FROM savings_moves WHERE account_id = '` + a.ID + `'`,
+		"UPDATE savings_move_outcomes":   `UPDATE savings_move_outcomes SET status = 'failed' WHERE move_id = '` + dep.ID + `'`,
+		"DELETE savings_move_outcomes":   `DELETE FROM savings_move_outcomes WHERE move_id = '` + dep.ID + `'`,
+		"UPDATE yield_credits":           `UPDATE yield_credits SET amount_minor_units = 999 WHERE account_id = '` + a.ID + `'`,
+		"DELETE yield_credits":           `DELETE FROM yield_credits WHERE account_id = '` + a.ID + `'`,
+		"TRUNCATE savings_move_outcomes": `TRUNCATE savings_move_outcomes`,
+		// Bypasses the repository's own funds check entirely.
+		"overdrawing INSERT": `INSERT INTO savings_moves (id, account_id, idempotency_key, kind, amount_minor_units, currency)
+			VALUES ('` + uuid.NewString() + `', '` + a.ID + `', 'raw', 'withdraw', 1006, 'EUR')`,
+	} {
+		if _, err := pool.Exec(ctx, stmt); err == nil {
+			t.Fatalf("%s succeeded, want it rejected by the database", name)
+		}
+	}
+
+	got, _, err := r.FindAccount(ctx, a.UserID, "EUR")
+	if err != nil || got.Balance != 1005 {
+		t.Fatalf("balance after rejected statements = %d, %v; want 1005", got.Balance, err)
+	}
+}
