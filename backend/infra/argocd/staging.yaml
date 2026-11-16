@@ -1,0 +1,28 @@
+# Argo CD Application for staging. Applied once to the cluster's argocd
+# namespace; from then on Argo keeps the cluster equal to
+# backend/infra/k8s/overlays/staging on main.
+#
+#   selfHeal — a manual change in the cluster is reverted to what git says
+#   prune    — a resource removed from git is removed from the cluster
+#
+# Together they make git the only way to change staging.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: borderless-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/tekletsadik19/borderless-app.git
+    targetRevision: main
+    path: backend/infra/k8s/overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: borderless
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - PruneLast=true

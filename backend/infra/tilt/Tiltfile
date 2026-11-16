@@ -18,21 +18,10 @@
 # though this Tiltfile lives under backend/infra/tilt/.
 repo_root = "../../.."
 
-k8s_yaml([
-    "../k8s/base/namespace.yaml",
-    "../k8s/base/redpanda-host-fix.yaml",
-    "../k8s/base/postgres.yaml",
-    "../k8s/base/redpanda.yaml",
-    "../k8s/base/redis.yaml",
-    "../k8s/base/temporal.yaml",
-    "../k8s/base/ledger.yaml",
-    "../k8s/base/transfers.yaml",
-    "../k8s/base/partner-adapters.yaml",
-    "../k8s/base/quotes-fx.yaml",
-    "../k8s/base/compliance.yaml",
-    "../k8s/base/identity-auth.yaml",
-    "../k8s/base/savings.yaml",
-])
+# Everything applied comes from the dev overlay: the services in
+# k8s/base plus the local-only infrastructure in k8s/overlays/dev. A new
+# service is added to k8s/base/kustomization.yaml, not listed here.
+k8s_yaml(kustomize("../k8s/overlays/dev"))
 
 k8s_resource("postgres", labels=["infra"])
 k8s_resource("redpanda-host-fix", labels=["infra"])

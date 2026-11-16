@@ -18,7 +18,7 @@ spec:
       enableServiceLinks: false # avoid k8s auto-injecting <SVC>_PORT env vars that collide with app config parsing (bit us on temporal-ui)
       containers:
         - name: redpanda
-          image: redpandadata/redpanda:latest
+          image: redpandadata/redpanda:v26.2.7@sha256:43545ee03966431f5451e0b3c1e651b39fbe3eb383360220311021f50133b649
           args:
             - redpanda
             - start

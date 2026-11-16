@@ -1,0 +1,100 @@
+name: backend-release
+
+# Builds every backend service image once per merge to main, pushes it,
+# and pins staging to the exact digest that was pushed by committing it
+# to backend/infra/k8s/overlays/staging. Argo CD then rolls staging to
+# those bytes. Nothing is ever deployed by tag, so what runs is always
+# what a commit on main says, and a rollback is a `git revert`.
+#
+# Inert until the repository variables below are set (Settings →
+# Secrets and variables → Actions → Variables):
+#   IMAGE_REGISTRY                   e.g. europe-west1-docker.pkg.dev/<project>/borderless
+#   GCP_WORKLOAD_IDENTITY_PROVIDER   projects/<n>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+#   GCP_SERVICE_ACCOUNT              a service account allowed to push to IMAGE_REGISTRY
+#
+# The final step pushes to main with the workflow token. If main is a
+# protected branch, allow this workflow to bypass the pull-request rule.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/services/**"
+      - "backend/libs/**"
+      - "backend/gen/**"
+      - ".github/workflows/backend-release.yml"
+
+# One release at a time, in order: two runs racing to commit digests
+# would otherwise pin staging to whichever pushed last.
+concurrency:
+  group: backend-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    if: vars.IMAGE_REGISTRY != ''
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY }}
+      SERVICES: ledger transfers partner-adapters quotes-fx compliance identity-auth savings
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: registry host
+        id: registry
+        run: echo "host=${IMAGE_REGISTRY%%/*}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ steps.registry.outputs.host }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: build, push, and pin each service by digest
+        working-directory: backend/infra/k8s/overlays/staging
+        run: |
+          root="$GITHUB_WORKSPACE"
+          for service in $SERVICES; do
+            image="${IMAGE_REGISTRY}/${service}"
+            docker buildx build "$root" \
+              --file "$root/backend/services/${service}/Dockerfile" \
+              --build-arg "SERVICE=${service}" \
+              --tag "${image}:${GITHUB_SHA}" \
+              --push \
+              --metadata-file "$RUNNER_TEMP/${service}.json"
+            digest=$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/${service}.json")
+            case "$digest" in
+              sha256:*) ;;
+              *) echo "no digest reported for ${service}"; exit 1 ;;
+            esac
+            kustomize edit set image "borderless/${service}=${image}@${digest}"
+          done
+
+      - name: every staging image is digest-pinned
+        run: STRICT=1 backend/infra/k8s/check-staging.sh
+
+      - name: commit the digests
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/infra/k8s/overlays/staging/kustomization.yaml
+          if git diff --cached --quiet; then
+            echo "digests unchanged"
+            exit 0
+          fi
+          git commit -m "deploy(staging): pin service images to ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push origin HEAD:main

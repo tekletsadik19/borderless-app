@@ -67,10 +67,16 @@ cluster. Subsequent runs against the same cluster are fast.
    `service-template` occurrence, and add whatever env vars the
    service needs (see `ledger.yaml`'s `DATABASE_URL` or
    `transfers.yaml`'s `TEMPORAL_HOST_PORT` for real examples).
-3. Add the new YAML file to this `Tiltfile`'s `k8s_yaml([...])` list,
-   a `docker_build(...)` block pointing at the service's `Dockerfile`,
-   and a `k8s_resource(...)` block with a free local port for
-   `port_forwards`.
+3. Add the new YAML file to `backend/infra/k8s/base/kustomization.yaml`'s
+   `resources` list (Tilt applies the `overlays/dev` render, which
+   includes the base).
+4. In this `Tiltfile`, add a `docker_build(...)` block pointing at the
+   service's `Dockerfile` and a `k8s_resource(...)` block with a free
+   local port for `port_forwards`.
+5. For staging: add the service to `SERVICES` in
+   `.github/workflows/backend-release.yml`, and to
+   `backend/infra/k8s/overlays/staging/kustomization.yaml` if any of
+   its env vars are dev-only literals.
 
 ## Gotchas already hit and fixed here (don't rediscover these)
 
@@ -114,7 +120,8 @@ cluster. Subsequent runs against the same cluster are fast.
   blocking something, not added speculatively here.
 - **Persistent storage**: Postgres uses an `emptyDir` volume — data is
   lost on pod restart. Fine for local dev where migrations re-run in
-  seconds; do not reuse this manifest as a template for staging/prod.
+  seconds. It lives in `k8s/overlays/dev/`, which no other overlay may
+  reference.
 - **Real partner credentials**: nothing in this stack ever needs them
   — every backend service defaults to the simulated adapter set (see
   `docs/architecture/ARCHITECTURE.md` "Adapter/simulator pattern").

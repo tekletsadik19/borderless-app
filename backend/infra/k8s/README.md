@@ -1,15 +1,36 @@
 # backend/infra/k8s
 
+Kustomize, no Helm. One base, one overlay per environment.
+
+```
+base/               the backend services (Deployment + Service each),
+                    with local-dev defaults for their configuration
+overlays/dev/       base + throwaway local infrastructure; what Tilt applies
+overlays/staging/   base + staging overrides; what Argo CD syncs
+check-staging.sh    refuses a staging render with anything mutable or local-only
+```
+
+Render either one with `kubectl kustomize backend/infra/k8s/overlays/<name>`.
+
 ## base/
 
-Raw manifests (no Helm yet) for local dev, consumed by
-`backend/infra/tilt/Tiltfile`:
+- `namespace.yaml` — the `borderless` namespace everything lives in
+- `ledger.yaml`, `transfers.yaml`, `partner-adapters.yaml`,
+  `quotes-fx.yaml`, `compliance.yaml`, `identity-auth.yaml`,
+  `savings.yaml` — the real services
+- `service-template.yaml` — not deployed (not in `kustomization.yaml`);
+  the manifest every new service's own manifest is copied from (see
+  `backend/infra/tilt/README.md` "Adding a new service to the loop")
 
-- `namespace.yaml` — the `borderless` namespace everything else lives in
-- `postgres.yaml` — one shared Postgres instance for local dev (init
-  script provisions the `ledger`, `temporal`, `temporal_visibility`,
-  `partner_adapters`, `quotes_fx`, and `compliance` databases);
-  production is per-service Postgres instances, see
+Nothing stateful or third-party belongs in `base/`.
+
+## overlays/dev/
+
+Local only, consumed by `backend/infra/tilt/Tiltfile`:
+
+- `postgres.yaml` — one shared Postgres instance (init script
+  provisions one database per service plus Temporal's two) on an
+  `emptyDir` volume; production is per-service Postgres instances, see
   `docs/architecture/ARCHITECTURE.md` "Local dev environment strategy"
 - `redpanda-host-fix.yaml` — privileged DaemonSet that raises a
   kind-node-wide kernel limit Redpanda needs (see
@@ -18,19 +39,36 @@ Raw manifests (no Helm yet) for local dev, consumed by
 - `redis.yaml`
 - `temporal.yaml` — Temporal server (`temporalio/auto-setup`, backed
   by the shared Postgres) + Temporal Web UI
-- `service-template.yaml` — not deployed itself; the manifest every
-  new service's own manifest is copied from (see
-  `backend/infra/tilt/README.md` "Adding a new service to the loop")
-- `ledger.yaml`, `transfers.yaml`, `partner-adapters.yaml`,
-  `quotes-fx.yaml`, `compliance.yaml` — the real services
 
-## Staging/prod
+Third-party images are pinned to a version and digest, never
+`:latest`, so every machine runs the same bytes. Bump them on purpose.
 
-Not yet implemented — will be Helm charts (or Kustomize overlays of
-`base/`) plus Linkerd mTLS policy, applied via CI/CD to GKE. Do not
-reuse `base/postgres.yaml` as a starting point for that: it's a single
-instance with an `emptyDir` volume, a deliberate local-dev-only
-simplification.
+## overlays/staging/
+
+Synced by Argo CD from `main` (`backend/infra/argocd/staging.yaml`,
+automated with self-heal and prune). The rules that keep it immutable:
+
+- **Git is the only writer.** No `kubectl edit`/`apply` against
+  staging — Argo reverts it. A rollback is a `git revert`.
+- **Images are pinned by digest, written by CI.**
+  `.github/workflows/backend-release.yml` builds each service on merge
+  to `main`, pushes it, and commits the pushed `@sha256:` digest into
+  this overlay's `images:` block. Never edit that block by hand.
+- **Stateless only.** Postgres, Kafka, Redis and Temporal are
+  provisioned outside Argo (Terraform / managed services, see
+  `backend/infra/terraform/README.md`) so a sync can never prune data.
+- **No secrets in git.** The overlay replaces every dev literal with a
+  `secretKeyRef`; the Secrets it names (listed at the top of its
+  `kustomization.yaml`) must be synced into the namespace from Secret
+  Manager.
+
+`check-staging.sh` enforces the first three mechanically and runs in
+CI on every backend pull request.
+
+**Status:** the layout, checks, and release workflow exist; no staging
+cluster, registry, or Secrets exist yet, so nothing has been deployed
+through this path. The release workflow does nothing until its
+repository variables are set (see the comment at the top of that file).
 
 See `docs/architecture/ARCHITECTURE.md` §8 (Technology) for the target
-stack.
+stack (GKE, Linkerd mTLS).

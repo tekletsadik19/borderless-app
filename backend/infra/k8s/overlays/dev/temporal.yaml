@@ -20,7 +20,7 @@ spec:
       enableServiceLinks: false # avoid k8s auto-injecting <SVC>_PORT env vars that collide with app config parsing (bit us on temporal-ui)
       containers:
         - name: temporal
-          image: temporalio/auto-setup:latest
+          image: temporalio/auto-setup:1.29.3@sha256:9be7b8d98f60d00f4f2ff74731c071a17848d8182bbc8429e314a24c94ea105b
           env:
             - { name: DB, value: postgres12 }
             - { name: DB_PORT, value: "5432" }
@@ -66,7 +66,7 @@ spec:
       enableServiceLinks: false # avoid k8s auto-injecting <SVC>_PORT env vars that collide with app config parsing (bit us on temporal-ui)
       containers:
         - name: temporal-ui
-          image: temporalio/ui:latest
+          image: temporalio/ui:2.58.1@sha256:ac3c13eddb4547d830991bb5eee93a5d97140134522b7297fdb2be1fe25ef925
           env:
             - { name: TEMPORAL_ADDRESS, value: "temporal:7233" }
             - { name: TEMPORAL_CORS_ORIGINS, value: "http://localhost:8233" }
