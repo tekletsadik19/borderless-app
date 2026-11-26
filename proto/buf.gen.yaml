@@ -24,10 +24,16 @@ plugins:
   - remote: buf.build/apple/swift
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
     opt: Visibility=Public
+    # Domain events are backend-only (Kafka), never sent to the apps.
+    exclude_types: [borderless.events.v1]
   - remote: buf.build/connectrpc/swift
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
     opt: Visibility=Public
+    # Domain events are backend-only (Kafka), never sent to the apps.
+    exclude_types: [borderless.events.v1]
 
   # Kotlin: mobile client for Android, via Connect.
   - remote: buf.build/connectrpc/kotlin
     out: gen/kotlin
+    # Domain events are backend-only (Kafka), never sent to the apps.
+    exclude_types: [borderless.events.v1]

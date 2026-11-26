@@ -145,6 +145,21 @@ services:
       POSTGRES_SEEDS: postgres
     restart: unless-stopped
 
+  # Kafka API for domain events (libs/outbox). Same image as the Tilt
+  # loop; single node, dev mode, no auth. Host clients use :19092.
+  redpanda:
+    profiles: [savings]
+    image: redpandadata/redpanda:v26.2.7@sha256:43545ee03966431f5451e0b3c1e651b39fbe3eb383360220311021f50133b649
+    command:
+      - redpanda start
+      - --mode dev-container
+      - --smp 1
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "127.0.0.1:19092:19092"
+    restart: unless-stopped
+
   transfers:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/transfers/Dockerfile, args: {SERVICE: transfers}}

@@ -1,93 +1,162 @@
 // Package outbox implements the transactional outbox pattern: a
-// service writes a domain event to the outbox table in the same
-// database transaction as its business write, and a separate relay
-// publishes outbox rows to Kafka. This is what makes the "nothing
-// lost, nothing duplicated" event guarantee true — every event-
-// publishing service must use this package rather than publishing to
-// Kafka directly from request-handling code.
+// service writes a domain event to its outbox table in the same
+// database transaction as the business write it describes, and a Relay
+// publishes outbox rows to Kafka afterwards. This is what makes the
+// "nothing lost" event guarantee hold — every event-publishing service
+// must use this package rather than publishing to Kafka directly from
+// request-handling code.
 //
-// See docs/architecture/ARCHITECTURE.md "API contracts".
+// Delivery is at-least-once: a relay that crashes after publishing but
+// before marking rows published sends them again on restart. Consumers
+// must therefore be idempotent on Event.ID.
+//
+// Ordering: events are keyed by AggregateID, so every event of one
+// aggregate lands on the same partition. Only one relay per outbox
+// table publishes at a time (PgStore takes a transaction-scoped
+// advisory lock), and a batch is published in insertion order, so
+// per-aggregate order is preserved even with several replicas running.
+//
+// See docs/architecture/ARCHITECTURE.md "API contracts" and
+// docs/architecture/adr/0001-event-backbone.md.
 package outbox
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"time"
 )
 
-// Event is a row written to a service's outbox table.
+// Event is a row in a service's outbox table.
 type Event struct {
-	ID            string // UUIDv7, see backend/libs/idempotency
-	AggregateType string // e.g. "transfer", "ledger_entry"
-	AggregateID   string
-	EventType     string // e.g. "TransferCompleted"
-	Payload       []byte // serialized proto message
+	ID            string            // UUIDv7, or a deterministic UUID when the write may be retried
+	AggregateType string            // e.g. "transfer", "ledger_transaction"; selects the topic
+	AggregateID   string            // partition key; all events of one aggregate stay in order
+	EventType     string            // e.g. "TransferCompleted"
+	Payload       []byte            // serialized proto message
+	Headers       map[string]string // trace context, simulated flag, schema version, ...
 	CreatedAt     time.Time
 	PublishedAt   *time.Time
 }
 
-// Store persists outbox events as part of a caller-managed transaction
-// and lets the relay fetch and mark rows published. A Postgres-backed
-// implementation lives alongside each service; this package defines
-// only the shared contract so every service's relay behaves the same
-// way.
+// Store is the outbox table as the Relay sees it.
 type Store interface {
-	// Insert writes an event row. Callers must run this inside the same
-	// DB transaction as the business write it accompanies.
-	Insert(ctx context.Context, tx Tx, event Event) error
+	// Claim locks up to limit unpublished events, oldest first, and calls
+	// publish with them. When publish returns nil the events are marked
+	// published in the same transaction; otherwise nothing changes and
+	// the events are offered again on the next call. It returns how many
+	// events were published. Claim returns (0, nil) without calling
+	// publish when another relay currently holds the table.
+	Claim(ctx context.Context, limit int, publish func(context.Context, []Event) error) (int, error)
 
-	// FetchUnpublished returns up to limit unpublished events, oldest
-	// first, for the relay to publish.
-	FetchUnpublished(ctx context.Context, limit int) ([]Event, error)
-
-	// MarkPublished records that an event was successfully published to
-	// Kafka so the relay does not resend it.
-	MarkPublished(ctx context.Context, eventID string, publishedAt time.Time) error
+	// OldestUnpublished returns the age of the oldest unpublished event,
+	// or zero when everything is published. It drives the lag alert.
+	OldestUnpublished(ctx context.Context) (time.Duration, error)
 }
 
-// Tx is a minimal transaction handle so this package does not depend on
-// a specific SQL driver.
-type Tx interface {
-	Commit() error
-	Rollback() error
-}
-
-// Publisher sends an event to the message bus (Kafka in production,
-// Redpanda in local dev).
+// Publisher sends a batch of events to the message bus (Kafka in
+// production, Redpanda locally). It returns nil only once every event in
+// the batch is durably acknowledged.
 type Publisher interface {
-	Publish(ctx context.Context, event Event) error
+	Publish(ctx context.Context, events []Event) error
 }
 
-// Relay polls Store for unpublished events and publishes them via
-// Publisher. Every service that publishes events runs one Relay.
+// Metrics receives the relay's measurements. A nil Metrics is fine.
+type Metrics interface {
+	Published(n int)
+	PublishFailed(err error)
+	Lag(age time.Duration)
+}
+
+// Relay moves events from a Store to a Publisher. Every service that
+// publishes events runs one per outbox table, on every replica.
 type Relay struct {
 	Store     Store
 	Publisher Publisher
-	BatchSize int
+	BatchSize int           // default 100
+	Interval  time.Duration // idle poll interval, default 500ms
+	Logger    *slog.Logger  // optional
+	Metrics   Metrics       // optional
 }
 
-// PollOnce fetches one batch of unpublished events and publishes them,
-// marking each as published on success. It is safe to call repeatedly
-// on a ticker; partial failures leave unpublished rows for the next
-// call, so publishing is at-least-once — consumers must be idempotent.
-func (r *Relay) PollOnce(ctx context.Context) error {
-	batchSize := r.BatchSize
-	if batchSize <= 0 {
-		batchSize = 100
+// PollOnce publishes at most one batch and reports how many events it
+// published.
+func (r *Relay) PollOnce(ctx context.Context) (int, error) {
+	batch := r.BatchSize
+	if batch <= 0 {
+		batch = 100
 	}
-
-	events, err := r.Store.FetchUnpublished(ctx, batchSize)
+	n, err := r.Store.Claim(ctx, batch, r.Publisher.Publish)
 	if err != nil {
-		return err
-	}
-
-	for _, event := range events {
-		if err := r.Publisher.Publish(ctx, event); err != nil {
-			return err
+		if r.Metrics != nil {
+			r.Metrics.PublishFailed(err)
 		}
-		if err := r.Store.MarkPublished(ctx, event.ID, time.Now().UTC()); err != nil {
-			return err
+		return 0, err
+	}
+	if r.Metrics != nil && n > 0 {
+		r.Metrics.Published(n)
+	}
+	return n, nil
+}
+
+// Run polls until ctx is cancelled. A full batch is followed immediately
+// by another poll so a backlog (for example after a broker outage)
+// drains as fast as the broker accepts it; otherwise it waits Interval.
+// Errors are logged and retried with capped exponential backoff, never
+// returned: the outbox is the buffer, so the relay just keeps trying.
+func (r *Relay) Run(ctx context.Context) error {
+	interval := r.Interval
+	if interval <= 0 {
+		interval = 500 * time.Millisecond
+	}
+	batch := r.BatchSize
+	if batch <= 0 {
+		batch = 100
+	}
+	backoff := interval
+	const maxBackoff = 30 * time.Second
+	lagEvery := time.NewTicker(15 * time.Second)
+	defer lagEvery.Stop()
+
+	for {
+		n, err := r.PollOnce(ctx)
+		wait := interval
+		switch {
+		case errors.Is(err, context.Canceled) || ctx.Err() != nil:
+			return nil
+		case err != nil:
+			if r.Logger != nil {
+				r.Logger.Warn("outbox relay: publish failed, will retry", "error", err, "retry_in", backoff)
+			}
+			wait = backoff
+			backoff = min(backoff*2, maxBackoff)
+		case n >= batch:
+			backoff = interval
+			wait = 0
+		default:
+			backoff = interval
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-lagEvery.C:
+			r.reportLag(ctx)
+		case <-time.After(wait):
 		}
 	}
+}
 
-	return nil
+func (r *Relay) reportLag(ctx context.Context) {
+	if r.Metrics == nil {
+		return
+	}
+	age, err := r.Store.OldestUnpublished(ctx)
+	if err != nil {
+		if r.Logger != nil {
+			r.Logger.Warn("outbox relay: lag check failed", "error", err)
+		}
+		return
+	}
+	r.Metrics.Lag(age)
 }

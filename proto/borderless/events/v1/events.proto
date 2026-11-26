@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package borderless.events.v1;
+
+import "borderless/common/v1/money.proto";
+import "borderless/transfers/v1/transfers.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/events/v1;eventsv1";
+
+// Domain events published through each service's transactional outbox
+// (backend/libs/outbox) to Kafka. See
+// docs/architecture/adr/0001-event-backbone.md.
+//
+// Envelope: the event's identity travels in Kafka record headers, not in
+// these messages — event_id (UUID, the consumer's dedupe key),
+// event_type (the message's full name, e.g.
+// "borderless.events.v1.TransferStatusChanged"), aggregate_type, plus
+// "simulated" ("true" when partner calls were simulated) and W3C trace
+// context. The record key is the aggregate ID, so every event of one
+// aggregate is on one partition, in order.
+//
+// Events carry identifiers and amounts, never personal data: a consumer
+// that needs a name or phone number asks the owning service.
+//
+// Compatibility: buf breaking (FILE) guards these like any API. Add
+// fields; never renumber or change meaning. A new meaning is a new
+// message.
+
+// TransferStatusChanged is published on every transition of a transfer's
+// saga, including the terminal ones (COMPLETED, FAILED, CANCELLED,
+// REFUNDED). Topic: borderless.transfer.v1, key: transfer_id.
+message TransferStatusChanged {
+  string transfer_id = 1;
+  string user_id = 2;
+  borderless.transfers.v1.Status status = 3;
+  borderless.transfers.v1.Status previous_status = 4;
+  borderless.common.v1.Money send_amount = 5;
+  borderless.common.v1.Money receive_amount = 6;
+  // Machine-readable reason on FAILED/CANCELLED/REFUNDED, e.g.
+  // "payout_rejected"; empty otherwise.
+  string reason_code = 7;
+  google.protobuf.Timestamp occurred_at = 8;
+}
+
+// LedgerTransactionPosted is published once per balanced posting.
+// Topic: borderless.ledger-transaction.v1, key: transaction_id.
+message LedgerTransactionPosted {
+  string transaction_id = 1;
+  repeated LedgerEntry entries = 2;
+  google.protobuf.Timestamp occurred_at = 3;
+}
+
+// LedgerEntry is one leg of a posting. Debits are negative.
+message LedgerEntry {
+  string account_id = 1;
+  borderless.common.v1.Money amount = 2;
+}
+
+// WalletBalanceChanged is published whenever a user's balance in one
+// currency changes. Topic: borderless.wallet.v1, key: user_id.
+message WalletBalanceChanged {
+  string user_id = 1;
+  // Balance after the change.
+  borderless.common.v1.Money balance = 2;
+  // Signed change that produced it.
+  borderless.common.v1.Money delta = 3;
+  // What moved the money: "top_up", "transfer_hold", "transfer_release",
+  // "savings_move", ...
+  string reason = 4;
+  // The transfer, top-up or savings move that caused it.
+  string reference_id = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
+
+// SavingsMoveCompleted is published when money moves between Wallet and
+// Savings. Topic: borderless.savings.v1, key: user_id.
+message SavingsMoveCompleted {
+  string user_id = 1;
+  string move_id = 2;
+  // Positive into Savings, negative out of it.
+  borderless.common.v1.Money amount = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+}
