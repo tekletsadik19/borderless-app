@@ -39,6 +39,9 @@ jobs:
       IDENTITY_AUTH_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/identity_auth?sslmode=disable"
       SAVINGS_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/savings?sslmode=disable"
       WALLET_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/wallet?sslmode=disable"
+      # psql reads the password from here. It is the throwaway postgres
+      # service container's (POSTGRES_PASSWORD above), not a credential.
+      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
 
@@ -55,12 +58,12 @@ jobs:
       # on the same instance for their integration tests.
       - name: create additional test databases
         run: |
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE quotes_fx;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE compliance;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE identity_auth;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE savings;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE wallet;"
+          psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
+          psql -h localhost -U postgres -c "CREATE DATABASE quotes_fx;"
+          psql -h localhost -U postgres -c "CREATE DATABASE compliance;"
+          psql -h localhost -U postgres -c "CREATE DATABASE identity_auth;"
+          psql -h localhost -U postgres -c "CREATE DATABASE savings;"
+          psql -h localhost -U postgres -c "CREATE DATABASE wallet;"
 
       # go.work's root has no module of its own, so plain "./..." from
       # backend/ doesn't resolve — expand each workspace module's dir.
