@@ -70,17 +70,40 @@ func (s *Server) PostEntries(ctx context.Context, req *ledgerv1.PostEntriesReque
 			Currency:         e.GetCurrency(),
 			Direction:        dir,
 			IdempotencyKey:   e.GetIdempotencyKey(),
+
+			RequireSufficientFunds: e.GetRequireSufficientFunds(),
 		})
 	}
 
 	err := s.Ledger.Post(ctx, entries)
 	switch {
-	case errors.Is(err, ledger.ErrUnbalancedTransaction), errors.Is(err, ledger.ErrNoEntries):
+	case errors.Is(err, ledger.ErrUnbalancedTransaction), errors.Is(err, ledger.ErrNoEntries), errors.Is(err, ledger.ErrInvalidEntry):
 		return nil, status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, ledger.ErrInsufficientFunds):
+		return nil, status.Error(codes.FailedPrecondition, ledger.ErrInsufficientFunds.Error())
 	case err != nil:
 		return nil, status.Errorf(codes.Internal, "post entries: %v", err)
 	}
 	return &ledgerv1.PostEntriesResponse{}, nil
+}
+
+// ListBalances implements ledgerv1.LedgerServiceServer.
+func (s *Server) ListBalances(ctx context.Context, req *ledgerv1.ListBalancesRequest) (*ledgerv1.ListBalancesResponse, error) {
+	if _, err := uuid.Parse(req.GetOwnerId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "owner_id must be a UUID")
+	}
+	if req.GetOwnerType() == "" || req.GetAccountType() == "" {
+		return nil, status.Error(codes.InvalidArgument, "owner_type and account_type are required")
+	}
+	balances, err := s.Ledger.ListBalances(ctx, ledger.OwnerType(req.GetOwnerType()), req.GetOwnerId(), ledger.AccountType(req.GetAccountType()))
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list balances: %v", err)
+	}
+	out := make([]*ledgerv1.AccountBalance, 0, len(balances))
+	for _, b := range balances {
+		out = append(out, &ledgerv1.AccountBalance{Currency: b.Currency, BalanceMinorUnits: b.BalanceMinorUnits})
+	}
+	return &ledgerv1.ListBalancesResponse{Balances: out}, nil
 }
 
 func toDirection(d ledgerv1.Direction) (ledger.Direction, bool) {

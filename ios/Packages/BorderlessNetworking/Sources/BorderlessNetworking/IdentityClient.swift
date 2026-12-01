@@ -35,6 +35,8 @@ public enum IdentityError: Error, Equatable, Sendable {
     case wrongPIN
     case weakPIN
     case tooManyAttempts
+    /// This phone already belongs to another account.
+    case deviceAlreadyRegistered
     case network
 }
 

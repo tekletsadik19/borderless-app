@@ -20,7 +20,7 @@ import SwiftProtobuf
 /// backend/services/partner-adapters, keeping every partner SDK import
 /// confined to that one service (see
 /// docs/architecture/ARCHITECTURE.md "Adapter/simulator pattern").
-internal protocol Borderless_Recipients_V1_RecipientsServiceClientInterface: Sendable {
+public protocol Borderless_Recipients_V1_RecipientsServiceClientInterface: Sendable {
 
     /// AddRecipient saves a recipient after a successful name check.
     @available(iOS 13, *)
@@ -44,39 +44,39 @@ internal protocol Borderless_Recipients_V1_RecipientsServiceClientInterface: Sen
 }
 
 /// Concrete implementation of `Borderless_Recipients_V1_RecipientsServiceClientInterface`.
-internal final class Borderless_Recipients_V1_RecipientsServiceClient: Borderless_Recipients_V1_RecipientsServiceClientInterface, Sendable {
+public final class Borderless_Recipients_V1_RecipientsServiceClient: Borderless_Recipients_V1_RecipientsServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `addRecipient`(request: Borderless_Recipients_V1_AddRecipientRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_AddRecipientResponse> {
+    public func `addRecipient`(request: Borderless_Recipients_V1_AddRecipientRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_AddRecipientResponse> {
         return await self.client.unary(path: "/borderless.recipients.v1.RecipientsService/AddRecipient", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `checkRecipientName`(request: Borderless_Recipients_V1_CheckRecipientNameRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_CheckRecipientNameResponse> {
+    public func `checkRecipientName`(request: Borderless_Recipients_V1_CheckRecipientNameRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_CheckRecipientNameResponse> {
         return await self.client.unary(path: "/borderless.recipients.v1.RecipientsService/CheckRecipientName", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `listRecipients`(request: Borderless_Recipients_V1_ListRecipientsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_ListRecipientsResponse> {
+    public func `listRecipients`(request: Borderless_Recipients_V1_ListRecipientsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_ListRecipientsResponse> {
         return await self.client.unary(path: "/borderless.recipients.v1.RecipientsService/ListRecipients", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `removeRecipient`(request: Borderless_Recipients_V1_RemoveRecipientRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_RemoveRecipientResponse> {
+    public func `removeRecipient`(request: Borderless_Recipients_V1_RemoveRecipientRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_RemoveRecipientResponse> {
         return await self.client.unary(path: "/borderless.recipients.v1.RecipientsService/RemoveRecipient", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let addRecipient = Connect.MethodSpec(name: "AddRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
-            internal static let checkRecipientName = Connect.MethodSpec(name: "CheckRecipientName", service: "borderless.recipients.v1.RecipientsService", type: .unary)
-            internal static let listRecipients = Connect.MethodSpec(name: "ListRecipients", service: "borderless.recipients.v1.RecipientsService", type: .unary)
-            internal static let removeRecipient = Connect.MethodSpec(name: "RemoveRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let addRecipient = Connect.MethodSpec(name: "AddRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
+            public static let checkRecipientName = Connect.MethodSpec(name: "CheckRecipientName", service: "borderless.recipients.v1.RecipientsService", type: .unary)
+            public static let listRecipients = Connect.MethodSpec(name: "ListRecipients", service: "borderless.recipients.v1.RecipientsService", type: .unary)
+            public static let removeRecipient = Connect.MethodSpec(name: "RemoveRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
         }
     }
 }

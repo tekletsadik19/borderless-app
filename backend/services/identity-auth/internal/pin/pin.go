@@ -101,6 +101,6 @@ func Verify(pin, encoded string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("pin: decode hash: %w", err)
 	}
-	got := argon2.IDKey([]byte(pin), salt, t, m, p, uint32(len(want))) //nolint:gosec // len(want) is a 32-byte key length we wrote ourselves
+	got := argon2.IDKey([]byte(pin), salt, t, m, p, uint32(len(want))) // #nosec G115 -- len(want) is a 32-byte key length we wrote ourselves
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }

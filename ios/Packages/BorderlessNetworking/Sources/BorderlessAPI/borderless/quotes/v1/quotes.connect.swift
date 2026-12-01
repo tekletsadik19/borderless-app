@@ -15,7 +15,7 @@ import SwiftProtobuf
 /// (docs/architecture/ARCHITECTURE.md, and the briefing's "Total
 /// transparency" feature) can never drift between what's quoted and
 /// what a different code path charges.
-internal protocol Borderless_Quotes_V1_QuotesServiceClientInterface: Sendable {
+public protocol Borderless_Quotes_V1_QuotesServiceClientInterface: Sendable {
 
     /// GetQuote returns a transparent breakdown (fee, FX rate, exact
     /// recipient amount) for a prospective transfer. Does not reserve
@@ -40,33 +40,33 @@ internal protocol Borderless_Quotes_V1_QuotesServiceClientInterface: Sendable {
 }
 
 /// Concrete implementation of `Borderless_Quotes_V1_QuotesServiceClientInterface`.
-internal final class Borderless_Quotes_V1_QuotesServiceClient: Borderless_Quotes_V1_QuotesServiceClientInterface, Sendable {
+public final class Borderless_Quotes_V1_QuotesServiceClient: Borderless_Quotes_V1_QuotesServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `getQuote`(request: Borderless_Quotes_V1_GetQuoteRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Quotes_V1_GetQuoteResponse> {
+    public func `getQuote`(request: Borderless_Quotes_V1_GetQuoteRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Quotes_V1_GetQuoteResponse> {
         return await self.client.unary(path: "/borderless.quotes.v1.QuotesService/GetQuote", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `lockRate`(request: Borderless_Quotes_V1_LockRateRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Quotes_V1_LockRateResponse> {
+    public func `lockRate`(request: Borderless_Quotes_V1_LockRateRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Quotes_V1_LockRateResponse> {
         return await self.client.unary(path: "/borderless.quotes.v1.QuotesService/LockRate", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `getLockedQuote`(request: Borderless_Quotes_V1_GetLockedQuoteRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Quotes_V1_GetLockedQuoteResponse> {
+    public func `getLockedQuote`(request: Borderless_Quotes_V1_GetLockedQuoteRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Quotes_V1_GetLockedQuoteResponse> {
         return await self.client.unary(path: "/borderless.quotes.v1.QuotesService/GetLockedQuote", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let getQuote = Connect.MethodSpec(name: "GetQuote", service: "borderless.quotes.v1.QuotesService", type: .unary)
-            internal static let lockRate = Connect.MethodSpec(name: "LockRate", service: "borderless.quotes.v1.QuotesService", type: .unary)
-            internal static let getLockedQuote = Connect.MethodSpec(name: "GetLockedQuote", service: "borderless.quotes.v1.QuotesService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let getQuote = Connect.MethodSpec(name: "GetQuote", service: "borderless.quotes.v1.QuotesService", type: .unary)
+            public static let lockRate = Connect.MethodSpec(name: "LockRate", service: "borderless.quotes.v1.QuotesService", type: .unary)
+            public static let getLockedQuote = Connect.MethodSpec(name: "GetLockedQuote", service: "borderless.quotes.v1.QuotesService", type: .unary)
         }
     }
 }

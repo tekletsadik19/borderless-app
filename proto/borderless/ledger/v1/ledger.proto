@@ -19,6 +19,12 @@ service LedgerService {
   // net to zero per currency). A retried call with the same entry
   // idempotency keys is a no-op, not a duplicate posting.
   rpc PostEntries(PostEntriesRequest) returns (PostEntriesResponse);
+
+  // ListBalances returns the balance (credits minus debits) of every
+  // account an owner has of one type, one per currency. Read-only: it
+  // never creates an account, so an owner with no account gets an empty
+  // list, not an error. Used by the wallet service for a user's balances.
+  rpc ListBalances(ListBalancesRequest) returns (ListBalancesResponse);
 }
 
 enum Direction {
@@ -34,7 +40,7 @@ message EnsureAccountRequest {
   // internal accounts.
   string owner_id = 2;
   string currency = 3;
-  // "wallet", "settlement", "revenue" or "suspense".
+  // "wallet", "settlement", "revenue", "suspense" or "savings".
   string account_type = 4;
 }
 
@@ -51,6 +57,13 @@ message Entry {
   // Unique per (idempotency_key, account_id): the ledger's
   // never-post-twice guarantee.
   string idempotency_key = 5;
+  // Only valid on a DEBIT. When set, the ledger rejects the whole
+  // posting with FAILED_PRECONDITION if the debit would take the
+  // account's balance (credits minus debits) below zero. The check and
+  // the posting happen atomically under a lock on the account, so two
+  // concurrent debits cannot both pass. A retry of an entry that is
+  // already posted is never rejected.
+  bool require_sufficient_funds = 6;
 }
 
 message PostEntriesRequest {
@@ -59,3 +72,23 @@ message PostEntriesRequest {
 }
 
 message PostEntriesResponse {}
+
+message ListBalancesRequest {
+  // "user", "partner" or "internal".
+  string owner_type = 1;
+  string owner_id = 2;
+  // "wallet", "settlement", "revenue", "suspense" or "savings".
+  string account_type = 3;
+}
+
+message AccountBalance {
+  string currency = 1;
+  // Credits minus debits, in minor units. Never negative for an account
+  // whose debits all asked for require_sufficient_funds.
+  int64 balance_minor_units = 2;
+}
+
+message ListBalancesResponse {
+  // Ordered by currency code.
+  repeated AccountBalance balances = 1;
+}

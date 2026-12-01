@@ -64,3 +64,13 @@ func Migrate(pool *pgxpool.Pool) error {
 
 	return nil
 }
+
+// MutableTables lists the tables this service updates; the runtime
+// database role is granted UPDATE on these and only SELECT and INSERT on
+// everything else (see libs/pgaccess). Keep it exact: the integration tests
+// can run as that role, so a missing table fails CI rather than staging.
+//
+// adapter_registry and scenario_overrides are operator-edited settings;
+// pay_in_transactions and payout_transactions upsert on their idempotency
+// key (ON CONFLICT DO UPDATE), which needs UPDATE.
+var MutableTables = []string{"adapter_registry", "scenario_overrides", "pay_in_transactions", "payout_transactions"}

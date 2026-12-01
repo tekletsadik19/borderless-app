@@ -7,17 +7,23 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	enumspb "go.temporal.io/api/enums/v1"
 	"go.temporal.io/api/serviceerror"
+	"go.temporal.io/api/workflowservice/v1"
 	"go.temporal.io/sdk/client"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	"github.com/borderless/backend/services/transfers/internal/saga"
 )
@@ -44,6 +50,9 @@ type Server struct {
 	transfersv1.UnimplementedTransfersServiceServer
 
 	Temporal client.Client
+	// AllowDemoUser makes a request with no x-user-id act as "demo-user".
+	// Local development only; off, such a request is Unauthenticated.
+	AllowDemoUser bool
 }
 
 // New returns a Server backed by the given Temporal client.
@@ -56,18 +65,25 @@ func New(temporalClient client.Client) *Server {
 // (same key) attaches to the already-running or already-completed
 // workflow instead of starting a duplicate transfer.
 func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTransferRequest) (*transfersv1.CreateTransferResponse, error) {
-	if req.GetIdempotencyKey() == "" {
-		return nil, status.Error(codes.InvalidArgument, "idempotency_key is required")
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !validKey.MatchString(req.GetIdempotencyKey()) {
+		return nil, status.Error(codes.InvalidArgument, "idempotency_key must be 1-64 letters, digits, '-' or '_'")
+	}
+	if req.GetQuoteId() == "" || req.GetRecipientId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "quote_id and recipient_id are required")
 	}
 
-	workflowID := workflowIDFor(req.GetIdempotencyKey())
+	workflowID := workflowIDFor(uid, req.GetIdempotencyKey())
 	input := saga.Input{
 		TransferID:     workflowID,
 		IdempotencyKey: req.GetIdempotencyKey(),
 		QuoteID:        req.GetQuoteId(),
 		RecipientID:    req.GetRecipientId(),
 		Purpose:        req.GetPurpose(),
-		UserID:         senderID(ctx),
+		UserID:         uid,
 	}
 
 	run, err := s.Temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
@@ -95,14 +111,17 @@ func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTran
 	if err != nil {
 		return nil, err
 	}
-
 	return &transfersv1.CreateTransferResponse{Transfer: transfer}, nil
 }
 
 // GetTransfer returns a point-in-time snapshot of the transfer's status.
 func (s *Server) GetTransfer(ctx context.Context, req *transfersv1.GetTransferRequest) (*transfersv1.GetTransferResponse, error) {
-	if req.GetTransferId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "transfer_id is required")
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := ownedBy(uid, req.GetTransferId()); err != nil {
+		return nil, err
 	}
 
 	transfer, err := s.queryTransfer(ctx, req.GetTransferId())
@@ -116,11 +135,14 @@ func (s *Server) GetTransfer(ctx context.Context, req *transfersv1.GetTransferRe
 // StreamTransferStatus pushes the transfer's status every time it
 // changes until it reaches a terminal state or the client disconnects.
 func (s *Server) StreamTransferStatus(req *transfersv1.StreamTransferStatusRequest, stream transfersv1.TransfersService_StreamTransferStatusServer) error {
-	if req.GetTransferId() == "" {
-		return status.Error(codes.InvalidArgument, "transfer_id is required")
-	}
-
 	ctx := stream.Context()
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return err
+	}
+	if err := ownedBy(uid, req.GetTransferId()); err != nil {
+		return err
+	}
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
 
@@ -154,7 +176,7 @@ func (s *Server) StreamTransferStatus(req *transfersv1.StreamTransferStatusReque
 func (s *Server) queryTransfer(ctx context.Context, workflowID string) (*transfersv1.Transfer, error) {
 	value, err := s.Temporal.QueryWorkflow(ctx, workflowID, "", saga.QueryGetState)
 	if err != nil {
-		return nil, status.Errorf(codes.NotFound, "transfer %s not found: %v", workflowID, err)
+		return nil, status.Error(codes.NotFound, "transfer not found")
 	}
 
 	var state saga.State
@@ -168,25 +190,190 @@ func (s *Server) queryTransfer(ctx context.Context, workflowID string) (*transfe
 		PlainLanguageStatus:      state.PlainLanguageStatus,
 		PlainLanguageDetail:      state.PlainLanguageDetail,
 		HumanEscalationAvailable: state.HumanEscalationAvailable,
+		SendAmount:               toMoney(state.Send),
+		ReceiveAmount:            toMoney(state.Receive),
+		RecipientId:              state.RecipientID,
+		CreatedAt:                state.StartedAt.UTC().Format(time.RFC3339),
 	}, nil
 }
 
-// DemoUserID is the sender used when a request carries no x-user-id
-// metadata. Until identity-auth issues real sessions (GitHub issue
-// #14) there is no authenticated caller to take the sender from.
-const DemoUserID = "demo-user"
+// settleWait is how long CancelTransfer and RequestRefund wait for the saga to
+// finish giving the money back before answering with where it has got to.
+const settleWait = 10 * time.Second
 
-func senderID(ctx context.Context) string {
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if v := md.Get("x-user-id"); len(v) > 0 && v[0] != "" {
-			return v[0]
-		}
+// CancelTransfer stops a transfer that has not started paying the recipient.
+// cancelled=false with a reason means it was too late (or already over).
+func (s *Server) CancelTransfer(ctx context.Context, req *transfersv1.CancelTransferRequest) (*transfersv1.CancelTransferResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return DemoUserID
+	if err := ownedBy(uid, req.GetTransferId()); err != nil {
+		return nil, err
+	}
+	accepted, reason, err := s.requestCancel(ctx, req.GetTransferId(), "cancelled by the sender")
+	if err != nil {
+		return nil, err
+	}
+	return &transfersv1.CancelTransferResponse{Cancelled: accepted, Reason: reason}, nil
 }
 
-func workflowIDFor(idempotencyKey string) string {
-	return fmt.Sprintf("transfer-%s", idempotencyKey)
+// RequestRefund stops a transfer whose money has been taken but not yet paid
+// out, and returns the money. It answers with the transfer once it has ended.
+func (s *Server) RequestRefund(ctx context.Context, req *transfersv1.RequestRefundRequest) (*transfersv1.RequestRefundResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := ownedBy(uid, req.GetTransferId()); err != nil {
+		return nil, err
+	}
+	accepted, reason, err := s.requestCancel(ctx, req.GetTransferId(), "refund requested: "+req.GetReason())
+	if err != nil {
+		return nil, err
+	}
+	if !accepted {
+		return nil, status.Errorf(codes.FailedPrecondition, "this transfer can no longer be refunded (%s)", reason)
+	}
+	transfer, err := s.queryTransfer(ctx, req.GetTransferId())
+	if err != nil {
+		return nil, err
+	}
+	return &transfersv1.RequestRefundResponse{Transfer: transfer}, nil
+}
+
+// requestCancel asks the saga to stop and waits (briefly) for it to finish.
+// A transfer that already ended as cancelled or refunded counts as accepted,
+// so a repeated tap is harmless; any other ended transfer is too late.
+func (s *Server) requestCancel(ctx context.Context, transferID, reason string) (accepted bool, refusal string, err error) {
+	current, err := s.queryTransfer(ctx, transferID)
+	if err != nil {
+		return false, "", err
+	}
+	switch current.GetStatus() {
+	case transfersv1.Status_STATUS_CANCELLED, transfersv1.Status_STATUS_REFUNDED:
+		return true, "", nil
+	case transfersv1.Status_STATUS_COMPLETED, transfersv1.Status_STATUS_FAILED:
+		return false, "FINISHED", nil
+	}
+
+	handle, err := s.Temporal.UpdateWorkflow(ctx, client.UpdateWorkflowOptions{
+		WorkflowID:   transferID,
+		UpdateName:   saga.UpdateCancel,
+		WaitForStage: client.WorkflowUpdateStageCompleted,
+		Args:         []any{reason},
+	})
+	if err != nil {
+		var notFound *serviceerror.NotFound
+		if errors.As(err, &notFound) { // it ended between the lookup and the update
+			return false, "FINISHED", nil
+		}
+		return false, "", status.Error(codes.Unavailable, "could not reach the transfer, try again")
+	}
+	var result saga.CancelResult
+	if err := handle.Get(ctx, &result); err != nil {
+		return false, "", status.Error(codes.Unavailable, "could not reach the transfer, try again")
+	}
+	if !result.Accepted {
+		return false, result.Reason, nil
+	}
+
+	// The money is returned by the saga a moment later: wait for the end.
+	waitCtx, cancel := context.WithTimeout(ctx, settleWait)
+	defer cancel()
+	for waitCtx.Err() == nil {
+		if t, err := s.queryTransfer(waitCtx, transferID); err == nil && isTerminal(t.GetStatus()) {
+			break
+		}
+		select {
+		case <-waitCtx.Done():
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return true, "", nil
+}
+
+// ListTransfers returns the caller's transfers, newest first.
+func (s *Server) ListTransfers(ctx context.Context, req *transfersv1.ListTransfersRequest) (*transfersv1.ListTransfersResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	size := req.GetPage().GetPageSize()
+	if size <= 0 || size > maxPage {
+		size = maxPage
+	}
+	res, err := s.Temporal.ListWorkflow(ctx, &workflowservice.ListWorkflowExecutionsRequest{
+		Query:         fmt.Sprintf("WorkflowId STARTS_WITH %q", workflowPrefix(uid)),
+		PageSize:      size,
+		NextPageToken: []byte(req.GetPage().GetPageToken()),
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "list transfers: %v", err)
+	}
+	out := &transfersv1.ListTransfersResponse{Page: &commonv1.PageResponse{NextPageToken: string(res.GetNextPageToken())}}
+	for _, e := range res.GetExecutions() {
+		t, err := s.queryTransfer(ctx, e.GetExecution().GetWorkflowId())
+		if err != nil {
+			continue // a row that can't be read right now is left out, not fatal
+		}
+		out.Transfers = append(out.Transfers, t)
+	}
+	return out, nil
+}
+
+// maxPage bounds one page of ListTransfers; each row costs a workflow query.
+const maxPage = 50
+
+// validKey is what an idempotency key may look like. It becomes part of a
+// Temporal workflow ID, so it is kept short and plain.
+var validKey = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// DemoUserID is the sender used when AllowDemoUser is set and a request
+// carries no x-user-id: local development only.
+const DemoUserID = "demo-user"
+
+// userID is the caller, as set by the authenticated front (which discards
+// anything the client sent) or by a trusted internal caller.
+func (s *Server) userID(ctx context.Context) (string, error) {
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		if v := md.Get("x-user-id"); len(v) > 0 && v[0] != "" {
+			return v[0], nil
+		}
+	}
+	if s.AllowDemoUser {
+		return DemoUserID, nil
+	}
+	return "", status.Error(codes.Unauthenticated, "missing x-user-id")
+}
+
+func toMoney(m saga.Money) *commonv1.Money {
+	if m.Currency == "" {
+		return nil
+	}
+	return &commonv1.Money{CurrencyCode: m.Currency, MinorUnits: m.AmountMinorUnits}
+}
+
+// workflowPrefix is the start of every transfer ID of one user. The user is
+// hashed, so an ID never carries an account ID and can't be guessed from one.
+func workflowPrefix(userID string) string {
+	sum := sha256.Sum256([]byte(userID))
+	return "transfer-" + hex.EncodeToString(sum[:8]) + "-"
+}
+
+// workflowIDFor scopes an idempotency key to its user: two people reusing
+// the same key get two different transfers, never each other's.
+func workflowIDFor(userID, idempotencyKey string) string {
+	return workflowPrefix(userID) + idempotencyKey
+}
+
+// ownedBy refuses a transfer that isn't the caller's. It answers NotFound,
+// the same as for a transfer that doesn't exist, so IDs can't be probed.
+func ownedBy(userID, transferID string) error {
+	if !strings.HasPrefix(transferID, workflowPrefix(userID)) {
+		return status.Error(codes.NotFound, "transfer not found")
+	}
+	return nil
 }
 
 func isTerminal(s transfersv1.Status) bool {
@@ -215,6 +402,10 @@ func toProtoStatus(s saga.Status) transfersv1.Status {
 		return transfersv1.Status_STATUS_COMPLETED
 	case saga.StatusFailed:
 		return transfersv1.Status_STATUS_FAILED
+	case saga.StatusCancelled:
+		return transfersv1.Status_STATUS_CANCELLED
+	case saga.StatusRefunded:
+		return transfersv1.Status_STATUS_REFUNDED
 	default:
 		return transfersv1.Status_STATUS_UNSPECIFIED
 	}

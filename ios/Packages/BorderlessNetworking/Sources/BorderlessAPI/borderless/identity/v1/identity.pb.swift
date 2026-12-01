@@ -25,172 +25,226 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-nonisolated struct Borderless_Identity_V1_RequestOtpRequest: Sendable {
+public nonisolated enum Borderless_Identity_V1_ChangePinStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case changed // = 1
+
+  /// The current PIN was wrong; attempts_left says how many tries remain.
+  case wrongCurrentPin // = 2
+
+  /// Too many wrong attempts; retry_after_seconds says when to try again.
+  case locked // = 3
+  case weakNewPin // = 4
+  case sameAsCurrent // = 5
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .changed
+    case 2: self = .wrongCurrentPin
+    case 3: self = .locked
+    case 4: self = .weakNewPin
+    case 5: self = .sameAsCurrent
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .changed: return 1
+    case .wrongCurrentPin: return 2
+    case .locked: return 3
+    case .weakNewPin: return 4
+    case .sameAsCurrent: return 5
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Borderless_Identity_V1_ChangePinStatus] = [
+    .unspecified,
+    .changed,
+    .wrongCurrentPin,
+    .locked,
+    .weakNewPin,
+    .sameAsCurrent,
+  ]
+
+}
+
+public nonisolated struct Borderless_Identity_V1_RequestOtpRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// E.164 phone number or email address.
-  var identifier: String = String()
+  public var identifier: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_RequestOtpResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_RequestOtpResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// Opaque handle passed to VerifyOtp, scoping the OTP to this request.
-  var otpRequestID: String = String()
+  public var otpRequestID: String = String()
 
   /// Seconds until the caller may request another OTP for the same
   /// identifier, for client-side rate-limit UI.
-  var resendAfterSeconds: Int32 = 0
+  public var resendAfterSeconds: Int32 = 0
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_VerifyOtpRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_VerifyOtpRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var otpRequestID: String = String()
+  public var otpRequestID: String = String()
 
-  var code: String = String()
+  public var code: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_VerifyOtpResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_VerifyOtpResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// True if this identifier has no account yet — the client should
   /// route to SetPin rather than Login.
-  var isNewUser: Bool = false
+  public var isNewUser: Bool = false
 
   /// Short-lived token, required by SetPin or Login to prove the OTP
   /// step was completed. Not a session token.
-  var preAuthToken: String = String()
+  public var preAuthToken: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_VerifyAppleIdentityRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_VerifyAppleIdentityRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// The identity token (a JWT) from ASAuthorizationAppleIDCredential.
-  var identityToken: String = String()
+  public var identityToken: String = String()
 
   /// The raw nonce the app generated. The app sends its SHA-256 (hex) to
   /// Apple; the token's "nonce" claim must equal that, which proves the
   /// token was minted for this sign-in attempt and cannot be replayed.
-  var nonce: String = String()
+  public var nonce: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_VerifyAppleIdentityResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_VerifyAppleIdentityResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// True if this Apple account has no Borderless account yet.
-  var isNewUser: Bool = false
+  public var isNewUser: Bool = false
 
-  var preAuthToken: String = String()
+  public var preAuthToken: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_ResetPinRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_ResetPinRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// From VerifyOtp or VerifyAppleIdentity for an existing account.
-  var preAuthToken: String = String()
+  public var preAuthToken: String = String()
 
-  var newPin: String = String()
+  public var newPin: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_ResetPinResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_ResetPinResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var session: Borderless_Identity_V1_AuthSession {
+  public var session: Borderless_Identity_V1_AuthSession {
     get {_session ?? Borderless_Identity_V1_AuthSession()}
     set {_session = newValue}
   }
   /// Returns true if `session` has been explicitly set.
-  var hasSession: Bool {self._session != nil}
+  public var hasSession: Bool {self._session != nil}
   /// Clears the value of `session`. Subsequent reads from it will return its default value.
-  mutating func clearSession() {self._session = nil}
+  public mutating func clearSession() {self._session = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _session: Borderless_Identity_V1_AuthSession? = nil
 }
 
-nonisolated struct Borderless_Identity_V1_SetPinRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_SetPinRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var preAuthToken: String = String()
+  public var preAuthToken: String = String()
 
-  var pin: String = String()
+  public var pin: String = String()
 
-  var preferredLanguage: Borderless_Common_V1_Language = .unspecified
+  public var preferredLanguage: Borderless_Common_V1_Language = .unspecified
 
-  var deviceAttestation: Borderless_Identity_V1_DeviceAttestation {
+  public var deviceAttestation: Borderless_Identity_V1_DeviceAttestation {
     get {_deviceAttestation ?? Borderless_Identity_V1_DeviceAttestation()}
     set {_deviceAttestation = newValue}
   }
   /// Returns true if `deviceAttestation` has been explicitly set.
-  var hasDeviceAttestation: Bool {self._deviceAttestation != nil}
+  public var hasDeviceAttestation: Bool {self._deviceAttestation != nil}
   /// Clears the value of `deviceAttestation`. Subsequent reads from it will return its default value.
-  mutating func clearDeviceAttestation() {self._deviceAttestation = nil}
+  public mutating func clearDeviceAttestation() {self._deviceAttestation = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _deviceAttestation: Borderless_Identity_V1_DeviceAttestation? = nil
 }
 
-nonisolated struct Borderless_Identity_V1_LoginRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_LoginRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var credential: Borderless_Identity_V1_LoginRequest.OneOf_Credential? = nil
+  public var credential: Borderless_Identity_V1_LoginRequest.OneOf_Credential? = nil
 
-  var pin: Borderless_Identity_V1_PinCredential {
+  public var pin: Borderless_Identity_V1_PinCredential {
     get {
       if case .pin(let v)? = credential {return v}
       return Borderless_Identity_V1_PinCredential()
@@ -198,7 +252,7 @@ nonisolated struct Borderless_Identity_V1_LoginRequest: Sendable {
     set {credential = .pin(newValue)}
   }
 
-  var biometric: Borderless_Identity_V1_BiometricCredential {
+  public var biometric: Borderless_Identity_V1_BiometricCredential {
     get {
       if case .biometric(let v)? = credential {return v}
       return Borderless_Identity_V1_BiometricCredential()
@@ -206,80 +260,110 @@ nonisolated struct Borderless_Identity_V1_LoginRequest: Sendable {
     set {credential = .biometric(newValue)}
   }
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  nonisolated enum OneOf_Credential: Equatable, Sendable {
+  public nonisolated enum OneOf_Credential: Equatable, Sendable {
     case pin(Borderless_Identity_V1_PinCredential)
     case biometric(Borderless_Identity_V1_BiometricCredential)
 
   }
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_PinCredential: Sendable {
+public nonisolated struct Borderless_Identity_V1_PinCredential: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var preAuthToken: String = String()
+  public var preAuthToken: String = String()
 
-  var pin: String = String()
+  public var pin: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_BiometricCredential: Sendable {
+public nonisolated struct Borderless_Identity_V1_BiometricCredential: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var deviceID: String = String()
+  public var deviceID: String = String()
 
   /// Signature over the challenge issued by CreateLoginChallenge,
   /// produced by the device's hardware-backed key, proving possession
   /// of the key registered in RegisterDevice.
-  var assertion: Data = Data()
+  public var assertion: Data = Data()
 
   /// The challenge_id returned by CreateLoginChallenge. Single use.
-  var challengeID: String = String()
+  public var challengeID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_CreateLoginChallengeRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_ChangePinRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var deviceID: String = String()
+  public var currentPin: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var newPin: String = String()
 
-  init() {}
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_CreateLoginChallengeResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_ChangePinResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var challengeID: String = String()
+  public var status: Borderless_Identity_V1_ChangePinStatus = .unspecified
+
+  public var attemptsLeft: Int32 = 0
+
+  public var retryAfterSeconds: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Identity_V1_CreateLoginChallengeRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var deviceID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Identity_V1_CreateLoginChallengeResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var challengeID: String = String()
 
   /// Random bytes the device signs (Ed25519 in the simulated
   /// attestation scheme; the platform's assertion format once real
   /// App Attest / Play Integrity verifiers exist).
-  var challenge: Data = Data()
+  public var challenge: Data = Data()
 
-  var expiresInSeconds: Int32 = 0
+  public var expiresInSeconds: Int32 = 0
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 /// AuthSession is embedded in every RPC response that issues or renews
@@ -287,217 +371,217 @@ nonisolated struct Borderless_Identity_V1_CreateLoginChallengeResponse: Sendable
 /// RPC response itself, so each of those RPCs still has its own
 /// distinct response message per buf's style guide (a response type
 /// must not be shared across multiple RPCs).
-nonisolated struct Borderless_Identity_V1_AuthSession: Sendable {
+public nonisolated struct Borderless_Identity_V1_AuthSession: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var userID: String = String()
+  public var userID: String = String()
 
-  var accessToken: String = String()
+  public var accessToken: String = String()
 
-  var accessTokenExpiresInSeconds: Int32 = 0
+  public var accessTokenExpiresInSeconds: Int32 = 0
 
-  var refreshToken: String = String()
+  public var refreshToken: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_SetPinResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_SetPinResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var session: Borderless_Identity_V1_AuthSession {
+  public var session: Borderless_Identity_V1_AuthSession {
     get {_session ?? Borderless_Identity_V1_AuthSession()}
     set {_session = newValue}
   }
   /// Returns true if `session` has been explicitly set.
-  var hasSession: Bool {self._session != nil}
+  public var hasSession: Bool {self._session != nil}
   /// Clears the value of `session`. Subsequent reads from it will return its default value.
-  mutating func clearSession() {self._session = nil}
+  public mutating func clearSession() {self._session = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _session: Borderless_Identity_V1_AuthSession? = nil
 }
 
-nonisolated struct Borderless_Identity_V1_LoginResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_LoginResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var session: Borderless_Identity_V1_AuthSession {
+  public var session: Borderless_Identity_V1_AuthSession {
     get {_session ?? Borderless_Identity_V1_AuthSession()}
     set {_session = newValue}
   }
   /// Returns true if `session` has been explicitly set.
-  var hasSession: Bool {self._session != nil}
+  public var hasSession: Bool {self._session != nil}
   /// Clears the value of `session`. Subsequent reads from it will return its default value.
-  mutating func clearSession() {self._session = nil}
+  public mutating func clearSession() {self._session = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _session: Borderless_Identity_V1_AuthSession? = nil
 }
 
-nonisolated struct Borderless_Identity_V1_RefreshTokenRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_RefreshTokenRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var refreshToken: String = String()
+  public var refreshToken: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_RefreshTokenResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_RefreshTokenResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var session: Borderless_Identity_V1_AuthSession {
+  public var session: Borderless_Identity_V1_AuthSession {
     get {_session ?? Borderless_Identity_V1_AuthSession()}
     set {_session = newValue}
   }
   /// Returns true if `session` has been explicitly set.
-  var hasSession: Bool {self._session != nil}
+  public var hasSession: Bool {self._session != nil}
   /// Clears the value of `session`. Subsequent reads from it will return its default value.
-  mutating func clearSession() {self._session = nil}
+  public mutating func clearSession() {self._session = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _session: Borderless_Identity_V1_AuthSession? = nil
 }
 
-nonisolated struct Borderless_Identity_V1_DeviceAttestation: Sendable {
+public nonisolated struct Borderless_Identity_V1_DeviceAttestation: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// "IOS_APP_ATTEST" or "ANDROID_PLAY_INTEGRITY".
-  var platform: String = String()
+  public var platform: String = String()
 
-  var attestationObject: Data = Data()
+  public var attestationObject: Data = Data()
 
-  var publicKey: String = String()
+  public var publicKey: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_RegisterDeviceRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_RegisterDeviceRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var deviceAttestation: Borderless_Identity_V1_DeviceAttestation {
+  public var deviceAttestation: Borderless_Identity_V1_DeviceAttestation {
     get {_deviceAttestation ?? Borderless_Identity_V1_DeviceAttestation()}
     set {_deviceAttestation = newValue}
   }
   /// Returns true if `deviceAttestation` has been explicitly set.
-  var hasDeviceAttestation: Bool {self._deviceAttestation != nil}
+  public var hasDeviceAttestation: Bool {self._deviceAttestation != nil}
   /// Clears the value of `deviceAttestation`. Subsequent reads from it will return its default value.
-  mutating func clearDeviceAttestation() {self._deviceAttestation = nil}
+  public mutating func clearDeviceAttestation() {self._deviceAttestation = nil}
 
-  var deviceDisplayName: String = String()
+  public var deviceDisplayName: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _deviceAttestation: Borderless_Identity_V1_DeviceAttestation? = nil
 }
 
-nonisolated struct Borderless_Identity_V1_RegisterDeviceResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_RegisterDeviceResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var deviceID: String = String()
+  public var deviceID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_ListDevicesRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_ListDevicesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_Device: Sendable {
+public nonisolated struct Borderless_Identity_V1_Device: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var deviceID: String = String()
+  public var deviceID: String = String()
 
-  var displayName: String = String()
+  public var displayName: String = String()
 
-  var platform: String = String()
+  public var platform: String = String()
 
   /// RFC 3339
-  var lastSeenAt: String = String()
+  public var lastSeenAt: String = String()
 
-  var isCurrentDevice: Bool = false
+  public var isCurrentDevice: Bool = false
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_ListDevicesResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_ListDevicesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var devices: [Borderless_Identity_V1_Device] = []
+  public var devices: [Borderless_Identity_V1_Device] = []
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_RevokeDeviceRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_RevokeDeviceRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var deviceID: String = String()
+  public var deviceID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_RevokeDeviceResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_RevokeDeviceResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_FreezeAccountRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_FreezeAccountRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -505,32 +589,36 @@ nonisolated struct Borderless_Identity_V1_FreezeAccountRequest: Sendable {
   /// Free-text reason, shown back to the user in the account-security
   /// timeline (e.g. "You froze this account", "Frozen after 3 failed
   /// PIN attempts").
-  var reason: String = String()
+  public var reason: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_FreezeAccountResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_FreezeAccountResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "borderless.identity.v1"
 
-nonisolated extension Borderless_Identity_V1_RequestOtpRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RequestOtpRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}identifier\0")
+nonisolated extension Borderless_Identity_V1_ChangePinStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CHANGE_PIN_STATUS_UNSPECIFIED\0\u{1}CHANGE_PIN_STATUS_CHANGED\0\u{1}CHANGE_PIN_STATUS_WRONG_CURRENT_PIN\0\u{1}CHANGE_PIN_STATUS_LOCKED\0\u{1}CHANGE_PIN_STATUS_WEAK_NEW_PIN\0\u{1}CHANGE_PIN_STATUS_SAME_AS_CURRENT\0")
+}
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+nonisolated extension Borderless_Identity_V1_RequestOtpRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RequestOtpRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}identifier\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -542,14 +630,14 @@ nonisolated extension Borderless_Identity_V1_RequestOtpRequest: SwiftProtobuf.Me
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.identifier.isEmpty {
       try visitor.visitSingularStringField(value: self.identifier, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RequestOtpRequest, rhs: Borderless_Identity_V1_RequestOtpRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RequestOtpRequest, rhs: Borderless_Identity_V1_RequestOtpRequest) -> Bool {
     if lhs.identifier != rhs.identifier {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -557,10 +645,10 @@ nonisolated extension Borderless_Identity_V1_RequestOtpRequest: SwiftProtobuf.Me
 }
 
 nonisolated extension Borderless_Identity_V1_RequestOtpResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RequestOtpResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}otp_request_id\0\u{3}resend_after_seconds\0")
+  public static let protoMessageName: String = _protobuf_package + ".RequestOtpResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}otp_request_id\0\u{3}resend_after_seconds\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -573,7 +661,7 @@ nonisolated extension Borderless_Identity_V1_RequestOtpResponse: SwiftProtobuf.M
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.otpRequestID.isEmpty {
       try visitor.visitSingularStringField(value: self.otpRequestID, fieldNumber: 1)
     }
@@ -583,7 +671,7 @@ nonisolated extension Borderless_Identity_V1_RequestOtpResponse: SwiftProtobuf.M
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RequestOtpResponse, rhs: Borderless_Identity_V1_RequestOtpResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RequestOtpResponse, rhs: Borderless_Identity_V1_RequestOtpResponse) -> Bool {
     if lhs.otpRequestID != rhs.otpRequestID {return false}
     if lhs.resendAfterSeconds != rhs.resendAfterSeconds {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -592,10 +680,10 @@ nonisolated extension Borderless_Identity_V1_RequestOtpResponse: SwiftProtobuf.M
 }
 
 nonisolated extension Borderless_Identity_V1_VerifyOtpRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".VerifyOtpRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}otp_request_id\0\u{1}code\0")
+  public static let protoMessageName: String = _protobuf_package + ".VerifyOtpRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}otp_request_id\0\u{1}code\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -608,7 +696,7 @@ nonisolated extension Borderless_Identity_V1_VerifyOtpRequest: SwiftProtobuf.Mes
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.otpRequestID.isEmpty {
       try visitor.visitSingularStringField(value: self.otpRequestID, fieldNumber: 1)
     }
@@ -618,7 +706,7 @@ nonisolated extension Borderless_Identity_V1_VerifyOtpRequest: SwiftProtobuf.Mes
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_VerifyOtpRequest, rhs: Borderless_Identity_V1_VerifyOtpRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_VerifyOtpRequest, rhs: Borderless_Identity_V1_VerifyOtpRequest) -> Bool {
     if lhs.otpRequestID != rhs.otpRequestID {return false}
     if lhs.code != rhs.code {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -627,10 +715,10 @@ nonisolated extension Borderless_Identity_V1_VerifyOtpRequest: SwiftProtobuf.Mes
 }
 
 nonisolated extension Borderless_Identity_V1_VerifyOtpResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".VerifyOtpResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_new_user\0\u{3}pre_auth_token\0")
+  public static let protoMessageName: String = _protobuf_package + ".VerifyOtpResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_new_user\0\u{3}pre_auth_token\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -643,7 +731,7 @@ nonisolated extension Borderless_Identity_V1_VerifyOtpResponse: SwiftProtobuf.Me
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.isNewUser != false {
       try visitor.visitSingularBoolField(value: self.isNewUser, fieldNumber: 1)
     }
@@ -653,7 +741,7 @@ nonisolated extension Borderless_Identity_V1_VerifyOtpResponse: SwiftProtobuf.Me
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_VerifyOtpResponse, rhs: Borderless_Identity_V1_VerifyOtpResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_VerifyOtpResponse, rhs: Borderless_Identity_V1_VerifyOtpResponse) -> Bool {
     if lhs.isNewUser != rhs.isNewUser {return false}
     if lhs.preAuthToken != rhs.preAuthToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -662,10 +750,10 @@ nonisolated extension Borderless_Identity_V1_VerifyOtpResponse: SwiftProtobuf.Me
 }
 
 nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".VerifyAppleIdentityRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_token\0\u{1}nonce\0")
+  public static let protoMessageName: String = _protobuf_package + ".VerifyAppleIdentityRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}identity_token\0\u{1}nonce\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -678,7 +766,7 @@ nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityRequest: SwiftPr
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.identityToken.isEmpty {
       try visitor.visitSingularStringField(value: self.identityToken, fieldNumber: 1)
     }
@@ -688,7 +776,7 @@ nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityRequest: SwiftPr
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_VerifyAppleIdentityRequest, rhs: Borderless_Identity_V1_VerifyAppleIdentityRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_VerifyAppleIdentityRequest, rhs: Borderless_Identity_V1_VerifyAppleIdentityRequest) -> Bool {
     if lhs.identityToken != rhs.identityToken {return false}
     if lhs.nonce != rhs.nonce {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -697,10 +785,10 @@ nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityRequest: SwiftPr
 }
 
 nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".VerifyAppleIdentityResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_new_user\0\u{3}pre_auth_token\0")
+  public static let protoMessageName: String = _protobuf_package + ".VerifyAppleIdentityResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_new_user\0\u{3}pre_auth_token\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -713,7 +801,7 @@ nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityResponse: SwiftP
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.isNewUser != false {
       try visitor.visitSingularBoolField(value: self.isNewUser, fieldNumber: 1)
     }
@@ -723,7 +811,7 @@ nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityResponse: SwiftP
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_VerifyAppleIdentityResponse, rhs: Borderless_Identity_V1_VerifyAppleIdentityResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_VerifyAppleIdentityResponse, rhs: Borderless_Identity_V1_VerifyAppleIdentityResponse) -> Bool {
     if lhs.isNewUser != rhs.isNewUser {return false}
     if lhs.preAuthToken != rhs.preAuthToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -732,10 +820,10 @@ nonisolated extension Borderless_Identity_V1_VerifyAppleIdentityResponse: SwiftP
 }
 
 nonisolated extension Borderless_Identity_V1_ResetPinRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ResetPinRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pre_auth_token\0\u{3}new_pin\0")
+  public static let protoMessageName: String = _protobuf_package + ".ResetPinRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pre_auth_token\0\u{3}new_pin\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -748,7 +836,7 @@ nonisolated extension Borderless_Identity_V1_ResetPinRequest: SwiftProtobuf.Mess
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.preAuthToken.isEmpty {
       try visitor.visitSingularStringField(value: self.preAuthToken, fieldNumber: 1)
     }
@@ -758,7 +846,7 @@ nonisolated extension Borderless_Identity_V1_ResetPinRequest: SwiftProtobuf.Mess
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_ResetPinRequest, rhs: Borderless_Identity_V1_ResetPinRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_ResetPinRequest, rhs: Borderless_Identity_V1_ResetPinRequest) -> Bool {
     if lhs.preAuthToken != rhs.preAuthToken {return false}
     if lhs.newPin != rhs.newPin {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -767,10 +855,10 @@ nonisolated extension Borderless_Identity_V1_ResetPinRequest: SwiftProtobuf.Mess
 }
 
 nonisolated extension Borderless_Identity_V1_ResetPinResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ResetPinResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
+  public static let protoMessageName: String = _protobuf_package + ".ResetPinResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -782,7 +870,7 @@ nonisolated extension Borderless_Identity_V1_ResetPinResponse: SwiftProtobuf.Mes
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -793,7 +881,7 @@ nonisolated extension Borderless_Identity_V1_ResetPinResponse: SwiftProtobuf.Mes
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_ResetPinResponse, rhs: Borderless_Identity_V1_ResetPinResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_ResetPinResponse, rhs: Borderless_Identity_V1_ResetPinResponse) -> Bool {
     if lhs._session != rhs._session {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -801,10 +889,10 @@ nonisolated extension Borderless_Identity_V1_ResetPinResponse: SwiftProtobuf.Mes
 }
 
 nonisolated extension Borderless_Identity_V1_SetPinRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".SetPinRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pre_auth_token\0\u{1}pin\0\u{3}preferred_language\0\u{3}device_attestation\0")
+  public static let protoMessageName: String = _protobuf_package + ".SetPinRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pre_auth_token\0\u{1}pin\0\u{3}preferred_language\0\u{3}device_attestation\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -819,7 +907,7 @@ nonisolated extension Borderless_Identity_V1_SetPinRequest: SwiftProtobuf.Messag
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -839,7 +927,7 @@ nonisolated extension Borderless_Identity_V1_SetPinRequest: SwiftProtobuf.Messag
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_SetPinRequest, rhs: Borderless_Identity_V1_SetPinRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_SetPinRequest, rhs: Borderless_Identity_V1_SetPinRequest) -> Bool {
     if lhs.preAuthToken != rhs.preAuthToken {return false}
     if lhs.pin != rhs.pin {return false}
     if lhs.preferredLanguage != rhs.preferredLanguage {return false}
@@ -850,10 +938,10 @@ nonisolated extension Borderless_Identity_V1_SetPinRequest: SwiftProtobuf.Messag
 }
 
 nonisolated extension Borderless_Identity_V1_LoginRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".LoginRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pin\0\u{1}biometric\0")
+  public static let protoMessageName: String = _protobuf_package + ".LoginRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pin\0\u{1}biometric\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -890,7 +978,7 @@ nonisolated extension Borderless_Identity_V1_LoginRequest: SwiftProtobuf.Message
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -909,7 +997,7 @@ nonisolated extension Borderless_Identity_V1_LoginRequest: SwiftProtobuf.Message
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_LoginRequest, rhs: Borderless_Identity_V1_LoginRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_LoginRequest, rhs: Borderless_Identity_V1_LoginRequest) -> Bool {
     if lhs.credential != rhs.credential {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -917,10 +1005,10 @@ nonisolated extension Borderless_Identity_V1_LoginRequest: SwiftProtobuf.Message
 }
 
 nonisolated extension Borderless_Identity_V1_PinCredential: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".PinCredential"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pre_auth_token\0\u{1}pin\0")
+  public static let protoMessageName: String = _protobuf_package + ".PinCredential"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pre_auth_token\0\u{1}pin\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -933,7 +1021,7 @@ nonisolated extension Borderless_Identity_V1_PinCredential: SwiftProtobuf.Messag
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.preAuthToken.isEmpty {
       try visitor.visitSingularStringField(value: self.preAuthToken, fieldNumber: 1)
     }
@@ -943,7 +1031,7 @@ nonisolated extension Borderless_Identity_V1_PinCredential: SwiftProtobuf.Messag
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_PinCredential, rhs: Borderless_Identity_V1_PinCredential) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_PinCredential, rhs: Borderless_Identity_V1_PinCredential) -> Bool {
     if lhs.preAuthToken != rhs.preAuthToken {return false}
     if lhs.pin != rhs.pin {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -952,10 +1040,10 @@ nonisolated extension Borderless_Identity_V1_PinCredential: SwiftProtobuf.Messag
 }
 
 nonisolated extension Borderless_Identity_V1_BiometricCredential: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".BiometricCredential"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}assertion\0\u{3}challenge_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".BiometricCredential"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}assertion\0\u{3}challenge_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -969,7 +1057,7 @@ nonisolated extension Borderless_Identity_V1_BiometricCredential: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.deviceID.isEmpty {
       try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
     }
@@ -982,7 +1070,7 @@ nonisolated extension Borderless_Identity_V1_BiometricCredential: SwiftProtobuf.
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_BiometricCredential, rhs: Borderless_Identity_V1_BiometricCredential) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_BiometricCredential, rhs: Borderless_Identity_V1_BiometricCredential) -> Bool {
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.assertion != rhs.assertion {return false}
     if lhs.challengeID != rhs.challengeID {return false}
@@ -991,11 +1079,86 @@ nonisolated extension Borderless_Identity_V1_BiometricCredential: SwiftProtobuf.
   }
 }
 
-nonisolated extension Borderless_Identity_V1_CreateLoginChallengeRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CreateLoginChallengeRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
+nonisolated extension Borderless_Identity_V1_ChangePinRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ChangePinRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}current_pin\0\u{3}new_pin\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.currentPin) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.newPin) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.currentPin.isEmpty {
+      try visitor.visitSingularStringField(value: self.currentPin, fieldNumber: 1)
+    }
+    if !self.newPin.isEmpty {
+      try visitor.visitSingularStringField(value: self.newPin, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Identity_V1_ChangePinRequest, rhs: Borderless_Identity_V1_ChangePinRequest) -> Bool {
+    if lhs.currentPin != rhs.currentPin {return false}
+    if lhs.newPin != rhs.newPin {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Identity_V1_ChangePinResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ChangePinResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{3}attempts_left\0\u{3}retry_after_seconds\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.attemptsLeft) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.retryAfterSeconds) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.status != .unspecified {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 1)
+    }
+    if self.attemptsLeft != 0 {
+      try visitor.visitSingularInt32Field(value: self.attemptsLeft, fieldNumber: 2)
+    }
+    if self.retryAfterSeconds != 0 {
+      try visitor.visitSingularInt32Field(value: self.retryAfterSeconds, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Identity_V1_ChangePinResponse, rhs: Borderless_Identity_V1_ChangePinResponse) -> Bool {
+    if lhs.status != rhs.status {return false}
+    if lhs.attemptsLeft != rhs.attemptsLeft {return false}
+    if lhs.retryAfterSeconds != rhs.retryAfterSeconds {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Identity_V1_CreateLoginChallengeRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CreateLoginChallengeRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1007,14 +1170,14 @@ nonisolated extension Borderless_Identity_V1_CreateLoginChallengeRequest: SwiftP
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.deviceID.isEmpty {
       try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_CreateLoginChallengeRequest, rhs: Borderless_Identity_V1_CreateLoginChallengeRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_CreateLoginChallengeRequest, rhs: Borderless_Identity_V1_CreateLoginChallengeRequest) -> Bool {
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1022,10 +1185,10 @@ nonisolated extension Borderless_Identity_V1_CreateLoginChallengeRequest: SwiftP
 }
 
 nonisolated extension Borderless_Identity_V1_CreateLoginChallengeResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".CreateLoginChallengeResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}challenge_id\0\u{1}challenge\0\u{3}expires_in_seconds\0")
+  public static let protoMessageName: String = _protobuf_package + ".CreateLoginChallengeResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}challenge_id\0\u{1}challenge\0\u{3}expires_in_seconds\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1039,7 +1202,7 @@ nonisolated extension Borderless_Identity_V1_CreateLoginChallengeResponse: Swift
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.challengeID.isEmpty {
       try visitor.visitSingularStringField(value: self.challengeID, fieldNumber: 1)
     }
@@ -1052,7 +1215,7 @@ nonisolated extension Borderless_Identity_V1_CreateLoginChallengeResponse: Swift
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_CreateLoginChallengeResponse, rhs: Borderless_Identity_V1_CreateLoginChallengeResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_CreateLoginChallengeResponse, rhs: Borderless_Identity_V1_CreateLoginChallengeResponse) -> Bool {
     if lhs.challengeID != rhs.challengeID {return false}
     if lhs.challenge != rhs.challenge {return false}
     if lhs.expiresInSeconds != rhs.expiresInSeconds {return false}
@@ -1062,10 +1225,10 @@ nonisolated extension Borderless_Identity_V1_CreateLoginChallengeResponse: Swift
 }
 
 nonisolated extension Borderless_Identity_V1_AuthSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".AuthSession"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}user_id\0\u{3}access_token\0\u{3}access_token_expires_in_seconds\0\u{3}refresh_token\0")
+  public static let protoMessageName: String = _protobuf_package + ".AuthSession"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}user_id\0\u{3}access_token\0\u{3}access_token_expires_in_seconds\0\u{3}refresh_token\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1080,7 +1243,7 @@ nonisolated extension Borderless_Identity_V1_AuthSession: SwiftProtobuf.Message,
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.userID.isEmpty {
       try visitor.visitSingularStringField(value: self.userID, fieldNumber: 1)
     }
@@ -1096,7 +1259,7 @@ nonisolated extension Borderless_Identity_V1_AuthSession: SwiftProtobuf.Message,
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_AuthSession, rhs: Borderless_Identity_V1_AuthSession) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_AuthSession, rhs: Borderless_Identity_V1_AuthSession) -> Bool {
     if lhs.userID != rhs.userID {return false}
     if lhs.accessToken != rhs.accessToken {return false}
     if lhs.accessTokenExpiresInSeconds != rhs.accessTokenExpiresInSeconds {return false}
@@ -1107,10 +1270,10 @@ nonisolated extension Borderless_Identity_V1_AuthSession: SwiftProtobuf.Message,
 }
 
 nonisolated extension Borderless_Identity_V1_SetPinResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".SetPinResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
+  public static let protoMessageName: String = _protobuf_package + ".SetPinResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1122,7 +1285,7 @@ nonisolated extension Borderless_Identity_V1_SetPinResponse: SwiftProtobuf.Messa
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -1133,7 +1296,7 @@ nonisolated extension Borderless_Identity_V1_SetPinResponse: SwiftProtobuf.Messa
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_SetPinResponse, rhs: Borderless_Identity_V1_SetPinResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_SetPinResponse, rhs: Borderless_Identity_V1_SetPinResponse) -> Bool {
     if lhs._session != rhs._session {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1141,10 +1304,10 @@ nonisolated extension Borderless_Identity_V1_SetPinResponse: SwiftProtobuf.Messa
 }
 
 nonisolated extension Borderless_Identity_V1_LoginResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".LoginResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
+  public static let protoMessageName: String = _protobuf_package + ".LoginResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1156,7 +1319,7 @@ nonisolated extension Borderless_Identity_V1_LoginResponse: SwiftProtobuf.Messag
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -1167,7 +1330,7 @@ nonisolated extension Borderless_Identity_V1_LoginResponse: SwiftProtobuf.Messag
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_LoginResponse, rhs: Borderless_Identity_V1_LoginResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_LoginResponse, rhs: Borderless_Identity_V1_LoginResponse) -> Bool {
     if lhs._session != rhs._session {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1175,10 +1338,10 @@ nonisolated extension Borderless_Identity_V1_LoginResponse: SwiftProtobuf.Messag
 }
 
 nonisolated extension Borderless_Identity_V1_RefreshTokenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RefreshTokenRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}refresh_token\0")
+  public static let protoMessageName: String = _protobuf_package + ".RefreshTokenRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}refresh_token\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1190,14 +1353,14 @@ nonisolated extension Borderless_Identity_V1_RefreshTokenRequest: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.refreshToken.isEmpty {
       try visitor.visitSingularStringField(value: self.refreshToken, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RefreshTokenRequest, rhs: Borderless_Identity_V1_RefreshTokenRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RefreshTokenRequest, rhs: Borderless_Identity_V1_RefreshTokenRequest) -> Bool {
     if lhs.refreshToken != rhs.refreshToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1205,10 +1368,10 @@ nonisolated extension Borderless_Identity_V1_RefreshTokenRequest: SwiftProtobuf.
 }
 
 nonisolated extension Borderless_Identity_V1_RefreshTokenResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RefreshTokenResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
+  public static let protoMessageName: String = _protobuf_package + ".RefreshTokenResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1220,7 +1383,7 @@ nonisolated extension Borderless_Identity_V1_RefreshTokenResponse: SwiftProtobuf
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -1231,7 +1394,7 @@ nonisolated extension Borderless_Identity_V1_RefreshTokenResponse: SwiftProtobuf
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RefreshTokenResponse, rhs: Borderless_Identity_V1_RefreshTokenResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RefreshTokenResponse, rhs: Borderless_Identity_V1_RefreshTokenResponse) -> Bool {
     if lhs._session != rhs._session {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1239,10 +1402,10 @@ nonisolated extension Borderless_Identity_V1_RefreshTokenResponse: SwiftProtobuf
 }
 
 nonisolated extension Borderless_Identity_V1_DeviceAttestation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".DeviceAttestation"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}platform\0\u{3}attestation_object\0\u{3}public_key\0")
+  public static let protoMessageName: String = _protobuf_package + ".DeviceAttestation"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}platform\0\u{3}attestation_object\0\u{3}public_key\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1256,7 +1419,7 @@ nonisolated extension Borderless_Identity_V1_DeviceAttestation: SwiftProtobuf.Me
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.platform.isEmpty {
       try visitor.visitSingularStringField(value: self.platform, fieldNumber: 1)
     }
@@ -1269,7 +1432,7 @@ nonisolated extension Borderless_Identity_V1_DeviceAttestation: SwiftProtobuf.Me
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_DeviceAttestation, rhs: Borderless_Identity_V1_DeviceAttestation) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_DeviceAttestation, rhs: Borderless_Identity_V1_DeviceAttestation) -> Bool {
     if lhs.platform != rhs.platform {return false}
     if lhs.attestationObject != rhs.attestationObject {return false}
     if lhs.publicKey != rhs.publicKey {return false}
@@ -1279,10 +1442,10 @@ nonisolated extension Borderless_Identity_V1_DeviceAttestation: SwiftProtobuf.Me
 }
 
 nonisolated extension Borderless_Identity_V1_RegisterDeviceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RegisterDeviceRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_attestation\0\u{3}device_display_name\0")
+  public static let protoMessageName: String = _protobuf_package + ".RegisterDeviceRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_attestation\0\u{3}device_display_name\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1295,7 +1458,7 @@ nonisolated extension Borderless_Identity_V1_RegisterDeviceRequest: SwiftProtobu
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -1309,7 +1472,7 @@ nonisolated extension Borderless_Identity_V1_RegisterDeviceRequest: SwiftProtobu
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RegisterDeviceRequest, rhs: Borderless_Identity_V1_RegisterDeviceRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RegisterDeviceRequest, rhs: Borderless_Identity_V1_RegisterDeviceRequest) -> Bool {
     if lhs._deviceAttestation != rhs._deviceAttestation {return false}
     if lhs.deviceDisplayName != rhs.deviceDisplayName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -1318,10 +1481,10 @@ nonisolated extension Borderless_Identity_V1_RegisterDeviceRequest: SwiftProtobu
 }
 
 nonisolated extension Borderless_Identity_V1_RegisterDeviceResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RegisterDeviceResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".RegisterDeviceResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1333,14 +1496,14 @@ nonisolated extension Borderless_Identity_V1_RegisterDeviceResponse: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.deviceID.isEmpty {
       try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RegisterDeviceResponse, rhs: Borderless_Identity_V1_RegisterDeviceResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RegisterDeviceResponse, rhs: Borderless_Identity_V1_RegisterDeviceResponse) -> Bool {
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1348,29 +1511,29 @@ nonisolated extension Borderless_Identity_V1_RegisterDeviceResponse: SwiftProtob
 }
 
 nonisolated extension Borderless_Identity_V1_ListDevicesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ListDevicesRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let protoMessageName: String = _protobuf_package + ".ListDevicesRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     // Load everything into unknown fields
     while try decoder.nextFieldNumber() != nil {}
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_ListDevicesRequest, rhs: Borderless_Identity_V1_ListDevicesRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_ListDevicesRequest, rhs: Borderless_Identity_V1_ListDevicesRequest) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
 nonisolated extension Borderless_Identity_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".Device"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}platform\0\u{3}last_seen_at\0\u{3}is_current_device\0")
+  public static let protoMessageName: String = _protobuf_package + ".Device"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}platform\0\u{3}last_seen_at\0\u{3}is_current_device\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1386,7 +1549,7 @@ nonisolated extension Borderless_Identity_V1_Device: SwiftProtobuf.Message, Swif
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.deviceID.isEmpty {
       try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
     }
@@ -1405,7 +1568,7 @@ nonisolated extension Borderless_Identity_V1_Device: SwiftProtobuf.Message, Swif
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_Device, rhs: Borderless_Identity_V1_Device) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_Device, rhs: Borderless_Identity_V1_Device) -> Bool {
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.displayName != rhs.displayName {return false}
     if lhs.platform != rhs.platform {return false}
@@ -1417,10 +1580,10 @@ nonisolated extension Borderless_Identity_V1_Device: SwiftProtobuf.Message, Swif
 }
 
 nonisolated extension Borderless_Identity_V1_ListDevicesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".ListDevicesResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}devices\0")
+  public static let protoMessageName: String = _protobuf_package + ".ListDevicesResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}devices\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1432,14 +1595,14 @@ nonisolated extension Borderless_Identity_V1_ListDevicesResponse: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.devices.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.devices, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_ListDevicesResponse, rhs: Borderless_Identity_V1_ListDevicesResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_ListDevicesResponse, rhs: Borderless_Identity_V1_ListDevicesResponse) -> Bool {
     if lhs.devices != rhs.devices {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1447,10 +1610,10 @@ nonisolated extension Borderless_Identity_V1_ListDevicesResponse: SwiftProtobuf.
 }
 
 nonisolated extension Borderless_Identity_V1_RevokeDeviceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RevokeDeviceRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".RevokeDeviceRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1462,14 +1625,14 @@ nonisolated extension Borderless_Identity_V1_RevokeDeviceRequest: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.deviceID.isEmpty {
       try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RevokeDeviceRequest, rhs: Borderless_Identity_V1_RevokeDeviceRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RevokeDeviceRequest, rhs: Borderless_Identity_V1_RevokeDeviceRequest) -> Bool {
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1477,29 +1640,29 @@ nonisolated extension Borderless_Identity_V1_RevokeDeviceRequest: SwiftProtobuf.
 }
 
 nonisolated extension Borderless_Identity_V1_RevokeDeviceResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".RevokeDeviceResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let protoMessageName: String = _protobuf_package + ".RevokeDeviceResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     // Load everything into unknown fields
     while try decoder.nextFieldNumber() != nil {}
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_RevokeDeviceResponse, rhs: Borderless_Identity_V1_RevokeDeviceResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_RevokeDeviceResponse, rhs: Borderless_Identity_V1_RevokeDeviceResponse) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
 nonisolated extension Borderless_Identity_V1_FreezeAccountRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".FreezeAccountRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}reason\0")
+  public static let protoMessageName: String = _protobuf_package + ".FreezeAccountRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}reason\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -1511,14 +1674,14 @@ nonisolated extension Borderless_Identity_V1_FreezeAccountRequest: SwiftProtobuf
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.reason.isEmpty {
       try visitor.visitSingularStringField(value: self.reason, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_FreezeAccountRequest, rhs: Borderless_Identity_V1_FreezeAccountRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_FreezeAccountRequest, rhs: Borderless_Identity_V1_FreezeAccountRequest) -> Bool {
     if lhs.reason != rhs.reason {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1526,19 +1689,19 @@ nonisolated extension Borderless_Identity_V1_FreezeAccountRequest: SwiftProtobuf
 }
 
 nonisolated extension Borderless_Identity_V1_FreezeAccountResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".FreezeAccountResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let protoMessageName: String = _protobuf_package + ".FreezeAccountResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     // Load everything into unknown fields
     while try decoder.nextFieldNumber() != nil {}
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_FreezeAccountResponse, rhs: Borderless_Identity_V1_FreezeAccountResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_FreezeAccountResponse, rhs: Borderless_Identity_V1_FreezeAccountResponse) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

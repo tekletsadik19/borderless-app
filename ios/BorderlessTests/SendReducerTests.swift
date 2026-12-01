@@ -170,7 +170,7 @@ final class SendReducerTests: XCTestCase {
         XCTAssertEqual(state.idempotencyKey, "key-1")
         XCTAssertTrue(state.isBusy)
         _ = reduce(&state, .rateLocked(.success(quote(.eur(20_000), locked: true)), at: Date(timeIntervalSince1970: 100)))
-        XCTAssertEqual(state.step, .details)
+        XCTAssertEqual(state.step, .review)
         XCTAssertEqual(state.lockRemaining(now: Date(timeIntervalSince1970: 400)), .seconds(600))
         XCTAssertEqual(state.lockRemaining(now: Date(timeIntervalSince1970: 5_000)), .zero)
     }
@@ -236,7 +236,7 @@ final class SendReducerTests: XCTestCase {
         _ = reduce(&state, .continueFromAmount, .recipientsLoaded(.success([mom])), .selectRecipient(mom))
         _ = reduce(&state, .rateLocked(.success(quote(.eur(20_000), locked: true)), at: Date()))
         state.sentBefore = ["Mom"]
-        _ = reduce(&state, .purposeSelected(.family), .continueFromDetails)
+        _ = reduce(&state, .purposeSelected(.family))
         return state
     }
 
@@ -261,14 +261,12 @@ final class SendReducerTests: XCTestCase {
         XCTAssertEqual(state.transfer?.status, .completed, "updates for another transfer are ignored")
     }
 
-    func testBackFromReviewReturnsToDetailsAndFromDetailsToRecipientsDroppingTheLock() {
+    func testBackFromReviewReturnsToRecipientsDroppingTheLock() {
         var state = onReview()
-        _ = reduce(&state, .back)
-        XCTAssertEqual(state.step, .details)
-        XCTAssertNotNil(state.lockedQuote)
         _ = reduce(&state, .back)
         XCTAssertEqual(state.step, .recipients)
         XCTAssertNil(state.lockedQuote)
+        XCTAssertNil(state.selected)
     }
 
     // MARK: details, safety, cancel
@@ -281,14 +279,14 @@ final class SendReducerTests: XCTestCase {
         return state
     }
 
-    func testContinuingNeedsAPurposeAndPayInDefaultsSensibly() {
+    func testSendingNeedsAPurposeAndPayInDefaultsSensibly() {
         var state = onDetails()
-        XCTAssertNil(reduce(&state, .continueFromDetails))
-        XCTAssertEqual(state.step, .details, "no purpose yet")
+        XCTAssertEqual(state.step, .review, "the rate lock lands straight on review")
+        XCTAssertFalse(state.canConfirm, "no purpose yet")
         XCTAssertEqual(state.effectivePayIn, .bank, "EUR without a balance is paid by bank")
-        _ = reduce(&state, .purposeSelected(.education), .continueFromDetails)
-        XCTAssertEqual(state.step, .review)
+        _ = reduce(&state, .purposeSelected(.education))
         XCTAssertEqual(state.purpose, .education)
+        XCTAssertTrue(state.canConfirm)
     }
 
     func testABalanceThatCoversTheAmountBecomesTheDefaultAndCardAddsItsFee() {
@@ -314,7 +312,7 @@ final class SendReducerTests: XCTestCase {
 
     func testAFirstTransferToSomeoneNeedsAnAcknowledgementBeforeSending() {
         var state = onDetails(sentBefore: [])
-        _ = reduce(&state, .purposeSelected(.gift), .continueFromDetails)
+        _ = reduce(&state, .purposeSelected(.gift))
         XCTAssertEqual(state.riskReasons, [.firstTime])
         XCTAssertFalse(state.canConfirm)
         XCTAssertNil(reduce(&state, .confirmSend), "blocked until the sender confirms they know them")
@@ -325,21 +323,21 @@ final class SendReducerTests: XCTestCase {
 
     func testALargeTransferIsFlaggedEvenForSomeoneKnown() {
         var state = onDetails(amount: 150_000)
-        _ = reduce(&state, .purposeSelected(.housing), .continueFromDetails)
+        _ = reduce(&state, .purposeSelected(.housing))
         XCTAssertEqual(state.riskReasons, [.large])
         XCTAssertFalse(state.canConfirm)
     }
 
     func testAKnownRecipientAndNormalAmountNeedsNoTick() {
         var state = onDetails()
-        _ = reduce(&state, .purposeSelected(.family), .continueFromDetails)
+        _ = reduce(&state, .purposeSelected(.family))
         XCTAssertEqual(state.riskReasons, [])
         XCTAssertTrue(state.canConfirm)
     }
 
     func testGoingBackClearsTheAcknowledgement() {
         var state = onDetails(sentBefore: [])
-        _ = reduce(&state, .purposeSelected(.gift), .continueFromDetails, .acknowledgeRisk(true), .back)
+        _ = reduce(&state, .purposeSelected(.gift), .acknowledgeRisk(true), .back)
         XCTAssertFalse(state.acknowledgedRisk)
     }
 

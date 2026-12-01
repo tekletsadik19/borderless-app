@@ -53,6 +53,40 @@ stubs behind `ProfileClient` / `KycClient`).
 Try it: the stub accepts code `123456` for any number. Sign out, then Log in
 with the same number to exercise the returning-user and forgot-passcode paths.
 
+## Running against the local backend
+
+Everything runs on simulators by default. To use the real services, start the
+stack (`docker compose -f backend/docker-compose.yml --profile savings up --build -d`)
+and launch a Debug build with:
+
+```
+-AUTH_BASE_URL http://127.0.0.1:8081 -SAVINGS_BASE_URL http://127.0.0.1:8082 -WALLET_BASE_URL http://127.0.0.1:8083 \
+-QUOTES_BASE_URL http://127.0.0.1:8084 -TRANSFERS_BASE_URL http://127.0.0.1:8085
+```
+
+- Sign-in is real once `-AUTH_BASE_URL` is set; the one-time code is in the
+  identity-auth log (`docker compose ... logs identity-auth`).
+- Savings and the wallet are real **together or not at all**. They share one
+  ledger balance and the real Savings service moves that money itself, so a real
+  wallet next to simulated Savings (or the reverse) would not add up. The wallet
+  is used only when `-SAVINGS_BASE_URL` is set too, and both need real sign-in
+  (every call carries the user's access token).
+- **Sending** is real when `-QUOTES_BASE_URL` and `-TRANSFERS_BASE_URL` are set
+  as well (both, and with the real wallet). The quote comes from quotes-fx and the
+  transfer runs as a saga that takes the money from the wallet, pays the recipient
+  through a simulated partner and puts the money back if anything fails. The app
+  then neither debits nor refunds the balance itself (it only reloads it), and
+  the only way to pay is the balance: add money first. Recipients are still the
+  app's own simulated list, and cancelling a transfer isn't supported by the
+  server yet.
+- A new user's wallet starts empty: use Add money first. Top-ups come from a
+  simulated bank or card partner, so no real money moves.
+- A device key is bound to one account. Signing up a second account on the same
+  simulator is refused ("This phone is already linked to another account");
+  reset with `xcrun simctl keychain <device> reset`.
+- Release builds read `BorderlessAuthURL`, `BorderlessSavingsURL` and
+  `BorderlessWalletURL`, `BorderlessQuotesURL` and `BorderlessTransfersURL` from Info.plist (https only).
+
 ## Look and feel
 
 - One layout for every screen (`ScreenScaffold`): fixed top bar, heading,

@@ -9,6 +9,8 @@
 // remain logging-only stubs — see activities.go for why.
 package saga
 
+import "time"
+
 // Input starts a TransferWorkflow. IdempotencyKey doubles as the
 // Temporal workflow ID (see internal/server), so starting a transfer
 // twice with the same key attaches to the same workflow execution
@@ -60,10 +62,13 @@ type PartnerResult struct {
 
 // LedgerEntry is one leg posted to the ledger.
 type LedgerEntry struct {
-	AccountID      string
-	Amount         Money
-	Debit          bool
-	IdempotencyKey string
+	AccountID string
+	Amount    Money
+	Debit     bool
+	// RequireSufficientFunds makes the ledger refuse a debit that would
+	// take the account below zero.
+	RequireSufficientFunds bool
+	IdempotencyKey         string
 }
 
 // Status mirrors transfersv1.Status — duplicated here rather than
@@ -81,17 +86,44 @@ const (
 	StatusPayoutPending    Status = "STATUS_PAYOUT_PENDING"
 	StatusCompleted        Status = "STATUS_COMPLETED"
 	StatusFailed           Status = "STATUS_FAILED"
+	// StatusCancelled: the sender stopped it before any money moved.
+	StatusCancelled Status = "STATUS_CANCELLED"
+	// StatusRefunded: the sender stopped it after the money was taken, and it was returned.
+	StatusRefunded Status = "STATUS_REFUNDED"
 )
 
 // State is what the workflow's query handler (see QueryGetState in
 // workflow.go) returns — a snapshot GetTransfer and
 // StreamTransferStatus poll to back the mobile live tracker.
 type State struct {
+	// StartedAt, RecipientID and the amounts let GetTransfer and
+	// ListTransfers describe the transfer without another lookup. The
+	// amounts are set once the quote is reserved.
+	StartedAt                time.Time
+	RecipientID              string
+	Send, Receive            Money
 	Status                   Status
 	PlainLanguageStatus      string
 	PlainLanguageDetail      string
 	HumanEscalationAvailable bool
 }
+
+// UpdateCancel is the name of the workflow update that asks the saga to stop
+// and give back what it took. It is an update, not a signal, because the
+// sender must be told right away whether it was too late.
+const UpdateCancel = "cancel"
+
+// CancelResult is the saga's answer to UpdateCancel.
+type CancelResult struct {
+	// Accepted: the saga will not pay the recipient and is giving the money back.
+	Accepted bool
+	// Reason is a stable code when refused: "PAYOUT_STARTED".
+	Reason string
+}
+
+// ReasonPayoutStarted is why a cancel was refused: the recipient is being
+// paid, which cannot be taken back.
+const ReasonPayoutStarted = "PAYOUT_STARTED"
 
 // QueryGetState is the query handler name registered by
 // TransferWorkflow — internal/server queries workflows by this name,

@@ -57,6 +57,33 @@ func (f *fakeRepository) PostEntries(_ context.Context, entries []Entry) error {
 	return nil
 }
 
+func (f *fakeRepository) ListBalances(_ context.Context, ownerType OwnerType, ownerID string, accountType AccountType) ([]AccountBalance, error) {
+	byCurrency := map[string]int64{}
+	for id, a := range f.accounts {
+		if a.OwnerType != ownerType || a.OwnerID != ownerID || a.AccountType != accountType {
+			continue
+		}
+		byCurrency[a.Currency] += 0
+		for _, e := range f.entries {
+			if e.AccountID != id {
+				continue
+			}
+			if e.Direction == Credit {
+				byCurrency[a.Currency] += e.AmountMinorUnits
+			} else {
+				byCurrency[a.Currency] -= e.AmountMinorUnits
+			}
+		}
+	}
+	var out []AccountBalance
+	for _, c := range []string{"EUR", "SEK", "USD"} { // fixed order: the fake only needs a few
+		if v, ok := byCurrency[c]; ok {
+			out = append(out, AccountBalance{Currency: c, BalanceMinorUnits: v})
+		}
+	}
+	return out, nil
+}
+
 func balancedEURPair(t *testing.T, txID string, amount int64, idemKey string) []Entry {
 	t.Helper()
 	return []Entry{
@@ -180,5 +207,57 @@ func TestEnsureAccount_ReturnsExistingForSameIdentity(t *testing.T) {
 	}
 	if first != second {
 		t.Fatalf("EnsureAccount() returned %q then %q for the same identity, want the same account", first, second)
+	}
+}
+
+func TestPost_RequireSufficientFundsOnCredit_Rejected(t *testing.T) {
+	repo := newFakeRepository()
+	l := New(repo)
+
+	entries := balancedEURPair(t, "tx-1", 100, "idem-1")
+	entries[1].RequireSufficientFunds = true // the credit leg
+
+	if err := l.Post(context.Background(), entries); !errors.Is(err, ErrInvalidEntry) {
+		t.Fatalf("Post() error = %v, want ErrInvalidEntry", err)
+	}
+	if len(repo.entries) != 0 {
+		t.Fatalf("persisted %d entries for an invalid posting, want 0", len(repo.entries))
+	}
+}
+
+func TestListBalances_SumsCreditsMinusDebitsPerCurrency(t *testing.T) {
+	ctx := context.Background()
+	repo := newFakeRepository()
+	l := New(repo)
+	const owner = "11111111-1111-1111-1111-111111111111"
+	wallet, _ := l.EnsureAccount(ctx, Account{ID: "w-eur", OwnerType: OwnerTypeUser, OwnerID: owner, Currency: "EUR", AccountType: AccountTypeWallet})
+	_, _ = l.EnsureAccount(ctx, Account{ID: "w-sek", OwnerType: OwnerTypeUser, OwnerID: owner, Currency: "SEK", AccountType: AccountTypeWallet})
+	src, _ := l.EnsureAccount(ctx, Account{ID: "src", OwnerType: OwnerTypeInternal, OwnerID: "22222222-2222-2222-2222-222222222222", Currency: "EUR", AccountType: AccountTypeSettlement})
+
+	post := func(key string, from, to string, amount int64) {
+		t.Helper()
+		err := l.Post(ctx, []Entry{
+			{ID: key + "-d", TransactionID: key, AccountID: from, AmountMinorUnits: amount, Currency: "EUR", Direction: Debit, IdempotencyKey: key + "-d"},
+			{ID: key + "-c", TransactionID: key, AccountID: to, AmountMinorUnits: amount, Currency: "EUR", Direction: Credit, IdempotencyKey: key + "-c"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	post("fund", src, wallet, 10_000)
+	post("spend", wallet, src, 2_500)
+
+	got, err := l.ListBalances(ctx, OwnerTypeUser, owner, AccountTypeWallet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []AccountBalance{{"EUR", 7_500}, {"SEK", 0}}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("ListBalances() = %v, want %v", got, want)
+	}
+
+	none, err := l.ListBalances(ctx, OwnerTypeUser, "33333333-3333-3333-3333-333333333333", AccountTypeWallet)
+	if err != nil || len(none) != 0 {
+		t.Fatalf("an owner with no accounts should get an empty list, got %v, %v", none, err)
 	}
 }

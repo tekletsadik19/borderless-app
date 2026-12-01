@@ -2,7 +2,11 @@
   "$comment": "Icons used by the apps, from Phosphor Icons (MIT, see PHOSPHOR-LICENSE). Add an entry, run `python3 tools/icons/generate.py --fetch`, commit. Weights: bold for small UI glyphs, regular for illustrations and inactive tabs, fill for emphasis and the selected tab.",
   "source": "https://github.com/phosphor-icons/core",
   "icons": {
+    "address-book":        ["regular", "fill"],
+    "piggy-bank":          ["regular", "fill"],
+    "trend-up":            ["bold"],
     "arrow-u-up-left":     ["bold"],
+    "asterisk":            ["bold"],
     "arrows-split":        ["regular"],
     "chat-circle-dots":    ["regular"],
     "dots-three":          ["bold"],

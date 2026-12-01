@@ -30,16 +30,23 @@ final class SiriRequestUITests: XCTestCase {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: next)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 5), .completed)
         next.tap()
-        // The recipient picker is skipped: straight to the details step.
-        XCTAssertTrue(app.staticTexts["A few details"].waitForExistence(timeout: 5))
-        app.buttons["Family support"].tap()
-        app.buttons["Continue"].tap()
+        // The recipient picker is skipped: straight to Review (purpose is picked there).
         // Review names Mom's account holder (Home behind it only says "Mom"), and
         // the money still waits for the final tap.
         XCTAssertTrue(app.staticTexts["Review your transfer"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tigist Alemu'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Send €50.00"].exists)
         shot("review-for-mom")
+    }
+
+    func testSendWithAnAmountGoesStraightToReview() {
+        // "Send 50 euros to Mom": the amount and person arrive together.
+        let app = launch("send:demo-mom:50")
+        XCTAssertTrue(app.staticTexts["Review your transfer"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Tigist Alemu'")).firstMatch.waitForExistence(timeout: 5))
+        // Review, not a sent transfer: the money still waits for the final tap.
+        XCTAssertTrue(app.buttons["Send €50.00"].exists)
+        shot("review-for-mom-with-amount")
     }
 
     func testAddMoneyRequestOpensAddMoney() {

@@ -13,12 +13,74 @@ struct BorderlessApp: App {
         let store = KeychainSessionStore()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_SESSION") { store.clear() }
+        // So a UI test always starts with the Savings invitation showing.
+        if ProcessInfo.processInfo.arguments.contains("-UITEST_RESET_PROMO") { UserDefaults.standard.removeObject(forKey: "savings.promo.dismissed") }
         // Design review: start already signed in (verified, no Face ID prompt).
         if ProcessInfo.processInfo.arguments.contains("-DEBUG_SEED_SESSION") {
-            try? store.save(StoredSession(userID: "debug-user", languageRaw: AppLanguage.deviceDefault.rawValue, biometricsEnabled: false, verification: .verified))
+            // -DEBUG_VERIFICATION notStarted|pending shows Home before verification.
+            let args = ProcessInfo.processInfo.arguments
+            let status = args.firstIndex(of: "-DEBUG_VERIFICATION").flatMap { args.indices.contains($0 + 1) ? VerificationStatus(rawValue: args[$0 + 1]) : nil } ?? .verified
+            try? store.save(StoredSession(userID: "debug-user", languageRaw: AppLanguage.deviceDefault.rawValue, biometricsEnabled: false, verification: status, firstName: "Tekle", lastName: "Tesfa"))
         }
         #endif
         return store
+    }
+
+    /// A backend URL from Info.plist (`plistKey`, https only). Debug builds
+    /// also take `-<defaultsKey> <url>` (e.g. http://127.0.0.1:8081 for
+    /// `docker compose up`), where plain http is allowed.
+    private static func backendURL(plistKey: String, defaultsKey: String) -> URL? {
+        var raw = Bundle.main.object(forInfoDictionaryKey: plistKey) as? String
+        var allowInsecure = false
+        #if DEBUG
+        if let override = UserDefaults.standard.string(forKey: defaultsKey) { raw = override; allowInsecure = true }
+        #endif
+        guard let raw, !raw.isEmpty, let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+              scheme == "https" || (allowInsecure && scheme == "http") else { return nil }
+        return url
+    }
+
+    /// The real identity service when an auth URL is configured
+    /// (`BorderlessAuthURL` / `-AUTH_BASE_URL`), else the in-memory stub.
+    private static func makeIdentity() -> any IdentityClient {
+        guard let url = backendURL(plistKey: "BorderlessAuthURL", defaultsKey: "AUTH_BASE_URL") else { return StubIdentityClient() }
+        return RealIdentityClient(client: ConnectTransport.client(baseURL: url))
+    }
+
+    /// The real Savings service when a URL is configured
+    /// (`BorderlessSavingsURL` / `-SAVINGS_BASE_URL`) *and* sign-in is real,
+    /// because every call is authenticated with the user's identity token.
+    /// Otherwise the simulated one.
+    private static func makeSavings(identity: any IdentityClient) -> (any SavingsClient)? {
+        guard let real = identity as? RealIdentityClient,
+              let url = backendURL(plistKey: "BorderlessSavingsURL", defaultsKey: "SAVINGS_BASE_URL") else { return nil }
+        return RealSavingsClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
+    }
+
+    /// The real Wallet service when a URL is configured
+    /// (`BorderlessWalletURL` / `-WALLET_BASE_URL`), sign-in is real, *and* so is
+    /// Savings. The two share one ledger account for the user's balance, and the
+    /// real Savings service moves that money itself, so a real wallet next to the
+    /// simulated Savings (or the reverse) would show a balance that does not add up.
+    private static func makeWallet(identity: any IdentityClient, savings: (any SavingsClient)?) -> (any WalletClient)? {
+        guard savings != nil, let real = identity as? RealIdentityClient,
+              let url = backendURL(plistKey: "BorderlessWalletURL", defaultsKey: "WALLET_BASE_URL") else { return nil }
+        return RealWalletClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
+    }
+
+    /// The real quotes and transfers when both URLs are configured
+    /// (`BorderlessQuotesURL` / `-QUOTES_BASE_URL`, `BorderlessTransfersURL` /
+    /// `-TRANSFERS_BASE_URL`) *and* the wallet is real: the server pays a
+    /// transfer from the real wallet, so against a simulated wallet the balance
+    /// on screen would never move. Both or neither, so a quote is never real
+    /// while the transfer that spends it is simulated.
+    private static func makeSending(identity: any IdentityClient, wallet: (any WalletClient)?) -> (quotes: any QuotesClient, transfers: (any RecipientsClient) -> any TransfersClient)? {
+        guard wallet != nil, let real = identity as? RealIdentityClient,
+              let quotesURL = backendURL(plistKey: "BorderlessQuotesURL", defaultsKey: "QUOTES_BASE_URL"),
+              let transfersURL = backendURL(plistKey: "BorderlessTransfersURL", defaultsKey: "TRANSFERS_BASE_URL") else { return nil }
+        let token: @Sendable () async throws -> String = { try await real.validAccessToken() }
+        return (RealQuotesClient(client: ConnectTransport.client(baseURL: quotesURL), token: token),
+                { recipients in RealTransfersClient(client: ConnectTransport.client(baseURL: transfersURL), recipients: recipients, token: token) })
     }
 
     private static func makeApple() -> any AppleAuthorizer {
@@ -37,26 +99,39 @@ struct BorderlessApp: App {
 
     init() {
         LaunchTimer.report("app-init")
+        BorderlessFonts.applyChrome()
         // Built here, not as a property default, so Siri can reach it too: the
         // system may launch the app only to run an intent, with no view yet.
+        let identity = BorderlessApp.makeIdentity()
+        let savings = BorderlessApp.makeSavings(identity: identity)
+        let wallet = BorderlessApp.makeWallet(identity: identity, savings: savings)
+        let sending = BorderlessApp.makeSending(identity: identity, wallet: wallet)
+        let sendDependencies = SendDependencies.stubs(wallet: wallet, savings: savings, quotes: sending?.quotes, transfers: sending?.transfers)
         let model = AppModel(
             store: BorderlessApp.makeStore(),
             biometrics: LocalBiometricAuthenticator(),
-            identity: StubIdentityClient(),
+            identity: identity,
             permissions: BorderlessApp.makePermissions(),
             profile: StubProfileClient(),
             kyc: StubKycClient(),
             apple: BorderlessApp.makeApple(),
-            notifier: LocalTransferNotifier()
+            sendDependencies: sendDependencies,
+            notifier: CompositeTransferNotifier(notifiers: [LocalTransferNotifier(), TransferLiveActivityNotifier()])
         )
         _model = State(initialValue: model)
         SiriBridge.shared.attach(model)
+        TransferActionBridge.shared.attach { [model] id in await model.send.cancelFromOutside(transferID: id) }
         #if DEBUG
         // Design review: -DEBUG_SIRI send:<recipientID> | addMoney | rateAlerts files the request an intent would.
         let args = ProcessInfo.processInfo.arguments
         if let index = args.firstIndex(of: "-DEBUG_SIRI"), args.indices.contains(index + 1) {
             let value = args[index + 1]
-            if value.hasPrefix("send:") { SiriBridge.shared.open(.send(recipientID: String(value.dropFirst(5)))) }
+            // send:<recipient id>[:<euros>]
+            if value.hasPrefix("send:") {
+                let parts = value.dropFirst(5).split(separator: ":", maxSplits: 1).map(String.init)
+                let amount = parts.dropFirst().first.flatMap(Double.init).flatMap { SiriAmount(amount: $0, currency: .eur) }
+                SiriBridge.shared.open(.send(recipientID: parts.first ?? "", amount: amount))
+            }
             else if value == "addMoney" { SiriBridge.shared.open(.addMoney) }
             else if value == "rateAlerts" { SiriBridge.shared.open(.rateAlerts) }
         }
@@ -69,6 +144,16 @@ struct BorderlessApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView(model: model)
+                .duoFrameForReview()
+                // Widgets, Control Center and the Live Activity open the app by link.
+                .onOpenURL { url in
+                    switch DeepLink(url) {
+                    case .send: model.pendingQuickAction = .send
+                    case .addMoney: model.pendingQuickAction = .addMoney
+                    case .receipt(let id): model.pendingRoute = .transfer(id: id)
+                    case nil: break
+                    }
+                }
                 .modifier(AppearanceApplier())
                 .task {
                     guard router == nil else { return }

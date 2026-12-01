@@ -11,6 +11,7 @@ struct SettingsView: View {
 
     @AppStorage("hideBalances") private var hideBalances = false
     @State private var sheet: SettingsSheet?
+    @State private var showsWidgetGuide = false
     @State private var confirmsFreeze = false
     @State private var confirmsSignOut = false
     @State private var membershipTier: MembershipTier = .free
@@ -73,6 +74,7 @@ struct SettingsView: View {
         .scrollIndicators(.hidden)
         .background(BColor.background)
         .task { membershipTier = (try? await model.send.membershipClient.current().tier) ?? .free }
+        .widgetDialog(isPresented: $showsWidgetGuide)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .language: SettingsLanguageSheet(model: model)
@@ -142,7 +144,8 @@ struct SettingsView: View {
             SettingsRow(icon: .globe, title: "Language", detail: model.language.option.nativeName) { sheet = .language }
             AppearanceRow()
             SettingsRow(icon: .bellRinging, title: "Notifications") { sheet = .notifications }
-            SettingsToggleRow(icon: .eye, title: "Hide balances", subtitle: "Show •••• instead of amounts on Home.", isLast: true, isOn: $hideBalances)
+            SettingsRow(icon: .globe, title: "Rate widget") { withTransaction(Transaction(animation: nil)) { showsWidgetGuide = true } }
+            SettingsToggleRow(icon: .eye, title: "Hide balances", subtitle: "Show **** instead of amounts on Home.", isLast: true, isOn: $hideBalances)
         }
     }
 

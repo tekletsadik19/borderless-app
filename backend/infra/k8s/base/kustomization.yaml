@@ -1,0 +1,19 @@
+# The backend services themselves, with local-dev defaults for their
+# configuration. Nothing stateful and nothing third-party lives here:
+# an environment is this base plus an overlay that supplies its
+# infrastructure and overrides the dev defaults.
+#
+# service-template.yaml is deliberately not listed — it is the file a
+# new service's manifest is copied from, never deployed itself.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - ledger.yaml
+  - transfers.yaml
+  - partner-adapters.yaml
+  - quotes-fx.yaml
+  - compliance.yaml
+  - identity-auth.yaml
+  - savings.yaml
+  - wallet.yaml

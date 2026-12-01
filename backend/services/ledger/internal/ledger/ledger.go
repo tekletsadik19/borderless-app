@@ -29,6 +29,7 @@ const (
 	AccountTypeSettlement AccountType = "settlement"
 	AccountTypeRevenue    AccountType = "revenue"
 	AccountTypeSuspense   AccountType = "suspense"
+	AccountTypeSavings    AccountType = "savings"
 )
 
 // Direction is which side of a double-entry pair an Entry is.
@@ -61,6 +62,9 @@ type Entry struct {
 	Currency         string
 	Direction        Direction
 	IdempotencyKey   string
+	// RequireSufficientFunds (debits only) makes the post fail with
+	// ErrInsufficientFunds rather than overdraw the account.
+	RequireSufficientFunds bool
 }
 
 var (
@@ -75,6 +79,14 @@ var (
 	// ErrNoEntries is returned when Post is called with zero entries —
 	// there is no such thing as a transaction with no legs.
 	ErrNoEntries = errors.New("ledger: transaction must have at least one entry")
+
+	// ErrInsufficientFunds is returned when a debit that asked for
+	// RequireSufficientFunds would take its account below zero.
+	ErrInsufficientFunds = errors.New("ledger: insufficient funds")
+
+	// ErrInvalidEntry is returned for an entry that is malformed on its
+	// own, e.g. RequireSufficientFunds on a credit.
+	ErrInvalidEntry = errors.New("ledger: invalid entry")
 )
 
 // Repository is the persistence boundary for accounts and entries.
@@ -96,6 +108,16 @@ type Repository interface {
 	// idempotency guarantee only promises "money is never moved
 	// twice", not "the caller is told which retry attempt won".
 	PostEntries(ctx context.Context, entries []Entry) error
+	// ListBalances returns the balance (credits minus debits) of every
+	// account the owner has of accountType, one per currency, ordered by
+	// currency. It never creates an account.
+	ListBalances(ctx context.Context, ownerType OwnerType, ownerID string, accountType AccountType) ([]AccountBalance, error)
+}
+
+// AccountBalance is one account's balance in its currency, in minor units.
+type AccountBalance struct {
+	Currency          string
+	BalanceMinorUnits int64
 }
 
 // Ledger validates and posts double-entry transactions.
@@ -142,12 +164,25 @@ func (l *Ledger) Post(ctx context.Context, entries []Entry) error {
 	return nil
 }
 
+// ListBalances returns the owner's balances for one account type.
+func (l *Ledger) ListBalances(ctx context.Context, ownerType OwnerType, ownerID string, accountType AccountType) ([]AccountBalance, error) {
+	balances, err := l.repo.ListBalances(ctx, ownerType, ownerID, accountType)
+	if err != nil {
+		return nil, fmt.Errorf("ledger: list balances: %w", err)
+	}
+	return balances, nil
+}
+
 func validateBalanced(entries []Entry) error {
 	netByCurrency := make(map[string]int64)
 
 	for _, e := range entries {
 		if e.AmountMinorUnits <= 0 {
 			return fmt.Errorf("%w: entry %s has non-positive amount %d", ErrUnbalancedTransaction, e.ID, e.AmountMinorUnits)
+		}
+
+		if e.RequireSufficientFunds && e.Direction != Debit {
+			return fmt.Errorf("%w: entry %s requires sufficient funds but is not a debit", ErrInvalidEntry, e.ID)
 		}
 
 		switch e.Direction {

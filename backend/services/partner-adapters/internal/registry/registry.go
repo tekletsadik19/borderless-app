@@ -15,6 +15,7 @@ import (
 const (
 	CapabilityPayIn  = "PAYIN"
 	CapabilityPayout = "PAYOUT"
+	CapabilityYield  = "YIELD"
 )
 
 // Store is the persistence boundary the Registry depends on — the

@@ -37,16 +37,29 @@ func (f *fakeLedger) PostEntries(_ context.Context, transactionID string, entrie
 	return nil
 }
 
+type fakeWallet struct {
+	hold, release WalletResult
+	err           error
+	held, freed   []Money
+	keys          []string
+}
+
+func (f *fakeWallet) Hold(_ context.Context, _, key string, amt Money) (WalletResult, error) {
+	f.held, f.keys = append(f.held, amt), append(f.keys, key)
+	return f.hold, f.err
+}
+
+func (f *fakeWallet) Release(_ context.Context, _, key string, amt Money) (WalletResult, error) {
+	f.freed, f.keys = append(f.freed, amt), append(f.keys, key)
+	return f.release, f.err
+}
+
 type fakePartners struct {
-	payIn, payout PartnerResult
+	payout        PartnerResult
 	err           error
 	gotPayoutRef  string
 	gotPayoutPart string
 	gotAmount     Money
-}
-
-func (f *fakePartners) InitiatePayIn(_ context.Context, _, _, _ string, _ Money) (PartnerResult, error) {
-	return f.payIn, f.err
 }
 
 func (f *fakePartners) InitiatePayout(_ context.Context, _, _, partnerID, ref string, amt Money) (PartnerResult, error) {
@@ -73,18 +86,62 @@ func TestReserveQuote_ClientError_IsNonRetryable(t *testing.T) {
 	}
 }
 
-func TestInitiatePayIn_Declined_IsNonRetryable(t *testing.T) {
-	a := &Activities{Partners: &fakePartners{payIn: PartnerResult{Succeeded: false, FailureReason: "DECLINED"}}}
-	if _, err := a.InitiatePayIn(context.Background(), testInput, testQuote()); !isNonRetryable(err) {
-		t.Fatalf("InitiatePayIn() error = %v, want a non-retryable application error", err)
+func TestHoldFunds_TakesTheQuotedSendAmountUnderAStableKey(t *testing.T) {
+	w := &fakeWallet{hold: WalletResult{Settled: true}}
+	a := &Activities{Wallet: w}
+	for i := 0; i < 2; i++ { // a retry
+		if err := a.HoldFunds(context.Background(), testInput, testQuote()); err != nil {
+			t.Fatalf("HoldFunds() error = %v", err)
+		}
+	}
+	if w.held[0] != testQuote().Send {
+		t.Fatalf("held %+v, want the quote's send amount %+v", w.held[0], testQuote().Send)
+	}
+	if w.keys[0] != w.keys[1] || w.keys[0] != "t1:fund:hold" {
+		t.Fatalf("keys = %v, want the same stable key on every attempt", w.keys)
 	}
 }
 
-func TestInitiatePayIn_TransportError_IsRetryable(t *testing.T) {
-	a := &Activities{Partners: &fakePartners{err: errors.New("connection reset")}}
-	_, err := a.InitiatePayIn(context.Background(), testInput, testQuote())
+func TestHoldFunds_NotEnoughMoney_IsNonRetryableAndTyped(t *testing.T) {
+	a := &Activities{Wallet: &fakeWallet{hold: WalletResult{Reason: "INSUFFICIENT_FUNDS"}}}
+	err := a.HoldFunds(context.Background(), testInput, testQuote())
+	if !isNonRetryable(err) || !isType(err, errTypeFunds) {
+		t.Fatalf("HoldFunds() error = %v, want a non-retryable InsufficientFunds error", err)
+	}
+}
+
+func TestHoldFunds_OtherRefusal_IsNonRetryable(t *testing.T) {
+	a := &Activities{Wallet: &fakeWallet{hold: WalletResult{Reason: "ACCOUNT_FROZEN"}}}
+	if err := a.HoldFunds(context.Background(), testInput, testQuote()); !isNonRetryable(err) || isType(err, errTypeFunds) {
+		t.Fatalf("HoldFunds() error = %v, want a non-retryable error that is not InsufficientFunds", err)
+	}
+}
+
+func TestHoldFunds_TransportError_IsRetryable(t *testing.T) {
+	a := &Activities{Wallet: &fakeWallet{err: errors.New("connection reset")}}
+	err := a.HoldFunds(context.Background(), testInput, testQuote())
 	if err == nil || isNonRetryable(err) {
-		t.Fatalf("InitiatePayIn() error = %v, want a retryable error (the idempotency key makes retry safe)", err)
+		t.Fatalf("HoldFunds() error = %v, want a retryable error (the key makes a retry safe)", err)
+	}
+}
+
+func TestReleaseFunds_ReturnsTheSameAmountUnderItsOwnKey(t *testing.T) {
+	w := &fakeWallet{release: WalletResult{Settled: true}}
+	a := &Activities{Wallet: w}
+	if err := a.ReleaseFunds(context.Background(), testInput, testQuote()); err != nil {
+		t.Fatalf("ReleaseFunds() error = %v", err)
+	}
+	if w.freed[0] != testQuote().Send || w.keys[0] != "t1:fund:release" {
+		t.Fatalf("released %+v under %q, want the quote's send amount under the release key", w.freed, w.keys)
+	}
+}
+
+func TestPostLedger_ARefusedPostingIsNotRetried(t *testing.T) {
+	l := newFakeLedger()
+	l.postErr = ErrLedgerRefused
+	a := &Activities{Ledger: l}
+	if err := a.PostLedgerEntryPayIn(context.Background(), testInput, testQuote()); !isNonRetryable(err) {
+		t.Fatalf("PostLedgerEntryPayIn() error = %v, want non-retryable when the ledger refuses on its rules", err)
 	}
 }
 
@@ -131,7 +188,7 @@ func TestPostLedgerEntries_UseSameAccountsAcrossPhases(t *testing.T) {
 	// payout debits, or the books wouldn't chain.
 	payIn := l.posted[txID(testInput.TransferID, "payin")]
 	payout := l.posted[txID(testInput.TransferID, "payout")]
-	creditedBySettlement := payIn[1].AccountID
+	creditedBySettlement := payIn[1].AccountID // [0] is the sender's in-flight debit
 	if payout[0].AccountID != creditedBySettlement || !payout[0].Debit {
 		t.Fatalf("payout debits %s, want the settlement account %s the pay-in credited", payout[0].AccountID, creditedBySettlement)
 	}

@@ -62,7 +62,7 @@ struct WelcomeView: View {
                 BColor.background
                 // A soft brand-blue glow behind the headline: the gradient as atmosphere.
                 RadialGradient(colors: [BColor.accentStart.opacity(0.20), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
-                    .frame(height: 520)
+                    .frame(maxWidth: 520, maxHeight: 520)
             }
             .ignoresSafeArea()
         }
@@ -80,7 +80,7 @@ struct WelcomeView: View {
         Button { showsLanguages = true } label: {
             HStack(spacing: BSpacing.xxs) {
                 Ph(.globe, .bold, size: 16)
-                Text(language.option.nativeName).font(.system(size: 15, weight: .semibold))
+                Text(language.option.nativeName).bFont(.headline)
                 Ph(.caretDown, .bold, size: 12)
             }
             .foregroundStyle(BColor.textPrimary)

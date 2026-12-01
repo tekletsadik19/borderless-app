@@ -2,6 +2,7 @@ package saga
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,14 +10,12 @@ import (
 	"go.temporal.io/sdk/temporal"
 )
 
-// PayInPartnerID is the pay-in rail every transfer uses today.
-const PayInPartnerID = "sepa_demo_bank"
-
 // Activities groups every step of the transfer saga as a method. The
-// four client fields are the saga's only way to reach other services.
+// client fields are the saga's only way to reach other services.
 type Activities struct {
 	Quotes     QuotesClient
 	Compliance ComplianceClient
+	Wallet     WalletClient
 	Partners   PartnersClient
 	Ledger     LedgerClient
 }
@@ -26,9 +25,11 @@ type Activities struct {
 // Temporal must not burn its retry budget on it.
 const (
 	errTypeQuote   = "QuoteUnavailable"
+	errTypeFunds   = "InsufficientFunds"
 	errTypePayIn   = "PayInFailed"
 	errTypePayout  = "PayoutFailed"
 	errTypeInvalid = "InvalidInput"
+	errTypeLedger  = "LedgerRefused"
 )
 
 // ReserveQuote loads the locked quote the sender confirmed. Every later
@@ -51,27 +52,31 @@ func (a *Activities) CheckHoldCleared(ctx context.Context, holdID string) (bool,
 	return a.Compliance.HoldCleared(ctx, holdID)
 }
 
-// InitiatePayIn collects the sender's money. A decline is a
-// non-retryable failure: nothing was collected, so there is nothing to
-// compensate.
-func (a *Activities) InitiatePayIn(ctx context.Context, input Input, q Quote) (PartnerResult, error) {
-	res, err := a.Partners.InitiatePayIn(ctx, key(input.TransferID, "partner", "payin"), input.TransferID, PayInPartnerID, q.Send)
+// HoldFunds takes the sender's money out of their wallet into their
+// in-flight account. Not enough money is a non-retryable failure that
+// happens before anything has moved, so there is nothing to compensate.
+func (a *Activities) HoldFunds(ctx context.Context, input Input, q Quote) error {
+	res, err := a.Wallet.Hold(ctx, input.UserID, key(input.TransferID, "fund", "hold"), q.Send)
 	if err != nil {
-		return PartnerResult{}, err
+		return err
 	}
-	if !res.Succeeded {
-		return PartnerResult{}, temporal.NewNonRetryableApplicationError("pay-in failed: "+res.FailureReason, errTypePayIn, nil)
+	if res.Settled {
+		return nil
 	}
-	return res, nil
+	if res.Reason == "INSUFFICIENT_FUNDS" {
+		return temporal.NewNonRetryableApplicationError("not enough money in the wallet", errTypeFunds, nil)
+	}
+	return temporal.NewNonRetryableApplicationError("wallet refused the hold: "+res.Reason, errTypePayIn, nil)
 }
 
-// PostLedgerEntryPayIn records the collected money in the ledger.
+// PostLedgerEntryPayIn settles the hold in the ledger: the in-flight money
+// becomes the amount held for conversion plus our fee.
 func (a *Activities) PostLedgerEntryPayIn(ctx context.Context, input Input, q Quote) error {
 	accts, err := a.resolveAccounts(ctx, input, q)
 	if err != nil {
 		return err
 	}
-	return a.Ledger.PostEntries(ctx, txID(input.TransferID, "payin"), payInEntries(accts, input.TransferID, q))
+	return a.post(ctx, txID(input.TransferID, "payin"), payInEntries(accts, input.TransferID, q))
 }
 
 // InitiatePayout delivers the recipient's money.
@@ -96,7 +101,7 @@ func (a *Activities) PostLedgerEntryPayout(ctx context.Context, input Input, q Q
 	if err != nil {
 		return err
 	}
-	return a.Ledger.PostEntries(ctx, txID(input.TransferID, "payout"), payoutEntries(accts, input.TransferID, q))
+	return a.post(ctx, txID(input.TransferID, "payout"), payoutEntries(accts, input.TransferID, q))
 }
 
 // EmitTransferCompletedEvent is still a logging stub: publishing goes
@@ -108,12 +113,17 @@ func (a *Activities) EmitTransferCompletedEvent(ctx context.Context, input Input
 	return nil
 }
 
-// RefundPayIn is a logging stub: partner-adapters has no refund RPC
-// yet, so returning the sender's money at the partner can't be
-// requested. The ledger side of the refund (PostReversalLedgerEntry)
-// is real.
-func (a *Activities) RefundPayIn(ctx context.Context, input Input) error {
-	activity.GetLogger(ctx).Info("stub: refund pay-in at partner (no refund RPC yet)", "transfer_id", input.TransferID)
+// ReleaseFunds returns the held money from the sender's in-flight account to
+// their wallet. It runs after any ledger reversal has put the money back in
+// flight, and is idempotent on its key.
+func (a *Activities) ReleaseFunds(ctx context.Context, input Input, q Quote) error {
+	res, err := a.Wallet.Release(ctx, input.UserID, key(input.TransferID, "fund", "release"), q.Send)
+	if err != nil {
+		return err
+	}
+	if !res.Settled {
+		return temporal.NewNonRetryableApplicationError("wallet refused the release: "+res.Reason, errTypePayIn, nil)
+	}
 	return nil
 }
 
@@ -123,7 +133,7 @@ func (a *Activities) PostReversalLedgerEntry(ctx context.Context, input Input, q
 	if err != nil {
 		return err
 	}
-	return a.Ledger.PostEntries(ctx, txID(input.TransferID, "reversal"), reversalEntries(accts, input.TransferID, q))
+	return a.post(ctx, txID(input.TransferID, "reversal"), reversalEntries(accts, input.TransferID, q))
 }
 
 // EmitTransferFailedEvent is a logging stub for the same reason as
@@ -131,6 +141,16 @@ func (a *Activities) PostReversalLedgerEntry(ctx context.Context, input Input, q
 func (a *Activities) EmitTransferFailedEvent(ctx context.Context, input Input) error {
 	activity.GetLogger(ctx).Info("stub: emit TransferFailed event", "transfer_id", input.TransferID)
 	return nil
+}
+
+// post sends one balanced posting to the ledger. A refusal on the ledger's
+// own rules is final, so it is not retried.
+func (a *Activities) post(ctx context.Context, transactionID string, entries []LedgerEntry) error {
+	err := a.Ledger.PostEntries(ctx, transactionID, entries)
+	if errors.Is(err, ErrLedgerRefused) {
+		return temporal.NewNonRetryableApplicationError(err.Error(), errTypeLedger, err)
+	}
+	return err
 }
 
 // resolveAccounts ensures every ledger account this transfer posts
@@ -148,7 +168,7 @@ func (a *Activities) resolveAccounts(ctx context.Context, input Input, q Quote) 
 	}
 	var out ledgerAccounts
 	specs := []spec{
-		{&out.SenderWalletEUR, "user", "user:" + input.UserID, q.Send.Currency, "wallet"},
+		{&out.SenderInFlight, "user", "user:" + input.UserID, q.Send.Currency, "suspense"},
 		{&out.SettlementEUR, "internal", "internal:settlement", q.Send.Currency, "settlement"},
 		{&out.FeeRevenueEUR, "internal", "internal:fee-revenue", q.Send.Currency, "revenue"},
 		{&out.FXSuspenseEUR, "internal", "internal:fx", q.Send.Currency, "suspense"},

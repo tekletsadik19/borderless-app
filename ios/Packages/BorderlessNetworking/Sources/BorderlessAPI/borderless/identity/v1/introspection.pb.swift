@@ -20,19 +20,19 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-nonisolated struct Borderless_Identity_V1_IntrospectTokenRequest: Sendable {
+public nonisolated struct Borderless_Identity_V1_IntrospectTokenRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var accessToken: String = String()
+  public var accessToken: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Identity_V1_IntrospectTokenResponse: Sendable {
+public nonisolated struct Borderless_Identity_V1_IntrospectTokenResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -41,21 +41,21 @@ nonisolated struct Borderless_Identity_V1_IntrospectTokenResponse: Sendable {
   /// belongs to a revoked session, or belongs to a frozen account. No
   /// reason is given: callers must treat every inactive result the same
   /// way (reject), and a reason would help an attacker probe.
-  var active: Bool = false
+  public var active: Bool = false
 
-  var userID: String = String()
+  public var userID: String = String()
 
-  var sessionID: String = String()
+  public var sessionID: String = String()
 
   /// empty when the session was PIN-only
-  var deviceID: String = String()
+  public var deviceID: String = String()
 
   /// RFC 3339
-  var expiresAt: String = String()
+  public var expiresAt: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -63,10 +63,10 @@ nonisolated struct Borderless_Identity_V1_IntrospectTokenResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.identity.v1"
 
 nonisolated extension Borderless_Identity_V1_IntrospectTokenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".IntrospectTokenRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}access_token\0")
+  public static let protoMessageName: String = _protobuf_package + ".IntrospectTokenRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}access_token\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -78,14 +78,14 @@ nonisolated extension Borderless_Identity_V1_IntrospectTokenRequest: SwiftProtob
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.accessToken.isEmpty {
       try visitor.visitSingularStringField(value: self.accessToken, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_IntrospectTokenRequest, rhs: Borderless_Identity_V1_IntrospectTokenRequest) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_IntrospectTokenRequest, rhs: Borderless_Identity_V1_IntrospectTokenRequest) -> Bool {
     if lhs.accessToken != rhs.accessToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -93,10 +93,10 @@ nonisolated extension Borderless_Identity_V1_IntrospectTokenRequest: SwiftProtob
 }
 
 nonisolated extension Borderless_Identity_V1_IntrospectTokenResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".IntrospectTokenResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}active\0\u{3}user_id\0\u{3}session_id\0\u{3}device_id\0\u{3}expires_at\0")
+  public static let protoMessageName: String = _protobuf_package + ".IntrospectTokenResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}active\0\u{3}user_id\0\u{3}session_id\0\u{3}device_id\0\u{3}expires_at\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -112,7 +112,7 @@ nonisolated extension Borderless_Identity_V1_IntrospectTokenResponse: SwiftProto
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if self.active != false {
       try visitor.visitSingularBoolField(value: self.active, fieldNumber: 1)
     }
@@ -131,7 +131,7 @@ nonisolated extension Borderless_Identity_V1_IntrospectTokenResponse: SwiftProto
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Identity_V1_IntrospectTokenResponse, rhs: Borderless_Identity_V1_IntrospectTokenResponse) -> Bool {
+  public static func ==(lhs: Borderless_Identity_V1_IntrospectTokenResponse, rhs: Borderless_Identity_V1_IntrospectTokenResponse) -> Bool {
     if lhs.active != rhs.active {return false}
     if lhs.userID != rhs.userID {return false}
     if lhs.sessionID != rhs.sessionID {return false}

@@ -27,7 +27,7 @@ func (f *fakeStore) ActiveScenario(context.Context, string, string, string) (str
 var fastLatency = LatencyProfile{Min: time.Millisecond, Max: 2 * time.Millisecond}
 
 func TestPayInAdapter_NoScenario_Succeeds(t *testing.T) {
-	a := &PayInAdapter{Registry: &fakeStore{}, Latency: fastLatency}
+	a := &PayInAdapter{Registry: &fakeStore{}, Latency: fastLatency, NoBaselineFailures: true}
 
 	result, err := a.InitiatePayIn(context.Background(), adapters.PayInRequest{PartnerID: "sepa_demo_bank", TransferID: "t1"})
 	if err != nil {
@@ -108,7 +108,7 @@ func TestPayInAdapter_ContextCancelled_ReturnsContextError(t *testing.T) {
 }
 
 func TestPayoutAdapter_NoScenario_Succeeds(t *testing.T) {
-	a := &PayoutAdapter{Registry: &fakeStore{}, Latency: fastLatency}
+	a := &PayoutAdapter{Registry: &fakeStore{}, Latency: fastLatency, NoBaselineFailures: true}
 
 	result, err := a.InitiatePayout(context.Background(), adapters.PayoutRequest{PartnerID: "telebirr", TransferID: "t7", RecipientRef: "+251900000000"})
 	if err != nil {

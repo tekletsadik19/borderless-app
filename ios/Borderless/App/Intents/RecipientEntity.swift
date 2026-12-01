@@ -36,9 +36,11 @@ struct RecipientQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async throws -> [RecipientEntity] {
-        await SiriBridge.shared.recipients()
-            .filter { $0.displayName.localizedStandardContains(string) || $0.resolvedName.localizedStandardContains(string) }
-            .map(RecipientEntity.init)
+        let all = await SiriBridge.shared.recipients()
+        let matches = all.filter { $0.displayName.localizedStandardContains(string) || $0.resolvedName.localizedStandardContains(string) }
+        // Nothing matched ("Mum" for a saved "Mom"): offer everyone, so Siri
+        // asks "which one?" instead of giving up.
+        return (matches.isEmpty ? all : matches).map(RecipientEntity.init)
     }
 
     func suggestedEntities() async throws -> [RecipientEntity] {

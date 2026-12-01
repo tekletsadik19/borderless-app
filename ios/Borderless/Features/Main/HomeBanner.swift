@@ -66,77 +66,117 @@ enum HomeBanner: Equatable {
     }
 }
 
+extension View {
+    /// The one card shape below Home's balance: a request, a freeze notice, a
+    /// prompt and an invite differ only in their fill and edge.
+    func homeCard(fill: Color = BColor.surface, border: Color = .clear) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: RoundedRectangle(cornerRadius: BRadius.lg))
+            .overlay(RoundedRectangle(cornerRadius: BRadius.lg).strokeBorder(border, lineWidth: 1))
+    }
+}
+
+/// The icon every Home card leads with: a tinted rounded square, so a
+/// verification prompt, a family request and an invite read as one family.
+struct HomeChip: View {
+    let icon: PhIcon
+    var weight: PhWeight = .regular
+    let tint: Color
+
+    var body: some View {
+        Ph(icon, weight, size: 22)
+            .foregroundStyle(tint)
+            .frame(width: 44, height: 44)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
+}
+
+/// What can wait below the balance is a quiet tap-anywhere row you can
+/// dismiss; what blocks sending is a full card with its own button.
 struct HomeBannerView: View {
     let banner: HomeBanner
-    /// One line (icon, title, action, dismiss) for promotions; the full card for what blocks sending.
-    var compact = false
     let onAction: (HomeAction) -> Void
     let onDismiss: () -> Void
 
     var body: some View {
-        if compact { compactBody } else { fullBody }
+        if banner.isDismissible { promo } else { blocking }
     }
 
-    private var compactBody: some View {
-        HStack(spacing: BSpacing.sm) {
-            Ph(icon, iconWeight, size: 20).foregroundStyle(tint).accessibilityHidden(true)
-            Text(title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary).lineLimit(2)
-            Spacer(minLength: BSpacing.xs)
-            if let cta {
-                Button { onAction(cta.action) } label: {
-                    Text(cta.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
-                        .frame(minHeight: 44).contentShape(Rectangle())
+    /// Verification: the one card with colour. Blue and confident, two small
+    /// chips for what is needed, one white button, and why it is safe.
+    @ViewBuilder private var blocking: some View {
+        if banner == .verificationNeeded {
+            VStack(alignment: .leading, spacing: BSpacing.sm) {
+                HStack(spacing: BSpacing.sm) {
+                    Ph(.shieldCheck, .fill, size: 18).foregroundStyle(.white)
+                        .frame(width: 36, height: 36).background(Color.white.opacity(0.18), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Verify your identity").bFont(.headline).foregroundStyle(BColor.onHero)
+                        Text("A photo of your ID and a quick selfie. Encrypted, and only used to verify you.")
+                            .bFont(.caption).foregroundStyle(BColor.onHeroMuted).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .buttonStyle(.plain)
+                if let cta {
+                    Button { onAction(cta.action) } label: {
+                        Text(cta.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accentEnd)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(Color.white, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .padding(BSpacing.sm + 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(BGradient.hero, in: RoundedRectangle(cornerRadius: BRadius.md))
+        } else {
+            HStack(alignment: .center, spacing: BSpacing.sm) {
+                HomeChip(icon: icon, weight: iconWeight, tint: tint)
+                texts
+            }
+            .padding(BSpacing.md)
+            .homeCard()
+        }
+    }
+
+    /// The close button sits over the corner, so the row keeps its full width
+    /// and the text leaves room for it instead of running under it.
+    private var promo: some View {
+        ZStack(alignment: .topTrailing) {
+            Button { if let cta { onAction(cta.action) } } label: {
+                HStack(alignment: .center, spacing: BSpacing.sm) {
+                    HomeChip(icon: icon, weight: iconWeight, tint: tint)
+                    texts
+                }
+                .padding(BSpacing.md)
+                .padding(.trailing, BSpacing.md)
+                .homeCard()
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(cta?.title ?? ""))
             Button(action: onDismiss) {
-                Ph(.x, .bold, size: 14).foregroundStyle(BColor.textSecondary)
+                Ph(.x, .bold, size: 12).foregroundStyle(BColor.textSecondary)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Dismiss"))
         }
-        // No filled shape: a quiet line, so it never competes with the balance.
-        .overlay(alignment: .top) { Rectangle().fill(BColor.separator).frame(height: 1) }
-        .overlay(alignment: .bottom) { Rectangle().fill(BColor.separator).frame(height: 1) }
     }
 
-    private var fullBody: some View {
-        HStack(alignment: .top, spacing: BSpacing.sm) {
-            Ph(icon, iconWeight, size: 24)
-                .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: BSpacing.xxs) {
-                Text(title).bFont(.headline).foregroundStyle(BColor.textPrimary)
-                Text(message).bFont(.callout).foregroundStyle(BColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let cta {
-                    Button { onAction(cta.action) } label: {
-                        Text(cta.title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.accent)
-                            .frame(minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Spacer(minLength: 0)
-            if banner.isDismissible {
-                Button(action: onDismiss) {
-                    Ph(.x, .bold, size: 14).foregroundStyle(BColor.textSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Dismiss"))
-            }
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: BSpacing.xxs) {
+            Text(title).bFont(.headline).foregroundStyle(BColor.textPrimary)
+            Text(message).bFont(.callout).foregroundStyle(BColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .cardStyle()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var icon: PhIcon {
         switch banner {
-        case .verificationNeeded: .identificationCard
+        case .verificationNeeded: .shieldCheck
         case .verificationPending: .clock
         case .campaign: .star
         case .invite: .users
@@ -151,7 +191,10 @@ struct HomeBannerView: View {
     }
 
     private var tint: Color {
-        if case .campaign = banner { BColor.gold } else { BColor.ink }
+        switch banner {
+        case .verificationPending, .campaign: BColor.gold
+        case .verificationNeeded, .invite: BColor.accent
+        }
     }
 
     private var title: LocalizedStringKey {

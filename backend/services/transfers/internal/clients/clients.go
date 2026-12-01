@@ -7,11 +7,16 @@ import (
 	"context"
 	"fmt"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 	"github.com/borderless/backend/services/transfers/internal/saga"
 )
 
@@ -80,22 +85,6 @@ type Partners struct {
 
 var _ saga.PartnersClient = Partners{}
 
-// InitiatePayIn implements saga.PartnersClient.
-func (c Partners) InitiatePayIn(ctx context.Context, idempotencyKey, transferID, partnerID string, amount saga.Money) (saga.PartnerResult, error) {
-	r, err := c.Client.InitiatePayIn(ctx, &partneradaptersv1.InitiatePayInRequest{
-		IdempotencyKey: idempotencyKey, TransferId: transferID, PartnerId: partnerID, Amount: toProto(amount),
-	})
-	if err != nil {
-		return saga.PartnerResult{}, err
-	}
-	return saga.PartnerResult{
-		ID:            r.GetPayInId(),
-		Succeeded:     r.GetStatus() == partneradaptersv1.PayInStatus_PAY_IN_STATUS_SETTLED,
-		FailureReason: r.GetFailureReason(),
-		Simulated:     r.GetSimulated(),
-	}, nil
-}
-
 // InitiatePayout implements saga.PartnersClient.
 func (c Partners) InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount saga.Money) (saga.PartnerResult, error) {
 	r, err := c.Client.InitiatePayout(ctx, &partneradaptersv1.InitiatePayoutRequest{
@@ -138,11 +127,43 @@ func (c Ledger) PostEntries(ctx context.Context, transactionID string, entries [
 		}
 		req.Entries = append(req.Entries, &ledgerv1.Entry{
 			AccountId: e.AccountID, AmountMinorUnits: e.Amount.AmountMinorUnits, Currency: e.Amount.Currency,
-			Direction: dir, IdempotencyKey: e.IdempotencyKey,
+			Direction: dir, IdempotencyKey: e.IdempotencyKey, RequireSufficientFunds: e.RequireSufficientFunds,
 		})
 	}
 	if _, err := c.Client.PostEntries(ctx, req); err != nil {
+		if status.Code(err) == codes.FailedPrecondition {
+			return fmt.Errorf("%w: %v", saga.ErrLedgerRefused, err)
+		}
 		return fmt.Errorf("post entries: %w", err)
 	}
 	return nil
+}
+
+// Wallet implements saga.WalletClient over the wallet service's gRPC port,
+// which is reachable only inside the cluster and trusts the x-user-id the
+// caller sets: the saga acts for the sender it was started for.
+type Wallet struct{ Client walletv1.WalletServiceClient }
+
+var _ saga.WalletClient = Wallet{}
+
+func asUser(ctx context.Context, userID string) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, "x-user-id", userID)
+}
+
+// Hold implements saga.WalletClient.
+func (c Wallet) Hold(ctx context.Context, userID, key string, amount saga.Money) (saga.WalletResult, error) {
+	r, err := c.Client.Debit(asUser(ctx, userID), &walletv1.DebitRequest{IdempotencyKey: key, Amount: toProto(amount)})
+	if err != nil {
+		return saga.WalletResult{}, err
+	}
+	return saga.WalletResult{Settled: r.GetStatus() == walletv1.MoveStatus_MOVE_STATUS_SETTLED, Reason: r.GetFailureReason()}, nil
+}
+
+// Release implements saga.WalletClient.
+func (c Wallet) Release(ctx context.Context, userID, key string, amount saga.Money) (saga.WalletResult, error) {
+	r, err := c.Client.Refund(asUser(ctx, userID), &walletv1.RefundRequest{IdempotencyKey: key, Amount: toProto(amount)})
+	if err != nil {
+		return saga.WalletResult{}, err
+	}
+	return saga.WalletResult{Settled: r.GetStatus() == walletv1.MoveStatus_MOVE_STATUS_SETTLED, Reason: r.GetFailureReason()}, nil
 }

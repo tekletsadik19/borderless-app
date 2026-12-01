@@ -16,28 +16,28 @@ import SwiftProtobuf
 /// very next request, not when the token's TTL runs out, so the
 /// authoritative answer needs a session/account lookup that only
 /// identity can perform. Internal service-to-service API only.
-internal protocol Borderless_Identity_V1_TokenIntrospectionServiceClientInterface: Sendable {
+public protocol Borderless_Identity_V1_TokenIntrospectionServiceClientInterface: Sendable {
 
     @available(iOS 13, *)
     func `introspectToken`(request: Borderless_Identity_V1_IntrospectTokenRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Identity_V1_IntrospectTokenResponse>
 }
 
 /// Concrete implementation of `Borderless_Identity_V1_TokenIntrospectionServiceClientInterface`.
-internal final class Borderless_Identity_V1_TokenIntrospectionServiceClient: Borderless_Identity_V1_TokenIntrospectionServiceClientInterface, Sendable {
+public final class Borderless_Identity_V1_TokenIntrospectionServiceClient: Borderless_Identity_V1_TokenIntrospectionServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `introspectToken`(request: Borderless_Identity_V1_IntrospectTokenRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_IntrospectTokenResponse> {
+    public func `introspectToken`(request: Borderless_Identity_V1_IntrospectTokenRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_IntrospectTokenResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.TokenIntrospectionService/IntrospectToken", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let introspectToken = Connect.MethodSpec(name: "IntrospectToken", service: "borderless.identity.v1.TokenIntrospectionService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let introspectToken = Connect.MethodSpec(name: "IntrospectToken", service: "borderless.identity.v1.TokenIntrospectionService", type: .unary)
         }
     }
 }

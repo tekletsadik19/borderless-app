@@ -1,0 +1,8 @@
+-- Local dev only. Runs once, on an empty postgres volume, so the services
+-- behind the Savings stack each get their own database.
+CREATE DATABASE ledger;
+CREATE DATABASE compliance;
+CREATE DATABASE partner_adapters;
+CREATE DATABASE savings;
+CREATE DATABASE wallet;
+CREATE DATABASE quotes_fx;

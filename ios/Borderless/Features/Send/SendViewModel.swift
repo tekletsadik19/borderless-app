@@ -15,29 +15,48 @@ struct SendDependencies {
     var chatPay: any ChatPayClient = StubChatPayClient(recipients: [])
     var card: any CardClient = StubCardClient(wallet: StubWalletClient())
     var membership: any MembershipClient = StubMembershipClient()
+    var savings: any SavingsClient = StubSavingsClient.demo()
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
-    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments) -> SendDependencies {
+    /// `wallet`, `savings`, `quotes` and `transfers` replace the simulated ones when
+    /// the app talks to the real services; the other clients that spend from the
+    /// wallet follow it. Real `quotes` and `transfers` only make sense together
+    /// with the real `wallet`, which is what the transfer is paid from.
+    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments, wallet realWallet: (any WalletClient)? = nil, savings realSavings: (any SavingsClient)? = nil, quotes realQuotes: (any QuotesClient)? = nil, transfers realTransfers: ((any RecipientsClient) -> any TransfersClient)? = nil) -> SendDependencies {
         let empty = arguments.contains("-EMPTY_STATE")
         let people = empty ? [] : StubRecipientsClient.demoRecipients
         // One gate for all of them: a freeze holds no matter which call is made.
         // The simulated server remembers a freeze across launches, like the real one would.
         let gate = AccountGate(frozen: UserDefaults.standard.bool(forKey: "accountFrozen"))
-        let wallet = StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate)
+        let wallet: any WalletClient = realWallet ?? StubWalletClient(seed: empty ? [] : StubWalletClient.demoBalances, gate: gate)
+        var history = StubTransfersClient.demoHistory(recipients: people)
+        var chatPeople = people
+        #if DEBUG
+        // Design review: -DEBUG_LIVE_TRANSFER puts a transfer in flight on Home
+        // (and drops the family request that would outrank it there).
+        if arguments.contains("-DEBUG_LIVE_TRANSFER"), let first = people.first {
+            chatPeople = []
+            let quote = StubQuotesClient.compute(send: .eur(20_000))
+            history.append(Transfer(id: "demo-live", status: .payoutPending, send: .eur(20_000), receive: quote.receive, recipientName: first.displayName, createdAt: Date()))
+        }
+        #endif
         let membershipGate = MembershipGate()
+        let recipients = StubRecipientsClient(seed: people)
         return SendDependencies(
-            quotes: StubQuotesClient(membership: membershipGate),
-            recipients: StubRecipientsClient(seed: people),
-            transfers: StubTransfersClient(seed: StubTransfersClient.demoHistory(recipients: people), gate: gate),
+            quotes: realQuotes ?? StubQuotesClient(membership: membershipGate),
+            recipients: recipients,
+            transfers: realTransfers?(recipients) ?? StubTransfersClient(seed: history, gate: gate),
             wallet: wallet,
             security: StubAccountSecurityClient(gate: gate),
             split: StubSplitClient(gate: gate),
             pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate),
             bills: StubBillPayClient(gate: gate),
-            chatPay: StubChatPayClient(recipients: people),
+            chatPay: StubChatPayClient(recipients: chatPeople),
             card: StubCardClient(wallet: wallet),
-            membership: StubMembershipClient(gate: membershipGate)
+            membership: StubMembershipClient(gate: membershipGate),
+            // -DEBUG_SAVINGS_EMPTY: a funded wallet with nothing in Savings yet (the invitation card).
+            savings: realSavings ?? (empty || arguments.contains("-DEBUG_SAVINGS_EMPTY") ? StubSavingsClient(gate: gate) : StubSavingsClient.demo(gate: gate))
         )
     }
 }
@@ -54,7 +73,8 @@ final class SendViewModel {
     /// Every transfer, newest first: history from the server plus any sent
     /// this session, kept live while one is in flight.
     private(set) var transfers: [Transfer] = []
-    private var historyLoaded = false
+    /// False until the history has answered once, so Home can tell "still loading" from "no transfers".
+    private(set) var historyLoaded = false
 
     /// Top-ups, conversions and refunds, newest first (#24).
     private(set) var walletEntries: [WalletEntry] = []
@@ -74,11 +94,28 @@ final class SendViewModel {
         }
     }
 
+    /// Stops a transfer from outside the Send flow: the Live Activity's Cancel
+    /// button. Only works until payout starts; true when it was stopped.
+    @discardableResult
+    func cancelFromOutside(transferID: String) async -> Bool {
+        await loadHistoryIfNeeded()
+        guard let transfer = transfers.first(where: { $0.id == transferID }), transfer.status.canCancel else { return false }
+        let result = await attempt(TransferError.network) { try await self.deps.transfers.cancel(transfer) }
+        guard case .success(let cancelled) = result else { return false }
+        upsert(cancelled)
+        await settleRefund(cancelled)
+        await notifier.transferChanged(cancelled)
+        // Keep the tracker in step if the flow is open on this transfer.
+        if state.transfer?.id == cancelled.id { send(.transferCancelled(result)) }
+        return true
+    }
+
     /// A transfer paid from the balance that ends refunded or cancelled gets
     /// its money back. The reference makes a repeat harmless.
     private func settleRefund(_ transfer: Transfer) async {
         guard transfer.payIn == .wallet, transfer.status == .refunded || transfer.status == .cancelled else { return }
-        try? await deps.wallet.refund(transfer.send, reference: "refund-\(transfer.id)")
+        // A server that funds transfers from the wallet gives the money back itself: just show it.
+        if !deps.transfers.settlesWalletItself { try? await deps.wallet.refund(transfer.send, reference: "refund-\(transfer.id)") }
         await loadBalances()
     }
 
@@ -90,6 +127,8 @@ final class SendViewModel {
     init(deps: SendDependencies, state: SendState = SendState(), notifier: any TransferNotifier = NoopTransferNotifier(), now: @escaping @Sendable () -> Date = Date.init) {
         self.deps = deps
         self.notifier = notifier
+        var state = state
+        state.walletOnly = deps.transfers.settlesWalletItself
         self.state = state
         self.now = now
         #if DEBUG
@@ -127,6 +166,7 @@ final class SendViewModel {
     var splitClient: any SplitClient { deps.split }
     var potClient: any FamilyPotClient { deps.pot }
     var billsClient: any BillPayClient { deps.bills }
+    var savingsClient: any SavingsClient { deps.savings }
     var chatPayClient: any ChatPayClient { deps.chatPay }
     var transfersClient: any TransfersClient { deps.transfers }
     var cardClient: any CardClient { deps.card }
@@ -169,6 +209,7 @@ final class SendViewModel {
         fresh.balances = state.balances
         fresh.balancesLoaded = state.balancesLoaded
         fresh.sentBefore = state.sentBefore
+        fresh.walletOnly = state.walletOnly
         state = fresh
     }
 
@@ -211,7 +252,8 @@ final class SendViewModel {
             _ = await notifier.requestPermissionIfNeeded()
             // Paid from a balance: take it out now, then show the new figure.
             if transfer.payIn == .wallet {
-                try? await deps.wallet.debit(transfer.send, reference: transfer.id)
+                // A server that funds transfers itself has already taken the money: just show it.
+                if !deps.transfers.settlesWalletItself { try? await deps.wallet.debit(transfer.send, reference: transfer.id) }
                 await loadBalances()
             }
             tracking?.cancel()
@@ -220,6 +262,8 @@ final class SendViewModel {
                 for await update in self.deps.transfers.updates(for: transfer) {
                     self.upsert(update)
                     await self.settleRefund(update)
+                    // The server moves the money as the transfer goes: a failure gives it back.
+                    if self.deps.transfers.settlesWalletItself { await self.loadBalances() }
                     await self.notifier.transferChanged(update)
                     self.send(.transferUpdated(update))
                 }

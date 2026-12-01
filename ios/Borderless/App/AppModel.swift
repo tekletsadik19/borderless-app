@@ -82,6 +82,9 @@ final class AppModel {
         return send.state.recipients
     }
 
+    /// True when a session exists, even before `start()` has run.
+    func hasSessionForSystem() async -> Bool { session != nil || store.load() != nil }
+
     func start() async {
         guard phase == .launching else { return }
         // Deliberately no artificial delay: launch is as fast as the Keychain read.
@@ -114,6 +117,14 @@ final class AppModel {
         case .cancelled, .unavailable:
             unlockFailed = true
         }
+    }
+
+    /// Asks the person to confirm moving their own money, with Face ID or the
+    /// device passcode, when they have turned that on. With it off there is
+    /// nothing to ask, the same as the rest of the app.
+    func confirmMoneyMove(reason: String) async -> Bool {
+        guard session?.biometricsEnabled == true else { return true }
+        return await biometrics.authenticate(reason: reason) == .success
     }
 
     func changeLanguage(_ new: AppLanguage) {

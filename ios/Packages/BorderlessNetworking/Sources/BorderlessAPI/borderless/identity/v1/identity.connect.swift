@@ -18,7 +18,7 @@ import SwiftProtobuf
 /// interceptor verifies; it does not itself gate access to money
 /// operations — RunComplianceCheck and the ledger's own authorization
 /// do that.
-internal protocol Borderless_Identity_V1_IdentityServiceClientInterface: Sendable {
+public protocol Borderless_Identity_V1_IdentityServiceClientInterface: Sendable {
 
     /// RequestOtp starts sign-up or login by sending a one-time code to
     /// the given phone number or email.
@@ -54,6 +54,14 @@ internal protocol Borderless_Identity_V1_IdentityServiceClientInterface: Sendabl
     /// device assertion (see RegisterDevice) and issues a session.
     @available(iOS 13, *)
     func `login`(request: Borderless_Identity_V1_LoginRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Identity_V1_LoginResponse>
+
+    /// ChangePin changes the PIN of a signed-in user. The current PIN is
+    /// verified server-side and counts toward the same lockout as login.
+    /// Every other session ends; the caller's own session continues. Needs
+    /// a bearer token. Wrong/locked/weak outcomes are in the response, not
+    /// errors, so the app can show attempts left and the lockout time.
+    @available(iOS 13, *)
+    func `changePin`(request: Borderless_Identity_V1_ChangePinRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Identity_V1_ChangePinResponse>
 
     /// CreateLoginChallenge issues a single-use, short-lived random
     /// challenge the device must sign with its hardware-backed key to log
@@ -95,87 +103,93 @@ internal protocol Borderless_Identity_V1_IdentityServiceClientInterface: Sendabl
 }
 
 /// Concrete implementation of `Borderless_Identity_V1_IdentityServiceClientInterface`.
-internal final class Borderless_Identity_V1_IdentityServiceClient: Borderless_Identity_V1_IdentityServiceClientInterface, Sendable {
+public final class Borderless_Identity_V1_IdentityServiceClient: Borderless_Identity_V1_IdentityServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `requestOtp`(request: Borderless_Identity_V1_RequestOtpRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RequestOtpResponse> {
+    public func `requestOtp`(request: Borderless_Identity_V1_RequestOtpRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RequestOtpResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/RequestOtp", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `verifyOtp`(request: Borderless_Identity_V1_VerifyOtpRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_VerifyOtpResponse> {
+    public func `verifyOtp`(request: Borderless_Identity_V1_VerifyOtpRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_VerifyOtpResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/VerifyOtp", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `verifyAppleIdentity`(request: Borderless_Identity_V1_VerifyAppleIdentityRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_VerifyAppleIdentityResponse> {
+    public func `verifyAppleIdentity`(request: Borderless_Identity_V1_VerifyAppleIdentityRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_VerifyAppleIdentityResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/VerifyAppleIdentity", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `resetPin`(request: Borderless_Identity_V1_ResetPinRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_ResetPinResponse> {
+    public func `resetPin`(request: Borderless_Identity_V1_ResetPinRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_ResetPinResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/ResetPin", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `setPin`(request: Borderless_Identity_V1_SetPinRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_SetPinResponse> {
+    public func `setPin`(request: Borderless_Identity_V1_SetPinRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_SetPinResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/SetPin", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `login`(request: Borderless_Identity_V1_LoginRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_LoginResponse> {
+    public func `login`(request: Borderless_Identity_V1_LoginRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_LoginResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/Login", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `createLoginChallenge`(request: Borderless_Identity_V1_CreateLoginChallengeRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_CreateLoginChallengeResponse> {
+    public func `changePin`(request: Borderless_Identity_V1_ChangePinRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_ChangePinResponse> {
+        return await self.client.unary(path: "/borderless.identity.v1.IdentityService/ChangePin", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `createLoginChallenge`(request: Borderless_Identity_V1_CreateLoginChallengeRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_CreateLoginChallengeResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/CreateLoginChallenge", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `refreshToken`(request: Borderless_Identity_V1_RefreshTokenRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RefreshTokenResponse> {
+    public func `refreshToken`(request: Borderless_Identity_V1_RefreshTokenRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RefreshTokenResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/RefreshToken", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `registerDevice`(request: Borderless_Identity_V1_RegisterDeviceRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RegisterDeviceResponse> {
+    public func `registerDevice`(request: Borderless_Identity_V1_RegisterDeviceRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RegisterDeviceResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/RegisterDevice", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `listDevices`(request: Borderless_Identity_V1_ListDevicesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_ListDevicesResponse> {
+    public func `listDevices`(request: Borderless_Identity_V1_ListDevicesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_ListDevicesResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/ListDevices", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `revokeDevice`(request: Borderless_Identity_V1_RevokeDeviceRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RevokeDeviceResponse> {
+    public func `revokeDevice`(request: Borderless_Identity_V1_RevokeDeviceRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_RevokeDeviceResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/RevokeDevice", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `freezeAccount`(request: Borderless_Identity_V1_FreezeAccountRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_FreezeAccountResponse> {
+    public func `freezeAccount`(request: Borderless_Identity_V1_FreezeAccountRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Identity_V1_FreezeAccountResponse> {
         return await self.client.unary(path: "/borderless.identity.v1.IdentityService/FreezeAccount", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let requestOtp = Connect.MethodSpec(name: "RequestOtp", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let verifyOtp = Connect.MethodSpec(name: "VerifyOtp", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let verifyAppleIdentity = Connect.MethodSpec(name: "VerifyAppleIdentity", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let resetPin = Connect.MethodSpec(name: "ResetPin", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let setPin = Connect.MethodSpec(name: "SetPin", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let login = Connect.MethodSpec(name: "Login", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let createLoginChallenge = Connect.MethodSpec(name: "CreateLoginChallenge", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let refreshToken = Connect.MethodSpec(name: "RefreshToken", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let registerDevice = Connect.MethodSpec(name: "RegisterDevice", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let listDevices = Connect.MethodSpec(name: "ListDevices", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let revokeDevice = Connect.MethodSpec(name: "RevokeDevice", service: "borderless.identity.v1.IdentityService", type: .unary)
-            internal static let freezeAccount = Connect.MethodSpec(name: "FreezeAccount", service: "borderless.identity.v1.IdentityService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let requestOtp = Connect.MethodSpec(name: "RequestOtp", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let verifyOtp = Connect.MethodSpec(name: "VerifyOtp", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let verifyAppleIdentity = Connect.MethodSpec(name: "VerifyAppleIdentity", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let resetPin = Connect.MethodSpec(name: "ResetPin", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let setPin = Connect.MethodSpec(name: "SetPin", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let login = Connect.MethodSpec(name: "Login", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let changePin = Connect.MethodSpec(name: "ChangePin", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let createLoginChallenge = Connect.MethodSpec(name: "CreateLoginChallenge", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let refreshToken = Connect.MethodSpec(name: "RefreshToken", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let registerDevice = Connect.MethodSpec(name: "RegisterDevice", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let listDevices = Connect.MethodSpec(name: "ListDevices", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let revokeDevice = Connect.MethodSpec(name: "RevokeDevice", service: "borderless.identity.v1.IdentityService", type: .unary)
+            public static let freezeAccount = Connect.MethodSpec(name: "FreezeAccount", service: "borderless.identity.v1.IdentityService", type: .unary)
         }
     }
 }

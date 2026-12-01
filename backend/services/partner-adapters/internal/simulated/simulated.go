@@ -58,12 +58,19 @@ var (
 	ErrDeclined           = errors.New("simulated: declined")
 )
 
-// resolveOutcome runs the shared "should this call fail, and how long
-// should it take" logic every simulated adapter uses: check for a
-// forced scenario first, fall back to the baseline failure rate, and
-// always simulate latency before returning (respecting context
-// cancellation).
-func resolveOutcome(ctx context.Context, resolver registry.Store, capability, partnerID, targetRef string, latency LatencyProfile) error {
+func baselineRate(disabled bool) float64 {
+	if disabled {
+		return 0
+	}
+	return BaselineFailureRate
+}
+
+// resolveOutcomeRate runs the shared "should this call fail, and how long
+// should it take" logic every simulated adapter uses: check for a forced
+// scenario first, fall back to failureRate (the baseline random failure;
+// 0 disables it), and always simulate latency before returning
+// (respecting context cancellation).
+func resolveOutcomeRate(ctx context.Context, resolver registry.Store, capability, partnerID, targetRef string, latency LatencyProfile, failureRate float64) error {
 	scenario, forced, err := resolver.ActiveScenario(ctx, capability, partnerID, targetRef)
 	if err != nil {
 		return err
@@ -92,7 +99,7 @@ func resolveOutcome(ctx context.Context, resolver registry.Store, capability, pa
 		return err
 	}
 
-	if !forced && rand.Float64() < BaselineFailureRate { //nolint:gosec // simulator, not a security-relevant RNG use
+	if !forced && rand.Float64() < failureRate { // #nosec G404 -- simulator, not a security-relevant RNG use
 		return ErrPartnerUnreachable
 	}
 
@@ -104,7 +111,7 @@ func randomDuration(p LatencyProfile) time.Duration {
 		return p.Min
 	}
 	span := p.Max - p.Min
-	return p.Min + time.Duration(rand.Int64N(int64(span))) //nolint:gosec // simulator, not a security-relevant RNG use
+	return p.Min + time.Duration(rand.Int64N(int64(span))) // #nosec G404 -- simulator, not a security-relevant RNG use
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) error {
@@ -122,6 +129,9 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 type PayInAdapter struct {
 	Registry registry.Store
 	Latency  LatencyProfile
+	// NoBaselineFailures turns off the random BaselineFailureRate, so only
+	// a forced scenario can fail a call. For tests that must be deterministic.
+	NoBaselineFailures bool
 }
 
 // NewPayInAdapter returns a PayInAdapter with DefaultLatency.
@@ -133,7 +143,7 @@ var _ adapters.PayInAdapter = (*PayInAdapter)(nil)
 
 // InitiatePayIn simulates collecting funds from the sender.
 func (a *PayInAdapter) InitiatePayIn(ctx context.Context, req adapters.PayInRequest) (adapters.PayInResult, error) {
-	err := resolveOutcome(ctx, a.Registry, registry.CapabilityPayIn, req.PartnerID, req.TransferID, a.Latency)
+	err := resolveOutcomeRate(ctx, a.Registry, registry.CapabilityPayIn, req.PartnerID, req.TransferID, a.Latency, baselineRate(a.NoBaselineFailures))
 
 	// A real partner would hand back their own transaction reference; a
 	// simulated one mints an equivalent-shaped ID.
@@ -162,6 +172,8 @@ func (a *PayInAdapter) GetPayInStatus(_ context.Context, _ string) (adapters.Pay
 type PayoutAdapter struct {
 	Registry registry.Store
 	Latency  LatencyProfile
+	// NoBaselineFailures: see PayInAdapter.
+	NoBaselineFailures bool
 }
 
 // NewPayoutAdapter returns a PayoutAdapter with DefaultLatency.
@@ -173,7 +185,7 @@ var _ adapters.PayoutAdapter = (*PayoutAdapter)(nil)
 
 // InitiatePayout simulates delivering funds to the recipient.
 func (a *PayoutAdapter) InitiatePayout(ctx context.Context, req adapters.PayoutRequest) (adapters.PayoutResult, error) {
-	err := resolveOutcome(ctx, a.Registry, registry.CapabilityPayout, req.PartnerID, req.RecipientRef, a.Latency)
+	err := resolveOutcomeRate(ctx, a.Registry, registry.CapabilityPayout, req.PartnerID, req.RecipientRef, a.Latency, baselineRate(a.NoBaselineFailures))
 
 	result := adapters.PayoutResult{PayoutID: uuid.NewString(), Simulated: true}
 	switch {

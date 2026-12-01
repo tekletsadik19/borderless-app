@@ -202,12 +202,14 @@ struct WalletEntryRow: View {
 
     private var inbound: Bool {
         if case .conversion = entry.kind { return false }
+        if case .savings(.deposited) = entry.kind { return false }
         return true
     }
 
     private var amount: String {
         switch entry.kind {
         case .conversion(let to): "\(to.formatted(in: locale))"
+        case .savings(.deposited): "-" + entry.money.formatted(in: locale)
         default: "+" + entry.money.formatted(in: locale)
         }
     }
@@ -217,6 +219,7 @@ struct WalletEntryRow: View {
         case .topUp(let method): method == .bank ? .shieldCheck : .creditCard
         case .conversion: .globe
         case .refund: .arrowUUpLeft
+        case .savings: .piggyBank
         }
     }
 
@@ -226,6 +229,8 @@ struct WalletEntryRow: View {
         case .topUp(.card): "Added by card"
         case .conversion: "Converted \(entry.money.formatted(in: locale))"
         case .refund: "Refund to your balance"
+        case .savings(.deposited): "Moved to Savings"
+        case .savings(.withdrawn): "Withdrawn from Savings"
         }
     }
 }
@@ -291,9 +296,20 @@ struct TransferDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var answering = false
 
+    /// A plain-text receipt, for Messages or Mail.
+    private var shareText: String {
+        "Borderless receipt: \(transfer.send.formatted(in: locale)) sent, \(transfer.receive.formatted(in: locale)) to \(transfer.recipientName). Reference \(String(transfer.id.prefix(8)).uppercased())."
+    }
+
     var body: some View {
         VStack(spacing: BSpacing.lg) {
             HStack {
+                ShareLink(item: shareText) {
+                    Ph(.paperPlaneTilt, .bold, size: 18).foregroundStyle(BColor.textPrimary)
+                        .frame(width: BSize.avatar, height: BSize.avatar)
+                        .background(BColor.surface, in: Circle())
+                }
+                .accessibilityLabel(Text("Share receipt"))
                 Spacer()
                 Button { dismiss() } label: {
                     Ph(.x, .bold, size: 18).foregroundStyle(BColor.textPrimary)

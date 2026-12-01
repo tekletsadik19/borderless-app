@@ -68,3 +68,12 @@ func Migrate(pool *pgxpool.Pool) error {
 
 	return nil
 }
+
+// MutableTables lists the tables this service updates; the runtime
+// database role is granted UPDATE on these and only SELECT and INSERT on
+// everything else (see libs/pgaccess). Keep it exact: the integration tests
+// can run as that role, so a missing table fails CI rather than staging.
+//
+// every table: sessions, tokens, OTPs, devices and the user row are
+// all state that changes as people sign in and out.
+var MutableTables = []string{"users", "otp_requests", "pre_auth_tokens", "sessions", "refresh_tokens", "devices", "login_challenges"}

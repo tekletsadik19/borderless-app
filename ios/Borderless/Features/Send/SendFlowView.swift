@@ -9,21 +9,33 @@ struct SendFlowView: View {
 
     var body: some View {
         let state = model.state
+        GeometryReader { proxy in
+            content(state, wide: proxy.size.width >= SendLayout.twoPaneWidth)
+        }
+        .background(BColor.background.ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.2), value: state.step)
+        .duoFrameForReview()
+    }
+
+    private func content(_ state: SendState, wide: Bool) -> some View {
         VStack(spacing: 0) {
             topBar(state)
             Group {
                 switch state.step {
+                case .amount where wide:
+                    HStack(spacing: 0) {
+                        RecipientSidebar(model: model).frame(maxWidth: .infinity)
+                        Rectangle().fill(BColor.separator).frame(width: 1)
+                        AmountView(model: model).frame(maxWidth: .infinity)
+                    }
                 case .amount: AmountView(model: model)
                 case .recipients: RecipientsView(model: model)
                 case .addRecipient: AddRecipientView(model: model)
-                case .details: DetailsView(model: model)
                 case .review: ReviewView(model: model)
                 case .tracking: TrackerView(model: model, onDone: onClose)
                 }
             }
         }
-        .background(BColor.background.ignoresSafeArea())
-        .animation(.easeInOut(duration: 0.2), value: state.step)
     }
 
     private func topBar(_ state: SendState) -> some View {
@@ -39,8 +51,30 @@ struct SendFlowView: View {
             .accessibilityLabel(Text(state.step == .amount || state.step == .tracking ? "Close" : "Back"))
             .padding(.leading, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin - 16)
             Spacer()
+            if let index = state.step.progressIndex {
+                HStack(spacing: 4) {
+                    ForEach(0..<3, id: \.self) { i in
+                        Capsule().fill(i <= index ? BColor.accent : BColor.separator).frame(width: 28, height: 4)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Step \(index + 1) of 3"))
+                .padding(.trailing, ScreenScaffold<EmptyView, EmptyView>.horizontalMargin)
+            }
         }
         .frame(height: BSize.topBar)
+    }
+}
+
+extension SendState.Step {
+    /// Position in the three-part flow: amount, recipient, review.
+    var progressIndex: Int? {
+        switch self {
+        case .amount: 0
+        case .recipients, .addRecipient: 1
+        case .review: 2
+        case .tracking: nil
+        }
     }
 }
 

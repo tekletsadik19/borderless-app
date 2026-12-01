@@ -25,8 +25,9 @@ internal/quotes/      domain logic, no DB dependency:
                        underlying rate moves before the lock expires
                        (unit-tested explicitly).
 internal/postgres/
-  migrations/*.sql       rates (one admin-settable row per currency
-                       pair, seeded with an initial EUR/ETB rate) and
+  migrations/*.sql       rates (append-only admin-set rate history per
+                       currency pair, seeded with an initial EUR/ETB
+                       rate; the newest row is the current rate) and
                        quotes (the snapshot + locked/expires_at state)
   rate_store.go           quotes.RateSource implementation + UpdateRate
   quote_store.go          quotes.Store implementation. Lock is a single
@@ -39,8 +40,10 @@ internal/server/        gRPC surface over internal/quotes.Service
 ## Why the rate is admin-settable, not a live market-data feed
 
 This issue's scope is the quote/lock mechanics, not a market-data
-integration. `rates` is a one-row-per-pair table anyone with DB access
-can update (`RateStore.UpdateRate`, no RPC yet); wiring in a real feed
+integration. `rates` is an append-only history per pair: setting a rate
+(`RateStore.UpdateRate`, no RPC yet) inserts a row, the current rate is
+the newest row, and the database refuses `UPDATE`/`DELETE`, so the rate
+in force at any past moment stays recoverable; wiring in a real feed
 later is a change to what calls `UpdateRate` and how often, not to the
 schema or to `internal/quotes`' logic.
 

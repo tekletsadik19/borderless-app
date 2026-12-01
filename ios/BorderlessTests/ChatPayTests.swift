@@ -62,7 +62,6 @@ final class ChatPayTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(200)) // rate lock
         model.send(.purposeSelected(.family))
         model.send(.payInSelected(.wallet))
-        model.send(.continueFromDetails)
         model.send(.acknowledgeRisk(true))
         model.send(.confirmSend)
         try? await Task.sleep(for: .milliseconds(600)) // create transfer + post card

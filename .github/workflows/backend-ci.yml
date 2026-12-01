@@ -22,7 +22,9 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_PASSWORD: postgres
+          # Throwaway container on the runner: no password at all, so CI
+          # carries no credential-shaped strings for scanners to flag.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: ledger
         ports:
           - 5432:5432
@@ -32,17 +34,19 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      LEDGER_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/ledger?sslmode=disable"
-      PARTNER_ADAPTERS_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/partner_adapters?sslmode=disable"
-      QUOTES_FX_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/quotes_fx?sslmode=disable"
-      COMPLIANCE_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/compliance?sslmode=disable"
-      IDENTITY_AUTH_TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/identity_auth?sslmode=disable"
+      LEDGER_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/ledger?sslmode=disable"
+      PARTNER_ADAPTERS_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/partner_adapters?sslmode=disable"
+      QUOTES_FX_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/quotes_fx?sslmode=disable"
+      COMPLIANCE_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/compliance?sslmode=disable"
+      IDENTITY_AUTH_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/identity_auth?sslmode=disable"
+      SAVINGS_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/savings?sslmode=disable"
+      WALLET_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/wallet?sslmode=disable"
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version: "1.26.11"
           cache-dependency-path: |
             backend/libs/go.sum
             backend/gen/go/go.sum
@@ -53,10 +57,12 @@ jobs:
       # on the same instance for their integration tests.
       - name: create additional test databases
         run: |
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE quotes_fx;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE compliance;"
-          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE identity_auth;"
+          psql -h localhost -U postgres -c "CREATE DATABASE partner_adapters;"
+          psql -h localhost -U postgres -c "CREATE DATABASE quotes_fx;"
+          psql -h localhost -U postgres -c "CREATE DATABASE compliance;"
+          psql -h localhost -U postgres -c "CREATE DATABASE identity_auth;"
+          psql -h localhost -U postgres -c "CREATE DATABASE savings;"
+          psql -h localhost -U postgres -c "CREATE DATABASE wallet;"
 
       # go.work's root has no module of its own, so plain "./..." from
       # backend/ doesn't resolve — expand each workspace module's dir.
@@ -72,13 +78,63 @@ jobs:
         working-directory: backend
         run: go test -race -cover $(go list -m -f '{{.Dir}}' | sed 's#$#/...#')
 
+      # The same database tests again, but every connection runs as the
+      # restricted role a service has in staging (libs/pgaccess): SELECT and
+      # INSERT everywhere, UPDATE only on each service's MutableTables. A
+      # query that needs more fails here, not in staging.
+      - name: go test (database as the restricted runtime role)
+        working-directory: backend
+        env:
+          BORDERLESS_TEST_AS_RUNTIME_ROLE: "1"
+          PGACCESS_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/postgres?sslmode=disable"
+        run: |
+          go test -race -count=1 ./libs/pgaccess/...
+          for service in compliance identity-auth ledger partner-adapters quotes-fx savings wallet; do
+            (cd "services/${service}" && go test -race -count=1 ./internal/postgres/)
+          done
+
+  # A migration that has merged may already have run against a real
+  # database, where golang-migrate will never run it again — editing,
+  # renaming, or deleting it makes environments silently diverge.
+  # Schema changes are always a new, higher-numbered migration.
+  migrations-immutable:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: merged migrations are never edited, renamed, or deleted
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-status --diff-filter=MDRT "origin/${BASE_REF}...HEAD" -- \
+            'backend/services/*/internal/postgres/migrations/*.sql')
+          if [ -n "$changed" ]; then
+            echo "These migrations already exist on ${BASE_REF} and must not change:"
+            echo "$changed"
+            echo "Add a new, higher-numbered migration instead."
+            exit 1
+          fi
+
+  # Both overlays must render, and staging must contain nothing mutable
+  # or local-only: no unpinned image, no dev Postgres, no dev secrets.
+  k8s-manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: dev overlay renders
+        run: kubectl kustomize backend/infra/k8s/overlays/dev > /dev/null
+      - name: staging overlay is immutable and free of local-only content
+        run: backend/infra/k8s/check-staging.sh
+
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version: "1.26.11"
       - name: install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
       # go.work's root has no module of its own, so plain "./..." from
@@ -97,7 +153,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version: "1.26.11"
       - name: install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
       - name: govulncheck (libs)
@@ -137,6 +193,10 @@ jobs:
         working-directory: backend/services/identity-auth
         run: govulncheck ./...
         continue-on-error: true
+      - name: govulncheck (savings)
+        working-directory: backend/services/savings
+        run: govulncheck ./...
+        continue-on-error: true
       - name: govulncheck (gen/go)
         working-directory: backend/gen/go
         run: govulncheck ./...
@@ -158,11 +218,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version: "1.26.11"
       - name: gosec
         uses: securego/gosec@master
         with:
-          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/... ./backend/services/quotes-fx/... ./backend/services/compliance/... ./backend/services/identity-auth/..."
+          args: "-fmt sarif -out gosec-results.sarif ./backend/libs/... ./backend/services/service-template/... ./backend/services/ledger/... ./backend/services/transfers/... ./backend/services/partner-adapters/... ./backend/services/quotes-fx/... ./backend/services/compliance/... ./backend/services/identity-auth/... ./backend/services/savings/..."
       - name: upload SARIF to code scanning
         uses: github/codeql-action/upload-sarif@v4
         if: always()

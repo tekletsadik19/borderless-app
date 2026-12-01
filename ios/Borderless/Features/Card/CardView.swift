@@ -3,97 +3,149 @@ import BorderlessUI
 import SwiftUI
 
 /// The Borderless Card (#42): spends straight from a wallet balance at the
-/// mid-market rate, the retention mechanic Wise and Revolut both anchor on.
-/// Phase 3 per the briefing — behind its own feature flag, built against
-/// the simulator until a card-issuing partner is signed.
+/// mid-market rate. Behind its own feature flag, built against the simulator
+/// until a card-issuing partner is signed.
 struct CardView: View {
     let model: CardViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: BSpacing.lg) {
-                    if let card = model.card {
-                        cardArt(card)
-                        controls(card)
-                        transactionsSection
-                    } else {
-                        emptyState
-                    }
-                }
-                .padding(.horizontal, BSpacing.lg)
-                .padding(.vertical, BSpacing.lg)
+        ServicePage(
+            title: "Card",
+            subtitle: model.card == nil ? "Spend straight from your wallet balance, at the same rate you send at." : nil,
+            onBack: { dismiss() }
+        ) {
+            if let card = model.card {
+                cardArt(card)
+                actions(card)
+                activity
+            } else if model.isLoading {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+            } else {
+                ServiceEmpty(icon: .creditCard, title: "Get your Borderless Card", message: "No monthly fee. Pay in shops and online from the money you already hold.")
             }
-            .background(BColor.background)
-            .navigationTitle(Text("Card"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+        } footer: {
+            if model.card == nil && !model.isLoading {
+                PrimaryButton("Get the card") { Task { await model.issue() } }
             }
         }
         .task { await model.load() }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: BSpacing.md) {
-            Ph(.creditCard, .fill, size: 48).foregroundStyle(BColor.accent)
-            VStack(spacing: BSpacing.xs) {
-                Text("Get your Borderless Card").bFont(.title).foregroundStyle(BColor.textPrimary)
-                Text("Spend straight from your wallet balance, at the same rate you send at.")
-                    .bFont(.body).foregroundStyle(BColor.textSecondary).multilineTextAlignment(.center)
-            }
-            PrimaryButton("Get the card", isLoading: model.isLoading) { Task { await model.issue() } }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, BSpacing.xl)
-    }
+    // MARK: The card
 
+    /// Deep navy with a single soft highlight. Nothing is drawn that a real
+    /// card would not have: the name, the currency, a chip, the last four, the expiry.
     private func cardArt(_ card: BorderlessCard) -> some View {
-        VStack(alignment: .leading, spacing: BSpacing.lg) {
-            HStack {
-                Text("Borderless").bFont(.headline).foregroundStyle(BColor.onAccent)
+        let frozen = card.isFrozen
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                Text("Borderless").bFont(.headline).foregroundStyle(.white)
                 Spacer()
-                Ph(.creditCard, .fill, size: 22).foregroundStyle(BColor.onAccent)
+                Text(verbatim: card.currency.code).bFont(.caption, weight: .semibold).foregroundStyle(.white.opacity(0.75))
             }
-            Spacer(minLength: BSpacing.lg)
-            Text(verbatim: "•••• •••• •••• \(card.last4)").bFont(.title).monospacedDigit().foregroundStyle(BColor.onAccent)
-            HStack {
-                Text(verbatim: String(format: "%02d/%02d", card.expiryMonth, card.expiryYear % 100))
-                    .bFont(.callout).monospacedDigit().foregroundStyle(BColor.onAccent.opacity(0.85))
+            Spacer(minLength: 0)
+            chip
+            Spacer(minLength: 0)
+            HStack(alignment: .lastTextBaseline, spacing: BSpacing.sm) {
+                HStack(spacing: 5) { ForEach(0..<4, id: \.self) { _ in Circle().fill(.white.opacity(0.85)).frame(width: 6, height: 6) } }
+                    .padding(.bottom, 5)
+                Text(verbatim: card.last4).bFont(.title).monospacedDigit().foregroundStyle(.white)
                 Spacer()
-                Text(verbatim: card.currency.code).bFont(.callout, weight: .semibold).foregroundStyle(BColor.onAccent)
+                Text(verbatim: String(format: "%02d/%02d", card.expiryMonth, card.expiryYear % 100))
+                    .bFont(.callout).monospacedDigit().foregroundStyle(.white.opacity(0.75))
             }
         }
         .padding(BSpacing.lg)
-        .frame(height: 200)
-        .background(card.isFrozen ? AnyShapeStyle(BColor.textSecondary) : AnyShapeStyle(BGradient.hero), in: RoundedRectangle(cornerRadius: BRadius.lg))
-        .opacity(card.isFrozen ? 0.7 : 1)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Borderless Card ending \(card.last4), \(card.isFrozen ? "frozen" : "active")"))
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1.586, contentMode: .fit)
+        .background {
+            let colors: [Color] = frozen
+                ? [Color(red: 0.42, green: 0.46, blue: 0.53), Color(red: 0.29, green: 0.32, blue: 0.38)]
+                : [Color(red: 0.07, green: 0.30, blue: 0.72), Color(red: 0.02, green: 0.13, blue: 0.40)]
+            RoundedRectangle(cornerRadius: BRadius.lg, style: .continuous)
+                .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(
+                    RoundedRectangle(cornerRadius: BRadius.lg, style: .continuous)
+                        .fill(LinearGradient(colors: [.white.opacity(0.14), .clear], startPoint: .topLeading, endPoint: .center))
+                )
+        }
+        .overlay(alignment: .center) {
+            if frozen {
+                Label { Text("Frozen") } icon: { Ph(.lock, .fill, size: 14) }
+                    .bFont(.callout, weight: .semibold).foregroundStyle(.white)
+                    .padding(.horizontal, BSpacing.md).frame(minHeight: 36)
+                    .background(.black.opacity(0.35), in: Capsule())
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Borderless Card ending \(card.last4), \(frozen ? "frozen" : "active")"))
     }
 
-    private func controls(_ card: BorderlessCard) -> some View {
-        VStack(spacing: BSpacing.xs) {
-            PrimaryButton(card.isFrozen ? "Unfreeze card" : "Freeze card", style: .secondary) {
-                Task { await model.setFrozen(!card.isFrozen) }
+    /// A restrained chip: a rounded plate with the usual contact lines.
+    private var chip: some View {
+        RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(LinearGradient(colors: [Color(red: 0.93, green: 0.80, blue: 0.52), Color(red: 0.78, green: 0.63, blue: 0.33)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .frame(width: 44, height: 33)
+            .overlay {
+                ZStack {
+                    Rectangle().fill(.black.opacity(0.18)).frame(height: 1)
+                    Rectangle().fill(.black.opacity(0.18)).frame(width: 1)
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(.black.opacity(0.18), lineWidth: 1).frame(width: 20, height: 16)
+                }
             }
-            PrimaryButton("Make a test purchase", style: .secondary, isLoading: model.isLoading) {
+            .accessibilityHidden(true)
+    }
+
+    // MARK: Actions
+
+    private func actions(_ card: BorderlessCard) -> some View {
+        ServiceGroup {
+            actionRow(
+                card.isFrozen ? "Unfreeze card" : "Freeze card",
+                detail: card.isFrozen ? "Turn it back on for payments." : "Pause payments instantly.",
+                icon: .lock, tint: card.isFrozen ? BColor.accent : BColor.textPrimary
+            ) { Task { await model.setFrozen(!card.isFrozen) } }
+            ServiceDivider()
+            actionRow("Make a test purchase", detail: "See how a payment shows up here.", icon: .creditCard, tint: BColor.accent, disabled: card.isFrozen) {
                 Task { await model.simulatePurchase() }
             }
-            .disabled(card.isFrozen)
         }
     }
 
-    @ViewBuilder private var transactionsSection: some View {
-        if !model.transactions.isEmpty {
-            VStack(alignment: .leading, spacing: BSpacing.sm) {
-                Text("Card activity").bFont(.callout, weight: .semibold).foregroundStyle(BColor.textSecondary)
-                VStack(spacing: 0) {
+    private func actionRow(_ title: LocalizedStringKey, detail: LocalizedStringKey, icon: PhIcon, tint: Color, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: BSpacing.sm) {
+                Ph(icon, .fill, size: 18).foregroundStyle(tint)
+                    .frame(width: 40, height: 40).background(tint.opacity(0.1), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).bFont(.headline).foregroundStyle(BColor.textPrimary)
+                    Text(detail).bFont(.caption).foregroundStyle(BColor.textSecondary).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: BSpacing.xs)
+                Ph(.caretRight, .bold, size: 12).foregroundStyle(BColor.textSecondary.opacity(0.6))
+            }
+            .padding(.horizontal, BSpacing.sm).frame(minHeight: 68).contentShape(Rectangle())
+            .opacity(disabled ? 0.4 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+    }
+
+    // MARK: Activity
+
+    @ViewBuilder private var activity: some View {
+        VStack(alignment: .leading, spacing: BSpacing.sm) {
+            Text("Card activity").bFont(.headline).foregroundStyle(BColor.textPrimary)
+            if model.transactions.isEmpty {
+                Text("Your purchases show up here the moment they happen.")
+                    .bFont(.callout).foregroundStyle(BColor.textSecondary)
+            } else {
+                ServiceGroup {
                     ForEach(model.transactions) { transaction in
                         CardTransactionRow(transaction: transaction, locale: locale)
-                        if transaction.id != model.transactions.last?.id { Divider().overlay(BColor.separator) }
+                        if transaction.id != model.transactions.last?.id { ServiceDivider(inset: 64) }
                     }
                 }
             }
@@ -107,17 +159,15 @@ private struct CardTransactionRow: View {
 
     var body: some View {
         HStack(spacing: BSpacing.sm) {
-            Circle().fill(BColor.surface).frame(width: 40, height: 40)
-                .overlay(Ph(.creditCard, .regular, size: 18).foregroundStyle(BColor.ink))
-                .accessibilityHidden(true)
+            ServiceTile(text: ActivityFormat.initials(transaction.merchant), size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(transaction.merchant).bFont(.headline).foregroundStyle(BColor.textPrimary)
+                Text(transaction.merchant).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary)
                 Text(transaction.date, style: .date).bFont(.caption).foregroundStyle(BColor.textSecondary)
             }
-            Spacer()
-            Text(verbatim: "-\(transaction.money.formatted(in: locale))").bFont(.headline).monospacedDigit().foregroundStyle(BColor.textPrimary)
+            Spacer(minLength: BSpacing.xs)
+            Text(verbatim: "-\(transaction.money.formatted(in: locale))").bFont(.callout, weight: .semibold).monospacedDigit().foregroundStyle(BColor.textPrimary)
         }
-        .frame(minHeight: BSize.row)
+        .padding(.horizontal, BSpacing.sm).frame(minHeight: 64)
         .accessibilityElement(children: .combine)
     }
 }

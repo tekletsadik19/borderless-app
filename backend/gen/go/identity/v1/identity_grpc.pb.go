@@ -25,6 +25,7 @@ const (
 	IdentityService_ResetPin_FullMethodName             = "/borderless.identity.v1.IdentityService/ResetPin"
 	IdentityService_SetPin_FullMethodName               = "/borderless.identity.v1.IdentityService/SetPin"
 	IdentityService_Login_FullMethodName                = "/borderless.identity.v1.IdentityService/Login"
+	IdentityService_ChangePin_FullMethodName            = "/borderless.identity.v1.IdentityService/ChangePin"
 	IdentityService_CreateLoginChallenge_FullMethodName = "/borderless.identity.v1.IdentityService/CreateLoginChallenge"
 	IdentityService_RefreshToken_FullMethodName         = "/borderless.identity.v1.IdentityService/RefreshToken"
 	IdentityService_RegisterDevice_FullMethodName       = "/borderless.identity.v1.IdentityService/RegisterDevice"
@@ -70,6 +71,12 @@ type IdentityServiceClient interface {
 	// Login authenticates a returning user by PIN or a biometric-backed
 	// device assertion (see RegisterDevice) and issues a session.
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
+	// ChangePin changes the PIN of a signed-in user. The current PIN is
+	// verified server-side and counts toward the same lockout as login.
+	// Every other session ends; the caller's own session continues. Needs
+	// a bearer token. Wrong/locked/weak outcomes are in the response, not
+	// errors, so the app can show attempts left and the lockout time.
+	ChangePin(ctx context.Context, in *ChangePinRequest, opts ...grpc.CallOption) (*ChangePinResponse, error)
 	// CreateLoginChallenge issues a single-use, short-lived random
 	// challenge the device must sign with its hardware-backed key to log
 	// in biometrically. Without a server-issued challenge a captured
@@ -160,6 +167,16 @@ func (c *identityServiceClient) Login(ctx context.Context, in *LoginRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LoginResponse)
 	err := c.cc.Invoke(ctx, IdentityService_Login_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *identityServiceClient) ChangePin(ctx context.Context, in *ChangePinRequest, opts ...grpc.CallOption) (*ChangePinResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChangePinResponse)
+	err := c.cc.Invoke(ctx, IdentityService_ChangePin_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -263,6 +280,12 @@ type IdentityServiceServer interface {
 	// Login authenticates a returning user by PIN or a biometric-backed
 	// device assertion (see RegisterDevice) and issues a session.
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
+	// ChangePin changes the PIN of a signed-in user. The current PIN is
+	// verified server-side and counts toward the same lockout as login.
+	// Every other session ends; the caller's own session continues. Needs
+	// a bearer token. Wrong/locked/weak outcomes are in the response, not
+	// errors, so the app can show attempts left and the lockout time.
+	ChangePin(context.Context, *ChangePinRequest) (*ChangePinResponse, error)
 	// CreateLoginChallenge issues a single-use, short-lived random
 	// challenge the device must sign with its hardware-backed key to log
 	// in biometrically. Without a server-issued challenge a captured
@@ -316,6 +339,9 @@ func (UnimplementedIdentityServiceServer) SetPin(context.Context, *SetPinRequest
 }
 func (UnimplementedIdentityServiceServer) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Login not implemented")
+}
+func (UnimplementedIdentityServiceServer) ChangePin(context.Context, *ChangePinRequest) (*ChangePinResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangePin not implemented")
 }
 func (UnimplementedIdentityServiceServer) CreateLoginChallenge(context.Context, *CreateLoginChallengeRequest) (*CreateLoginChallengeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateLoginChallenge not implemented")
@@ -464,6 +490,24 @@ func _IdentityService_Login_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IdentityService_ChangePin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangePinRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServiceServer).ChangePin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityService_ChangePin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServiceServer).ChangePin(ctx, req.(*ChangePinRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _IdentityService_CreateLoginChallenge_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateLoginChallengeRequest)
 	if err := dec(in); err != nil {
@@ -602,6 +646,10 @@ var IdentityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Login",
 			Handler:    _IdentityService_Login_Handler,
+		},
+		{
+			MethodName: "ChangePin",
+			Handler:    _IdentityService_ChangePin_Handler,
 		},
 		{
 			MethodName: "CreateLoginChallenge",

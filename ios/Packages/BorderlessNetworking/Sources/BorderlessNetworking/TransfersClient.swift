@@ -71,10 +71,14 @@ public protocol TransfersClient: Sendable {
     func updates(for transfer: Transfer) -> AsyncStream<Transfer>
     /// Past transfers, newest first.
     func history() async throws -> [Transfer]
+    /// True when the server takes the money from the wallet and gives it back
+    /// itself, so the app must not debit or refund the balance: it only reloads it.
+    var settlesWalletItself: Bool { get }
 }
 
 public extension TransfersClient {
     func history() async throws -> [Transfer] { [] }
+    var settlesWalletItself: Bool { false }
 }
 
 /// Simulated saga. Timeline: safety check, collect payment, pay out,

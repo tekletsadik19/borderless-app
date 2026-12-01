@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
@@ -113,11 +114,11 @@ func (s *Store) SpendPreAuth(ctx context.Context, h []byte, now time.Time) (bool
 	return tag.RowsAffected() == 1, err
 }
 
-const userCols = `id, identifier, pin_hash, language, status, locked_until`
+const userCols = `id, identifier, pin_hash, language, status, locked_until, pin_failures`
 
 func scanUser(row pgx.Row) (auth.User, bool, error) {
 	var u auth.User
-	err := row.Scan(&u.ID, &u.Identifier, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil)
+	err := row.Scan(&u.ID, &u.Identifier, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil, &u.PinFailures)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.User{}, false, nil
 	}
@@ -134,6 +135,13 @@ func (s *Store) UserByID(ctx context.Context, id string) (auth.User, bool, error
 	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE id = $1`, id))
 }
 
+// DeviceKeyInUse reports whether a device with this public key exists.
+func (s *Store) DeviceKeyInUse(ctx context.Context, publicKey []byte) (bool, error) {
+	var used bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM devices WHERE public_key = $1)`, publicKey).Scan(&used)
+	return used, err
+}
+
 // CreateAccount persists user, device, session and refresh token atomically.
 func (s *Store) CreateAccount(ctx context.Context, a auth.NewAccount) error {
 	return s.withTx(ctx, func(tx pgx.Tx) error {
@@ -146,6 +154,10 @@ func (s *Store) CreateAccount(ctx context.Context, a auth.NewAccount) error {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO devices (id, user_id, platform, display_name, public_key, last_seen_at) VALUES ($1,$2,$3,$4,$5,$6)`,
 			d.ID, a.User.ID, d.Platform, d.DisplayName, []byte(d.PublicKey), d.LastSeenAt); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_public_key_key" {
+				return auth.ErrDeviceAlreadyRegistered // lost a race with the pre-check
+			}
 			return fmt.Errorf("postgres: insert device: %w", err)
 		}
 		if _, err := tx.Exec(ctx,
@@ -184,6 +196,19 @@ func (s *Store) ResetPin(ctx context.Context, userID, pinHash string, now time.T
 		}
 		_, err := tx.Exec(ctx,
 			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $2) WHERE user_id = $1`, userID, now)
+		return err
+	})
+}
+
+// UpdatePinHash replaces the PIN hash and revokes every session but one, atomically.
+func (s *Store) UpdatePinHash(ctx context.Context, userID, pinHash, keepSessionID string, now time.Time) error {
+	return s.withTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx,
+			`UPDATE users SET pin_hash = $2, pin_failures = 0, locked_until = NULL WHERE id = $1`, userID, pinHash); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx,
+			`UPDATE sessions SET revoked_at = COALESCE(revoked_at, $3) WHERE user_id = $1 AND id <> $2`, userID, keepSessionID, now)
 		return err
 	})
 }

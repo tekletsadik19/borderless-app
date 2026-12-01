@@ -21,6 +21,7 @@ import (
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
 	"github.com/borderless/backend/services/ledger/internal/ledger"
 	"github.com/borderless/backend/services/ledger/internal/postgres"
 	"github.com/borderless/backend/services/ledger/internal/server"
@@ -51,10 +52,13 @@ func run() error {
 	}
 	defer pool.Close()
 
-	if err := postgres.Migrate(pool); err != nil {
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
 		return err
 	}
-	logger.Info("migrations applied")
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
 
 	grpcServer := grpc.NewServer()
 	ledgerv1.RegisterLedgerServiceServer(grpcServer, server.New(ledger.New(postgres.NewRepository(pool))))

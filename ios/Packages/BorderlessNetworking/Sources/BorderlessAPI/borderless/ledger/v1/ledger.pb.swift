@@ -20,18 +20,18 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-nonisolated enum Borderless_Ledger_V1_Direction: SwiftProtobuf.Enum, Swift.CaseIterable {
-  typealias RawValue = Int
+public nonisolated enum Borderless_Ledger_V1_Direction: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
   case unspecified // = 0
   case debit // = 1
   case credit // = 2
   case UNRECOGNIZED(Int)
 
-  init() {
+  public init() {
     self = .unspecified
   }
 
-  init?(rawValue: Int) {
+  public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .debit
@@ -40,7 +40,7 @@ nonisolated enum Borderless_Ledger_V1_Direction: SwiftProtobuf.Enum, Swift.CaseI
     }
   }
 
-  var rawValue: Int {
+  public var rawValue: Int {
     switch self {
     case .unspecified: return 0
     case .debit: return 1
@@ -50,7 +50,7 @@ nonisolated enum Borderless_Ledger_V1_Direction: SwiftProtobuf.Enum, Swift.CaseI
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Borderless_Ledger_V1_Direction] = [
+  public static let allCases: [Borderless_Ledger_V1_Direction] = [
     .unspecified,
     .debit,
     .credit,
@@ -58,85 +58,140 @@ nonisolated enum Borderless_Ledger_V1_Direction: SwiftProtobuf.Enum, Swift.CaseI
 
 }
 
-nonisolated struct Borderless_Ledger_V1_EnsureAccountRequest: Sendable {
+public nonisolated struct Borderless_Ledger_V1_EnsureAccountRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// "user", "partner" or "internal".
-  var ownerType: String = String()
+  public var ownerType: String = String()
 
   /// UUID of the owning user/partner, or a fixed well-known UUID for
   /// internal accounts.
-  var ownerID: String = String()
+  public var ownerID: String = String()
 
-  var currency: String = String()
+  public var currency: String = String()
 
-  /// "wallet", "settlement", "revenue" or "suspense".
-  var accountType: String = String()
+  /// "wallet", "settlement", "revenue", "suspense" or "savings".
+  public var accountType: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Ledger_V1_EnsureAccountResponse: Sendable {
+public nonisolated struct Borderless_Ledger_V1_EnsureAccountResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var accountID: String = String()
+  public var accountID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Ledger_V1_Entry: Sendable {
+public nonisolated struct Borderless_Ledger_V1_Entry: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var accountID: String = String()
+  public var accountID: String = String()
 
   /// Always a positive magnitude; direction carries the sign.
-  var amountMinorUnits: Int64 = 0
+  public var amountMinorUnits: Int64 = 0
 
-  var currency: String = String()
+  public var currency: String = String()
 
-  var direction: Borderless_Ledger_V1_Direction = .unspecified
+  public var direction: Borderless_Ledger_V1_Direction = .unspecified
 
   /// Unique per (idempotency_key, account_id): the ledger's
   /// never-post-twice guarantee.
-  var idempotencyKey: String = String()
+  public var idempotencyKey: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  /// Only valid on a DEBIT. When set, the ledger rejects the whole
+  /// posting with FAILED_PRECONDITION if the debit would take the
+  /// account's balance (credits minus debits) below zero. The check and
+  /// the posting happen atomically under a lock on the account, so two
+  /// concurrent debits cannot both pass. A retry of an entry that is
+  /// already posted is never rejected.
+  public var requireSufficientFunds: Bool = false
 
-  init() {}
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
-nonisolated struct Borderless_Ledger_V1_PostEntriesRequest: Sendable {
+public nonisolated struct Borderless_Ledger_V1_PostEntriesRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var transactionID: String = String()
+  public var transactionID: String = String()
 
-  var entries: [Borderless_Ledger_V1_Entry] = []
+  public var entries: [Borderless_Ledger_V1_Entry] = []
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Ledger_V1_PostEntriesResponse: Sendable {
+public nonisolated struct Borderless_Ledger_V1_PostEntriesResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
+}
+
+public nonisolated struct Borderless_Ledger_V1_ListBalancesRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// "user", "partner" or "internal".
+  public var ownerType: String = String()
+
+  public var ownerID: String = String()
+
+  /// "wallet", "settlement", "revenue", "suspense" or "savings".
+  public var accountType: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Ledger_V1_AccountBalance: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var currency: String = String()
+
+  /// Credits minus debits, in minor units. Never negative for an account
+  /// whose debits all asked for require_sufficient_funds.
+  public var balanceMinorUnits: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Ledger_V1_ListBalancesResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Ordered by currency code.
+  public var balances: [Borderless_Ledger_V1_AccountBalance] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -144,14 +199,14 @@ nonisolated struct Borderless_Ledger_V1_PostEntriesResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.ledger.v1"
 
 nonisolated extension Borderless_Ledger_V1_Direction: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DIRECTION_UNSPECIFIED\0\u{1}DIRECTION_DEBIT\0\u{1}DIRECTION_CREDIT\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DIRECTION_UNSPECIFIED\0\u{1}DIRECTION_DEBIT\0\u{1}DIRECTION_CREDIT\0")
 }
 
 nonisolated extension Borderless_Ledger_V1_EnsureAccountRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".EnsureAccountRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_type\0\u{3}owner_id\0\u{1}currency\0\u{3}account_type\0")
+  public static let protoMessageName: String = _protobuf_package + ".EnsureAccountRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_type\0\u{3}owner_id\0\u{1}currency\0\u{3}account_type\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -166,7 +221,7 @@ nonisolated extension Borderless_Ledger_V1_EnsureAccountRequest: SwiftProtobuf.M
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.ownerType.isEmpty {
       try visitor.visitSingularStringField(value: self.ownerType, fieldNumber: 1)
     }
@@ -182,7 +237,7 @@ nonisolated extension Borderless_Ledger_V1_EnsureAccountRequest: SwiftProtobuf.M
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Ledger_V1_EnsureAccountRequest, rhs: Borderless_Ledger_V1_EnsureAccountRequest) -> Bool {
+  public static func ==(lhs: Borderless_Ledger_V1_EnsureAccountRequest, rhs: Borderless_Ledger_V1_EnsureAccountRequest) -> Bool {
     if lhs.ownerType != rhs.ownerType {return false}
     if lhs.ownerID != rhs.ownerID {return false}
     if lhs.currency != rhs.currency {return false}
@@ -193,10 +248,10 @@ nonisolated extension Borderless_Ledger_V1_EnsureAccountRequest: SwiftProtobuf.M
 }
 
 nonisolated extension Borderless_Ledger_V1_EnsureAccountResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".EnsureAccountResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}account_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".EnsureAccountResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}account_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -208,14 +263,14 @@ nonisolated extension Borderless_Ledger_V1_EnsureAccountResponse: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.accountID.isEmpty {
       try visitor.visitSingularStringField(value: self.accountID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Ledger_V1_EnsureAccountResponse, rhs: Borderless_Ledger_V1_EnsureAccountResponse) -> Bool {
+  public static func ==(lhs: Borderless_Ledger_V1_EnsureAccountResponse, rhs: Borderless_Ledger_V1_EnsureAccountResponse) -> Bool {
     if lhs.accountID != rhs.accountID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -223,10 +278,10 @@ nonisolated extension Borderless_Ledger_V1_EnsureAccountResponse: SwiftProtobuf.
 }
 
 nonisolated extension Borderless_Ledger_V1_Entry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".Entry"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}account_id\0\u{3}amount_minor_units\0\u{1}currency\0\u{1}direction\0\u{3}idempotency_key\0")
+  public static let protoMessageName: String = _protobuf_package + ".Entry"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}account_id\0\u{3}amount_minor_units\0\u{1}currency\0\u{1}direction\0\u{3}idempotency_key\0\u{3}require_sufficient_funds\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -237,12 +292,13 @@ nonisolated extension Borderless_Ledger_V1_Entry: SwiftProtobuf.Message, SwiftPr
       case 3: try { try decoder.decodeSingularStringField(value: &self.currency) }()
       case 4: try { try decoder.decodeSingularEnumField(value: &self.direction) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.idempotencyKey) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.requireSufficientFunds) }()
       default: break
       }
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.accountID.isEmpty {
       try visitor.visitSingularStringField(value: self.accountID, fieldNumber: 1)
     }
@@ -258,25 +314,29 @@ nonisolated extension Borderless_Ledger_V1_Entry: SwiftProtobuf.Message, SwiftPr
     if !self.idempotencyKey.isEmpty {
       try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 5)
     }
+    if self.requireSufficientFunds != false {
+      try visitor.visitSingularBoolField(value: self.requireSufficientFunds, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Ledger_V1_Entry, rhs: Borderless_Ledger_V1_Entry) -> Bool {
+  public static func ==(lhs: Borderless_Ledger_V1_Entry, rhs: Borderless_Ledger_V1_Entry) -> Bool {
     if lhs.accountID != rhs.accountID {return false}
     if lhs.amountMinorUnits != rhs.amountMinorUnits {return false}
     if lhs.currency != rhs.currency {return false}
     if lhs.direction != rhs.direction {return false}
     if lhs.idempotencyKey != rhs.idempotencyKey {return false}
+    if lhs.requireSufficientFunds != rhs.requireSufficientFunds {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
 nonisolated extension Borderless_Ledger_V1_PostEntriesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".PostEntriesRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transaction_id\0\u{1}entries\0")
+  public static let protoMessageName: String = _protobuf_package + ".PostEntriesRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transaction_id\0\u{1}entries\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -289,7 +349,7 @@ nonisolated extension Borderless_Ledger_V1_PostEntriesRequest: SwiftProtobuf.Mes
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.transactionID.isEmpty {
       try visitor.visitSingularStringField(value: self.transactionID, fieldNumber: 1)
     }
@@ -299,7 +359,7 @@ nonisolated extension Borderless_Ledger_V1_PostEntriesRequest: SwiftProtobuf.Mes
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Ledger_V1_PostEntriesRequest, rhs: Borderless_Ledger_V1_PostEntriesRequest) -> Bool {
+  public static func ==(lhs: Borderless_Ledger_V1_PostEntriesRequest, rhs: Borderless_Ledger_V1_PostEntriesRequest) -> Bool {
     if lhs.transactionID != rhs.transactionID {return false}
     if lhs.entries != rhs.entries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -308,19 +368,124 @@ nonisolated extension Borderless_Ledger_V1_PostEntriesRequest: SwiftProtobuf.Mes
 }
 
 nonisolated extension Borderless_Ledger_V1_PostEntriesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".PostEntriesResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let protoMessageName: String = _protobuf_package + ".PostEntriesResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     // Load everything into unknown fields
     while try decoder.nextFieldNumber() != nil {}
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Ledger_V1_PostEntriesResponse, rhs: Borderless_Ledger_V1_PostEntriesResponse) -> Bool {
+  public static func ==(lhs: Borderless_Ledger_V1_PostEntriesResponse, rhs: Borderless_Ledger_V1_PostEntriesResponse) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Ledger_V1_ListBalancesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ListBalancesRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_type\0\u{3}owner_id\0\u{3}account_type\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.ownerType) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.ownerID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.accountType) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.ownerType.isEmpty {
+      try visitor.visitSingularStringField(value: self.ownerType, fieldNumber: 1)
+    }
+    if !self.ownerID.isEmpty {
+      try visitor.visitSingularStringField(value: self.ownerID, fieldNumber: 2)
+    }
+    if !self.accountType.isEmpty {
+      try visitor.visitSingularStringField(value: self.accountType, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Ledger_V1_ListBalancesRequest, rhs: Borderless_Ledger_V1_ListBalancesRequest) -> Bool {
+    if lhs.ownerType != rhs.ownerType {return false}
+    if lhs.ownerID != rhs.ownerID {return false}
+    if lhs.accountType != rhs.accountType {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Ledger_V1_AccountBalance: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AccountBalance"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}currency\0\u{3}balance_minor_units\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.currency) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.balanceMinorUnits) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.currency.isEmpty {
+      try visitor.visitSingularStringField(value: self.currency, fieldNumber: 1)
+    }
+    if self.balanceMinorUnits != 0 {
+      try visitor.visitSingularInt64Field(value: self.balanceMinorUnits, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Ledger_V1_AccountBalance, rhs: Borderless_Ledger_V1_AccountBalance) -> Bool {
+    if lhs.currency != rhs.currency {return false}
+    if lhs.balanceMinorUnits != rhs.balanceMinorUnits {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Ledger_V1_ListBalancesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ListBalancesResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}balances\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.balances) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.balances.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.balances, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Ledger_V1_ListBalancesResponse, rhs: Borderless_Ledger_V1_ListBalancesResponse) -> Bool {
+    if lhs.balances != rhs.balances {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

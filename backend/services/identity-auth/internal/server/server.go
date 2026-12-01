@@ -50,6 +50,7 @@ var authenticatedMethods = map[string]bool{
 	identityv1.IdentityService_ListDevices_FullMethodName:    true,
 	identityv1.IdentityService_RevokeDevice_FullMethodName:   true,
 	identityv1.IdentityService_FreezeAccount_FullMethodName:  true,
+	identityv1.IdentityService_ChangePin_FullMethodName:      true,
 }
 
 // AuthInterceptor verifies the bearer token (including a live check that
@@ -99,6 +100,8 @@ func (s *Server) mapErr(err error) error {
 		return status.Error(codes.PermissionDenied, "account frozen")
 	case errors.Is(err, auth.ErrNotFound):
 		return status.Error(codes.NotFound, "not found")
+	case errors.Is(err, auth.ErrDeviceAlreadyRegistered):
+		return status.Error(codes.FailedPrecondition, "device already registered")
 	case errors.Is(err, auth.ErrUnsupported):
 		return status.Error(codes.Unimplemented, "this sign-in method is not available")
 	default:
@@ -111,7 +114,7 @@ func session(t auth.Tokens) *identityv1.AuthSession {
 	return &identityv1.AuthSession{
 		UserId:                      t.UserID,
 		AccessToken:                 t.AccessToken,
-		AccessTokenExpiresInSeconds: int32(t.AccessExpiresIn / time.Second), //nolint:gosec // bounded by the 10 minute token TTL
+		AccessTokenExpiresInSeconds: int32(t.AccessExpiresIn / time.Second), // #nosec G115 -- bounded by the 10 minute token TTL
 		RefreshToken:                t.RefreshToken,
 	}
 }
@@ -129,7 +132,7 @@ func (s *Server) RequestOtp(ctx context.Context, req *identityv1.RequestOtpReque
 	if err != nil {
 		return nil, s.mapErr(err)
 	}
-	return &identityv1.RequestOtpResponse{OtpRequestId: id, ResendAfterSeconds: int32(after / time.Second)}, nil //nolint:gosec // bounded cooldown
+	return &identityv1.RequestOtpResponse{OtpRequestId: id, ResendAfterSeconds: int32(after / time.Second)}, nil // #nosec G115 -- bounded cooldown
 }
 
 // VerifyOtp implements identityv1.IdentityServiceServer.
@@ -205,6 +208,35 @@ func (s *Server) Login(ctx context.Context, req *identityv1.LoginRequest) (*iden
 		return nil, s.mapErr(err)
 	}
 	return &identityv1.LoginResponse{Session: session(t)}, nil
+}
+
+// ChangePin implements identityv1.IdentityServiceServer.
+func (s *Server) ChangePin(ctx context.Context, req *identityv1.ChangePinRequest) (*identityv1.ChangePinResponse, error) {
+	c, err := claimsFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.Auth.ChangePin(ctx, c.UserID, c.SessionID, req.GetCurrentPin(), req.GetNewPin())
+	if err != nil {
+		return nil, s.mapErr(err)
+	}
+	out := &identityv1.ChangePinResponse{
+		AttemptsLeft:      int32(r.AttemptsLeft),             // #nosec G115 -- bounded by MaxPinAttempts
+		RetryAfterSeconds: int32(r.RetryAfter / time.Second), // #nosec G115 -- bounded by the lock duration
+	}
+	switch r.Status {
+	case auth.PinChanged:
+		out.Status = identityv1.ChangePinStatus_CHANGE_PIN_STATUS_CHANGED
+	case auth.PinWrongCurrent:
+		out.Status = identityv1.ChangePinStatus_CHANGE_PIN_STATUS_WRONG_CURRENT_PIN
+	case auth.PinLocked:
+		out.Status = identityv1.ChangePinStatus_CHANGE_PIN_STATUS_LOCKED
+	case auth.PinWeakNew:
+		out.Status = identityv1.ChangePinStatus_CHANGE_PIN_STATUS_WEAK_NEW_PIN
+	case auth.PinSameAsCurrent:
+		out.Status = identityv1.ChangePinStatus_CHANGE_PIN_STATUS_SAME_AS_CURRENT
+	}
+	return out, nil
 }
 
 // CreateLoginChallenge implements identityv1.IdentityServiceServer.

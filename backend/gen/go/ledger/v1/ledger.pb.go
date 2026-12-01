@@ -78,7 +78,7 @@ type EnsureAccountRequest struct {
 	// internal accounts.
 	OwnerId  string `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
-	// "wallet", "settlement", "revenue" or "suspense".
+	// "wallet", "settlement", "revenue", "suspense" or "savings".
 	AccountType   string `protobuf:"bytes,4,opt,name=account_type,json=accountType,proto3" json:"account_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -196,8 +196,15 @@ type Entry struct {
 	// Unique per (idempotency_key, account_id): the ledger's
 	// never-post-twice guarantee.
 	IdempotencyKey string `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Only valid on a DEBIT. When set, the ledger rejects the whole
+	// posting with FAILED_PRECONDITION if the debit would take the
+	// account's balance (credits minus debits) below zero. The check and
+	// the posting happen atomically under a lock on the account, so two
+	// concurrent debits cannot both pass. A retry of an entry that is
+	// already posted is never rejected.
+	RequireSufficientFunds bool `protobuf:"varint,6,opt,name=require_sufficient_funds,json=requireSufficientFunds,proto3" json:"require_sufficient_funds,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Entry) Reset() {
@@ -263,6 +270,13 @@ func (x *Entry) GetIdempotencyKey() string {
 		return x.IdempotencyKey
 	}
 	return ""
+}
+
+func (x *Entry) GetRequireSufficientFunds() bool {
+	if x != nil {
+		return x.RequireSufficientFunds
+	}
+	return false
 }
 
 type PostEntriesRequest struct {
@@ -353,6 +367,167 @@ func (*PostEntriesResponse) Descriptor() ([]byte, []int) {
 	return file_borderless_ledger_v1_ledger_proto_rawDescGZIP(), []int{4}
 }
 
+type ListBalancesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// "user", "partner" or "internal".
+	OwnerType string `protobuf:"bytes,1,opt,name=owner_type,json=ownerType,proto3" json:"owner_type,omitempty"`
+	OwnerId   string `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	// "wallet", "settlement", "revenue", "suspense" or "savings".
+	AccountType   string `protobuf:"bytes,3,opt,name=account_type,json=accountType,proto3" json:"account_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBalancesRequest) Reset() {
+	*x = ListBalancesRequest{}
+	mi := &file_borderless_ledger_v1_ledger_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBalancesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBalancesRequest) ProtoMessage() {}
+
+func (x *ListBalancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_ledger_v1_ledger_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBalancesRequest.ProtoReflect.Descriptor instead.
+func (*ListBalancesRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_ledger_v1_ledger_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListBalancesRequest) GetOwnerType() string {
+	if x != nil {
+		return x.OwnerType
+	}
+	return ""
+}
+
+func (x *ListBalancesRequest) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
+	}
+	return ""
+}
+
+func (x *ListBalancesRequest) GetAccountType() string {
+	if x != nil {
+		return x.AccountType
+	}
+	return ""
+}
+
+type AccountBalance struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Currency string                 `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
+	// Credits minus debits, in minor units. Never negative for an account
+	// whose debits all asked for require_sufficient_funds.
+	BalanceMinorUnits int64 `protobuf:"varint,2,opt,name=balance_minor_units,json=balanceMinorUnits,proto3" json:"balance_minor_units,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *AccountBalance) Reset() {
+	*x = AccountBalance{}
+	mi := &file_borderless_ledger_v1_ledger_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountBalance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountBalance) ProtoMessage() {}
+
+func (x *AccountBalance) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_ledger_v1_ledger_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountBalance.ProtoReflect.Descriptor instead.
+func (*AccountBalance) Descriptor() ([]byte, []int) {
+	return file_borderless_ledger_v1_ledger_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *AccountBalance) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *AccountBalance) GetBalanceMinorUnits() int64 {
+	if x != nil {
+		return x.BalanceMinorUnits
+	}
+	return 0
+}
+
+type ListBalancesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Ordered by currency code.
+	Balances      []*AccountBalance `protobuf:"bytes,1,rep,name=balances,proto3" json:"balances,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBalancesResponse) Reset() {
+	*x = ListBalancesResponse{}
+	mi := &file_borderless_ledger_v1_ledger_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBalancesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBalancesResponse) ProtoMessage() {}
+
+func (x *ListBalancesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_ledger_v1_ledger_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBalancesResponse.ProtoReflect.Descriptor instead.
+func (*ListBalancesResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_ledger_v1_ledger_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListBalancesResponse) GetBalances() []*AccountBalance {
+	if x != nil {
+		return x.Balances
+	}
+	return nil
+}
+
 var File_borderless_ledger_v1_ledger_proto protoreflect.FileDescriptor
 
 const file_borderless_ledger_v1_ledger_proto_rawDesc = "" +
@@ -366,25 +541,37 @@ const file_borderless_ledger_v1_ledger_proto_rawDesc = "" +
 	"\faccount_type\x18\x04 \x01(\tR\vaccountType\"6\n" +
 	"\x15EnsureAccountResponse\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountId\"\xd8\x01\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"\x92\x02\n" +
 	"\x05Entry\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12,\n" +
 	"\x12amount_minor_units\x18\x02 \x01(\x03R\x10amountMinorUnits\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12=\n" +
 	"\tdirection\x18\x04 \x01(\x0e2\x1f.borderless.ledger.v1.DirectionR\tdirection\x12'\n" +
-	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"r\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\x128\n" +
+	"\x18require_sufficient_funds\x18\x06 \x01(\bR\x16requireSufficientFunds\"r\n" +
 	"\x12PostEntriesRequest\x12%\n" +
 	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId\x125\n" +
 	"\aentries\x18\x02 \x03(\v2\x1b.borderless.ledger.v1.EntryR\aentries\"\x15\n" +
-	"\x13PostEntriesResponse*Q\n" +
+	"\x13PostEntriesResponse\"r\n" +
+	"\x13ListBalancesRequest\x12\x1d\n" +
+	"\n" +
+	"owner_type\x18\x01 \x01(\tR\townerType\x12\x19\n" +
+	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12!\n" +
+	"\faccount_type\x18\x03 \x01(\tR\vaccountType\"\\\n" +
+	"\x0eAccountBalance\x12\x1a\n" +
+	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12.\n" +
+	"\x13balance_minor_units\x18\x02 \x01(\x03R\x11balanceMinorUnits\"X\n" +
+	"\x14ListBalancesResponse\x12@\n" +
+	"\bbalances\x18\x01 \x03(\v2$.borderless.ledger.v1.AccountBalanceR\bbalances*Q\n" +
 	"\tDirection\x12\x19\n" +
 	"\x15DIRECTION_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fDIRECTION_DEBIT\x10\x01\x12\x14\n" +
-	"\x10DIRECTION_CREDIT\x10\x022\xdd\x01\n" +
+	"\x10DIRECTION_CREDIT\x10\x022\xc4\x02\n" +
 	"\rLedgerService\x12h\n" +
 	"\rEnsureAccount\x12*.borderless.ledger.v1.EnsureAccountRequest\x1a+.borderless.ledger.v1.EnsureAccountResponse\x12b\n" +
-	"\vPostEntries\x12(.borderless.ledger.v1.PostEntriesRequest\x1a).borderless.ledger.v1.PostEntriesResponseB\xd2\x01\n" +
+	"\vPostEntries\x12(.borderless.ledger.v1.PostEntriesRequest\x1a).borderless.ledger.v1.PostEntriesResponse\x12e\n" +
+	"\fListBalances\x12).borderless.ledger.v1.ListBalancesRequest\x1a*.borderless.ledger.v1.ListBalancesResponseB\xd2\x01\n" +
 	"\x18com.borderless.ledger.v1B\vLedgerProtoP\x01Z7github.com/borderless/backend/gen/go/ledger/v1;ledgerv1\xa2\x02\x03BLX\xaa\x02\x14Borderless.Ledger.V1\xca\x02\x14Borderless\\Ledger\\V1\xe2\x02 Borderless\\Ledger\\V1\\GPBMetadata\xea\x02\x16Borderless::Ledger::V1b\x06proto3"
 
 var (
@@ -400,7 +587,7 @@ func file_borderless_ledger_v1_ledger_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_ledger_v1_ledger_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_borderless_ledger_v1_ledger_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_borderless_ledger_v1_ledger_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_borderless_ledger_v1_ledger_proto_goTypes = []any{
 	(Direction)(0),                // 0: borderless.ledger.v1.Direction
 	(*EnsureAccountRequest)(nil),  // 1: borderless.ledger.v1.EnsureAccountRequest
@@ -408,19 +595,25 @@ var file_borderless_ledger_v1_ledger_proto_goTypes = []any{
 	(*Entry)(nil),                 // 3: borderless.ledger.v1.Entry
 	(*PostEntriesRequest)(nil),    // 4: borderless.ledger.v1.PostEntriesRequest
 	(*PostEntriesResponse)(nil),   // 5: borderless.ledger.v1.PostEntriesResponse
+	(*ListBalancesRequest)(nil),   // 6: borderless.ledger.v1.ListBalancesRequest
+	(*AccountBalance)(nil),        // 7: borderless.ledger.v1.AccountBalance
+	(*ListBalancesResponse)(nil),  // 8: borderless.ledger.v1.ListBalancesResponse
 }
 var file_borderless_ledger_v1_ledger_proto_depIdxs = []int32{
 	0, // 0: borderless.ledger.v1.Entry.direction:type_name -> borderless.ledger.v1.Direction
 	3, // 1: borderless.ledger.v1.PostEntriesRequest.entries:type_name -> borderless.ledger.v1.Entry
-	1, // 2: borderless.ledger.v1.LedgerService.EnsureAccount:input_type -> borderless.ledger.v1.EnsureAccountRequest
-	4, // 3: borderless.ledger.v1.LedgerService.PostEntries:input_type -> borderless.ledger.v1.PostEntriesRequest
-	2, // 4: borderless.ledger.v1.LedgerService.EnsureAccount:output_type -> borderless.ledger.v1.EnsureAccountResponse
-	5, // 5: borderless.ledger.v1.LedgerService.PostEntries:output_type -> borderless.ledger.v1.PostEntriesResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	7, // 2: borderless.ledger.v1.ListBalancesResponse.balances:type_name -> borderless.ledger.v1.AccountBalance
+	1, // 3: borderless.ledger.v1.LedgerService.EnsureAccount:input_type -> borderless.ledger.v1.EnsureAccountRequest
+	4, // 4: borderless.ledger.v1.LedgerService.PostEntries:input_type -> borderless.ledger.v1.PostEntriesRequest
+	6, // 5: borderless.ledger.v1.LedgerService.ListBalances:input_type -> borderless.ledger.v1.ListBalancesRequest
+	2, // 6: borderless.ledger.v1.LedgerService.EnsureAccount:output_type -> borderless.ledger.v1.EnsureAccountResponse
+	5, // 7: borderless.ledger.v1.LedgerService.PostEntries:output_type -> borderless.ledger.v1.PostEntriesResponse
+	8, // 8: borderless.ledger.v1.LedgerService.ListBalances:output_type -> borderless.ledger.v1.ListBalancesResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_borderless_ledger_v1_ledger_proto_init() }
@@ -434,7 +627,7 @@ func file_borderless_ledger_v1_ledger_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_ledger_v1_ledger_proto_rawDesc), len(file_borderless_ledger_v1_ledger_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   5,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

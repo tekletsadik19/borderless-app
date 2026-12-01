@@ -1,0 +1,151 @@
+syntax = "proto3";
+
+package borderless.wallet.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/wallet/v1;walletv1";
+
+// WalletService is the mobile-facing view of a user's money: what they
+// hold in each currency, how it got there, and the moves the app makes
+// on it. The ledger is the book (every move is a balanced double-entry
+// posting under an idempotency key); this service owns the history the
+// app shows and the orchestration around it. See
+// backend/services/wallet/README.md.
+//
+// The user is the authenticated caller, never a request field. Every
+// money-moving call carries an idempotency_key: repeating a call with the
+// same key (after a dropped connection) never moves money twice.
+//
+// Money here comes from simulated partners until a bank or card partner
+// is signed: responses say so in `simulated`, so a demo build can label it.
+service WalletService {
+  // GetBalances returns what the caller holds, one Money per currency.
+  // EUR and USD are always present (0 until money moves), in that order;
+  // any other currency the caller has used follows, sorted by code.
+  rpc GetBalances(GetBalancesRequest) returns (GetBalancesResponse);
+
+  // ListEntries returns top-ups, conversions and refunds, newest first.
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+
+  // TopUp adds money that arrived by bank or card: collects it from the
+  // (simulated) partner, then credits the wallet. A card top-up carries a
+  // fee the server sets; `amount` is what lands in the wallet.
+  rpc TopUp(TopUpRequest) returns (TopUpResponse);
+
+  // Debit takes money for a transfer out of the wallet. Fails with
+  // INSUFFICIENT_FUNDS rather than overdraw.
+  rpc Debit(DebitRequest) returns (DebitResponse);
+
+  // Refund puts back money taken for a transfer that was cancelled or
+  // refunded.
+  rpc Refund(RefundRequest) returns (RefundResponse);
+
+  // Convert swaps `from` for `to` between two of the caller's balances.
+  // The server checks `to` against its own (simulated) rate and refuses
+  // one that is out of line, so a client cannot mint money.
+  rpc Convert(ConvertRequest) returns (ConvertResponse);
+}
+
+enum TopUpMethod {
+  TOP_UP_METHOD_UNSPECIFIED = 0;
+  TOP_UP_METHOD_BANK = 1;
+  TOP_UP_METHOD_CARD = 2;
+}
+
+enum MoveStatus {
+  MOVE_STATUS_UNSPECIFIED = 0;
+  MOVE_STATUS_SETTLED = 1;
+  MOVE_STATUS_FAILED = 2;
+}
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_TOP_UP = 1;
+  ENTRY_KIND_REFUND = 2;
+  ENTRY_KIND_CONVERSION = 3;
+}
+
+message GetBalancesRequest {}
+
+message GetBalancesResponse {
+  repeated borderless.common.v1.Money balances = 1;
+  bool simulated = 2;
+}
+
+message WalletEntry {
+  // The idempotency key the move was made under.
+  string id = 1;
+  EntryKind kind = 2;
+  // Set for TOP_UP.
+  TopUpMethod method = 3;
+  // What moved. For CONVERSION this is the amount given up.
+  borderless.common.v1.Money money = 4;
+  // For CONVERSION: what was received.
+  borderless.common.v1.Money counter_money = 5;
+  int64 created_at_unix = 6;
+}
+
+message ListEntriesRequest {
+  // 0 means the default (50); capped at 200.
+  int32 limit = 1;
+}
+
+message ListEntriesResponse {
+  repeated WalletEntry entries = 1;
+}
+
+message TopUpRequest {
+  string idempotency_key = 1;
+  TopUpMethod method = 2;
+  // What lands in the wallet, before any fee is taken from the payer's side.
+  borderless.common.v1.Money amount = 3;
+}
+
+message TopUpResponse {
+  MoveStatus status = 1;
+  // Set when FAILED: a stable code such as "DECLINED" or "PARTNER_UNREACHABLE".
+  string failure_reason = 2;
+  // The balance in amount's currency after the move.
+  borderless.common.v1.Money balance = 3;
+  // What the payer is charged (amount plus fee).
+  borderless.common.v1.Money charged = 4;
+  bool simulated = 5;
+}
+
+message DebitRequest {
+  string idempotency_key = 1;
+  borderless.common.v1.Money amount = 2;
+}
+
+message DebitResponse {
+  MoveStatus status = 1;
+  // "INSUFFICIENT_FUNDS" when FAILED.
+  string failure_reason = 2;
+  borderless.common.v1.Money balance = 3;
+}
+
+message RefundRequest {
+  string idempotency_key = 1;
+  borderless.common.v1.Money amount = 2;
+}
+
+message RefundResponse {
+  MoveStatus status = 1;
+  string failure_reason = 2;
+  borderless.common.v1.Money balance = 3;
+}
+
+message ConvertRequest {
+  string idempotency_key = 1;
+  borderless.common.v1.Money from = 2;
+  borderless.common.v1.Money to = 3;
+}
+
+message ConvertResponse {
+  MoveStatus status = 1;
+  // "INSUFFICIENT_FUNDS" or "RATE_MISMATCH" when FAILED.
+  string failure_reason = 2;
+  borderless.common.v1.Money from_balance = 3;
+  borderless.common.v1.Money to_balance = 4;
+}

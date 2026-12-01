@@ -199,4 +199,32 @@ final class AppModelTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(20))
         }
     }
+
+    // MARK: Confirming a money move
+
+    func testMovingMoneyAsksForFaceIDWhenItIsOnAndAllowsItOnlyOnSuccess() async {
+        let store = MemoryStore()
+        store.value = saved(biometrics: true)
+        let approved = makeModel(store: store, biometrics: .success)
+        await approved.start()
+        let allowed = await approved.confirmMoneyMove(reason: "Confirm")
+        XCTAssertTrue(allowed)
+
+        for outcome in [BiometricResult.cancelled, .unavailable] {
+            let refused = makeModel(store: store, biometrics: outcome)
+            await refused.start()
+            let ok = await refused.confirmMoneyMove(reason: "Confirm")
+            XCTAssertFalse(ok, "\(outcome) must not let money move")
+        }
+    }
+
+    func testMovingMoneyAsksNothingWhenFaceIDIsOff() async {
+        let store = MemoryStore()
+        store.value = saved(biometrics: false)
+        // Even a failing authenticator is never asked.
+        let model = makeModel(store: store, biometrics: .cancelled)
+        await model.start()
+        let allowed = await model.confirmMoneyMove(reason: "Confirm")
+        XCTAssertTrue(allowed)
+    }
 }

@@ -1,0 +1,9 @@
+# GitGuardian / ggshield configuration.
+version: 2
+secret:
+  ignored-matches:
+    # The password of the disposable postgres service container that
+    # backend-ci starts for integration tests (and the local dev default).
+    # It never protects anything outside a CI runner or a laptop.
+    - name: CI throwaway postgres container password
+      match: postgres

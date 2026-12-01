@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"os"
 	"sync"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
 )
 
@@ -29,7 +31,7 @@ func newTestStore(t *testing.T) *Store {
 	if err := Migrate(pool); err != nil {
 		t.Fatal(err)
 	}
-	return NewStore(pool)
+	return NewStore(pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables))
 }
 
 func newAccount(t *testing.T) auth.NewAccount {
@@ -193,5 +195,58 @@ func TestResetPinReplacesHashAndRevokesEverySessionAtomically(t *testing.T) {
 	}
 	if devs, _ := s.ListDevices(ctx, a.User.ID); len(devs) != 1 {
 		t.Fatal("a passcode reset must not unbind the user's devices")
+	}
+}
+
+func TestUpdatePinHashKeepsOnlyTheCallersSession(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	a := newAccount(t)
+	if err := s.CreateAccount(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	other := auth.Session{ID: uuid.NewString(), UserID: a.User.ID}
+	if err := s.CreateSession(ctx, other, auth.RefreshToken{ID: uuid.NewString(), SessionID: other.ID, TokenHash: []byte(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	_, _ = s.RecordPinFailure(ctx, a.User.ID, 5, time.Minute, now)
+	if u, _, _ := s.UserByID(ctx, a.User.ID); u.PinFailures != 1 {
+		t.Fatalf("PinFailures = %d, want 1", u.PinFailures)
+	}
+	if err := s.UpdatePinHash(ctx, a.User.ID, "new-hash", a.Session.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	u, _, _ := s.UserByID(ctx, a.User.ID)
+	if u.PinHash != "new-hash" || u.PinFailures != 0 || u.LockedUntil != nil {
+		t.Fatalf("hash must change and failures clear: %+v", u)
+	}
+	if sess, _, _ := s.GetSession(ctx, a.Session.ID); sess.RevokedAt != nil {
+		t.Fatal("the caller's session must survive")
+	}
+	if sess, _, _ := s.GetSession(ctx, other.ID); sess.RevokedAt == nil {
+		t.Fatal("the other session must be revoked")
+	}
+}
+
+func TestADeviceKeyBelongsToOneAccount(t *testing.T) {
+	s, ctx := newTestStore(t), context.Background()
+	first := newAccount(t)
+	if used, err := s.DeviceKeyInUse(ctx, first.Device.PublicKey); err != nil || used {
+		t.Fatalf("DeviceKeyInUse(new key) = %v, %v, want false", used, err)
+	}
+	if err := s.CreateAccount(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	if used, err := s.DeviceKeyInUse(ctx, first.Device.PublicKey); err != nil || !used {
+		t.Fatalf("DeviceKeyInUse(bound key) = %v, %v, want true", used, err)
+	}
+
+	second := newAccount(t)
+	second.Device.PublicKey = first.Device.PublicKey
+	if err := s.CreateAccount(ctx, second); !errors.Is(err, auth.ErrDeviceAlreadyRegistered) {
+		t.Fatalf("CreateAccount(same key) = %v, want ErrDeviceAlreadyRegistered", err)
+	}
+	if _, ok, _ := s.UserByID(ctx, second.User.ID); ok {
+		t.Fatal("a refused sign-up must leave no user behind")
 	}
 }

@@ -36,16 +36,23 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
-      # Snapshot references are recorded on iPhone 16 / iOS 18.x; the
-      # perceptual threshold absorbs minor OS-level font rendering drift.
-      # Re-record with SNAPSHOT_RECORD=1 if a runner image bumps the OS.
+      # Snapshot references are pixel comparisons recorded with this exact
+      # Xcode on an iPhone 16 with the newest iOS 18.x the runner has. Both
+      # are pinned: an unpinned "name=iPhone 16" let the runner pick iOS
+      # 26.2 and every snapshot failed. To re-record after an intentional
+      # UI change, push the branch as record-snapshots/<name> (see
+      # ios-snapshots-record.yml) — local Xcode versions render differently.
+      - name: select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+
       - name: build and test
         working-directory: ios
         run: |
+          udid=$(tools/ci-simulator.sh)
           xcodebuild test \
             -project Borderless.xcodeproj -scheme Borderless \
             -only-testing:BorderlessTests \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "id=${udid}" \
             -resultBundlePath TestResults.xcresult
 
       - name: upload failing snapshots and results

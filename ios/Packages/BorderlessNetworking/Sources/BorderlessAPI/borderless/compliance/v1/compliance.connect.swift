@@ -15,7 +15,7 @@ import SwiftProtobuf
 /// and backend/services/compliance/README.md. This is not real AML/KYC
 /// (see that README for what's simulated vs. what a real vendor
 /// integration would replace).
-internal protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Sendable {
+public protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Sendable {
 
     /// CheckTransfer evaluates a prospective transfer against configured
     /// rules (amount threshold, velocity) and either approves it or
@@ -35,33 +35,33 @@ internal protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Sen
 }
 
 /// Concrete implementation of `Borderless_Compliance_V1_ComplianceServiceClientInterface`.
-internal final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_Compliance_V1_ComplianceServiceClientInterface, Sendable {
+public final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_Compliance_V1_ComplianceServiceClientInterface, Sendable {
     private let client: Connect.ProtocolClientInterface
 
-    internal init(client: Connect.ProtocolClientInterface) {
+    public init(client: Connect.ProtocolClientInterface) {
         self.client = client
     }
 
     @available(iOS 13, *)
-    internal func `checkTransfer`(request: Borderless_Compliance_V1_CheckTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_CheckTransferResponse> {
+    public func `checkTransfer`(request: Borderless_Compliance_V1_CheckTransferRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_CheckTransferResponse> {
         return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/CheckTransfer", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `clearHold`(request: Borderless_Compliance_V1_ClearHoldRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_ClearHoldResponse> {
+    public func `clearHold`(request: Borderless_Compliance_V1_ClearHoldRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_ClearHoldResponse> {
         return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/ClearHold", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    internal func `getHoldStatus`(request: Borderless_Compliance_V1_GetHoldStatusRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_GetHoldStatusResponse> {
+    public func `getHoldStatus`(request: Borderless_Compliance_V1_GetHoldStatusRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_GetHoldStatusResponse> {
         return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/GetHoldStatus", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
-    internal enum Metadata {
-        internal enum Methods {
-            internal static let checkTransfer = Connect.MethodSpec(name: "CheckTransfer", service: "borderless.compliance.v1.ComplianceService", type: .unary)
-            internal static let clearHold = Connect.MethodSpec(name: "ClearHold", service: "borderless.compliance.v1.ComplianceService", type: .unary)
-            internal static let getHoldStatus = Connect.MethodSpec(name: "GetHoldStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+    public enum Metadata {
+        public enum Methods {
+            public static let checkTransfer = Connect.MethodSpec(name: "CheckTransfer", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+            public static let clearHold = Connect.MethodSpec(name: "ClearHold", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+            public static let getHoldStatus = Connect.MethodSpec(name: "GetHoldStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
         }
     }
 }

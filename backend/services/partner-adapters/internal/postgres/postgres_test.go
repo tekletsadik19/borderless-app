@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/borderless/backend/libs/adapters"
+	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
@@ -35,7 +36,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("Migrate() error = %v", err)
 	}
 
-	return pool
+	return pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables)
 }
 
 func TestRegistryStore_GetMode_DefaultsToNotFound(t *testing.T) {

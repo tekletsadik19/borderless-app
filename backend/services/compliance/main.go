@@ -20,6 +20,7 @@ import (
 
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
 
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
@@ -52,10 +53,13 @@ func run() error {
 	}
 	defer pool.Close()
 
-	if err := postgres.Migrate(pool); err != nil {
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
 		return err
 	}
-	logger.Info("migrations applied")
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
 
 	store := postgres.NewStore(pool)
 	svc := compliance.New(store, uuid.NewString, time.Now)

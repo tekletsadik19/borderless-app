@@ -20,160 +20,160 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-nonisolated struct Borderless_Quotes_V1_GetQuoteRequest: Sendable {
+public nonisolated struct Borderless_Quotes_V1_GetQuoteRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// The amount the sender wants to send, in EUR.
-  var sendAmount: Borderless_Common_V1_Money {
+  public var sendAmount: Borderless_Common_V1_Money {
     get {_sendAmount ?? Borderless_Common_V1_Money()}
     set {_sendAmount = newValue}
   }
   /// Returns true if `sendAmount` has been explicitly set.
-  var hasSendAmount: Bool {self._sendAmount != nil}
+  public var hasSendAmount: Bool {self._sendAmount != nil}
   /// Clears the value of `sendAmount`. Subsequent reads from it will return its default value.
-  mutating func clearSendAmount() {self._sendAmount = nil}
+  public mutating func clearSendAmount() {self._sendAmount = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _sendAmount: Borderless_Common_V1_Money? = nil
 }
 
-nonisolated struct Borderless_Quotes_V1_GetQuoteResponse: Sendable {
+public nonisolated struct Borderless_Quotes_V1_GetQuoteResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var quoteID: String = String()
+  public var quoteID: String = String()
 
-  var sendAmount: Borderless_Common_V1_Money {
+  public var sendAmount: Borderless_Common_V1_Money {
     get {_sendAmount ?? Borderless_Common_V1_Money()}
     set {_sendAmount = newValue}
   }
   /// Returns true if `sendAmount` has been explicitly set.
-  var hasSendAmount: Bool {self._sendAmount != nil}
+  public var hasSendAmount: Bool {self._sendAmount != nil}
   /// Clears the value of `sendAmount`. Subsequent reads from it will return its default value.
-  mutating func clearSendAmount() {self._sendAmount = nil}
+  public mutating func clearSendAmount() {self._sendAmount = nil}
 
-  var fee: Borderless_Common_V1_Money {
+  public var fee: Borderless_Common_V1_Money {
     get {_fee ?? Borderless_Common_V1_Money()}
     set {_fee = newValue}
   }
   /// Returns true if `fee` has been explicitly set.
-  var hasFee: Bool {self._fee != nil}
+  public var hasFee: Bool {self._fee != nil}
   /// Clears the value of `fee`. Subsequent reads from it will return its default value.
-  mutating func clearFee() {self._fee = nil}
+  public mutating func clearFee() {self._fee = nil}
 
   /// Mid-market EUR->ETB rate at quote time, disclosed as-is — no
   /// hidden markup folded into it (see ARCHITECTURE.md "Fair pricing").
-  var exchangeRate: Double = 0
+  public var exchangeRate: Double = 0
 
   /// Exact amount the recipient will receive, in ETB. Shown and locked
   /// before payment per the briefing's core promise.
-  var receiveAmount: Borderless_Common_V1_Money {
+  public var receiveAmount: Borderless_Common_V1_Money {
     get {_receiveAmount ?? Borderless_Common_V1_Money()}
     set {_receiveAmount = newValue}
   }
   /// Returns true if `receiveAmount` has been explicitly set.
-  var hasReceiveAmount: Bool {self._receiveAmount != nil}
+  public var hasReceiveAmount: Bool {self._receiveAmount != nil}
   /// Clears the value of `receiveAmount`. Subsequent reads from it will return its default value.
-  mutating func clearReceiveAmount() {self._receiveAmount = nil}
+  public mutating func clearReceiveAmount() {self._receiveAmount = nil}
 
   /// How long this quote_id remains lockable before GetQuote must be
   /// called again.
-  var validForSeconds: Int32 = 0
+  public var validForSeconds: Int32 = 0
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _sendAmount: Borderless_Common_V1_Money? = nil
   fileprivate var _fee: Borderless_Common_V1_Money? = nil
   fileprivate var _receiveAmount: Borderless_Common_V1_Money? = nil
 }
 
-nonisolated struct Borderless_Quotes_V1_LockRateRequest: Sendable {
+public nonisolated struct Borderless_Quotes_V1_LockRateRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var quoteID: String = String()
+  public var quoteID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Quotes_V1_LockRateResponse: Sendable {
+public nonisolated struct Borderless_Quotes_V1_LockRateResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var quoteID: String = String()
+  public var quoteID: String = String()
 
   /// How long the locked rate remains valid for CreateTransfer to
   /// consume before it must be re-quoted.
-  var lockedForSeconds: Int32 = 0
+  public var lockedForSeconds: Int32 = 0
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Quotes_V1_GetLockedQuoteRequest: Sendable {
+public nonisolated struct Borderless_Quotes_V1_GetLockedQuoteRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var quoteID: String = String()
+  public var quoteID: String = String()
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 }
 
-nonisolated struct Borderless_Quotes_V1_GetLockedQuoteResponse: Sendable {
+public nonisolated struct Borderless_Quotes_V1_GetLockedQuoteResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var quoteID: String = String()
+  public var quoteID: String = String()
 
-  var sendAmount: Borderless_Common_V1_Money {
+  public var sendAmount: Borderless_Common_V1_Money {
     get {_sendAmount ?? Borderless_Common_V1_Money()}
     set {_sendAmount = newValue}
   }
   /// Returns true if `sendAmount` has been explicitly set.
-  var hasSendAmount: Bool {self._sendAmount != nil}
+  public var hasSendAmount: Bool {self._sendAmount != nil}
   /// Clears the value of `sendAmount`. Subsequent reads from it will return its default value.
-  mutating func clearSendAmount() {self._sendAmount = nil}
+  public mutating func clearSendAmount() {self._sendAmount = nil}
 
-  var fee: Borderless_Common_V1_Money {
+  public var fee: Borderless_Common_V1_Money {
     get {_fee ?? Borderless_Common_V1_Money()}
     set {_fee = newValue}
   }
   /// Returns true if `fee` has been explicitly set.
-  var hasFee: Bool {self._fee != nil}
+  public var hasFee: Bool {self._fee != nil}
   /// Clears the value of `fee`. Subsequent reads from it will return its default value.
-  mutating func clearFee() {self._fee = nil}
+  public mutating func clearFee() {self._fee = nil}
 
-  var exchangeRate: Double = 0
+  public var exchangeRate: Double = 0
 
-  var receiveAmount: Borderless_Common_V1_Money {
+  public var receiveAmount: Borderless_Common_V1_Money {
     get {_receiveAmount ?? Borderless_Common_V1_Money()}
     set {_receiveAmount = newValue}
   }
   /// Returns true if `receiveAmount` has been explicitly set.
-  var hasReceiveAmount: Bool {self._receiveAmount != nil}
+  public var hasReceiveAmount: Bool {self._receiveAmount != nil}
   /// Clears the value of `receiveAmount`. Subsequent reads from it will return its default value.
-  mutating func clearReceiveAmount() {self._receiveAmount = nil}
+  public mutating func clearReceiveAmount() {self._receiveAmount = nil}
 
-  var unknownFields = SwiftProtobuf.UnknownStorage()
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  init() {}
+  public init() {}
 
   fileprivate var _sendAmount: Borderless_Common_V1_Money? = nil
   fileprivate var _fee: Borderless_Common_V1_Money? = nil
@@ -185,10 +185,10 @@ nonisolated struct Borderless_Quotes_V1_GetLockedQuoteResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "borderless.quotes.v1"
 
 nonisolated extension Borderless_Quotes_V1_GetQuoteRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetQuoteRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}send_amount\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetQuoteRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}send_amount\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -200,7 +200,7 @@ nonisolated extension Borderless_Quotes_V1_GetQuoteRequest: SwiftProtobuf.Messag
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -211,7 +211,7 @@ nonisolated extension Borderless_Quotes_V1_GetQuoteRequest: SwiftProtobuf.Messag
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Quotes_V1_GetQuoteRequest, rhs: Borderless_Quotes_V1_GetQuoteRequest) -> Bool {
+  public static func ==(lhs: Borderless_Quotes_V1_GetQuoteRequest, rhs: Borderless_Quotes_V1_GetQuoteRequest) -> Bool {
     if lhs._sendAmount != rhs._sendAmount {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -219,10 +219,10 @@ nonisolated extension Borderless_Quotes_V1_GetQuoteRequest: SwiftProtobuf.Messag
 }
 
 nonisolated extension Borderless_Quotes_V1_GetQuoteResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetQuoteResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0\u{3}send_amount\0\u{1}fee\0\u{3}exchange_rate\0\u{3}receive_amount\0\u{3}valid_for_seconds\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetQuoteResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0\u{3}send_amount\0\u{1}fee\0\u{3}exchange_rate\0\u{3}receive_amount\0\u{3}valid_for_seconds\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -239,7 +239,7 @@ nonisolated extension Borderless_Quotes_V1_GetQuoteResponse: SwiftProtobuf.Messa
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -265,7 +265,7 @@ nonisolated extension Borderless_Quotes_V1_GetQuoteResponse: SwiftProtobuf.Messa
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Quotes_V1_GetQuoteResponse, rhs: Borderless_Quotes_V1_GetQuoteResponse) -> Bool {
+  public static func ==(lhs: Borderless_Quotes_V1_GetQuoteResponse, rhs: Borderless_Quotes_V1_GetQuoteResponse) -> Bool {
     if lhs.quoteID != rhs.quoteID {return false}
     if lhs._sendAmount != rhs._sendAmount {return false}
     if lhs._fee != rhs._fee {return false}
@@ -278,10 +278,10 @@ nonisolated extension Borderless_Quotes_V1_GetQuoteResponse: SwiftProtobuf.Messa
 }
 
 nonisolated extension Borderless_Quotes_V1_LockRateRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".LockRateRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".LockRateRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -293,14 +293,14 @@ nonisolated extension Borderless_Quotes_V1_LockRateRequest: SwiftProtobuf.Messag
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.quoteID.isEmpty {
       try visitor.visitSingularStringField(value: self.quoteID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Quotes_V1_LockRateRequest, rhs: Borderless_Quotes_V1_LockRateRequest) -> Bool {
+  public static func ==(lhs: Borderless_Quotes_V1_LockRateRequest, rhs: Borderless_Quotes_V1_LockRateRequest) -> Bool {
     if lhs.quoteID != rhs.quoteID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -308,10 +308,10 @@ nonisolated extension Borderless_Quotes_V1_LockRateRequest: SwiftProtobuf.Messag
 }
 
 nonisolated extension Borderless_Quotes_V1_LockRateResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".LockRateResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0\u{3}locked_for_seconds\0")
+  public static let protoMessageName: String = _protobuf_package + ".LockRateResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0\u{3}locked_for_seconds\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -324,7 +324,7 @@ nonisolated extension Borderless_Quotes_V1_LockRateResponse: SwiftProtobuf.Messa
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.quoteID.isEmpty {
       try visitor.visitSingularStringField(value: self.quoteID, fieldNumber: 1)
     }
@@ -334,7 +334,7 @@ nonisolated extension Borderless_Quotes_V1_LockRateResponse: SwiftProtobuf.Messa
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Quotes_V1_LockRateResponse, rhs: Borderless_Quotes_V1_LockRateResponse) -> Bool {
+  public static func ==(lhs: Borderless_Quotes_V1_LockRateResponse, rhs: Borderless_Quotes_V1_LockRateResponse) -> Bool {
     if lhs.quoteID != rhs.quoteID {return false}
     if lhs.lockedForSeconds != rhs.lockedForSeconds {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -343,10 +343,10 @@ nonisolated extension Borderless_Quotes_V1_LockRateResponse: SwiftProtobuf.Messa
 }
 
 nonisolated extension Borderless_Quotes_V1_GetLockedQuoteRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetLockedQuoteRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetLockedQuoteRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -358,14 +358,14 @@ nonisolated extension Borderless_Quotes_V1_GetLockedQuoteRequest: SwiftProtobuf.
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.quoteID.isEmpty {
       try visitor.visitSingularStringField(value: self.quoteID, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Quotes_V1_GetLockedQuoteRequest, rhs: Borderless_Quotes_V1_GetLockedQuoteRequest) -> Bool {
+  public static func ==(lhs: Borderless_Quotes_V1_GetLockedQuoteRequest, rhs: Borderless_Quotes_V1_GetLockedQuoteRequest) -> Bool {
     if lhs.quoteID != rhs.quoteID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -373,10 +373,10 @@ nonisolated extension Borderless_Quotes_V1_GetLockedQuoteRequest: SwiftProtobuf.
 }
 
 nonisolated extension Borderless_Quotes_V1_GetLockedQuoteResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".GetLockedQuoteResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0\u{3}send_amount\0\u{1}fee\0\u{3}exchange_rate\0\u{3}receive_amount\0")
+  public static let protoMessageName: String = _protobuf_package + ".GetLockedQuoteResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}quote_id\0\u{3}send_amount\0\u{1}fee\0\u{3}exchange_rate\0\u{3}receive_amount\0")
 
-  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       // The use of inline closures is to circumvent an issue where the compiler
       // allocates stack space for every case branch when no optimizations are
@@ -392,7 +392,7 @@ nonisolated extension Borderless_Quotes_V1_GetLockedQuoteResponse: SwiftProtobuf
     }
   }
 
-  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
@@ -415,7 +415,7 @@ nonisolated extension Borderless_Quotes_V1_GetLockedQuoteResponse: SwiftProtobuf
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Borderless_Quotes_V1_GetLockedQuoteResponse, rhs: Borderless_Quotes_V1_GetLockedQuoteResponse) -> Bool {
+  public static func ==(lhs: Borderless_Quotes_V1_GetLockedQuoteResponse, rhs: Borderless_Quotes_V1_GetLockedQuoteResponse) -> Bool {
     if lhs.quoteID != rhs.quoteID {return false}
     if lhs._sendAmount != rhs._sendAmount {return false}
     if lhs._fee != rhs._fee {return false}

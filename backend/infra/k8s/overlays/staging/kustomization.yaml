@@ -1,0 +1,152 @@
+# Staging, synced by Argo CD (backend/infra/argocd/staging.yaml). Git is
+# the only writer: change this directory and merge; never kubectl edit.
+#
+# This overlay deploys the stateless services only. Postgres, Kafka,
+# Redis and Temporal are provisioned outside Argo (Terraform / managed
+# services) so a sync can never prune data.
+#
+# The `images:` block at the bottom is written by CI
+# (.github/workflows/backend-release.yml): every service image is
+# pinned to the registry digest that CI built, never to a tag. Do not
+# edit it by hand; roll back with `git revert`.
+#
+# Secrets referenced below must already exist in the namespace (synced
+# from Secret Manager); none are stored in git:
+#   <service>-db            key `url`      runtime-login DSN, per service (ledger, quotes-fx,
+#                           compliance, partner-adapters, savings, identity-auth, wallet)
+# and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
+# `<service>-db-runtime-password` (see that file).
+#   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - migrations.yaml
+
+patches:
+  # Pods never migrate: the PreSync Job does, as the owner. They connect as
+  # the runtime login, which could not (and must not) alter the schema.
+  - target: { kind: Deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: RUN_MIGRATIONS, value: "false" }
+  - target: { kind: Deployment, name: ledger }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: ledger }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: ledger
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: ledger-db, key: url } }
+  - target: { kind: Deployment, name: quotes-fx }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: quotes-fx }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: quotes-fx
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: quotes-fx-db, key: url } }
+  - target: { kind: Deployment, name: compliance }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: compliance }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: compliance
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: compliance-db, key: url } }
+  # The ops control panel stays disabled (no OPS_ADMIN_TOKEN) until a
+  # real secret is provisioned for it.
+  - target: { kind: Deployment, name: partner-adapters }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: partner-adapters }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: partner-adapters
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: partner-adapters-db, key: url } }
+                  - name: OPS_ADMIN_TOKEN
+                    $patch: delete
+  # Drops the two local-only switches: the wallet funds check is on and
+  # the demo user is refused.
+  - target: { kind: Deployment, name: savings }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: savings }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: savings
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: savings-db, key: url } }
+                  - name: WALLET_FUNDS_CHECK
+                    $patch: delete
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  # Drops the demo-user switch; the bearer-authenticated HTTP front stays on.
+  - target: { kind: Deployment, name: wallet }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: wallet }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: wallet
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: wallet-db, key: url } }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  # AUTH_ENV stays "development" from the base: identity-auth refuses to
+  # start otherwise until real SMS/attestation vendors are wired in. Its
+  # keys still come from secrets rather than the dev literals.
+  - target: { kind: Deployment, name: identity-auth }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: identity-auth }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: identity-auth
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: identity-auth-db, key: url } }
+                  - name: OTP_HMAC_SECRET
+                    value: null
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: otp-hmac-secret } }
+                  - name: JWT_PRIVATE_KEY_PEM
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: jwt-private-key-pem } }

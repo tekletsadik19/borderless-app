@@ -12,7 +12,16 @@ struct WalletCard: View {
     let onAction: (HomeAction) -> Void
     @Environment(\.locale) private var locale
 
-    private static let mask = "••••"
+    /// A hidden amount is four asterisks where the figure would be: the
+    /// familiar "kept private" mark, centred (a typed "*" would sit high).
+    private func mask(size: CGFloat, color: Color) -> some View {
+        HStack(spacing: size * 0.12) {
+            ForEach(0..<4, id: \.self) { _ in Ph(.asterisk, .bold, size: size) }
+        }
+        .foregroundStyle(color)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Hidden"))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BSpacing.md) {
@@ -29,7 +38,8 @@ struct WalletCard: View {
                 // The currency symbol reads lighter and smaller than the figure
                 // itself (the Stripe/Mercury convention): the number is the point.
                 if hidden {
-                    Text(Self.mask).bFont(.display).foregroundStyle(BColor.textPrimary)
+                    mask(size: 30, color: BColor.textPrimary)
+                        .frame(height: 52, alignment: .leading)
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(verbatim: Currency.eur.symbol(in: locale)).bFont(.title, weight: .regular).foregroundStyle(BColor.textSecondary)
@@ -56,8 +66,8 @@ struct WalletCard: View {
             VStack(spacing: BSpacing.xs) {
                 Button { onAction(.send(nil, from: selected)) } label: {
                     HStack(spacing: BSpacing.xs) {
-                        Ph(.paperPlaneTilt, .fill, size: 18)
-                        Text("Send").bFont(.headline)
+                        Ph(.paperPlaneTilt, .fill, size: 20)
+                        Text("Send money").bFont(.headline)
                     }
                     .foregroundStyle(BColor.onAccent)
                     .frame(maxWidth: .infinity, minHeight: BSize.button)
@@ -74,9 +84,10 @@ struct WalletCard: View {
 
     private func tile(_ title: LocalizedStringKey, _ icon: PhIcon, action run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: BSpacing.xxs) {
+            HStack(spacing: BSpacing.xs) {
                 Ph(icon, .bold, size: 18).foregroundStyle(BColor.accent)
-                Text(title).bFont(.caption).foregroundStyle(BColor.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(width: 32, height: 32).background(BColor.accent.opacity(0.12), in: Circle())
+                Text(title).bFont(.callout, weight: .semibold).foregroundStyle(BColor.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
@@ -94,11 +105,19 @@ struct WalletCard: View {
         let isSelected = balance.currency == selected
         return Button { selected = balance.currency } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(balance.currency.code).bFont(.caption)
-                    .foregroundStyle(BColor.textSecondary)
-                Text(hidden ? Self.mask : balance.money.formatted(in: locale))
-                    .bFont(.callout, weight: isSelected ? .bold : .regular).monospacedDigit()
-                    .foregroundStyle(isSelected ? BColor.textPrimary : BColor.textSecondary)
+                HStack(spacing: 6) {
+                    FlagIcon(regionCode: balance.currency.regionCode, size: 16)
+                        .opacity(isSelected ? 1 : 0.65)
+                    Text(balance.currency.code).bFont(.caption)
+                        .foregroundStyle(BColor.textSecondary)
+                }
+                if hidden {
+                    mask(size: 12, color: isSelected ? BColor.textPrimary : BColor.textSecondary).frame(height: 20, alignment: .leading)
+                } else {
+                    Text(balance.money.formatted(in: locale))
+                        .bFont(.callout, weight: isSelected ? .bold : .regular).monospacedDigit()
+                        .foregroundStyle(isSelected ? BColor.textPrimary : BColor.textSecondary)
+                }
                 Capsule().fill(isSelected ? BColor.accent : Color.clear).frame(height: 2)
             }
             .frame(minHeight: 44)
@@ -116,7 +135,8 @@ struct WalletCard: View {
                 Ph(.plus, .bold, size: 16).foregroundStyle(BColor.textSecondary)
                 Capsule().fill(Color.clear).frame(height: 2)
             }
-            .frame(minHeight: 44)
+            // A 44pt target: the glyph alone is 16 wide.
+            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

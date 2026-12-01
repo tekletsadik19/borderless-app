@@ -24,8 +24,8 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 /// launch (see docs/architecture/ARCHITECTURE.md "i18n"). Adding a
 /// language is a proto change, not app config, since copy for every
 /// screen must exist before a value here is usable.
-nonisolated enum Borderless_Common_V1_Language: SwiftProtobuf.Enum, Swift.CaseIterable {
-  typealias RawValue = Int
+public nonisolated enum Borderless_Common_V1_Language: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
   case unspecified // = 0
   case english // = 1
   case amharic // = 2
@@ -33,11 +33,11 @@ nonisolated enum Borderless_Common_V1_Language: SwiftProtobuf.Enum, Swift.CaseIt
   case tigrinya // = 4
   case UNRECOGNIZED(Int)
 
-  init() {
+  public init() {
     self = .unspecified
   }
 
-  init?(rawValue: Int) {
+  public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .english
@@ -48,7 +48,7 @@ nonisolated enum Borderless_Common_V1_Language: SwiftProtobuf.Enum, Swift.CaseIt
     }
   }
 
-  var rawValue: Int {
+  public var rawValue: Int {
     switch self {
     case .unspecified: return 0
     case .english: return 1
@@ -60,7 +60,7 @@ nonisolated enum Borderless_Common_V1_Language: SwiftProtobuf.Enum, Swift.CaseIt
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Borderless_Common_V1_Language] = [
+  public static let allCases: [Borderless_Common_V1_Language] = [
     .unspecified,
     .english,
     .amharic,
@@ -73,5 +73,5 @@ nonisolated enum Borderless_Common_V1_Language: SwiftProtobuf.Enum, Swift.CaseIt
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 nonisolated extension Borderless_Common_V1_Language: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0LANGUAGE_UNSPECIFIED\0\u{1}LANGUAGE_ENGLISH\0\u{1}LANGUAGE_AMHARIC\0\u{1}LANGUAGE_AFAAN_OROMO\0\u{1}LANGUAGE_TIGRINYA\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0LANGUAGE_UNSPECIFIED\0\u{1}LANGUAGE_ENGLISH\0\u{1}LANGUAGE_AMHARIC\0\u{1}LANGUAGE_AFAAN_OROMO\0\u{1}LANGUAGE_TIGRINYA\0")
 }

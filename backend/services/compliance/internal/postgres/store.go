@@ -50,12 +50,14 @@ func (s *Store) RecentStats(ctx context.Context, userID string, since time.Time)
 	return stats, nil
 }
 
-// CreateHold implements compliance.Store.
+// CreateHold implements compliance.Store. A hold row is never changed
+// after this insert; h.Outcome is not stored — a hold is HELD until a
+// row in hold_decisions says otherwise.
 func (s *Store) CreateHold(ctx context.Context, h compliance.Hold) error {
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO holds (id, transfer_id, user_id, outcome, reason, created_at, estimated_clear_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-	`, h.ID, h.TransferID, h.UserID, string(h.Outcome), h.Reason, h.CreatedAt, h.EstimatedClearBy)
+		INSERT INTO holds (id, transfer_id, user_id, reason, created_at, estimated_clear_by)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, h.ID, h.TransferID, h.UserID, h.Reason, h.CreatedAt, h.EstimatedClearBy)
 	if err != nil {
 		return fmt.Errorf("postgres: create hold: %w", err)
 	}
@@ -65,8 +67,10 @@ func (s *Store) CreateHold(ctx context.Context, h compliance.Hold) error {
 // GetHold implements compliance.Store.
 func (s *Store) GetHold(ctx context.Context, id string) (compliance.Hold, bool, error) {
 	h, err := s.scanOne(ctx, `
-		SELECT id, transfer_id, user_id, outcome, reason, created_at, estimated_clear_by, cleared_at, cleared_by
-		FROM holds WHERE id = $1
+		SELECT h.id, h.transfer_id, h.user_id, COALESCE(d.outcome, 'HELD'), h.reason, h.created_at,
+		       h.estimated_clear_by, d.decided_at, COALESCE(d.decided_by, '')
+		FROM holds h LEFT JOIN hold_decisions d ON d.hold_id = h.id
+		WHERE h.id = $1
 	`, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return compliance.Hold{}, false, nil
@@ -77,13 +81,21 @@ func (s *Store) GetHold(ctx context.Context, id string) (compliance.Hold, bool, 
 	return h, true, nil
 }
 
-// ClearHold implements compliance.Store. The WHERE clause makes the
-// currently-HELD check atomic with the update.
+// ClearHold implements compliance.Store by appending the hold's one
+// decision row. hold_decisions' primary key makes it atomic: a hold
+// that is already cleared conflicts and inserts nothing, and a hold
+// that does not exist selects nothing — both are "not clearable".
 func (s *Store) ClearHold(ctx context.Context, id, clearedBy string, clearedAt time.Time) (compliance.Hold, error) {
 	h, err := s.scanOne(ctx, `
-		UPDATE holds SET outcome = 'APPROVED', cleared_at = $2, cleared_by = $3
-		WHERE id = $1 AND outcome = 'HELD'
-		RETURNING id, transfer_id, user_id, outcome, reason, created_at, estimated_clear_by, cleared_at, cleared_by
+		WITH decided AS (
+			INSERT INTO hold_decisions (hold_id, outcome, decided_by, decided_at)
+			SELECT id, 'APPROVED', $3, $2 FROM holds WHERE id = $1
+			ON CONFLICT (hold_id) DO NOTHING
+			RETURNING hold_id, outcome, decided_by, decided_at
+		)
+		SELECT h.id, h.transfer_id, h.user_id, d.outcome, h.reason, h.created_at,
+		       h.estimated_clear_by, d.decided_at, d.decided_by
+		FROM holds h JOIN decided d ON d.hold_id = h.id
 	`, id, clearedAt, clearedBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return compliance.Hold{}, compliance.ErrHoldNotClearable

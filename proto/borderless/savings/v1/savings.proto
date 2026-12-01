@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package borderless.savings.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/savings/v1;savingsv1";
+
+// SavingsService lets a user (or a Family Pot) earn a variable yield on
+// money held between transfers. Mobile-facing via the api-gateway.
+// Moves between Wallet and Savings are instant from the user's point of
+// view and post to the ledger as double-entry; the yield itself comes
+// from a partner behind the YieldAdapter (simulated until a contract
+// exists). See docs/product Savings spec.
+service SavingsService {
+  // GetSavings returns the balance, current rate and recent yield
+  // credits for the caller's Savings, or for a pot when pot_id is set.
+  rpc GetSavings(GetSavingsRequest) returns (GetSavingsResponse);
+
+  // MoveToSavings moves money from Wallet (or the pot's wallet portion)
+  // into Savings. A retried call with the same idempotency_key moves
+  // money once.
+  rpc MoveToSavings(MoveToSavingsRequest) returns (MoveToSavingsResponse);
+
+  // WithdrawFromSavings moves money from Savings back to Wallet.
+  rpc WithdrawFromSavings(WithdrawFromSavingsRequest) returns (WithdrawFromSavingsResponse);
+
+  // SetPotYield turns yield on or off for a Family Pot. Owner only.
+  rpc SetPotYield(SetPotYieldRequest) returns (SetPotYieldResponse);
+}
+
+enum MoveStatus {
+  MOVE_STATUS_UNSPECIFIED = 0;
+  MOVE_STATUS_SETTLED = 1;
+  MOVE_STATUS_FAILED = 2;
+}
+
+message GetSavingsRequest {
+  // Empty for the caller's own Savings.
+  string pot_id = 1;
+  string currency_code = 2;
+}
+
+message GetSavingsResponse {
+  borderless.common.v1.Money balance = 1;
+  // Annual rate in basis points (300 = 3.00%). Variable, as of
+  // rate_as_of_unix.
+  int32 annual_basis_points = 2;
+  int64 rate_as_of_unix = 3;
+  // Yield credited in the current calendar month.
+  borderless.common.v1.Money earned_this_month = 4;
+  repeated YieldCredit recent_credits = 5;
+  // False when the pot owner has yield turned off.
+  bool yield_enabled = 6;
+  bool simulated = 7;
+}
+
+message YieldCredit {
+  borderless.common.v1.Money amount = 1;
+  // Credit date as YYYY-MM-DD (UTC).
+  string date = 2;
+}
+
+message MoveToSavingsRequest {
+  string idempotency_key = 1;
+  // Empty for the caller's own Savings.
+  string pot_id = 2;
+  borderless.common.v1.Money amount = 3;
+}
+
+message MoveToSavingsResponse {
+  MoveStatus status = 1;
+  borderless.common.v1.Money savings_balance = 2;
+  // Stable reason code when status is MOVE_STATUS_FAILED, e.g.
+  // "INSUFFICIENT_FUNDS", "PARTNER_UNREACHABLE", "ACCOUNT_FROZEN".
+  string failure_reason = 3;
+  bool simulated = 4;
+}
+
+message WithdrawFromSavingsRequest {
+  string idempotency_key = 1;
+  // Empty for the caller's own Savings.
+  string pot_id = 2;
+  borderless.common.v1.Money amount = 3;
+}
+
+message WithdrawFromSavingsResponse {
+  MoveStatus status = 1;
+  borderless.common.v1.Money savings_balance = 2;
+  // Stable reason code when status is MOVE_STATUS_FAILED, e.g.
+  // "INSUFFICIENT_FUNDS", "PARTNER_UNREACHABLE", "ACCOUNT_FROZEN".
+  string failure_reason = 3;
+  bool simulated = 4;
+}
+
+message SetPotYieldRequest {
+  string pot_id = 1;
+  bool enabled = 2;
+}
+
+message SetPotYieldResponse {
+  bool yield_enabled = 1;
+}

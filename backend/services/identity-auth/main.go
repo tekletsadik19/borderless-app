@@ -11,8 +11,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -23,7 +25,9 @@ import (
 
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
 	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
@@ -90,10 +94,13 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
-	if err := postgres.Migrate(pool); err != nil {
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
 		return err
 	}
-	logger.Info("migrations applied")
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
 
 	svc := auth.New(postgres.NewStore(pool), token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
 	// Sign in with Apple is optional: it needs the app's bundle ID as the
@@ -103,6 +110,16 @@ func run() error {
 		logger.Info("sign in with apple enabled", "audience", clientID)
 	} else {
 		logger.Info("sign in with apple disabled (APPLE_CLIENT_ID not set)")
+	}
+	// Development only: shorten the resend cooldown so automated flows can
+	// request several codes. Production always uses the 60s default.
+	if raw := os.Getenv("OTP_RESEND_COOLDOWN_SECONDS"); raw != "" {
+		secs, err := strconv.Atoi(raw)
+		if err != nil || secs < 1 {
+			return errors.New("OTP_RESEND_COOLDOWN_SECONDS must be a positive integer")
+		}
+		svc.ResendCooldown = time.Duration(secs) * time.Second
+		logger.Warn("DEVELOPMENT MODE: shortened OTP resend cooldown", "seconds", secs)
 	}
 	srv := server.New(svc, logger)
 
@@ -122,10 +139,33 @@ func run() error {
 		return err
 	}
 
-	runErr := make(chan error, 1)
+	// The public face for mobile clients: the Connect protocol over plain
+	// HTTP (TLS terminates at the ingress). Only IdentityService is exposed;
+	// token introspection stays on the internal gRPC port.
+	mux := http.NewServeMux()
+	mux.Handle("/"+identityv1.IdentityService_ServiceDesc.ServiceName+"/",
+		connectbridge.Handler(&identityv1.IdentityService_ServiceDesc, srv, srv.AuthInterceptor, logger))
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	httpPort := config.GetEnvOrDefault("HTTP_PORT", "8081")
+	httpServer := &http.Server{
+		Addr:              ":" + httpPort,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      35 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	runErr := make(chan error, 2)
 	go func() {
 		logger.Info("starting grpc server", "port", port)
 		runErr <- grpcServer.Serve(lis)
+	}()
+	go func() {
+		logger.Info("starting connect http server", "port", httpPort)
+		if err := httpServer.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			runErr <- err
+		}
 	}()
 
 	select {
@@ -134,6 +174,9 @@ func run() error {
 	case <-ctx.Done():
 	}
 	logger.Info("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = httpServer.Shutdown(shutdownCtx)
 	grpcServer.GracefulStop()
 	return nil
 }

@@ -18,20 +18,10 @@
 # though this Tiltfile lives under backend/infra/tilt/.
 repo_root = "../../.."
 
-k8s_yaml([
-    "../k8s/base/namespace.yaml",
-    "../k8s/base/redpanda-host-fix.yaml",
-    "../k8s/base/postgres.yaml",
-    "../k8s/base/redpanda.yaml",
-    "../k8s/base/redis.yaml",
-    "../k8s/base/temporal.yaml",
-    "../k8s/base/ledger.yaml",
-    "../k8s/base/transfers.yaml",
-    "../k8s/base/partner-adapters.yaml",
-    "../k8s/base/quotes-fx.yaml",
-    "../k8s/base/compliance.yaml",
-    "../k8s/base/identity-auth.yaml",
-])
+# Everything applied comes from the dev overlay: the services in
+# k8s/base plus the local-only infrastructure in k8s/overlays/dev. A new
+# service is added to k8s/base/kustomization.yaml, not listed here.
+k8s_yaml(kustomize("../k8s/overlays/dev"))
 
 k8s_resource("postgres", labels=["infra"])
 k8s_resource("redpanda-host-fix", labels=["infra"])
@@ -176,3 +166,41 @@ k8s_resource(
 # ledger's or transfers' k8s_resource block above is the documented
 # path to wiring a new service into this Tiltfile — see this
 # directory's README.
+
+docker_build(
+    "borderless/savings",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/savings/Dockerfile",
+    build_args = {"SERVICE": "savings"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/savings",
+    ],
+)
+k8s_resource(
+    "savings",
+    labels=["services"],
+    resource_deps=["postgres", "ledger", "partner-adapters", "compliance"],
+    port_forwards=["8087:8080"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8087 list)
+)
+
+docker_build(
+    "borderless/wallet",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/wallet/Dockerfile",
+    build_args = {"SERVICE": "wallet"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/wallet",
+    ],
+)
+k8s_resource(
+    "wallet",
+    labels=["services"],
+    resource_deps=["postgres", "ledger", "partner-adapters", "identity-auth"],
+    port_forwards=["8088:8080", "8089:8081"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8088 list); 8089 = bearer-authenticated mobile HTTP front
+)

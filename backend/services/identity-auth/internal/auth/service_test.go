@@ -220,6 +220,25 @@ func TestSetPin_ForgedAttestation_RejectedAndNoAccountCreated(t *testing.T) {
 	}
 }
 
+func TestSetPin_ADeviceAlreadyBoundToAnAccountIsRefusedWithoutBurningTheCode(t *testing.T) {
+	w := newWorld(t)
+	_, first := w.onboard() // the first account takes this device's key
+
+	w.advance(ResendCooldown + time.Second)
+	pre, _ := w.preAuth("+251911000999") // a second person signs up on the same phone
+	_, err := w.svc.SetPin(context.Background(), SetPinInput{PreAuthToken: pre, PIN: goodPIN, Attestation: first.attestation()})
+	if !errors.Is(err, ErrDeviceAlreadyRegistered) {
+		t.Fatalf("SetPin(same device) error = %v, want ErrDeviceAlreadyRegistered", err)
+	}
+	if len(w.store.users) != 1 {
+		t.Fatalf("a refused sign-up left %d users, want 1", len(w.store.users))
+	}
+	// The one-time sign-in was not spent: the same person can finish on a device of their own.
+	if _, err := w.svc.SetPin(context.Background(), SetPinInput{PreAuthToken: pre, PIN: goodPIN, Attestation: newDevice(t).attestation()}); err != nil {
+		t.Fatalf("SetPin(new device) after a refusal error = %v", err)
+	}
+}
+
 func TestSetPin_WeakPIN_Rejected(t *testing.T) {
 	w := newWorld(t)
 	pre, _ := w.preAuth(testIdentifier)
@@ -691,5 +710,123 @@ func TestVerifyApple(t *testing.T) {
 	}
 	if _, isNewPhone := w.preAuth(testIdentifier); !isNewPhone {
 		t.Fatal("a phone account must be separate from the Apple account")
+	}
+}
+
+// changePin runs ChangePin as the signed-in session tk.
+func (w *world) changePin(tk Tokens, current, next string) ChangePinResult {
+	w.t.Helper()
+	claims, ok, err := w.svc.Introspect(context.Background(), tk.AccessToken)
+	if err != nil || !ok {
+		w.t.Fatalf("session is not active: %v", err)
+	}
+	r, err := w.svc.ChangePin(context.Background(), claims.UserID, claims.SessionID, current, next)
+	if err != nil {
+		w.t.Fatalf("ChangePin() error = %v", err)
+	}
+	return r
+}
+
+func TestChangePin_ChangesPinKeepsThisSessionEndsOthers(t *testing.T) {
+	w := newWorld(t)
+	here, _ := w.onboard()
+	// A second session for the same account, e.g. another phone.
+	other, err := w.svc.ResetPin(context.Background(), w.resetPreAuth(), goodPIN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// ResetPin ended `here`; sign in again so there are two live sessions.
+	here, err = w.svc.LoginPIN(context.Background(), w.resetPreAuth(), goodPIN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !w.active(other.AccessToken) || !w.active(here.AccessToken) {
+		t.Fatal("setup: both sessions should be live")
+	}
+
+	if r := w.changePin(here, goodPIN, "907153"); r.Status != PinChanged {
+		t.Fatalf("status = %v", r.Status)
+	}
+	if !w.active(here.AccessToken) {
+		t.Fatal("the session that changed the PIN must continue")
+	}
+	if w.active(other.AccessToken) {
+		t.Fatal("every other session must end")
+	}
+	if _, err := w.svc.LoginPIN(context.Background(), w.resetPreAuth(), goodPIN); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("old PIN must stop working, got %v", err)
+	}
+	if _, err := w.svc.LoginPIN(context.Background(), w.resetPreAuth(), "907153"); err != nil {
+		t.Fatalf("new PIN must work: %v", err)
+	}
+}
+
+func TestChangePin_WrongCurrentCountsDownThenLocks(t *testing.T) {
+	w := newWorld(t)
+	tk, _ := w.onboard()
+	for i := 1; i < MaxPinAttempts; i++ {
+		r := w.changePin(tk, "000000", "907153")
+		if r.Status != PinWrongCurrent || r.AttemptsLeft != MaxPinAttempts-i {
+			t.Fatalf("attempt %d: %+v", i, r)
+		}
+	}
+	r := w.changePin(tk, "000000", "907153")
+	if r.Status != PinLocked || r.RetryAfter != PinLockDuration {
+		t.Fatalf("expected a lock for the full duration, got %+v", r)
+	}
+	// Even the right PIN is refused while locked, and nothing changed.
+	if r := w.changePin(tk, goodPIN, "907153"); r.Status != PinLocked {
+		t.Fatalf("locked account must refuse the right PIN too, got %+v", r)
+	}
+	claims, _, _ := w.svc.Introspect(context.Background(), tk.AccessToken)
+	w.advance(PinLockDuration + time.Second) // the 10 minute access token is gone by now; the claims were taken first
+	r, err := w.svc.ChangePin(context.Background(), claims.UserID, claims.SessionID, goodPIN, "907153")
+	if err != nil || r.Status != PinChanged {
+		t.Fatalf("after the lock expires the right PIN must work, got %+v %v", r, err)
+	}
+}
+
+func TestChangePin_SharesTheLoginLockout(t *testing.T) {
+	w := newWorld(t)
+	tk, _ := w.onboard()
+	pre := w.resetPreAuth()
+	for range MaxPinAttempts - 1 {
+		_, _ = w.svc.LoginPIN(context.Background(), pre, "000000")
+	}
+	// One more wrong guess through ChangePin must trip the same lock.
+	if r := w.changePin(tk, "000000", "907153"); r.Status != PinLocked {
+		t.Fatalf("failures must be shared across login and change, got %+v", r)
+	}
+}
+
+func TestChangePin_RefusesBadNewPinWithoutPenalty(t *testing.T) {
+	w := newWorld(t)
+	tk, _ := w.onboard()
+	if r := w.changePin(tk, goodPIN, goodPIN); r.Status != PinSameAsCurrent {
+		t.Fatalf("same PIN: %+v", r)
+	}
+	for _, weak := range []string{"123456", "111111", "12", "abcdef"} {
+		if r := w.changePin(tk, goodPIN, weak); r.Status != PinWeakNew {
+			t.Fatalf("%q: %+v", weak, r)
+		}
+	}
+	// None of that counted as a failure.
+	if r := w.changePin(tk, "000000", "907153"); r.Status != PinWrongCurrent || r.AttemptsLeft != MaxPinAttempts-1 {
+		t.Fatalf("refusals about the new PIN must not burn attempts: %+v", r)
+	}
+}
+
+func TestChangePin_FrozenAndUnknownAccounts(t *testing.T) {
+	w := newWorld(t)
+	tk, _ := w.onboard()
+	claims, _, _ := w.svc.Introspect(context.Background(), tk.AccessToken)
+	if _, err := w.svc.ChangePin(context.Background(), "nobody", "s", goodPIN, "907153"); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatalf("unknown user: %v", err)
+	}
+	if err := w.svc.Freeze(context.Background(), claims.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.ChangePin(context.Background(), claims.UserID, claims.SessionID, goodPIN, "907153"); !errors.Is(err, ErrAccountFrozen) {
+		t.Fatalf("frozen: %v", err)
 	}
 }

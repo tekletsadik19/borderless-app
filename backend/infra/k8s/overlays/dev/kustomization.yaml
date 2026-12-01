@@ -1,0 +1,17 @@
+# Local development (kind + Tilt, see backend/infra/tilt): the services
+# plus throwaway single-node infrastructure. Everything listed here
+# besides ../../base is local-only — an emptyDir Postgres, dev-mode
+# Redpanda, a privileged host fix — and no other overlay may reference
+# it.
+#
+# Third-party images are pinned to a version and digest so `tilt up`
+# brings up the same bytes on every machine; bump them deliberately.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - redpanda-host-fix.yaml
+  - postgres.yaml
+  - redpanda.yaml
+  - redis.yaml
+  - temporal.yaml

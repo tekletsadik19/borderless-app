@@ -18,15 +18,26 @@ const HoldPollInterval = 30 * time.Second
 // poll interval above.
 const HoldMaxWait = 12 * time.Hour
 
+// errCancelRequested unwinds a wait when the sender cancels during it.
+var errCancelRequested = errors.New("the sender cancelled the transfer")
+
 // TransferWorkflow is the transfer saga: one workflow execution per
 // transfer. Any failure after money was collected runs the compensation
 // path; a failure before that just fails the transfer, since nothing
 // needs undoing.
+//
+// The sender can cancel (UpdateCancel) until the moment the recipient's
+// payout is started. The update handler and this function run on the same
+// workflow thread, so "payout started" and "cancel accepted" can never both
+// be true: a cancel is checked between steps, and the instant the saga
+// commits to paying out it refuses any later one.
 func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	var a *Activities
 	logger := workflow.GetLogger(ctx)
 
 	state := State{
+		StartedAt:           workflow.Now(ctx),
+		RecipientID:         input.RecipientID,
 		Status:              StatusQuoteReserved,
 		PlainLanguageStatus: "Getting your transfer started",
 	}
@@ -46,12 +57,54 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	}
 
 	// Which side effects have happened decides what compensation owes.
-	var payInCollected, ledgerPayInPosted bool
+	// fundsHeld: the money left the wallet. ledgerPayInPosted: the hold was
+	// settled in the ledger. Once the recipient has been paid there is no way
+	// back, so from then on the saga only moves forward (see step 6).
+	var fundsHeld, ledgerPayInPosted bool
 	var quote Quote
+	var cancelRequested, payoutStarted bool
+
+	if err := workflow.SetUpdateHandler(ctx, UpdateCancel, func(ctx workflow.Context, reason string) (CancelResult, error) {
+		if payoutStarted {
+			return CancelResult{Reason: ReasonPayoutStarted}, nil
+		}
+		if !cancelRequested {
+			workflow.GetLogger(ctx).Info("cancel requested", "reason", reason)
+			cancelRequested = true
+			state.PlainLanguageStatus = "Cancelling your transfer"
+			state.PlainLanguageDetail = ""
+		}
+		return CancelResult{Accepted: true}, nil
+	}); err != nil {
+		return state, err
+	}
+
+	// cancelNow stops the transfer and gives back whatever was taken. Nothing
+	// held means nothing to return; otherwise the settlement is reversed and
+	// the hold released, exactly as for a failure, but it ends as a cancel,
+	// not a failure, and is not an error.
+	cancelNow := func() (State, error) {
+		if !fundsHeld {
+			state.Status = StatusCancelled
+			state.PlainLanguageStatus = "Transfer cancelled"
+			state.PlainLanguageDetail = "No money was taken."
+			state.HumanEscalationAvailable = false
+			return state, nil
+		}
+		var compErr error
+		state, compErr = runCompensation(ctx, input, quote, state, ledgerPayInPosted, nil)
+		if compErr == nil {
+			state.Status = StatusRefunded
+			state.PlainLanguageStatus = "Transfer cancelled"
+			state.PlainLanguageDetail = "Your money is back in your balance."
+			state.HumanEscalationAvailable = false
+		}
+		return state, compErr
+	}
 
 	fail := func(err error, plain, detail string) (State, error) {
 		logger.Error("transfer failed", "error", err)
-		if !payInCollected {
+		if !fundsHeld {
 			state.Status = StatusFailed
 			state.PlainLanguageStatus = plain
 			state.PlainLanguageDetail = detail
@@ -60,7 +113,7 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 		// Assign back to state: the query handler closes over it, so a
 		// GetTransfer after failure must see the compensation outcome.
 		var compErr error
-		state, compErr = runCompensation(ctx, input, quote, state, payInCollected, ledgerPayInPosted, err)
+		state, compErr = runCompensation(ctx, input, quote, state, ledgerPayInPosted, err)
 		return state, compErr
 	}
 
@@ -68,7 +121,11 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	if err := workflow.ExecuteActivity(ctx, a.ReserveQuote, input).Get(ctx, &quote); err != nil {
 		return fail(err, "Your transfer could not be started", "Your rate is no longer available. No money was collected — please start again.")
 	}
+	state.Send, state.Receive = quote.Send, quote.Receive
 	advance(StatusQuoteReserved, "Confirming your rate")
+	if cancelRequested {
+		return cancelNow()
+	}
 
 	// 2. Compliance; a hold pauses the saga until an operator clears it.
 	var check ComplianceCheck
@@ -76,55 +133,90 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 		return fail(err, "Your transfer could not be started", "We couldn't complete our safety review. No money was collected.")
 	}
 	advance(StatusComplianceReview, "Running a quick review")
+	if cancelRequested {
+		return cancelNow()
+	}
 	if check.Held {
 		state.PlainLanguageStatus = "Your transfer is being reviewed"
 		state.PlainLanguageDetail = check.Reason
 		state.HumanEscalationAvailable = true
-		if err := waitForHoldClear(ctx, a, check.HoldID); err != nil {
+		if err := waitForHoldClear(ctx, a, check.HoldID, func() bool { return cancelRequested }); err != nil {
+			if errors.Is(err, errCancelRequested) {
+				return cancelNow()
+			}
 			return fail(err, "Your transfer could not be completed", "The review did not finish in time. No money was collected.")
 		}
 		advance(StatusComplianceReview, "Review complete")
 	}
 
-	// 3. Collect the sender's money.
-	advance(StatusPayInPending, "Collecting your payment")
-	var payIn PartnerResult
-	if err := workflow.ExecuteActivity(ctx, a.InitiatePayIn, input, quote).Get(ctx, &payIn); err != nil {
-		return fail(err, "Your payment didn't go through", "We couldn't collect your payment. No money was taken.")
+	// 3. Take the sender's money out of their wallet and hold it.
+	advance(StatusPayInPending, "Taking it from your balance")
+	if err := workflow.ExecuteActivity(ctx, a.HoldFunds, input, quote).Get(ctx, nil); err != nil {
+		if isType(err, errTypeFunds) {
+			return fail(err, "Not enough in your balance", "Your balance doesn't cover this transfer. No money was taken.")
+		}
+		return fail(err, "Your payment didn't go through", "We couldn't take the money from your balance. No money was taken.")
 	}
-	payInCollected = true
+	fundsHeld = true
+	if cancelRequested {
+		return cancelNow()
+	}
 
-	// 4. Record it.
+	// 4. Settle the hold in the ledger.
 	if err := workflow.ExecuteActivity(ctx, a.PostLedgerEntryPayIn, input, quote).Get(ctx, nil); err != nil {
 		return fail(err, "", "")
 	}
 	ledgerPayInPosted = true
 	advance(StatusPayInSettled, "Payment received")
+	if cancelRequested {
+		return cancelNow()
+	}
 
-	// 5. Pay the recipient.
+	// 5. Pay the recipient. From here a cancel is refused: the recipient is
+	// about to be paid, and that cannot be taken back.
+	payoutStarted = true
 	advance(StatusPayoutPending, "Sending to your recipient")
 	var payout PartnerResult
 	if err := workflow.ExecuteActivity(ctx, a.InitiatePayout, input, quote).Get(ctx, &payout); err != nil {
 		return fail(err, "", "")
 	}
 
-	// 6. Record the conversion and payout.
-	if err := workflow.ExecuteActivity(ctx, a.PostLedgerEntryPayout, input, quote).Get(ctx, nil); err != nil {
-		return fail(err, "", "")
+	// 6. Record the conversion and payout. The recipient has been paid, so a
+	// failure here must never refund the sender: it is retried until it
+	// posts (idempotent), and only a long outage is surfaced for a person.
+	bookCtx := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
+		StartToCloseTimeout:    30 * time.Second,
+		ScheduleToCloseTimeout: 24 * time.Hour,
+		RetryPolicy:            &temporal.RetryPolicy{InitialInterval: time.Second, MaximumInterval: time.Minute},
+	})
+	if err := workflow.ExecuteActivity(bookCtx, a.PostLedgerEntryPayout, input, quote).Get(ctx, nil); err != nil {
+		logger.Error("recipient was paid but the payout could not be booked — needs manual intervention", "error", err)
+		state.Status = StatusFailed
+		state.PlainLanguageStatus = "Your transfer was sent"
+		state.PlainLanguageDetail = "Your recipient has been paid. We're finishing our records and will be in touch."
+		state.HumanEscalationAvailable = true
+		return state, err
 	}
 	state.PlainLanguageStatus = "Payout recorded"
 
-	// 7. Announce completion.
+	// 7. Announce completion. Best effort: the money has moved, so a failed
+	// announcement must not undo or fail the transfer.
 	if err := workflow.ExecuteActivity(ctx, a.EmitTransferCompletedEvent, input).Get(ctx, nil); err != nil {
-		return fail(err, "", "")
+		logger.Warn("could not announce the completed transfer", "error", err)
 	}
 	advance(StatusCompleted, "Delivered")
 	return state, nil
 }
 
-// waitForHoldClear polls compliance until the hold clears or
-// HoldMaxWait elapses.
-func waitForHoldClear(ctx workflow.Context, a *Activities, holdID string) error {
+// isType reports whether err is a Temporal application error of the given type.
+func isType(err error, typ string) bool {
+	var appErr *temporal.ApplicationError
+	return errors.As(err, &appErr) && appErr.Type() == typ
+}
+
+// waitForHoldClear polls compliance until the hold clears, HoldMaxWait
+// elapses, or the sender cancels.
+func waitForHoldClear(ctx workflow.Context, a *Activities, holdID string, cancelled func() bool) error {
 	deadline := workflow.Now(ctx).Add(HoldMaxWait)
 	for {
 		var cleared bool
@@ -137,44 +229,49 @@ func waitForHoldClear(ctx workflow.Context, a *Activities, holdID string) error 
 		if workflow.Now(ctx).After(deadline) {
 			return errors.New("compliance hold not cleared within the maximum wait")
 		}
-		if err := workflow.Sleep(ctx, HoldPollInterval); err != nil {
+		// Sleep until the next poll, but wake the moment the sender cancels.
+		if _, err := workflow.AwaitWithTimeout(ctx, HoldPollInterval, cancelled); err != nil {
 			return err
+		}
+		if cancelled() {
+			return errCancelRequested
 		}
 	}
 }
 
-// runCompensation undoes what already happened: refund the collected
-// money at the partner, post reversing ledger entries for what the
-// ledger recorded, and emit a failure event — never a silent drop.
-func runCompensation(ctx workflow.Context, input Input, quote Quote, state State, payInCollected, ledgerPayInPosted bool, causeErr error) (State, error) {
+// runCompensation undoes what already happened, in the order the ledger
+// allows: first reverse the settlement (putting the money back in the
+// sender's in-flight account), then release it to their wallet, and emit a
+// failure event. Nothing is dropped silently.
+func runCompensation(ctx workflow.Context, input Input, quote Quote, state State, ledgerPayInPosted bool, causeErr error) (State, error) {
 	logger := workflow.GetLogger(ctx)
 	logger.Info("running compensation", "transfer_id", input.TransferID)
 
 	var a *Activities
 	var compensationErr error
 
-	if payInCollected {
-		if err := workflow.ExecuteActivity(ctx, a.RefundPayIn, input).Get(ctx, nil); err != nil {
-			compensationErr = errors.Join(compensationErr, err)
-		}
-	}
 	if ledgerPayInPosted {
 		if err := workflow.ExecuteActivity(ctx, a.PostReversalLedgerEntry, input, quote).Get(ctx, nil); err != nil {
 			compensationErr = errors.Join(compensationErr, err)
 		}
 	}
+	if compensationErr == nil {
+		if err := workflow.ExecuteActivity(ctx, a.ReleaseFunds, input, quote).Get(ctx, nil); err != nil {
+			compensationErr = errors.Join(compensationErr, err)
+		}
+	}
 	if err := workflow.ExecuteActivity(ctx, a.EmitTransferFailedEvent, input).Get(ctx, nil); err != nil {
-		compensationErr = errors.Join(compensationErr, err)
+		logger.Warn("could not announce the failed transfer", "error", err)
 	}
 
 	state.Status = StatusFailed
 	state.PlainLanguageStatus = "Your transfer didn't go through"
-	state.PlainLanguageDetail = "Your payment has been refunded."
+	state.PlainLanguageDetail = "Your money is back in your balance."
 	state.HumanEscalationAvailable = true
 
 	if compensationErr != nil {
 		logger.Error("compensation itself failed — requires manual intervention", "error", compensationErr)
-		state.PlainLanguageDetail = "Something went wrong refunding your payment. Our team has been alerted and will contact you."
+		state.PlainLanguageDetail = "Something went wrong returning your money. Our team has been alerted and will contact you."
 		return state, errors.Join(causeErr, compensationErr)
 	}
 	return state, causeErr

@@ -22,7 +22,7 @@ struct OnboardingState: Equatable {
     enum Intent: Equatable { case signUp, logIn }
 
     enum Failure: Equatable {
-        case invalidCode, weakPasscode, passcodeMismatch, wrongPasscode, tooManyAttempts, network, appleFailed
+        case invalidCode, weakPasscode, passcodeMismatch, wrongPasscode, tooManyAttempts, deviceAlreadyRegistered, network, appleFailed
     }
 
     /// The personal-details form as typed. Kept as text so a half-entered
@@ -543,6 +543,7 @@ private extension OnboardingState.Failure {
         case .wrongPIN: self = .wrongPasscode
         case .weakPIN: self = .weakPasscode
         case .tooManyAttempts: self = .tooManyAttempts
+        case .deviceAlreadyRegistered: self = .deviceAlreadyRegistered
         case .network: self = .network
         }
     }
