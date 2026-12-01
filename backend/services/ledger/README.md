@@ -95,3 +95,23 @@ Now that the ledger serves gRPC, it inherits the same advisory as the
 other gRPC services — `govulncheck` flags `GO-2026-6443` (grpc-go server
 panic) with no stable fix released yet. See
 `backend/services/transfers/README.md` for the full note.
+
+## Invariant checks and the daily trial balance
+
+The write path refuses bad postings (balanced-transaction trigger, funds
+check under a row lock, append-only entries). `internal/checks` keeps
+proving that held, every `LEDGER_CHECKS_INTERVAL` (default `15m`, `0`
+turns it off). Every replica runs it; an advisory lock lets one work at a
+time. It reports, as `"ledger invariant violated"` at error level with a
+`check` field (what alerting matches on):
+
+| `check` | Meaning |
+|---|---|
+| `unbalanced_transaction` | a transaction's entries do not net to zero in some currency |
+| `negative_customer_balance` | a user's wallet, savings or in-flight account is below zero |
+| `stale_hold` | money in a sender's in-flight account with no movement for 25h — a transfer that neither settled nor gave the money back |
+| `currency_imbalance` | total debits and credits differ for a currency |
+
+Each run also writes yesterday's (UTC) **trial balance** to
+`trial_balances` — debits, credits and entry count per currency, owner
+type and account type — once. A written day can never be changed.
