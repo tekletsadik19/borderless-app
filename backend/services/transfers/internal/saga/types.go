@@ -30,7 +30,7 @@ type Input struct {
 	// or removed. Empty for transfers started before they existed.
 	SavedRecipientID string
 	RecipientName    string
-	Purpose     string
+	Purpose          string
 	// UserID is the sender. Until identity-auth issues real sessions
 	// (issue #14) the gRPC layer takes it from request metadata.
 	UserID string

@@ -173,7 +173,9 @@ func (c Wallet) Release(ctx context.Context, userID, key string, amount saga.Mon
 // Recipients implements server.RecipientResolver against the recipients
 // service, calling it as the sender (x-user-id), so it only ever returns
 // that sender's own, active recipients.
-type Recipients struct{ Client recipientsv1.RecipientsServiceClient }
+type Recipients struct {
+	Client recipientsv1.RecipientsServiceClient
+}
 
 var _ server.RecipientResolver = Recipients{}
 
