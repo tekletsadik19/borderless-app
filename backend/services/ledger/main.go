@@ -8,10 +8,12 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -22,6 +24,7 @@ import (
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
+	"github.com/borderless/backend/services/ledger/internal/checks"
 	"github.com/borderless/backend/services/ledger/internal/ledger"
 	"github.com/borderless/backend/services/ledger/internal/postgres"
 	"github.com/borderless/backend/services/ledger/internal/server"
@@ -58,6 +61,20 @@ func run() error {
 	}
 	if !serve {
 		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
+
+	// Continuous proof the books are right (see internal/checks): every
+	// replica runs the checker; an advisory lock lets one work per tick.
+	// LEDGER_CHECKS_INTERVAL=0 turns it off (e.g. a one-off debug pod).
+	checkEvery, err := time.ParseDuration(config.GetEnvOrDefault("LEDGER_CHECKS_INTERVAL", "15m"))
+	if err != nil {
+		return fmt.Errorf("LEDGER_CHECKS_INTERVAL: %w", err)
+	}
+	if checkEvery > 0 {
+		checker := &checks.Checker{Pool: pool, Logger: logger, Interval: checkEvery}
+		go checker.Run(ctx)
+	} else {
+		logger.Warn("ledger invariant checks disabled (LEDGER_CHECKS_INTERVAL=0)")
 	}
 
 	grpcServer := grpc.NewServer()
