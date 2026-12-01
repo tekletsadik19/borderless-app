@@ -33,9 +33,9 @@ func testPool(t *testing.T) (*pgxpool.Pool, *pgxpool.Pool) {
 	return owner, pgaccesstest.AsRuntimeRole(t, owner, dsn, MutableTables)
 }
 
-func rec(user, ref string) recipients.Recipient {
+func rec(user string) recipients.Recipient {
 	return recipients.Recipient{
-		ID: uuid.NewString(), UserID: user, Rail: recipients.RailTelebirr, AccountRef: ref,
+		ID: uuid.NewString(), UserID: user, Rail: recipients.RailTelebirr, AccountRef: "911223344",
 		DisplayName: "Mom", ResolvedName: "Tigist Alemu", CreatedAt: time.Now().UTC().Truncate(time.Microsecond),
 	}
 }
@@ -46,11 +46,11 @@ func TestRepository_Lifecycle(t *testing.T) {
 	ctx := context.Background()
 	user := "user-" + uuid.NewString()
 
-	a := rec(user, "911223344")
+	a := rec(user)
 	if err := repo.Insert(ctx, a); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.Insert(ctx, rec(user, "911223344")); !errors.Is(err, recipients.ErrDuplicate) {
+	if err := repo.Insert(ctx, rec(user)); !errors.Is(err, recipients.ErrDuplicate) {
 		t.Fatalf("duplicate insert: %v", err)
 	}
 
@@ -75,7 +75,7 @@ func TestRepository_Lifecycle(t *testing.T) {
 		t.Fatalf("active after remove = %d", n)
 	}
 	// Removed accounts can be saved again.
-	if err := repo.Insert(ctx, rec(user, "911223344")); err != nil {
+	if err := repo.Insert(ctx, rec(user)); err != nil {
 		t.Fatalf("re-add after remove: %v", err)
 	}
 	list, err := repo.List(ctx, user)
@@ -87,7 +87,7 @@ func TestRepository_Lifecycle(t *testing.T) {
 func TestRecipients_AccountAndConfirmedNameAreImmutable(t *testing.T) {
 	owner, _ := testPool(t)
 	ctx := context.Background()
-	a := rec("user-"+uuid.NewString(), "911223344")
+	a := rec("user-" + uuid.NewString())
 	if err := NewRepository(owner).Insert(ctx, a); err != nil {
 		t.Fatal(err)
 	}

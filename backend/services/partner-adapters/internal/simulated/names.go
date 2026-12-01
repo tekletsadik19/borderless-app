@@ -38,12 +38,12 @@ func (r *NameResolver) ResolveAccountName(ctx context.Context, req adapters.Acco
 	if err := resolveOutcomeRate(ctx, r.Registry, registry.CapabilityPayout, req.PartnerID, req.AccountRef, r.Latency, baselineRate(r.NoBaselineFailures)); err != nil {
 		return adapters.AccountNameResult{}, err
 	}
-	name, ok := SimulatedHolder(req.AccountRef)
+	name, ok := Holder(req.AccountRef)
 	return adapters.AccountNameResult{Found: ok, Name: name, Simulated: true}, nil
 }
 
-// SimulatedHolder is the deterministic name behind a simulated account.
-func SimulatedHolder(accountRef string) (string, bool) {
+// Holder is the deterministic name behind a simulated account.
+func Holder(accountRef string) (string, bool) {
 	var digits strings.Builder
 	sum := 0
 	for _, c := range accountRef {

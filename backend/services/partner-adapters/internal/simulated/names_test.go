@@ -8,17 +8,17 @@ import (
 	"github.com/borderless/backend/libs/adapters"
 )
 
-func TestSimulatedHolder_MatchesTheIOSStub(t *testing.T) {
+func TestHolder_MatchesTheIOSStub(t *testing.T) {
 	// Same results as StubRecipientsClient.resolvedName(for:): the digit
 	// sum picks the holder.
 	for ref, want := range map[string]string{"911223344": "Selam Tesfaye", "911223345": "Tigist Alemu"} {
-		if got, ok := SimulatedHolder(ref); !ok || got != want {
-			t.Errorf("SimulatedHolder(%s) = %q, %v; want %q", ref, got, ok, want)
+		if got, ok := Holder(ref); !ok || got != want {
+			t.Errorf("Holder(%s) = %q, %v; want %q", ref, got, ok, want)
 		}
 	}
 	for _, ref := range []string{"911223300", "12345678", ""} {
-		if _, ok := SimulatedHolder(ref); ok {
-			t.Errorf("SimulatedHolder(%q) found, want unknown", ref)
+		if _, ok := Holder(ref); ok {
+			t.Errorf("Holder(%q) found, want unknown", ref)
 		}
 	}
 }

@@ -71,11 +71,11 @@ var (
 
 // Store persists recipients. Implementations scope every call to userID.
 type Store interface {
-	Insert(ctx context.Context, r Recipient) error                          // ErrDuplicate on an active duplicate
-	List(ctx context.Context, userID string) ([]Recipient, error)            // oldest first, active only
-	Get(ctx context.Context, userID, id string) (Recipient, error)           // ErrNotFound
+	Insert(ctx context.Context, r Recipient) error                                 // ErrDuplicate on an active duplicate
+	List(ctx context.Context, userID string) ([]Recipient, error)                  // oldest first, active only
+	Get(ctx context.Context, userID, id string) (Recipient, error)                 // ErrNotFound
 	Rename(ctx context.Context, userID, id, displayName string) (Recipient, error) // ErrNotFound
-	Remove(ctx context.Context, userID, id string) error                     // ErrNotFound
+	Remove(ctx context.Context, userID, id string) error                           // ErrNotFound
 	CountActive(ctx context.Context, userID string) (int, error)
 }
 
