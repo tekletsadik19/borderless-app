@@ -11,6 +11,7 @@ use (
 	./services/partner-adapters
 	./services/quotes-fx
 	./services/recipients
+	./services/reconciliation
 	./services/savings
 	./services/service-template
 	./services/transfers

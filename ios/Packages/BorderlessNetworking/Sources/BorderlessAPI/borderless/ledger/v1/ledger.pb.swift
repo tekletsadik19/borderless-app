@@ -194,6 +194,75 @@ public nonisolated struct Borderless_Ledger_V1_ListBalancesResponse: Sendable {
   public init() {}
 }
 
+public nonisolated struct Borderless_Ledger_V1_ListEntriesRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The account, identified as for EnsureAccount. An unknown account
+  /// returns no entries.
+  public var ownerType: String = String()
+
+  public var ownerID: String = String()
+
+  public var currency: String = String()
+
+  public var accountType: String = String()
+
+  /// Entries created at or after from_unix and before to_unix (seconds).
+  public var fromUnix: Int64 = 0
+
+  public var toUnix: Int64 = 0
+
+  /// From a previous response; empty for the first page.
+  public var pageToken: String = String()
+
+  /// Clamped to 1000.
+  public var pageSize: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Ledger_V1_LedgerEntryRecord: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var entryID: String = String()
+
+  public var transactionID: String = String()
+
+  public var idempotencyKey: String = String()
+
+  public var direction: Borderless_Ledger_V1_Direction = .unspecified
+
+  public var amountMinorUnits: Int64 = 0
+
+  public var currency: String = String()
+
+  public var createdAtUnix: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Ledger_V1_ListEntriesResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var entries: [Borderless_Ledger_V1_LedgerEntryRecord] = []
+
+  public var nextPageToken: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "borderless.ledger.v1"
@@ -486,6 +555,166 @@ nonisolated extension Borderless_Ledger_V1_ListBalancesResponse: SwiftProtobuf.M
 
   public static func ==(lhs: Borderless_Ledger_V1_ListBalancesResponse, rhs: Borderless_Ledger_V1_ListBalancesResponse) -> Bool {
     if lhs.balances != rhs.balances {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Ledger_V1_ListEntriesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ListEntriesRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}owner_type\0\u{3}owner_id\0\u{1}currency\0\u{3}account_type\0\u{3}from_unix\0\u{3}to_unix\0\u{3}page_token\0\u{3}page_size\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.ownerType) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.ownerID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.currency) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.accountType) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.fromUnix) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.toUnix) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.pageToken) }()
+      case 8: try { try decoder.decodeSingularInt32Field(value: &self.pageSize) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.ownerType.isEmpty {
+      try visitor.visitSingularStringField(value: self.ownerType, fieldNumber: 1)
+    }
+    if !self.ownerID.isEmpty {
+      try visitor.visitSingularStringField(value: self.ownerID, fieldNumber: 2)
+    }
+    if !self.currency.isEmpty {
+      try visitor.visitSingularStringField(value: self.currency, fieldNumber: 3)
+    }
+    if !self.accountType.isEmpty {
+      try visitor.visitSingularStringField(value: self.accountType, fieldNumber: 4)
+    }
+    if self.fromUnix != 0 {
+      try visitor.visitSingularInt64Field(value: self.fromUnix, fieldNumber: 5)
+    }
+    if self.toUnix != 0 {
+      try visitor.visitSingularInt64Field(value: self.toUnix, fieldNumber: 6)
+    }
+    if !self.pageToken.isEmpty {
+      try visitor.visitSingularStringField(value: self.pageToken, fieldNumber: 7)
+    }
+    if self.pageSize != 0 {
+      try visitor.visitSingularInt32Field(value: self.pageSize, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Ledger_V1_ListEntriesRequest, rhs: Borderless_Ledger_V1_ListEntriesRequest) -> Bool {
+    if lhs.ownerType != rhs.ownerType {return false}
+    if lhs.ownerID != rhs.ownerID {return false}
+    if lhs.currency != rhs.currency {return false}
+    if lhs.accountType != rhs.accountType {return false}
+    if lhs.fromUnix != rhs.fromUnix {return false}
+    if lhs.toUnix != rhs.toUnix {return false}
+    if lhs.pageToken != rhs.pageToken {return false}
+    if lhs.pageSize != rhs.pageSize {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Ledger_V1_LedgerEntryRecord: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LedgerEntryRecord"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}entry_id\0\u{3}transaction_id\0\u{3}idempotency_key\0\u{1}direction\0\u{3}amount_minor_units\0\u{1}currency\0\u{3}created_at_unix\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.entryID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.transactionID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.idempotencyKey) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.direction) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.amountMinorUnits) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.currency) }()
+      case 7: try { try decoder.decodeSingularInt64Field(value: &self.createdAtUnix) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.entryID.isEmpty {
+      try visitor.visitSingularStringField(value: self.entryID, fieldNumber: 1)
+    }
+    if !self.transactionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transactionID, fieldNumber: 2)
+    }
+    if !self.idempotencyKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 3)
+    }
+    if self.direction != .unspecified {
+      try visitor.visitSingularEnumField(value: self.direction, fieldNumber: 4)
+    }
+    if self.amountMinorUnits != 0 {
+      try visitor.visitSingularInt64Field(value: self.amountMinorUnits, fieldNumber: 5)
+    }
+    if !self.currency.isEmpty {
+      try visitor.visitSingularStringField(value: self.currency, fieldNumber: 6)
+    }
+    if self.createdAtUnix != 0 {
+      try visitor.visitSingularInt64Field(value: self.createdAtUnix, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Ledger_V1_LedgerEntryRecord, rhs: Borderless_Ledger_V1_LedgerEntryRecord) -> Bool {
+    if lhs.entryID != rhs.entryID {return false}
+    if lhs.transactionID != rhs.transactionID {return false}
+    if lhs.idempotencyKey != rhs.idempotencyKey {return false}
+    if lhs.direction != rhs.direction {return false}
+    if lhs.amountMinorUnits != rhs.amountMinorUnits {return false}
+    if lhs.currency != rhs.currency {return false}
+    if lhs.createdAtUnix != rhs.createdAtUnix {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Ledger_V1_ListEntriesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ListEntriesResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entries\0\u{3}next_page_token\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.entries) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.nextPageToken) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.entries.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.entries, fieldNumber: 1)
+    }
+    if !self.nextPageToken.isEmpty {
+      try visitor.visitSingularStringField(value: self.nextPageToken, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Ledger_V1_ListEntriesResponse, rhs: Borderless_Ledger_V1_ListEntriesResponse) -> Bool {
+    if lhs.entries != rhs.entries {return false}
+    if lhs.nextPageToken != rhs.nextPageToken {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -78,7 +78,10 @@ func run() error {
 	}
 
 	grpcServer := grpc.NewServer()
-	ledgerv1.RegisterLedgerServiceServer(grpcServer, server.New(ledger.New(postgres.NewRepository(pool))))
+	repo := postgres.NewRepository(pool)
+	ledgerSrv := server.New(ledger.New(repo))
+	ledgerSrv.Entries = repo
+	ledgerv1.RegisterLedgerServiceServer(grpcServer, ledgerSrv)
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)

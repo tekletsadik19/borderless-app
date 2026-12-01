@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -37,6 +38,7 @@ type PayoutRecord struct {
 	Status           string // PENDING | PAID | FAILED
 	Simulated        bool
 	FailureReason    string
+	CreatedAt        time.Time // set on reads
 }
 
 // TransactionsStore persists and retrieves pay-in/payout attempt
@@ -114,6 +116,27 @@ func (s *TransactionsStore) GetPayout(ctx context.Context, id string) (PayoutRec
 	}
 	if err != nil {
 		return PayoutRecord{}, fmt.Errorf("postgres: get payout: %w", err)
+	}
+	return out, nil
+}
+
+// ListPayouts returns a partner's payout records created in [from, to),
+// oldest first: our side of reconciliation.
+func (s *TransactionsStore) ListPayouts(ctx context.Context, partnerID string, from, to time.Time) ([]PayoutRecord, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, idempotency_key, partner_id, transfer_id, recipient_ref, amount_minor_units, currency, status, simulated, failure_reason, created_at
+		FROM payout_transactions
+		WHERE partner_id = $1 AND created_at >= $2 AND created_at < $3
+		ORDER BY created_at, id`, partnerID, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: list payouts: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (PayoutRecord, error) {
+		var r PayoutRecord
+		return r, row.Scan(&r.ID, &r.IdempotencyKey, &r.PartnerID, &r.TransferID, &r.RecipientRef, &r.AmountMinorUnits, &r.Currency, &r.Status, &r.Simulated, &r.FailureReason, &r.CreatedAt)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("postgres: list payouts: %w", err)
 	}
 	return out, nil
 }

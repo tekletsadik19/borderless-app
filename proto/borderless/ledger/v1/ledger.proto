@@ -25,6 +25,11 @@ service LedgerService {
   // never creates an account, so an owner with no account gets an empty
   // list, not an error. Used by the wallet service for a user's balances.
   rpc ListBalances(ListBalancesRequest) returns (ListBalancesResponse);
+
+  // ListEntries returns the entries posted to one account in a time
+  // window, oldest first, paginated. Used by reconciliation to compare
+  // what we booked with what a partner reports. Read-only.
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
 }
 
 enum Direction {
@@ -91,4 +96,35 @@ message AccountBalance {
 message ListBalancesResponse {
   // Ordered by currency code.
   repeated AccountBalance balances = 1;
+}
+
+message ListEntriesRequest {
+  // The account, identified as for EnsureAccount. An unknown account
+  // returns no entries.
+  string owner_type = 1;
+  string owner_id = 2;
+  string currency = 3;
+  string account_type = 4;
+  // Entries created at or after from_unix and before to_unix (seconds).
+  int64 from_unix = 5;
+  int64 to_unix = 6;
+  // From a previous response; empty for the first page.
+  string page_token = 7;
+  // Clamped to 1000.
+  int32 page_size = 8;
+}
+
+message LedgerEntryRecord {
+  string entry_id = 1;
+  string transaction_id = 2;
+  string idempotency_key = 3;
+  Direction direction = 4;
+  int64 amount_minor_units = 5;
+  string currency = 6;
+  int64 created_at_unix = 7;
+}
+
+message ListEntriesResponse {
+  repeated LedgerEntryRecord entries = 1;
+  string next_page_token = 2;
 }

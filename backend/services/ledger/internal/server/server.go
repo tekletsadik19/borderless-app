@@ -5,6 +5,8 @@ package server
 import (
 	"context"
 	"errors"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
@@ -12,6 +14,7 @@ import (
 
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	"github.com/borderless/backend/services/ledger/internal/ledger"
+	"github.com/borderless/backend/services/ledger/internal/postgres"
 )
 
 // Server implements ledgerv1.LedgerServiceServer.
@@ -19,6 +22,13 @@ type Server struct {
 	ledgerv1.UnimplementedLedgerServiceServer
 
 	Ledger *ledger.Ledger
+	// Entries serves ListEntries (read-only). Nil means Unimplemented.
+	Entries EntryLister
+}
+
+// EntryLister lists one account's posted entries (postgres.Repository).
+type EntryLister interface {
+	ListEntries(ctx context.Context, f postgres.EntryFilter) ([]postgres.EntryRecord, string, error)
 }
 
 // New returns a Server wrapping the given Ledger.
@@ -115,4 +125,43 @@ func toDirection(d ledgerv1.Direction) (ledger.Direction, bool) {
 	default:
 		return "", false
 	}
+}
+
+// ListEntries implements ledgerv1.LedgerServiceServer.
+func (s *Server) ListEntries(ctx context.Context, req *ledgerv1.ListEntriesRequest) (*ledgerv1.ListEntriesResponse, error) {
+	if s.Entries == nil {
+		return nil, status.Error(codes.Unimplemented, "ListEntries is not configured")
+	}
+	if _, err := uuid.Parse(req.GetOwnerId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "owner_id must be a UUID")
+	}
+	if req.GetOwnerType() == "" || req.GetAccountType() == "" || req.GetCurrency() == "" {
+		return nil, status.Error(codes.InvalidArgument, "owner_type, currency and account_type are required")
+	}
+	if req.GetToUnix() <= req.GetFromUnix() {
+		return nil, status.Error(codes.InvalidArgument, "to_unix must be after from_unix")
+	}
+	entries, next, err := s.Entries.ListEntries(ctx, postgres.EntryFilter{
+		OwnerType: req.GetOwnerType(), OwnerID: req.GetOwnerId(), Currency: req.GetCurrency(), AccountType: req.GetAccountType(),
+		From: time.Unix(req.GetFromUnix(), 0).UTC(), To: time.Unix(req.GetToUnix(), 0).UTC(),
+		PageToken: req.GetPageToken(), PageSize: int(req.GetPageSize()),
+	})
+	if err != nil {
+		if strings.Contains(err.Error(), "bad page token") {
+			return nil, status.Error(codes.InvalidArgument, "bad page_token")
+		}
+		return nil, status.Errorf(codes.Internal, "list entries: %v", err)
+	}
+	out := make([]*ledgerv1.LedgerEntryRecord, len(entries))
+	for i, e := range entries {
+		dir := ledgerv1.Direction_DIRECTION_CREDIT
+		if e.Direction == string(ledger.Debit) {
+			dir = ledgerv1.Direction_DIRECTION_DEBIT
+		}
+		out[i] = &ledgerv1.LedgerEntryRecord{
+			EntryId: e.ID, TransactionId: e.TransactionID, IdempotencyKey: e.IdempotencyKey, Direction: dir,
+			AmountMinorUnits: e.Amount, Currency: e.Currency, CreatedAtUnix: e.CreatedAt.Unix(),
+		}
+	}
+	return &ledgerv1.ListEntriesResponse{Entries: out, NextPageToken: next}, nil
 }

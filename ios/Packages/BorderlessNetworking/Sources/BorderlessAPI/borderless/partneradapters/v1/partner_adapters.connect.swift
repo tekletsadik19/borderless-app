@@ -42,6 +42,18 @@ public protocol Borderless_Partneradapters_V1_PartnerAdaptersServiceClientInterf
     @available(iOS 13, *)
     func `resolveAccountName`(request: Borderless_Partneradapters_V1_ResolveAccountNameRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_ResolveAccountNameResponse>
 
+    /// ListPayouts returns the payouts we instructed a partner to make in a
+    /// time window: our side of reconciliation.
+    @available(iOS 13, *)
+    func `listPayouts`(request: Borderless_Partneradapters_V1_ListPayoutsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_ListPayoutsResponse>
+
+    /// GetPayoutStatement returns the partner's own statement of payouts it
+    /// settled on a value date (UTC): their side of reconciliation. Raw
+    /// bytes are kept alongside the parsed lines so reconciliation can store
+    /// exactly what the partner sent.
+    @available(iOS 13, *)
+    func `getPayoutStatement`(request: Borderless_Partneradapters_V1_GetPayoutStatementRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_GetPayoutStatementResponse>
+
     /// Deposit and Redeem move money into and out of the yield partner
     /// behind Savings. GetYieldBalance is what reconciliation compares
     /// with the ledger; GetYieldRate is a variable quote, not a promise.
@@ -92,6 +104,16 @@ public final class Borderless_Partneradapters_V1_PartnerAdaptersServiceClient: B
     }
 
     @available(iOS 13, *)
+    public func `listPayouts`(request: Borderless_Partneradapters_V1_ListPayoutsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_ListPayoutsResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/ListPayouts", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `getPayoutStatement`(request: Borderless_Partneradapters_V1_GetPayoutStatementRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_GetPayoutStatementResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/GetPayoutStatement", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
     public func `depositYield`(request: Borderless_Partneradapters_V1_DepositYieldRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_DepositYieldResponse> {
         return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/DepositYield", idempotencyLevel: .unknown, request: request, headers: headers)
     }
@@ -118,6 +140,8 @@ public final class Borderless_Partneradapters_V1_PartnerAdaptersServiceClient: B
             public static let initiatePayout = Connect.MethodSpec(name: "InitiatePayout", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let getPayoutStatus = Connect.MethodSpec(name: "GetPayoutStatus", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let resolveAccountName = Connect.MethodSpec(name: "ResolveAccountName", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let listPayouts = Connect.MethodSpec(name: "ListPayouts", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let getPayoutStatement = Connect.MethodSpec(name: "GetPayoutStatement", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let depositYield = Connect.MethodSpec(name: "DepositYield", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let redeemYield = Connect.MethodSpec(name: "RedeemYield", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let getYieldBalance = Connect.MethodSpec(name: "GetYieldBalance", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)

@@ -24,6 +24,8 @@ const (
 	PartnerAdaptersService_InitiatePayout_FullMethodName     = "/borderless.partneradapters.v1.PartnerAdaptersService/InitiatePayout"
 	PartnerAdaptersService_GetPayoutStatus_FullMethodName    = "/borderless.partneradapters.v1.PartnerAdaptersService/GetPayoutStatus"
 	PartnerAdaptersService_ResolveAccountName_FullMethodName = "/borderless.partneradapters.v1.PartnerAdaptersService/ResolveAccountName"
+	PartnerAdaptersService_ListPayouts_FullMethodName        = "/borderless.partneradapters.v1.PartnerAdaptersService/ListPayouts"
+	PartnerAdaptersService_GetPayoutStatement_FullMethodName = "/borderless.partneradapters.v1.PartnerAdaptersService/GetPayoutStatement"
 	PartnerAdaptersService_DepositYield_FullMethodName       = "/borderless.partneradapters.v1.PartnerAdaptersService/DepositYield"
 	PartnerAdaptersService_RedeemYield_FullMethodName        = "/borderless.partneradapters.v1.PartnerAdaptersService/RedeemYield"
 	PartnerAdaptersService_GetYieldBalance_FullMethodName    = "/borderless.partneradapters.v1.PartnerAdaptersService/GetYieldBalance"
@@ -56,6 +58,14 @@ type PartnerAdaptersServiceClient interface {
 	// for a wallet or bank account, so the sender can confirm who they are
 	// paying before the first send (Verification-of-Payee style).
 	ResolveAccountName(ctx context.Context, in *ResolveAccountNameRequest, opts ...grpc.CallOption) (*ResolveAccountNameResponse, error)
+	// ListPayouts returns the payouts we instructed a partner to make in a
+	// time window: our side of reconciliation.
+	ListPayouts(ctx context.Context, in *ListPayoutsRequest, opts ...grpc.CallOption) (*ListPayoutsResponse, error)
+	// GetPayoutStatement returns the partner's own statement of payouts it
+	// settled on a value date (UTC): their side of reconciliation. Raw
+	// bytes are kept alongside the parsed lines so reconciliation can store
+	// exactly what the partner sent.
+	GetPayoutStatement(ctx context.Context, in *GetPayoutStatementRequest, opts ...grpc.CallOption) (*GetPayoutStatementResponse, error)
 	// Deposit and Redeem move money into and out of the yield partner
 	// behind Savings. GetYieldBalance is what reconciliation compares
 	// with the ledger; GetYieldRate is a variable quote, not a promise.
@@ -117,6 +127,26 @@ func (c *partnerAdaptersServiceClient) ResolveAccountName(ctx context.Context, i
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ResolveAccountNameResponse)
 	err := c.cc.Invoke(ctx, PartnerAdaptersService_ResolveAccountName_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) ListPayouts(ctx context.Context, in *ListPayoutsRequest, opts ...grpc.CallOption) (*ListPayoutsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPayoutsResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_ListPayouts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) GetPayoutStatement(ctx context.Context, in *GetPayoutStatementRequest, opts ...grpc.CallOption) (*GetPayoutStatementResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPayoutStatementResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_GetPayoutStatement_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -189,6 +219,14 @@ type PartnerAdaptersServiceServer interface {
 	// for a wallet or bank account, so the sender can confirm who they are
 	// paying before the first send (Verification-of-Payee style).
 	ResolveAccountName(context.Context, *ResolveAccountNameRequest) (*ResolveAccountNameResponse, error)
+	// ListPayouts returns the payouts we instructed a partner to make in a
+	// time window: our side of reconciliation.
+	ListPayouts(context.Context, *ListPayoutsRequest) (*ListPayoutsResponse, error)
+	// GetPayoutStatement returns the partner's own statement of payouts it
+	// settled on a value date (UTC): their side of reconciliation. Raw
+	// bytes are kept alongside the parsed lines so reconciliation can store
+	// exactly what the partner sent.
+	GetPayoutStatement(context.Context, *GetPayoutStatementRequest) (*GetPayoutStatementResponse, error)
 	// Deposit and Redeem move money into and out of the yield partner
 	// behind Savings. GetYieldBalance is what reconciliation compares
 	// with the ledger; GetYieldRate is a variable quote, not a promise.
@@ -220,6 +258,12 @@ func (UnimplementedPartnerAdaptersServiceServer) GetPayoutStatus(context.Context
 }
 func (UnimplementedPartnerAdaptersServiceServer) ResolveAccountName(context.Context, *ResolveAccountNameRequest) (*ResolveAccountNameResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveAccountName not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) ListPayouts(context.Context, *ListPayoutsRequest) (*ListPayoutsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPayouts not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) GetPayoutStatement(context.Context, *GetPayoutStatementRequest) (*GetPayoutStatementResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPayoutStatement not implemented")
 }
 func (UnimplementedPartnerAdaptersServiceServer) DepositYield(context.Context, *DepositYieldRequest) (*DepositYieldResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DepositYield not implemented")
@@ -345,6 +389,42 @@ func _PartnerAdaptersService_ResolveAccountName_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PartnerAdaptersService_ListPayouts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPayoutsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).ListPayouts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_ListPayouts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).ListPayouts(ctx, req.(*ListPayoutsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_GetPayoutStatement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPayoutStatementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).GetPayoutStatement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_GetPayoutStatement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).GetPayoutStatement(ctx, req.(*GetPayoutStatementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PartnerAdaptersService_DepositYield_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DepositYieldRequest)
 	if err := dec(in); err != nil {
@@ -443,6 +523,14 @@ var PartnerAdaptersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveAccountName",
 			Handler:    _PartnerAdaptersService_ResolveAccountName_Handler,
+		},
+		{
+			MethodName: "ListPayouts",
+			Handler:    _PartnerAdaptersService_ListPayouts_Handler,
+		},
+		{
+			MethodName: "GetPayoutStatement",
+			Handler:    _PartnerAdaptersService_GetPayoutStatement_Handler,
 		},
 		{
 			MethodName: "DepositYield",

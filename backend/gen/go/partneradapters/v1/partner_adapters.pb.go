@@ -1309,6 +1309,394 @@ func (x *ResolveAccountNameResponse) GetSimulated() bool {
 	return false
 }
 
+type ListPayoutsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId     string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	FromUnix      int64                  `protobuf:"varint,2,opt,name=from_unix,json=fromUnix,proto3" json:"from_unix,omitempty"`
+	ToUnix        int64                  `protobuf:"varint,3,opt,name=to_unix,json=toUnix,proto3" json:"to_unix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPayoutsRequest) Reset() {
+	*x = ListPayoutsRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPayoutsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPayoutsRequest) ProtoMessage() {}
+
+func (x *ListPayoutsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPayoutsRequest.ProtoReflect.Descriptor instead.
+func (*ListPayoutsRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListPayoutsRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *ListPayoutsRequest) GetFromUnix() int64 {
+	if x != nil {
+		return x.FromUnix
+	}
+	return 0
+}
+
+func (x *ListPayoutsRequest) GetToUnix() int64 {
+	if x != nil {
+		return x.ToUnix
+	}
+	return 0
+}
+
+type PayoutRecord struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	PayoutId       string                 `protobuf:"bytes,1,opt,name=payout_id,json=payoutId,proto3" json:"payout_id,omitempty"`
+	TransferId     string                 `protobuf:"bytes,2,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	Amount         *v1.Money              `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
+	Status         PayoutStatus           `protobuf:"varint,5,opt,name=status,proto3,enum=borderless.partneradapters.v1.PayoutStatus" json:"status,omitempty"`
+	Simulated      bool                   `protobuf:"varint,6,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	CreatedAtUnix  int64                  `protobuf:"varint,7,opt,name=created_at_unix,json=createdAtUnix,proto3" json:"created_at_unix,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *PayoutRecord) Reset() {
+	*x = PayoutRecord{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PayoutRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PayoutRecord) ProtoMessage() {}
+
+func (x *PayoutRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PayoutRecord.ProtoReflect.Descriptor instead.
+func (*PayoutRecord) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *PayoutRecord) GetPayoutId() string {
+	if x != nil {
+		return x.PayoutId
+	}
+	return ""
+}
+
+func (x *PayoutRecord) GetTransferId() string {
+	if x != nil {
+		return x.TransferId
+	}
+	return ""
+}
+
+func (x *PayoutRecord) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *PayoutRecord) GetAmount() *v1.Money {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+func (x *PayoutRecord) GetStatus() PayoutStatus {
+	if x != nil {
+		return x.Status
+	}
+	return PayoutStatus_PAYOUT_STATUS_UNSPECIFIED
+}
+
+func (x *PayoutRecord) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+func (x *PayoutRecord) GetCreatedAtUnix() int64 {
+	if x != nil {
+		return x.CreatedAtUnix
+	}
+	return 0
+}
+
+type ListPayoutsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Payouts       []*PayoutRecord        `protobuf:"bytes,1,rep,name=payouts,proto3" json:"payouts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPayoutsResponse) Reset() {
+	*x = ListPayoutsResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPayoutsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPayoutsResponse) ProtoMessage() {}
+
+func (x *ListPayoutsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPayoutsResponse.ProtoReflect.Descriptor instead.
+func (*ListPayoutsResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListPayoutsResponse) GetPayouts() []*PayoutRecord {
+	if x != nil {
+		return x.Payouts
+	}
+	return nil
+}
+
+type GetPayoutStatementRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	// Value date, "YYYY-MM-DD" (UTC).
+	ValueDate     string `protobuf:"bytes,2,opt,name=value_date,json=valueDate,proto3" json:"value_date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPayoutStatementRequest) Reset() {
+	*x = GetPayoutStatementRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPayoutStatementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPayoutStatementRequest) ProtoMessage() {}
+
+func (x *GetPayoutStatementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPayoutStatementRequest.ProtoReflect.Descriptor instead.
+func (*GetPayoutStatementRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetPayoutStatementRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *GetPayoutStatementRequest) GetValueDate() string {
+	if x != nil {
+		return x.ValueDate
+	}
+	return ""
+}
+
+type StatementLine struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The partner's own reference (our payout_id when they echo it).
+	PartnerReference string `protobuf:"bytes,1,opt,name=partner_reference,json=partnerReference,proto3" json:"partner_reference,omitempty"`
+	// The reference we sent them: the transfer ID. May be empty.
+	OurReference  string    `protobuf:"bytes,2,opt,name=our_reference,json=ourReference,proto3" json:"our_reference,omitempty"`
+	Amount        *v1.Money `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	ValueDate     string    `protobuf:"bytes,4,opt,name=value_date,json=valueDate,proto3" json:"value_date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatementLine) Reset() {
+	*x = StatementLine{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatementLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatementLine) ProtoMessage() {}
+
+func (x *StatementLine) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatementLine.ProtoReflect.Descriptor instead.
+func (*StatementLine) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *StatementLine) GetPartnerReference() string {
+	if x != nil {
+		return x.PartnerReference
+	}
+	return ""
+}
+
+func (x *StatementLine) GetOurReference() string {
+	if x != nil {
+		return x.OurReference
+	}
+	return ""
+}
+
+func (x *StatementLine) GetAmount() *v1.Money {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+func (x *StatementLine) GetValueDate() string {
+	if x != nil {
+		return x.ValueDate
+	}
+	return ""
+}
+
+type GetPayoutStatementResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Lines []*StatementLine       `protobuf:"bytes,1,rep,name=lines,proto3" json:"lines,omitempty"`
+	// The statement exactly as received (simulated: a canonical rendering).
+	Raw           []byte `protobuf:"bytes,2,opt,name=raw,proto3" json:"raw,omitempty"`
+	ContentType   string `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Simulated     bool   `protobuf:"varint,4,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPayoutStatementResponse) Reset() {
+	*x = GetPayoutStatementResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPayoutStatementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPayoutStatementResponse) ProtoMessage() {}
+
+func (x *GetPayoutStatementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPayoutStatementResponse.ProtoReflect.Descriptor instead.
+func (*GetPayoutStatementResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetPayoutStatementResponse) GetLines() []*StatementLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+func (x *GetPayoutStatementResponse) GetRaw() []byte {
+	if x != nil {
+		return x.Raw
+	}
+	return nil
+}
+
+func (x *GetPayoutStatementResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *GetPayoutStatementResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
 var File_borderless_partneradapters_v1_partner_adapters_proto protoreflect.FileDescriptor
 
 const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
@@ -1398,7 +1786,39 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\x1aResolveAccountNameResponse\x12\x14\n" +
 	"\x05found\x18\x01 \x01(\bR\x05found\x12#\n" +
 	"\rresolved_name\x18\x02 \x01(\tR\fresolvedName\x12\x1c\n" +
-	"\tsimulated\x18\x03 \x01(\bR\tsimulated*x\n" +
+	"\tsimulated\x18\x03 \x01(\bR\tsimulated\"i\n" +
+	"\x12ListPayoutsRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12\x1b\n" +
+	"\tfrom_unix\x18\x02 \x01(\x03R\bfromUnix\x12\x17\n" +
+	"\ato_unix\x18\x03 \x01(\x03R\x06toUnix\"\xb5\x02\n" +
+	"\fPayoutRecord\x12\x1b\n" +
+	"\tpayout_id\x18\x01 \x01(\tR\bpayoutId\x12\x1f\n" +
+	"\vtransfer_id\x18\x02 \x01(\tR\n" +
+	"transferId\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\x123\n" +
+	"\x06amount\x18\x04 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\x12C\n" +
+	"\x06status\x18\x05 \x01(\x0e2+.borderless.partneradapters.v1.PayoutStatusR\x06status\x12\x1c\n" +
+	"\tsimulated\x18\x06 \x01(\bR\tsimulated\x12&\n" +
+	"\x0fcreated_at_unix\x18\a \x01(\x03R\rcreatedAtUnix\"\\\n" +
+	"\x13ListPayoutsResponse\x12E\n" +
+	"\apayouts\x18\x01 \x03(\v2+.borderless.partneradapters.v1.PayoutRecordR\apayouts\"Y\n" +
+	"\x19GetPayoutStatementRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12\x1d\n" +
+	"\n" +
+	"value_date\x18\x02 \x01(\tR\tvalueDate\"\xb5\x01\n" +
+	"\rStatementLine\x12+\n" +
+	"\x11partner_reference\x18\x01 \x01(\tR\x10partnerReference\x12#\n" +
+	"\rour_reference\x18\x02 \x01(\tR\fourReference\x123\n" +
+	"\x06amount\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\x12\x1d\n" +
+	"\n" +
+	"value_date\x18\x04 \x01(\tR\tvalueDate\"\xb3\x01\n" +
+	"\x1aGetPayoutStatementResponse\x12B\n" +
+	"\x05lines\x18\x01 \x03(\v2,.borderless.partneradapters.v1.StatementLineR\x05lines\x12\x10\n" +
+	"\x03raw\x18\x02 \x01(\fR\x03raw\x12!\n" +
+	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x1c\n" +
+	"\tsimulated\x18\x04 \x01(\bR\tsimulated*x\n" +
 	"\vYieldStatus\x12\x1c\n" +
 	"\x18YIELD_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14YIELD_STATUS_PENDING\x10\x01\x12\x18\n" +
@@ -1413,13 +1833,15 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\x19PAYOUT_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PAYOUT_STATUS_PENDING\x10\x01\x12\x16\n" +
 	"\x12PAYOUT_STATUS_PAID\x10\x02\x12\x18\n" +
-	"\x14PAYOUT_STATUS_FAILED\x10\x032\x8c\t\n" +
+	"\x14PAYOUT_STATUS_FAILED\x10\x032\x8e\v\n" +
 	"\x16PartnerAdaptersService\x12z\n" +
 	"\rInitiatePayIn\x123.borderless.partneradapters.v1.InitiatePayInRequest\x1a4.borderless.partneradapters.v1.InitiatePayInResponse\x12}\n" +
 	"\x0eGetPayInStatus\x124.borderless.partneradapters.v1.GetPayInStatusRequest\x1a5.borderless.partneradapters.v1.GetPayInStatusResponse\x12}\n" +
 	"\x0eInitiatePayout\x124.borderless.partneradapters.v1.InitiatePayoutRequest\x1a5.borderless.partneradapters.v1.InitiatePayoutResponse\x12\x80\x01\n" +
 	"\x0fGetPayoutStatus\x125.borderless.partneradapters.v1.GetPayoutStatusRequest\x1a6.borderless.partneradapters.v1.GetPayoutStatusResponse\x12\x89\x01\n" +
-	"\x12ResolveAccountName\x128.borderless.partneradapters.v1.ResolveAccountNameRequest\x1a9.borderless.partneradapters.v1.ResolveAccountNameResponse\x12w\n" +
+	"\x12ResolveAccountName\x128.borderless.partneradapters.v1.ResolveAccountNameRequest\x1a9.borderless.partneradapters.v1.ResolveAccountNameResponse\x12t\n" +
+	"\vListPayouts\x121.borderless.partneradapters.v1.ListPayoutsRequest\x1a2.borderless.partneradapters.v1.ListPayoutsResponse\x12\x89\x01\n" +
+	"\x12GetPayoutStatement\x128.borderless.partneradapters.v1.GetPayoutStatementRequest\x1a9.borderless.partneradapters.v1.GetPayoutStatementResponse\x12w\n" +
 	"\fDepositYield\x122.borderless.partneradapters.v1.DepositYieldRequest\x1a3.borderless.partneradapters.v1.DepositYieldResponse\x12t\n" +
 	"\vRedeemYield\x121.borderless.partneradapters.v1.RedeemYieldRequest\x1a2.borderless.partneradapters.v1.RedeemYieldResponse\x12\x80\x01\n" +
 	"\x0fGetYieldBalance\x125.borderless.partneradapters.v1.GetYieldBalanceRequest\x1a6.borderless.partneradapters.v1.GetYieldBalanceResponse\x12w\n" +
@@ -1439,7 +1861,7 @@ func file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP() []b
 }
 
 var file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_borderless_partneradapters_v1_partner_adapters_proto_goTypes = []any{
 	(YieldStatus)(0),                   // 0: borderless.partneradapters.v1.YieldStatus
 	(PayInStatus)(0),                   // 1: borderless.partneradapters.v1.PayInStatus
@@ -1462,43 +1884,58 @@ var file_borderless_partneradapters_v1_partner_adapters_proto_goTypes = []any{
 	(*GetYieldRateResponse)(nil),       // 18: borderless.partneradapters.v1.GetYieldRateResponse
 	(*ResolveAccountNameRequest)(nil),  // 19: borderless.partneradapters.v1.ResolveAccountNameRequest
 	(*ResolveAccountNameResponse)(nil), // 20: borderless.partneradapters.v1.ResolveAccountNameResponse
-	(*v1.Money)(nil),                   // 21: borderless.common.v1.Money
+	(*ListPayoutsRequest)(nil),         // 21: borderless.partneradapters.v1.ListPayoutsRequest
+	(*PayoutRecord)(nil),               // 22: borderless.partneradapters.v1.PayoutRecord
+	(*ListPayoutsResponse)(nil),        // 23: borderless.partneradapters.v1.ListPayoutsResponse
+	(*GetPayoutStatementRequest)(nil),  // 24: borderless.partneradapters.v1.GetPayoutStatementRequest
+	(*StatementLine)(nil),              // 25: borderless.partneradapters.v1.StatementLine
+	(*GetPayoutStatementResponse)(nil), // 26: borderless.partneradapters.v1.GetPayoutStatementResponse
+	(*v1.Money)(nil),                   // 27: borderless.common.v1.Money
 }
 var file_borderless_partneradapters_v1_partner_adapters_proto_depIdxs = []int32{
-	21, // 0: borderless.partneradapters.v1.InitiatePayInRequest.amount:type_name -> borderless.common.v1.Money
+	27, // 0: borderless.partneradapters.v1.InitiatePayInRequest.amount:type_name -> borderless.common.v1.Money
 	1,  // 1: borderless.partneradapters.v1.InitiatePayInResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
 	1,  // 2: borderless.partneradapters.v1.GetPayInStatusResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
-	21, // 3: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
+	27, // 3: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
 	2,  // 4: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
 	2,  // 5: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	21, // 6: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
+	27, // 6: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
 	0,  // 7: borderless.partneradapters.v1.DepositYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
-	21, // 8: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
+	27, // 8: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
 	0,  // 9: borderless.partneradapters.v1.RedeemYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
-	21, // 10: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
-	3,  // 11: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
-	5,  // 12: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
-	7,  // 13: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
-	9,  // 14: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
-	19, // 15: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:input_type -> borderless.partneradapters.v1.ResolveAccountNameRequest
-	11, // 16: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
-	13, // 17: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
-	15, // 18: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
-	17, // 19: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
-	4,  // 20: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
-	6,  // 21: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
-	8,  // 22: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
-	10, // 23: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
-	20, // 24: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:output_type -> borderless.partneradapters.v1.ResolveAccountNameResponse
-	12, // 25: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
-	14, // 26: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
-	16, // 27: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
-	18, // 28: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
-	20, // [20:29] is the sub-list for method output_type
-	11, // [11:20] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	27, // 10: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
+	27, // 11: borderless.partneradapters.v1.PayoutRecord.amount:type_name -> borderless.common.v1.Money
+	2,  // 12: borderless.partneradapters.v1.PayoutRecord.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	22, // 13: borderless.partneradapters.v1.ListPayoutsResponse.payouts:type_name -> borderless.partneradapters.v1.PayoutRecord
+	27, // 14: borderless.partneradapters.v1.StatementLine.amount:type_name -> borderless.common.v1.Money
+	25, // 15: borderless.partneradapters.v1.GetPayoutStatementResponse.lines:type_name -> borderless.partneradapters.v1.StatementLine
+	3,  // 16: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
+	5,  // 17: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
+	7,  // 18: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
+	9,  // 19: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
+	19, // 20: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:input_type -> borderless.partneradapters.v1.ResolveAccountNameRequest
+	21, // 21: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:input_type -> borderless.partneradapters.v1.ListPayoutsRequest
+	24, // 22: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:input_type -> borderless.partneradapters.v1.GetPayoutStatementRequest
+	11, // 23: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
+	13, // 24: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
+	15, // 25: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
+	17, // 26: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
+	4,  // 27: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
+	6,  // 28: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
+	8,  // 29: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
+	10, // 30: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
+	20, // 31: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:output_type -> borderless.partneradapters.v1.ResolveAccountNameResponse
+	23, // 32: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:output_type -> borderless.partneradapters.v1.ListPayoutsResponse
+	26, // 33: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:output_type -> borderless.partneradapters.v1.GetPayoutStatementResponse
+	12, // 34: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
+	14, // 35: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
+	16, // 36: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
+	18, // 37: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
+	27, // [27:38] is the sub-list for method output_type
+	16, // [16:27] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_borderless_partneradapters_v1_partner_adapters_proto_init() }
@@ -1512,7 +1949,7 @@ func file_borderless_partneradapters_v1_partner_adapters_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc), len(file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   18,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
