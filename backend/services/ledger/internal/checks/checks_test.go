@@ -67,7 +67,7 @@ func (b books) account(ownerType, accountType, currency string) string {
 }
 
 // post writes one balanced two-leg transaction: from is debited, to credited.
-func (b books) post(from, to, currency string, amount int64, at time.Time) string {
+func (b books) post(from, to, currency string, amount int64, at time.Time) {
 	b.t.Helper()
 	ctx := context.Background()
 	dbtx, err := b.pool.Begin(ctx) // both legs in one transaction, as the balance trigger requires
@@ -87,7 +87,6 @@ func (b books) post(from, to, currency string, amount int64, at time.Time) strin
 	if err := dbtx.Commit(ctx); err != nil {
 		b.t.Fatal(err)
 	}
-	return tx
 }
 
 // postUnbalanced writes a single leg with the triggers bypassed, as a
