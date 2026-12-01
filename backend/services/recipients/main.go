@@ -1,0 +1,154 @@
+// Command recipients serves proto/borderless/recipients/v1: the sender's
+// saved recipients and the name check against the payout partner's
+// records before the first send. It never moves money. See this
+// service's README.
+package main
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
+
+	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
+	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
+	"github.com/borderless/backend/libs/bearerauth"
+	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/connectbridge"
+	"github.com/borderless/backend/libs/observability"
+	"github.com/borderless/backend/libs/pgaccess"
+	"github.com/borderless/backend/services/recipients/internal/clients"
+	"github.com/borderless/backend/services/recipients/internal/postgres"
+	"github.com/borderless/backend/services/recipients/internal/recipients"
+	"github.com/borderless/backend/services/recipients/internal/server"
+)
+
+func main() {
+	if err := run(); err != nil {
+		observability.NewLogger("recipients").Error("exiting", "error", err)
+		os.Exit(1)
+	}
+}
+
+// run contains everything that needs its deferred cleanup to execute
+// before the process exits; see the ledger service for the rationale.
+func run() error {
+	logger := observability.NewLogger("recipients")
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := postgres.NewPool(ctx, config.MustGetEnv("DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	serve, err := pgaccess.Prepare(ctx, logger, pool, postgres.Migrate, postgres.MutableTables)
+	if err != nil {
+		return err
+	}
+	if !serve {
+		return nil // MIGRATE_ONLY: the migration Job's work is done
+	}
+
+	dial := func(addr string) (*grpc.ClientConn, error) {
+		return grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	}
+	partnersConn, err := dial(config.GetEnvOrDefault("PARTNER_ADAPTERS_ADDR", "partner-adapters:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = partnersConn.Close() }()
+
+	svc := &recipients.Service{
+		Store: postgres.NewRepository(pool),
+		Names: clients.Names{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
+		NewID: uuid.NewString,
+		Now:   time.Now,
+	}
+
+	grpcServer := grpc.NewServer()
+	srv := &server.Server{Svc: svc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
+	recipientsv1.RegisterRecipientsServiceServer(grpcServer, srv)
+
+	// The mobile-facing front: Connect over HTTP, authenticated by the
+	// user's bearer token, which identity-auth verifies on every request.
+	// Off unless IDENTITY_ADDR is set, so it can never run unauthenticated.
+	var httpServer *http.Server
+	if identityAddr := os.Getenv("IDENTITY_ADDR"); identityAddr != "" {
+		identityConn, err := dial(identityAddr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = identityConn.Close() }()
+		mux := http.NewServeMux()
+		mux.Handle("/"+recipientsv1.RecipientsService_ServiceDesc.ServiceName+"/", connectbridge.Handler(
+			&recipientsv1.RecipientsService_ServiceDesc, srv,
+			bearerauth.Interceptor(bearerauth.Identity{Client: identityv1.NewTokenIntrospectionServiceClient(identityConn)}), logger))
+		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		httpServer = &http.Server{
+			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
+			Handler:           mux,
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       15 * time.Second,
+			WriteTimeout:      35 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+	} else {
+		logger.Info("mobile HTTP front disabled (IDENTITY_ADDR not set)")
+	}
+
+	healthServer := health.NewServer()
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(grpcServer, healthServer)
+	reflection.Register(grpcServer)
+
+	port := config.GetEnvOrDefault("PORT", "8080")
+	var lc net.ListenConfig
+	lis, err := lc.Listen(ctx, "tcp", ":"+port)
+	if err != nil {
+		return err
+	}
+
+	runErr := make(chan error, 2)
+	if httpServer != nil {
+		go func() {
+			logger.Info("starting connect http server", "addr", httpServer.Addr)
+			if err := httpServer.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+				runErr <- err
+			}
+		}()
+	}
+	go func() {
+		logger.Info("starting grpc server", "port", port)
+		runErr <- grpcServer.Serve(lis)
+	}()
+
+	select {
+	case err := <-runErr:
+		return err
+	case <-ctx.Done():
+	}
+
+	logger.Info("shutting down")
+	if httpServer != nil {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = httpServer.Shutdown(shutdownCtx)
+	}
+	grpcServer.GracefulStop()
+	return nil
+}

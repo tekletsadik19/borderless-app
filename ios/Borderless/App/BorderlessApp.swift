@@ -83,6 +83,15 @@ struct BorderlessApp: App {
                 { recipients in RealTransfersClient(client: ConnectTransport.client(baseURL: transfersURL), recipients: recipients, token: token) })
     }
 
+    /// The real recipients service when a URL is configured
+    /// (`BorderlessRecipientsURL` / `-RECIPIENTS_BASE_URL`) and sign-in is real:
+    /// every call is authenticated, and the list belongs to the signed-in user.
+    private static func makeRecipients(identity: any IdentityClient) -> (any RecipientsClient)? {
+        guard let real = identity as? RealIdentityClient,
+              let url = backendURL(plistKey: "BorderlessRecipientsURL", defaultsKey: "RECIPIENTS_BASE_URL") else { return nil }
+        return RealRecipientsClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
+    }
+
     private static func makeApple() -> any AppleAuthorizer {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_FAKE_APPLE") { return FakeAppleAuthorizer() }
@@ -106,7 +115,8 @@ struct BorderlessApp: App {
         let savings = BorderlessApp.makeSavings(identity: identity)
         let wallet = BorderlessApp.makeWallet(identity: identity, savings: savings)
         let sending = BorderlessApp.makeSending(identity: identity, wallet: wallet)
-        let sendDependencies = SendDependencies.stubs(wallet: wallet, savings: savings, quotes: sending?.quotes, transfers: sending?.transfers)
+        let sendDependencies = SendDependencies.stubs(wallet: wallet, savings: savings, quotes: sending?.quotes, transfers: sending?.transfers,
+                                                      recipients: BorderlessApp.makeRecipients(identity: identity))
         let model = AppModel(
             store: BorderlessApp.makeStore(),
             biometrics: LocalBiometricAuthenticator(),

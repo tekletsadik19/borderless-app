@@ -17,3 +17,4 @@ resources:
   - identity-auth.yaml
   - savings.yaml
   - wallet.yaml
+  - recipients.yaml

@@ -10,6 +10,7 @@ use (
 	./services/ledger
 	./services/partner-adapters
 	./services/quotes-fx
+	./services/recipients
 	./services/savings
 	./services/service-template
 	./services/transfers

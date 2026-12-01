@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY }}
-      SERVICES: ledger transfers partner-adapters quotes-fx compliance identity-auth savings wallet
+      SERVICES: ledger transfers partner-adapters quotes-fx compliance identity-auth savings wallet recipients
     steps:
       - uses: actions/checkout@v4
 

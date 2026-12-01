@@ -23,7 +23,7 @@ struct SendDependencies {
     /// the app talks to the real services; the other clients that spend from the
     /// wallet follow it. Real `quotes` and `transfers` only make sense together
     /// with the real `wallet`, which is what the transfer is paid from.
-    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments, wallet realWallet: (any WalletClient)? = nil, savings realSavings: (any SavingsClient)? = nil, quotes realQuotes: (any QuotesClient)? = nil, transfers realTransfers: ((any RecipientsClient) -> any TransfersClient)? = nil) -> SendDependencies {
+    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments, wallet realWallet: (any WalletClient)? = nil, savings realSavings: (any SavingsClient)? = nil, quotes realQuotes: (any QuotesClient)? = nil, transfers realTransfers: ((any RecipientsClient) -> any TransfersClient)? = nil, recipients realRecipients: (any RecipientsClient)? = nil) -> SendDependencies {
         let empty = arguments.contains("-EMPTY_STATE")
         let people = empty ? [] : StubRecipientsClient.demoRecipients
         // One gate for all of them: a freeze holds no matter which call is made.
@@ -42,7 +42,7 @@ struct SendDependencies {
         }
         #endif
         let membershipGate = MembershipGate()
-        let recipients = StubRecipientsClient(seed: people)
+        let recipients: any RecipientsClient = realRecipients ?? StubRecipientsClient(seed: people)
         return SendDependencies(
             quotes: realQuotes ?? StubQuotesClient(membership: membershipGate),
             recipients: recipients,

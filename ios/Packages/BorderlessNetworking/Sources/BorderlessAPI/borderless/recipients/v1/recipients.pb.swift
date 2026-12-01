@@ -32,6 +32,12 @@ public nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum,
   case yaya // = 4
   case bank // = 5
   case cbeBirr // = 6
+
+  /// No account: the recipient collects in person at an agent location
+  /// (#45). account_reference holds the location ID, there is no name
+  /// check, and confirmed_resolved_name is the recipient's full name as
+  /// the sender declares it (matched against ID at the counter).
+  case cashPickup // = 7
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -47,6 +53,7 @@ public nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum,
     case 4: self = .yaya
     case 5: self = .bank
     case 6: self = .cbeBirr
+    case 7: self = .cashPickup
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -60,6 +67,7 @@ public nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum,
     case .yaya: return 4
     case .bank: return 5
     case .cbeBirr: return 6
+    case .cashPickup: return 7
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -73,6 +81,7 @@ public nonisolated enum Borderless_Recipients_V1_PayoutRail: SwiftProtobuf.Enum,
     .yaya,
     .bank,
     .cbeBirr,
+    .cashPickup,
   ]
 
 }
@@ -215,6 +224,41 @@ public nonisolated struct Borderless_Recipients_V1_ListRecipientsResponse: Senda
   fileprivate var _page: Borderless_Common_V1_PageResponse? = nil
 }
 
+public nonisolated struct Borderless_Recipients_V1_RenameRecipientRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var recipientID: String = String()
+
+  public var displayName: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Recipients_V1_RenameRecipientResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var recipient: Borderless_Recipients_V1_Recipient {
+    get {_recipient ?? Borderless_Recipients_V1_Recipient()}
+    set {_recipient = newValue}
+  }
+  /// Returns true if `recipient` has been explicitly set.
+  public var hasRecipient: Bool {self._recipient != nil}
+  /// Clears the value of `recipient`. Subsequent reads from it will return its default value.
+  public mutating func clearRecipient() {self._recipient = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _recipient: Borderless_Recipients_V1_Recipient? = nil
+}
+
 public nonisolated struct Borderless_Recipients_V1_RemoveRecipientRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -242,7 +286,7 @@ public nonisolated struct Borderless_Recipients_V1_RemoveRecipientResponse: Send
 fileprivate nonisolated let _protobuf_package = "borderless.recipients.v1"
 
 nonisolated extension Borderless_Recipients_V1_PayoutRail: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYOUT_RAIL_UNSPECIFIED\0\u{1}PAYOUT_RAIL_TELEBIRR\0\u{1}PAYOUT_RAIL_MPESA\0\u{1}PAYOUT_RAIL_KACHA\0\u{1}PAYOUT_RAIL_YAYA\0\u{1}PAYOUT_RAIL_BANK\0\u{1}PAYOUT_RAIL_CBE_BIRR\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYOUT_RAIL_UNSPECIFIED\0\u{1}PAYOUT_RAIL_TELEBIRR\0\u{1}PAYOUT_RAIL_MPESA\0\u{1}PAYOUT_RAIL_KACHA\0\u{1}PAYOUT_RAIL_YAYA\0\u{1}PAYOUT_RAIL_BANK\0\u{1}PAYOUT_RAIL_CBE_BIRR\0\u{1}PAYOUT_RAIL_CASH_PICKUP\0")
 }
 
 nonisolated extension Borderless_Recipients_V1_CheckRecipientNameRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -528,6 +572,75 @@ nonisolated extension Borderless_Recipients_V1_ListRecipientsResponse: SwiftProt
   public static func ==(lhs: Borderless_Recipients_V1_ListRecipientsResponse, rhs: Borderless_Recipients_V1_ListRecipientsResponse) -> Bool {
     if lhs.recipients != rhs.recipients {return false}
     if lhs._page != rhs._page {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Recipients_V1_RenameRecipientRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RenameRecipientRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recipient_id\0\u{3}display_name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.recipientID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.recipientID.isEmpty {
+      try visitor.visitSingularStringField(value: self.recipientID, fieldNumber: 1)
+    }
+    if !self.displayName.isEmpty {
+      try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Recipients_V1_RenameRecipientRequest, rhs: Borderless_Recipients_V1_RenameRecipientRequest) -> Bool {
+    if lhs.recipientID != rhs.recipientID {return false}
+    if lhs.displayName != rhs.displayName {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Recipients_V1_RenameRecipientResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RenameRecipientResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}recipient\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._recipient) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._recipient {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Recipients_V1_RenameRecipientResponse, rhs: Borderless_Recipients_V1_RenameRecipientResponse) -> Bool {
+    if lhs._recipient != rhs._recipient {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -26,6 +26,11 @@ service PartnerAdaptersService {
   rpc InitiatePayout(InitiatePayoutRequest) returns (InitiatePayoutResponse);
   rpc GetPayoutStatus(GetPayoutStatusRequest) returns (GetPayoutStatusResponse);
 
+  // ResolveAccountName returns the name a payout partner has on record
+  // for a wallet or bank account, so the sender can confirm who they are
+  // paying before the first send (Verification-of-Payee style).
+  rpc ResolveAccountName(ResolveAccountNameRequest) returns (ResolveAccountNameResponse);
+
   // Deposit and Redeem move money into and out of the yield partner
   // behind Savings. GetYieldBalance is what reconciliation compares
   // with the ledger; GetYieldRate is a variable quote, not a promise.
@@ -176,4 +181,20 @@ message GetYieldRateResponse {
   string currency_code = 2;
   int64 as_of_unix = 3;
   bool simulated = 4;
+}
+
+message ResolveAccountNameRequest {
+  // Payout partner, e.g. "telebirr", "mpesa", "bank".
+  string partner_id = 1;
+  // Normalized wallet phone number, or the bank account number.
+  string account_reference = 2;
+  // Only for bank accounts.
+  string bank_code = 3;
+}
+
+message ResolveAccountNameResponse {
+  // False when the partner has no such account.
+  bool found = 1;
+  string resolved_name = 2;
+  bool simulated = 3;
 }

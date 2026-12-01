@@ -227,3 +227,33 @@ spec:
             - { name: RUNTIME_DB_ROLE, value: "wallet_app" }
             - name: RUNTIME_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: wallet-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: recipients-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: recipients-migrate }
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/recipients
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: recipients-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "recipients_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: recipients-db-runtime-password, key: password } }
