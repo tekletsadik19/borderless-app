@@ -65,6 +65,28 @@ type PayoutAdapter interface {
 	GetPayoutStatus(ctx context.Context, payoutID string) (PayoutStatus, error)
 }
 
+// AccountNameRequest asks a payout partner whose account this is.
+type AccountNameRequest struct {
+	PartnerID  string
+	AccountRef string // normalized wallet number or bank account number
+	BankCode   string // bank accounts only
+}
+
+// AccountNameResult is the partner's record for an account.
+type AccountNameResult struct {
+	Found     bool
+	Name      string
+	Simulated bool
+}
+
+// AccountNameResolver looks up the holder of a payout account before the
+// first send, so the sender confirms who they are paying (the ETB-side
+// counterpart of SEPA Verification of Payee). Implemented per payout
+// partner, plus one simulated implementation.
+type AccountNameResolver interface {
+	ResolveAccountName(ctx context.Context, req AccountNameRequest) (AccountNameResult, error)
+}
+
 // PayInRequest describes funds coming in from the sender on the EU side
 // (SEPA Instant, card, bank transfer).
 type PayInRequest struct {

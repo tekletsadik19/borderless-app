@@ -13,7 +13,8 @@
 # Secrets referenced below must already exist in the namespace (synced
 # from Secret Manager); none are stored in git:
 #   <service>-db            key `url`      runtime-login DSN, per service (ledger, quotes-fx,
-#                           compliance, partner-adapters, savings, identity-auth, wallet)
+#                           compliance, partner-adapters, savings, identity-auth, wallet,
+#                           recipients)
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
@@ -126,6 +127,23 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: wallet-db, key: url } }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  # Drops the demo-user switch; the bearer-authenticated HTTP front stays on.
+  - target: { kind: Deployment, name: recipients }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: recipients }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: recipients
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: recipients-db, key: url } }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
   # AUTH_ENV stays "development" from the base: identity-auth refuses to

@@ -30,10 +30,23 @@ service RecipientsService {
   // ListRecipients returns the sender's saved recipients.
   rpc ListRecipients(ListRecipientsRequest) returns (ListRecipientsResponse);
 
+  // RenameRecipient changes what the sender calls a recipient. The
+  // account and its confirmed name never change; a different account is
+  // a new recipient.
+  rpc RenameRecipient(RenameRecipientRequest) returns (RenameRecipientResponse);
+
   // RemoveRecipient deletes a saved recipient. Existing transfer
   // history referencing this recipient is unaffected.
   rpc RemoveRecipient(RemoveRecipientRequest) returns (RemoveRecipientResponse);
 }
+
+// Errors (gRPC status codes) the app maps to its own:
+//   INVALID_ARGUMENT     malformed account reference, bank code or name
+//   FAILED_PRECONDITION  "name_mismatch": confirmed_resolved_name is not
+//                        the partner's name on record
+//   ALREADY_EXISTS       this account is already saved by this sender
+//   NOT_FOUND            no such recipient for this sender
+//   RESOURCE_EXHAUSTED   the sender has reached the saved-recipient limit
 
 // PayoutRail is the closed set of receiving rails at launch — see
 // docs/architecture/ARCHITECTURE.md, Wave 1 "Recipients" and the
@@ -46,6 +59,11 @@ enum PayoutRail {
   PAYOUT_RAIL_YAYA = 4;
   PAYOUT_RAIL_BANK = 5;
   PAYOUT_RAIL_CBE_BIRR = 6;
+  // No account: the recipient collects in person at an agent location
+  // (#45). account_reference holds the location ID, there is no name
+  // check, and confirmed_resolved_name is the recipient's full name as
+  // the sender declares it (matched against ID at the counter).
+  PAYOUT_RAIL_CASH_PICKUP = 7;
 }
 
 message CheckRecipientNameRequest {
@@ -92,6 +110,15 @@ message ListRecipientsRequest {
 message ListRecipientsResponse {
   repeated Recipient recipients = 1;
   borderless.common.v1.PageResponse page = 2;
+}
+
+message RenameRecipientRequest {
+  string recipient_id = 1;
+  string display_name = 2;
+}
+
+message RenameRecipientResponse {
+  Recipient recipient = 1;
 }
 
 message RemoveRecipientRequest {

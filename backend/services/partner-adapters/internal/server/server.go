@@ -43,11 +43,14 @@ type Server struct {
 	// implementation holds partner balances in memory. Yield moves are
 	// not persisted yet: the savings service's ledger is the record.
 	Yield adapters.YieldAdapter
+
+	// Names looks up payout account holders before the first send.
+	Names adapters.AccountNameResolver
 }
 
 // New returns a Server wired to the given registry and transaction store.
 func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore) *Server {
-	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store)}
+	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store)}
 }
 
 var _ partneradaptersv1.PartnerAdaptersServiceServer = (*Server)(nil)

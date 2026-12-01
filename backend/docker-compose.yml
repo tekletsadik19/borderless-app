@@ -92,6 +92,22 @@ services:
       - "127.0.0.1:8083:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
+  recipients:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/recipients/Dockerfile, args: {SERVICE: recipients}}
+    depends_on:
+      postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
+      partner-adapters: {condition: service_started}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/recipients?sslmode=disable
+      IDENTITY_ADDR: identity-auth:8080
+      PARTNER_ADAPTERS_ADDR: partner-adapters:8080
+      HTTP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8086:8081" # Connect over HTTP (the mobile app)
+    restart: unless-stopped
+
   savings:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/savings/Dockerfile, args: {SERVICE: savings}}

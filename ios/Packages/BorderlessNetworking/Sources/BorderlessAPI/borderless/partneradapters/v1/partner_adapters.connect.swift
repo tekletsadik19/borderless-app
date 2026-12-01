@@ -36,6 +36,12 @@ public protocol Borderless_Partneradapters_V1_PartnerAdaptersServiceClientInterf
     @available(iOS 13, *)
     func `getPayoutStatus`(request: Borderless_Partneradapters_V1_GetPayoutStatusRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_GetPayoutStatusResponse>
 
+    /// ResolveAccountName returns the name a payout partner has on record
+    /// for a wallet or bank account, so the sender can confirm who they are
+    /// paying before the first send (Verification-of-Payee style).
+    @available(iOS 13, *)
+    func `resolveAccountName`(request: Borderless_Partneradapters_V1_ResolveAccountNameRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_ResolveAccountNameResponse>
+
     /// Deposit and Redeem move money into and out of the yield partner
     /// behind Savings. GetYieldBalance is what reconciliation compares
     /// with the ledger; GetYieldRate is a variable quote, not a promise.
@@ -81,6 +87,11 @@ public final class Borderless_Partneradapters_V1_PartnerAdaptersServiceClient: B
     }
 
     @available(iOS 13, *)
+    public func `resolveAccountName`(request: Borderless_Partneradapters_V1_ResolveAccountNameRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_ResolveAccountNameResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/ResolveAccountName", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
     public func `depositYield`(request: Borderless_Partneradapters_V1_DepositYieldRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_DepositYieldResponse> {
         return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/DepositYield", idempotencyLevel: .unknown, request: request, headers: headers)
     }
@@ -106,6 +117,7 @@ public final class Borderless_Partneradapters_V1_PartnerAdaptersServiceClient: B
             public static let getPayInStatus = Connect.MethodSpec(name: "GetPayInStatus", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let initiatePayout = Connect.MethodSpec(name: "InitiatePayout", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let getPayoutStatus = Connect.MethodSpec(name: "GetPayoutStatus", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let resolveAccountName = Connect.MethodSpec(name: "ResolveAccountName", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let depositYield = Connect.MethodSpec(name: "DepositYield", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let redeemYield = Connect.MethodSpec(name: "RedeemYield", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let getYieldBalance = Connect.MethodSpec(name: "GetYieldBalance", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)

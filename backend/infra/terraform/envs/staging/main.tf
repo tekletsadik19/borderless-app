@@ -34,6 +34,7 @@ locals {
     "identity-auth",
     "savings",
     "wallet",
+    "recipients",
   ]
 }
 
