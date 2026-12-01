@@ -25,6 +25,7 @@ final class RealRecipientsClientTests: XCTestCase {
         func addRecipient(request: Borderless_Recipients_V1_AddRecipientRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_AddRecipientResponse> { lastAdd = request; return reply(add, headers) }
         func checkRecipientName(request: Borderless_Recipients_V1_CheckRecipientNameRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_CheckRecipientNameResponse> { lastCheck = request; return reply(check, headers) }
         func listRecipients(request: Borderless_Recipients_V1_ListRecipientsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_ListRecipientsResponse> { reply(list, headers) }
+        func getRecipient(request: Borderless_Recipients_V1_GetRecipientRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_GetRecipientResponse> { reply(.init(), headers) }
         func renameRecipient(request: Borderless_Recipients_V1_RenameRecipientRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_RenameRecipientResponse> { reply(rename, headers) }
         func removeRecipient(request: Borderless_Recipients_V1_RemoveRecipientRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_RemoveRecipientResponse> { lastRemove = request; return reply(.init(), headers) }
     }

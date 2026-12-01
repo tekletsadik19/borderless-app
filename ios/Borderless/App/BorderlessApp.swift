@@ -68,14 +68,15 @@ struct BorderlessApp: App {
         return RealWalletClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
     }
 
-    /// The real quotes and transfers when both URLs are configured
+    /// The real quotes and transfers when both URLs are configured, recipients are real
     /// (`BorderlessQuotesURL` / `-QUOTES_BASE_URL`, `BorderlessTransfersURL` /
     /// `-TRANSFERS_BASE_URL`) *and* the wallet is real: the server pays a
     /// transfer from the real wallet, so against a simulated wallet the balance
     /// on screen would never move. Both or neither, so a quote is never real
     /// while the transfer that spends it is simulated.
-    private static func makeSending(identity: any IdentityClient, wallet: (any WalletClient)?) -> (quotes: any QuotesClient, transfers: (any RecipientsClient) -> any TransfersClient)? {
-        guard wallet != nil, let real = identity as? RealIdentityClient,
+    private static func makeSending(identity: any IdentityClient, wallet: (any WalletClient)?, recipients: (any RecipientsClient)?) -> (quotes: any QuotesClient, transfers: (any RecipientsClient) -> any TransfersClient)? {
+        // The server pays only saved recipients, so real sending needs the real list.
+        guard wallet != nil, recipients != nil, let real = identity as? RealIdentityClient,
               let quotesURL = backendURL(plistKey: "BorderlessQuotesURL", defaultsKey: "QUOTES_BASE_URL"),
               let transfersURL = backendURL(plistKey: "BorderlessTransfersURL", defaultsKey: "TRANSFERS_BASE_URL") else { return nil }
         let token: @Sendable () async throws -> String = { try await real.validAccessToken() }
@@ -114,9 +115,10 @@ struct BorderlessApp: App {
         let identity = BorderlessApp.makeIdentity()
         let savings = BorderlessApp.makeSavings(identity: identity)
         let wallet = BorderlessApp.makeWallet(identity: identity, savings: savings)
-        let sending = BorderlessApp.makeSending(identity: identity, wallet: wallet)
+        let recipients = BorderlessApp.makeRecipients(identity: identity)
+        let sending = BorderlessApp.makeSending(identity: identity, wallet: wallet, recipients: recipients)
         let sendDependencies = SendDependencies.stubs(wallet: wallet, savings: savings, quotes: sending?.quotes, transfers: sending?.transfers,
-                                                      recipients: BorderlessApp.makeRecipients(identity: identity))
+                                                      recipients: recipients)
         let model = AppModel(
             store: BorderlessApp.makeStore(),
             biometrics: LocalBiometricAuthenticator(),

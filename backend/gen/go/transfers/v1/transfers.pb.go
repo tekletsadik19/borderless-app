@@ -98,8 +98,11 @@ func (Status) EnumDescriptor() ([]byte, []int) {
 type CreateTransferRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	QuoteId        string                 `protobuf:"bytes,2,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"`             // from quotes.v1.LockRate
-	RecipientId    string                 `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"` // from recipients.v1.AddRecipient
+	QuoteId        string                 `protobuf:"bytes,2,opt,name=quote_id,json=quoteId,proto3" json:"quote_id,omitempty"` // from quotes.v1.LockRate
+	// A saved recipient ID from recipients.v1.AddRecipient. The server
+	// resolves it as the sender; another sender's or a removed recipient
+	// is rejected (FAILED_PRECONDITION "recipient_not_found").
+	RecipientId string `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
 	// Free-text or category code, satisfies the "transfer purpose" Wave
 	// 1 feature and AML documentation requirements.
 	Purpose       string `protobuf:"bytes,4,opt,name=purpose,proto3" json:"purpose,omitempty"`

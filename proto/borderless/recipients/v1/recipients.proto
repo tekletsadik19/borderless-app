@@ -30,6 +30,13 @@ service RecipientsService {
   // ListRecipients returns the sender's saved recipients.
   rpc ListRecipients(ListRecipientsRequest) returns (ListRecipientsResponse);
 
+  // GetRecipient returns one of the caller's saved recipients. The
+  // transfers service calls it (as the sender) to resolve the recipient
+  // a transfer pays, so a transfer can only ever go to an account the
+  // sender saved and confirmed. NOT_FOUND for another sender's or a
+  // removed recipient.
+  rpc GetRecipient(GetRecipientRequest) returns (GetRecipientResponse);
+
   // RenameRecipient changes what the sender calls a recipient. The
   // account and its confirmed name never change; a different account is
   // a new recipient.
@@ -110,6 +117,14 @@ message ListRecipientsRequest {
 message ListRecipientsResponse {
   repeated Recipient recipients = 1;
   borderless.common.v1.PageResponse page = 2;
+}
+
+message GetRecipientRequest {
+  string recipient_id = 1;
+}
+
+message GetRecipientResponse {
+  Recipient recipient = 1;
 }
 
 message RenameRecipientRequest {

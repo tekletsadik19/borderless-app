@@ -18,6 +18,8 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - { name: TEMPORAL_HOST_PORT, value: "temporal:7233" }
+            # Transfers only pay the sender's saved recipients, resolved here.
+            - { name: RECIPIENTS_ADDR, value: "recipients:8080" }
           ports:
             - { containerPort: 8080 }
           # transfers serves the standard gRPC health protocol

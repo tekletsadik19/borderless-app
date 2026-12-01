@@ -53,7 +53,38 @@ type Server struct {
 	// AllowDemoUser makes a request with no x-user-id act as "demo-user".
 	// Local development only; off, such a request is Unauthenticated.
 	AllowDemoUser bool
+
+	// Recipients resolves the saved recipient a transfer pays. When it is
+	// nil, CreateTransfer refuses every transfer unless
+	// AllowRawRecipients is set: the server must never pay an account the
+	// sender did not save and confirm.
+	Recipients RecipientResolver
+	// AllowRawRecipients accepts recipient_id as "<partner>:<account>"
+	// when Recipients is nil. Local development and old demos only.
+	AllowRawRecipients bool
 }
+
+// ResolvedRecipient is a saved recipient as the payout step needs it.
+type ResolvedRecipient struct {
+	ID         string
+	PartnerID  string // payout partner, e.g. "telebirr"
+	AccountRef string // normalized account the partner pays
+	Name       string // the partner's name on record, confirmed by the sender
+}
+
+// RecipientResolver looks up one of a sender's saved recipients.
+type RecipientResolver interface {
+	// Resolve returns ErrRecipientNotFound for another sender's, a removed
+	// or an unknown recipient, and ErrRecipientsUnavailable when the
+	// recipients service cannot be reached.
+	Resolve(ctx context.Context, userID, recipientID string) (ResolvedRecipient, error)
+}
+
+// Resolver errors.
+var (
+	ErrRecipientNotFound     = errors.New("recipient not found")
+	ErrRecipientsUnavailable = errors.New("recipients service unavailable")
+)
 
 // New returns a Server backed by the given Temporal client.
 func New(temporalClient client.Client) *Server {
@@ -81,9 +112,16 @@ func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTran
 		TransferID:     workflowID,
 		IdempotencyKey: req.GetIdempotencyKey(),
 		QuoteID:        req.GetQuoteId(),
-		RecipientID:    req.GetRecipientId(),
 		Purpose:        req.GetPurpose(),
 		UserID:         uid,
+	}
+	if err := s.resolveRecipient(ctx, uid, req.GetRecipientId(), &input); err != nil {
+		// A retry of a transfer that already started must still read it
+		// back, even if the recipient has since been removed.
+		if existing, qerr := s.queryTransfer(ctx, workflowID); qerr == nil {
+			return &transfersv1.CreateTransferResponse{Transfer: existing}, nil
+		}
+		return nil, err
 	}
 
 	run, err := s.Temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
@@ -192,7 +230,7 @@ func (s *Server) queryTransfer(ctx context.Context, workflowID string) (*transfe
 		HumanEscalationAvailable: state.HumanEscalationAvailable,
 		SendAmount:               toMoney(state.Send),
 		ReceiveAmount:            toMoney(state.Receive),
-		RecipientId:              state.RecipientID,
+		RecipientId:              recipientIDOf(state),
 		CreatedAt:                state.StartedAt.UTC().Format(time.RFC3339),
 	}, nil
 }
@@ -409,4 +447,42 @@ func toProtoStatus(s saga.Status) transfersv1.Status {
 	default:
 		return transfersv1.Status_STATUS_UNSPECIFIED
 	}
+}
+
+// resolveRecipient turns the client's recipient_id into the payout target,
+// fail-closed: only a saved, active recipient of this sender is accepted.
+func (s *Server) resolveRecipient(ctx context.Context, uid, recipientID string, input *saga.Input) error {
+	if s.Recipients == nil {
+		if !s.AllowRawRecipients {
+			return status.Error(codes.Unavailable, "recipients service not configured")
+		}
+		partner, ref, ok := strings.Cut(recipientID, ":")
+		if !ok || partner == "" || ref == "" {
+			return status.Error(codes.InvalidArgument, `recipient_id must be "<partner>:<account>" without a recipients service`)
+		}
+		input.RecipientID = recipientID
+		return nil
+	}
+	r, err := s.Recipients.Resolve(ctx, uid, recipientID)
+	switch {
+	case errors.Is(err, ErrRecipientNotFound):
+		return status.Error(codes.FailedPrecondition, "recipient_not_found")
+	case errors.Is(err, ErrRecipientsUnavailable):
+		return status.Error(codes.Unavailable, "recipients service unavailable; try again")
+	case err != nil:
+		return status.Errorf(codes.Internal, "resolve recipient: %v", err)
+	}
+	input.RecipientID = r.PartnerID + ":" + r.AccountRef
+	input.SavedRecipientID = r.ID
+	input.RecipientName = r.Name
+	return nil
+}
+
+// recipientIDOf is the ID the client knows the recipient by: the saved
+// recipient, or the raw target for transfers started without one.
+func recipientIDOf(state saga.State) string {
+	if state.SavedRecipientID != "" {
+		return state.SavedRecipientID
+	}
+	return state.RecipientID
 }

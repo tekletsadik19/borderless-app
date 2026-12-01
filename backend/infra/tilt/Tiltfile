@@ -80,7 +80,7 @@ k8s_resource(
     # The saga calls all four at runtime, not at startup, but bringing
     # them up first means a fresh `tilt up` can run a transfer as soon
     # as everything is green.
-    resource_deps=["temporal", "ledger", "quotes-fx", "compliance", "partner-adapters"],
+    resource_deps=["temporal", "ledger", "quotes-fx", "compliance", "partner-adapters", "recipients"],
     port_forwards=["8082:8080"],
 )
 

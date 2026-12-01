@@ -19,10 +19,17 @@ type Input struct {
 	TransferID     string
 	IdempotencyKey string
 	QuoteID        string
-	// RecipientID is "<partner>:<account_ref>", e.g.
-	// "telebirr:+251911000000". A stand-in until a recipients service
-	// exists to resolve a saved-recipient ID to a rail and account.
+	// RecipientID is the payout target, "<partner>:<account_ref>", e.g.
+	// "telebirr:911000000". The server derives it from the sender's
+	// saved recipient; clients never supply it directly.
 	RecipientID string
+	// SavedRecipientID is the recipients-service ID the sender chose, and
+	// RecipientName the name the payout partner had on record when it was
+	// saved. Both are snapshotted at creation so the transfer's record of
+	// who was paid never changes, even if the recipient is later renamed
+	// or removed. Empty for transfers started before they existed.
+	SavedRecipientID string
+	RecipientName    string
 	Purpose     string
 	// UserID is the sender. Until identity-auth issues real sessions
 	// (issue #14) the gRPC layer takes it from request metadata.
@@ -101,6 +108,7 @@ type State struct {
 	// amounts are set once the quote is reserved.
 	StartedAt                time.Time
 	RecipientID              string
+	SavedRecipientID         string
 	Send, Receive            Money
 	Status                   Status
 	PlainLanguageStatus      string

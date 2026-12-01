@@ -222,6 +222,11 @@ func (s *Service) List(ctx context.Context, userID string) ([]Recipient, error) 
 	return s.Store.List(ctx, userID)
 }
 
+// Get returns one of the sender's active recipients.
+func (s *Service) Get(ctx context.Context, userID, id string) (Recipient, error) {
+	return s.Store.Get(ctx, userID, id)
+}
+
 // Rename changes only what the sender calls a recipient.
 func (s *Service) Rename(ctx context.Context, userID, id, displayName string) (Recipient, error) {
 	display, err := cleanName(displayName, "display name", 40)

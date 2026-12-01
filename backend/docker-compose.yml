@@ -187,8 +187,10 @@ services:
       ledger: {condition: service_started}
       compliance: {condition: service_started}
       partner-adapters: {condition: service_started}
+      recipients: {condition: service_started}
     environment:
       TEMPORAL_HOST_PORT: temporal:7233
+      RECIPIENTS_ADDR: recipients:8080
       IDENTITY_ADDR: identity-auth:8080
       WALLET_ADDR: wallet:8080
       QUOTES_FX_ADDR: quotes-fx:8080
