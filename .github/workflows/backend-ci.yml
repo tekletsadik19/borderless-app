@@ -43,6 +43,7 @@ jobs:
       WALLET_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/wallet?sslmode=disable"
       RECIPIENTS_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/recipients?sslmode=disable"
       RECONCILIATION_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/reconciliation?sslmode=disable"
+      AUDIT_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/audit?sslmode=disable"
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +68,7 @@ jobs:
           psql -h localhost -U postgres -c "CREATE DATABASE wallet;"
           psql -h localhost -U postgres -c "CREATE DATABASE recipients;"
           psql -h localhost -U postgres -c "CREATE DATABASE reconciliation;"
+          psql -h localhost -U postgres -c "CREATE DATABASE audit;"
 
       # go.work's root has no module of its own, so plain "./..." from
       # backend/ doesn't resolve — expand each workspace module's dir.
@@ -97,6 +99,7 @@ jobs:
             (cd "services/${service}" && go test -race -count=1 ./internal/postgres/)
           done
           (cd services/reconciliation && go test -race -count=1 ./internal/runner/)
+          (cd services/audit && go test -race -count=1 ./internal/postgres/ ./internal/checks/ ./internal/server/)
 
   # A migration that has merged may already have run against a real
   # database, where golang-migrate will never run it again — editing,

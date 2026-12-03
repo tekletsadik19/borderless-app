@@ -19,3 +19,4 @@ resources:
   - wallet.yaml
   - recipients.yaml
   - reconciliation.yaml
+  - audit.yaml

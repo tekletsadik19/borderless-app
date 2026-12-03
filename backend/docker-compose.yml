@@ -115,12 +115,25 @@ services:
       postgres: {condition: service_healthy}
       ledger: {condition: service_started}
       partner-adapters: {condition: service_started}
+      audit: {condition: service_started}
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/reconciliation?sslmode=disable
       LEDGER_ADDR: ledger:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
+      AUDIT_ADDR: audit:8080
     ports:
       - "127.0.0.1:8087:8080" # internal gRPC (grpcurl) for running and inspecting reconciliations
+    restart: unless-stopped
+
+  audit:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/audit/Dockerfile, args: {SERVICE: audit}}
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/audit?sslmode=disable
+    ports:
+      - "127.0.0.1:8088:8080" # internal gRPC (grpcurl) for querying and verifying the audit log
     restart: unless-stopped
 
   savings:

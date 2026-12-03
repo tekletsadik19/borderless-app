@@ -8,3 +8,4 @@ CREATE DATABASE wallet;
 CREATE DATABASE quotes_fx;
 CREATE DATABASE recipients;
 CREATE DATABASE reconciliation;
+CREATE DATABASE audit;

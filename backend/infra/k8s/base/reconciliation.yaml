@@ -20,6 +20,7 @@ spec:
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/reconciliation?sslmode=disable" }
             - { name: PARTNER_ADAPTERS_ADDR, value: "partner-adapters:8080" }
             - { name: LEDGER_ADDR, value: "ledger:8080" }
+            - { name: AUDIT_ADDR, value: "audit:8080" }
           ports:
             - { containerPort: 8080, name: grpc }
           readinessProbe:

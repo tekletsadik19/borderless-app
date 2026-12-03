@@ -287,3 +287,33 @@ spec:
             - { name: RUNTIME_DB_ROLE, value: "reconciliation_app" }
             - name: RUNTIME_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: reconciliation-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: audit-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: audit-migrate }
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/audit
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: audit-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "audit_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-db-runtime-password, key: password } }
