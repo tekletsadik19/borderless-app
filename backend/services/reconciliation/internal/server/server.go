@@ -5,13 +5,17 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	auditv1 "github.com/borderless/backend/gen/go/audit/v1"
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	reconciliationv1 "github.com/borderless/backend/gen/go/reconciliation/v1"
 	"github.com/borderless/backend/services/reconciliation/internal/postgres"
@@ -24,6 +28,9 @@ type Server struct {
 	reconciliationv1.UnimplementedReconciliationServiceServer
 	Runner *runner.Runner
 	Store  *postgres.Store
+	// Audit must succeed for a staff action (ResolveException) to commit.
+	Audit  Auditor
+	Logger *slog.Logger
 }
 
 var _ reconciliationv1.ReconciliationServiceServer = (*Server)(nil)
@@ -68,15 +75,65 @@ func (s *Server) ResolveException(ctx context.Context, req *reconciliationv1.Res
 	if actor == "" || note == "" || utf8.RuneCountInString(note) > 2000 {
 		return nil, status.Error(codes.InvalidArgument, "actor and a note (up to 2000 characters) are required")
 	}
-	switch err := s.Store.Resolve(ctx, req.GetItemId(), actor, note); {
+	// Fail closed: a staff action that cannot be audited does not happen.
+	// The resolution commits only after its audit record is stored.
+	var audited *postgres.Resolution
+	err := s.Store.Resolve(ctx, req.GetItemId(), actor, note, func(ctx context.Context, r postgres.Resolution) error {
+		if err := s.Audit.Record(ctx, resolutionEntry(r, auditv1.Outcome_OUTCOME_SUCCEEDED)); err != nil {
+			return fmt.Errorf("%w: %v", errAuditUnavailable, err)
+		}
+		audited = &r
+		return nil
+	})
+	switch {
 	case errors.Is(err, postgres.ErrNotFound):
 		return nil, status.Error(codes.NotFound, "item not found")
 	case errors.Is(err, postgres.ErrNotABreak), errors.Is(err, postgres.ErrNotCurrent):
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
+	case errors.Is(err, errAuditUnavailable):
+		return nil, status.Errorf(codes.Unavailable, "nothing was resolved: %v", err)
 	case err != nil:
+		if audited != nil {
+			// The audit record went in but the resolution did not commit:
+			// say so in the log, so the trail does not claim a resolution
+			// that never happened.
+			if aerr := s.Audit.Record(context.WithoutCancel(ctx), resolutionEntry(*audited, auditv1.Outcome_OUTCOME_FAILED)); aerr != nil {
+				s.Logger.Error("audit record of a failed resolution not written", "item_id", audited.ItemID, "resolution_id", audited.ID, "error", aerr)
+			}
+		}
 		return nil, status.Errorf(codes.Internal, "resolve: %v", err)
 	}
 	return &reconciliationv1.ResolveExceptionResponse{}, nil
+}
+
+var errAuditUnavailable = errors.New("audit log unavailable")
+
+// Auditor records audit entries (clients.Audit in production).
+type Auditor interface {
+	Record(ctx context.Context, e *auditv1.Entry) error
+}
+
+// ResolvedAction is the audit action code of a resolved break.
+const ResolvedAction = "reconciliation.exception.resolved"
+
+// resolutionEntry is the audit record of a resolution. Every call gets a
+// fresh record ID: a retry within one call reuses it (clients.Audit), but
+// the success and failure records of one resolution are two records.
+func resolutionEntry(r postgres.Resolution, outcome auditv1.Outcome) *auditv1.Entry {
+	return &auditv1.Entry{
+		RecordId:   uuid.Must(uuid.NewV7()).String(),
+		ActorType:  auditv1.ActorType_ACTOR_TYPE_STAFF,
+		ActorId:    r.Actor,
+		Action:     ResolvedAction,
+		TargetType: "reconciliation_item",
+		TargetId:   r.ItemID,
+		Reason:     r.Note,
+		Simulated:  r.Simulated,
+		Outcome:    outcome,
+		Details: map[string]string{
+			"resolution_id": r.ID, "run_id": r.RunID, "partner_id": r.PartnerID, "transfer_id": r.TransferID,
+		},
+	}
 }
 
 func toRun(r postgres.Run) *reconciliationv1.Run {

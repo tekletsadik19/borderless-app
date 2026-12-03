@@ -32,7 +32,10 @@ Runs, the raw statement (with its SHA-256), items and resolutions are
 write-once (triggers). A rerun is a new run; the latest run per
 (partner, value date) is the answer, and only its breaks are open
 exceptions. `ResolveException` records who resolved a break and how; the
-break itself never changes. Every break is logged as
+break itself never changes. Each resolution is also written to the
+`audit` service (`reconciliation.exception.resolved`, at `AUDIT_ADDR`),
+fail-closed: if the audit record cannot be stored, nothing is resolved
+and the caller gets `UNAVAILABLE`. Every break is logged as
 `"reconciliation break"` (what alerting matches on) and every run logs
 its match rate.
 

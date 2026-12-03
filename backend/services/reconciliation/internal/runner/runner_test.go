@@ -135,16 +135,38 @@ func TestExceptions_OnlyTheLatestRunAndResolutionsStick(t *testing.T) {
 	if len(open) != 1 || open[0].ID == first[0].ID {
 		t.Fatalf("open after rerun = %+v", open)
 	}
-	if err := store.Resolve(ctx, first[0].ID, "ops@borderless", "x"); !errors.Is(err, postgres.ErrNotCurrent) {
+	if err := store.Resolve(ctx, first[0].ID, "ops@borderless", "x", audited); !errors.Is(err, postgres.ErrNotCurrent) {
 		t.Fatalf("resolving a superseded item: %v", err)
 	}
-	if err := store.Resolve(ctx, open[0].ID, "ops@borderless", "partner corrected the amount"); err != nil {
+
+	// Fail closed: if the audit record cannot be written, nothing is resolved.
+	auditDown := errors.New("audit unavailable")
+	if err := store.Resolve(ctx, open[0].ID, "ops@borderless", "n", func(context.Context, postgres.Resolution) error {
+		return auditDown
+	}); !errors.Is(err, auditDown) {
+		t.Fatalf("resolve with audit down: %v", err)
+	}
+	if still, _ := store.OpenExceptions(ctx, p); len(still) != 1 {
+		t.Fatalf("resolved without an audit record: open = %+v", still)
+	}
+
+	var got postgres.Resolution
+	if err := store.Resolve(ctx, open[0].ID, "ops@borderless", "partner corrected the amount", func(_ context.Context, r postgres.Resolution) error {
+		got = r
+		return nil
+	}); err != nil {
 		t.Fatal(err)
+	}
+	if got.ID == "" || got.ItemID != open[0].ID || got.RunID != open[0].RunID || got.PartnerID != p || got.TransferID != "x" ||
+		got.Actor != "ops@borderless" || got.Note != "partner corrected the amount" || !got.Simulated {
+		t.Errorf("audited resolution = %+v", got)
 	}
 	if left, _ := store.OpenExceptions(ctx, p); len(left) != 0 {
 		t.Fatalf("still open after resolving: %+v", left)
 	}
 }
+
+func audited(context.Context, postgres.Resolution) error { return nil }
 
 func TestResolve_OnlyBreaks(t *testing.T) {
 	pool := testPool(t)
@@ -161,10 +183,10 @@ func TestResolve_OnlyBreaks(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, items, _ := store.GetRun(ctx, run.ID)
-	if err := store.Resolve(ctx, items[0].ID, "ops", "n"); !errors.Is(err, postgres.ErrNotABreak) {
+	if err := store.Resolve(ctx, items[0].ID, "ops", "n", audited); !errors.Is(err, postgres.ErrNotABreak) {
 		t.Fatalf("resolving a match: %v", err)
 	}
-	if err := store.Resolve(ctx, "not-a-uuid", "ops", "n"); !errors.Is(err, postgres.ErrNotFound) {
+	if err := store.Resolve(ctx, "not-a-uuid", "ops", "n", audited); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatalf("unknown item: %v", err)
 	}
 }

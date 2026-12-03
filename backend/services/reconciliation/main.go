@@ -20,6 +20,7 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	auditv1 "github.com/borderless/backend/gen/go/audit/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	reconciliationv1 "github.com/borderless/backend/gen/go/reconciliation/v1"
@@ -74,6 +75,11 @@ func run() error {
 		return err
 	}
 	defer func() { _ = ledgerConn.Close() }()
+	auditConn, err := dial(config.GetEnvOrDefault("AUDIT_ADDR", "audit:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = auditConn.Close() }()
 
 	store := &postgres.Store{Pool: pool}
 	r := &runner.Runner{
@@ -102,7 +108,10 @@ func run() error {
 	}
 
 	grpcServer := grpc.NewServer()
-	reconciliationv1.RegisterReconciliationServiceServer(grpcServer, &server.Server{Runner: r, Store: store})
+	reconciliationv1.RegisterReconciliationServiceServer(grpcServer, &server.Server{
+		Runner: r, Store: store, Logger: logger,
+		Audit: clients.Audit{Client: auditv1.NewAuditServiceClient(auditConn)},
+	})
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
