@@ -37,6 +37,14 @@ public protocol Borderless_Recipients_V1_RecipientsServiceClientInterface: Senda
     @available(iOS 13, *)
     func `listRecipients`(request: Borderless_Recipients_V1_ListRecipientsRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_ListRecipientsResponse>
 
+    /// GetRecipient returns one of the caller's saved recipients. The
+    /// transfers service calls it (as the sender) to resolve the recipient
+    /// a transfer pays, so a transfer can only ever go to an account the
+    /// sender saved and confirmed. NOT_FOUND for another sender's or a
+    /// removed recipient.
+    @available(iOS 13, *)
+    func `getRecipient`(request: Borderless_Recipients_V1_GetRecipientRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Recipients_V1_GetRecipientResponse>
+
     /// RenameRecipient changes what the sender calls a recipient. The
     /// account and its confirmed name never change; a different account is
     /// a new recipient.
@@ -73,6 +81,11 @@ public final class Borderless_Recipients_V1_RecipientsServiceClient: Borderless_
     }
 
     @available(iOS 13, *)
+    public func `getRecipient`(request: Borderless_Recipients_V1_GetRecipientRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_GetRecipientResponse> {
+        return await self.client.unary(path: "/borderless.recipients.v1.RecipientsService/GetRecipient", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
     public func `renameRecipient`(request: Borderless_Recipients_V1_RenameRecipientRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Recipients_V1_RenameRecipientResponse> {
         return await self.client.unary(path: "/borderless.recipients.v1.RecipientsService/RenameRecipient", idempotencyLevel: .unknown, request: request, headers: headers)
     }
@@ -87,6 +100,7 @@ public final class Borderless_Recipients_V1_RecipientsServiceClient: Borderless_
             public static let addRecipient = Connect.MethodSpec(name: "AddRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
             public static let checkRecipientName = Connect.MethodSpec(name: "CheckRecipientName", service: "borderless.recipients.v1.RecipientsService", type: .unary)
             public static let listRecipients = Connect.MethodSpec(name: "ListRecipients", service: "borderless.recipients.v1.RecipientsService", type: .unary)
+            public static let getRecipient = Connect.MethodSpec(name: "GetRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
             public static let renameRecipient = Connect.MethodSpec(name: "RenameRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
             public static let removeRecipient = Connect.MethodSpec(name: "RemoveRecipient", service: "borderless.recipients.v1.RecipientsService", type: .unary)
         }

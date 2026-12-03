@@ -109,7 +109,9 @@ public nonisolated struct Borderless_Transfers_V1_CreateTransferRequest: Sendabl
   /// from quotes.v1.LockRate
   public var quoteID: String = String()
 
-  /// from recipients.v1.AddRecipient
+  /// A saved recipient ID from recipients.v1.AddRecipient. The server
+  /// resolves it as the sender; another sender's or a removed recipient
+  /// is rejected (FAILED_PRECONDITION "recipient_not_found").
   public var recipientID: String = String()
 
   /// Free-text or category code, satisfies the "transfer purpose" Wave

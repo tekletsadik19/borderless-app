@@ -31,6 +31,7 @@ import (
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 	"github.com/borderless/backend/services/transfers/internal/clients"
@@ -122,6 +123,20 @@ func run() error {
 	grpcServer := grpc.NewServer()
 	transfersSrv := server.New(temporalClient)
 	transfersSrv.AllowDemoUser = os.Getenv("ALLOW_DEMO_USER") != ""
+	// Transfers only pay saved recipients. Without RECIPIENTS_ADDR every
+	// transfer is refused, unless ALLOW_RAW_RECIPIENTS (local dev only)
+	// lets the client name "<partner>:<account>" directly.
+	if addr := os.Getenv("RECIPIENTS_ADDR"); addr != "" {
+		recipientsConn, err := dial("RECIPIENTS_ADDR", addr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = recipientsConn.Close() }()
+		transfersSrv.Recipients = clients.Recipients{Client: recipientsv1.NewRecipientsServiceClient(recipientsConn)}
+	} else {
+		transfersSrv.AllowRawRecipients = os.Getenv("ALLOW_RAW_RECIPIENTS") == "true"
+		logger.Warn("RECIPIENTS_ADDR not set: transfers are refused unless ALLOW_RAW_RECIPIENTS=true", "allow_raw", transfersSrv.AllowRawRecipients)
+	}
 	transfersv1.RegisterTransfersServiceServer(grpcServer, transfersSrv)
 
 	// The mobile-facing front: Connect over HTTP, authenticated by the

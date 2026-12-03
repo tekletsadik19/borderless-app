@@ -22,6 +22,7 @@ const (
 	RecipientsService_AddRecipient_FullMethodName       = "/borderless.recipients.v1.RecipientsService/AddRecipient"
 	RecipientsService_CheckRecipientName_FullMethodName = "/borderless.recipients.v1.RecipientsService/CheckRecipientName"
 	RecipientsService_ListRecipients_FullMethodName     = "/borderless.recipients.v1.RecipientsService/ListRecipients"
+	RecipientsService_GetRecipient_FullMethodName       = "/borderless.recipients.v1.RecipientsService/GetRecipient"
 	RecipientsService_RenameRecipient_FullMethodName    = "/borderless.recipients.v1.RecipientsService/RenameRecipient"
 	RecipientsService_RemoveRecipient_FullMethodName    = "/borderless.recipients.v1.RecipientsService/RemoveRecipient"
 )
@@ -51,6 +52,12 @@ type RecipientsServiceClient interface {
 	CheckRecipientName(ctx context.Context, in *CheckRecipientNameRequest, opts ...grpc.CallOption) (*CheckRecipientNameResponse, error)
 	// ListRecipients returns the sender's saved recipients.
 	ListRecipients(ctx context.Context, in *ListRecipientsRequest, opts ...grpc.CallOption) (*ListRecipientsResponse, error)
+	// GetRecipient returns one of the caller's saved recipients. The
+	// transfers service calls it (as the sender) to resolve the recipient
+	// a transfer pays, so a transfer can only ever go to an account the
+	// sender saved and confirmed. NOT_FOUND for another sender's or a
+	// removed recipient.
+	GetRecipient(ctx context.Context, in *GetRecipientRequest, opts ...grpc.CallOption) (*GetRecipientResponse, error)
 	// RenameRecipient changes what the sender calls a recipient. The
 	// account and its confirmed name never change; a different account is
 	// a new recipient.
@@ -92,6 +99,16 @@ func (c *recipientsServiceClient) ListRecipients(ctx context.Context, in *ListRe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListRecipientsResponse)
 	err := c.cc.Invoke(ctx, RecipientsService_ListRecipients_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *recipientsServiceClient) GetRecipient(ctx context.Context, in *GetRecipientRequest, opts ...grpc.CallOption) (*GetRecipientResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetRecipientResponse)
+	err := c.cc.Invoke(ctx, RecipientsService_GetRecipient_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +160,12 @@ type RecipientsServiceServer interface {
 	CheckRecipientName(context.Context, *CheckRecipientNameRequest) (*CheckRecipientNameResponse, error)
 	// ListRecipients returns the sender's saved recipients.
 	ListRecipients(context.Context, *ListRecipientsRequest) (*ListRecipientsResponse, error)
+	// GetRecipient returns one of the caller's saved recipients. The
+	// transfers service calls it (as the sender) to resolve the recipient
+	// a transfer pays, so a transfer can only ever go to an account the
+	// sender saved and confirmed. NOT_FOUND for another sender's or a
+	// removed recipient.
+	GetRecipient(context.Context, *GetRecipientRequest) (*GetRecipientResponse, error)
 	// RenameRecipient changes what the sender calls a recipient. The
 	// account and its confirmed name never change; a different account is
 	// a new recipient.
@@ -168,6 +191,9 @@ func (UnimplementedRecipientsServiceServer) CheckRecipientName(context.Context, 
 }
 func (UnimplementedRecipientsServiceServer) ListRecipients(context.Context, *ListRecipientsRequest) (*ListRecipientsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRecipients not implemented")
+}
+func (UnimplementedRecipientsServiceServer) GetRecipient(context.Context, *GetRecipientRequest) (*GetRecipientResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRecipient not implemented")
 }
 func (UnimplementedRecipientsServiceServer) RenameRecipient(context.Context, *RenameRecipientRequest) (*RenameRecipientResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RenameRecipient not implemented")
@@ -250,6 +276,24 @@ func _RecipientsService_ListRecipients_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RecipientsService_GetRecipient_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRecipientRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RecipientsServiceServer).GetRecipient(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RecipientsService_GetRecipient_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RecipientsServiceServer).GetRecipient(ctx, req.(*GetRecipientRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _RecipientsService_RenameRecipient_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RenameRecipientRequest)
 	if err := dec(in); err != nil {
@@ -304,6 +348,10 @@ var RecipientsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListRecipients",
 			Handler:    _RecipientsService_ListRecipients_Handler,
+		},
+		{
+			MethodName: "GetRecipient",
+			Handler:    _RecipientsService_GetRecipient_Handler,
 		},
 		{
 			MethodName: "RenameRecipient",

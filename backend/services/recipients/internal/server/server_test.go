@@ -34,7 +34,12 @@ func (s *store) List(_ context.Context, u string) ([]recipients.Recipient, error
 	}
 	return out, nil
 }
-func (s *store) Get(context.Context, string, string) (recipients.Recipient, error) {
+func (s *store) Get(_ context.Context, u, id string) (recipients.Recipient, error) {
+	for _, r := range s.rows {
+		if r.UserID == u && r.ID == id {
+			return r, nil
+		}
+	}
 	return recipients.Recipient{}, recipients.ErrNotFound
 }
 func (s *store) Rename(_ context.Context, u, id, n string) (recipients.Recipient, error) {
@@ -134,5 +139,22 @@ func TestServer_ErrorCodes(t *testing.T) {
 	}
 	if _, err := s.RenameRecipient(as("u2"), &recipientsv1.RenameRecipientRequest{RecipientId: "x", DisplayName: "y"}); status.Code(err) != codes.NotFound {
 		t.Errorf("rename other's: %v", err)
+	}
+}
+
+func TestServer_GetRecipientIsScopedToTheCaller(t *testing.T) {
+	s := newServer(names{})
+	add, err := s.AddRecipient(as("u1"), &recipientsv1.AddRecipientRequest{
+		Rail: recipientsv1.PayoutRail_PAYOUT_RAIL_TELEBIRR, AccountReference: "0911223344", DisplayName: "Mom", ConfirmedResolvedName: "Tigist Alemu",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetRecipient(as("u1"), &recipientsv1.GetRecipientRequest{RecipientId: add.GetRecipientId()})
+	if err != nil || got.GetRecipient().GetAccountReference() != "911223344" || got.GetRecipient().GetResolvedName() != "Tigist Alemu" {
+		t.Fatalf("own recipient: %v, %v", got, err)
+	}
+	if _, err := s.GetRecipient(as("u2"), &recipientsv1.GetRecipientRequest{RecipientId: add.GetRecipientId()}); status.Code(err) != codes.NotFound {
+		t.Fatalf("another sender's recipient: %v", err)
 	}
 }

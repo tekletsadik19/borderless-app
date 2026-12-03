@@ -14,8 +14,8 @@ import Foundation
 ///   neither debits nor refunds the balance on its own, it only reloads it.
 /// - The public front serves unary calls only, so `updates(for:)` polls
 ///   `GetTransfer` instead of streaming.
-/// - The recipient is named to the server as `<rail>:<account reference>`,
-///   which the payout step reads, until a recipients service exists.
+/// - The recipient is named to the server by its saved-recipient ID; the
+///   server resolves it and pays only accounts this sender saved.
 /// - Cancelling works until the payout starts (see `cancel`). Gap: a held
 ///   transfer's answer has no endpoint, so `respond(to:with:)` cannot be real.
 public actor RealTransfersClient: TransfersClient {
@@ -47,8 +47,10 @@ public actor RealTransfersClient: TransfersClient {
         do { return ["Authorization": ["Bearer \(try await token())"]] } catch { throw TransferError.network }
     }
 
-    /// How the server names a recipient: the rail, then the account on it.
-    static func serverID(_ recipient: Recipient) -> String { "\(recipient.rail.rawValue):\(recipient.accountReference)" }
+    /// How the server names a recipient: the saved recipient's ID. The
+    /// server resolves it as the signed-in sender and pays only that
+    /// account, so this client must be used with `RealRecipientsClient`.
+    static func serverID(_ recipient: Recipient) -> String { recipient.id }
 
     public func create(idempotencyKey: String, quote: Quote, recipient: Recipient, purpose: TransferPurpose, payIn: PayInMethod) async throws -> Transfer {
         var request = Borderless_Transfers_V1_CreateTransferRequest()

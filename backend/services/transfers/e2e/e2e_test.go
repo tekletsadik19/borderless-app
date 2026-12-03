@@ -31,6 +31,7 @@ import (
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 )
@@ -87,16 +88,18 @@ func wantCode(t *testing.T, err error, code string) {
 }
 
 const (
-	identityService  = "borderless.identity.v1.IdentityService"
-	quotesService    = "borderless.quotes.v1.QuotesService"
-	transfersService = "borderless.transfers.v1.TransfersService"
-	walletService    = "borderless.wallet.v1.WalletService"
+	identityService   = "borderless.identity.v1.IdentityService"
+	quotesService     = "borderless.quotes.v1.QuotesService"
+	transfersService  = "borderless.transfers.v1.TransfersService"
+	walletService     = "borderless.wallet.v1.WalletService"
+	recipientsService = "borderless.recipients.v1.RecipientsService"
 )
 
 var identityURL = env("IDENTITY_AUTH_URL", "http://127.0.0.1:8081")
 var quotesURL = env("QUOTES_URL", "http://127.0.0.1:8084")
 var transfersURL = env("TRANSFERS_URL", "http://127.0.0.1:8085")
 var walletURL = env("WALLET_URL", "http://127.0.0.1:8083")
+var recipientsURL = env("RECIPIENTS_URL", "http://127.0.0.1:8086")
 
 var otpLine = regexp.MustCompile(`"identifier":"([^"]+)","code":"(\d+)"`)
 
@@ -161,8 +164,6 @@ func money(c string, minor int64) *commonv1.Money {
 	return &commonv1.Money{CurrencyCode: c, MinorUnits: minor}
 }
 
-const recipient = "telebirr:+251911000000"
-
 type sender struct {
 	t     *testing.T
 	token string
@@ -215,6 +216,26 @@ func (s *sender) lockedQuote(send int64) *quotesv1.GetQuoteResponse {
 	return &q
 }
 
+// saved saves a recipient the way the app does — check the partner's name,
+// then confirm it — and returns the saved recipient's ID.
+func (s *sender) saved(rail recipientsv1.PayoutRail, account string) string {
+	s.t.Helper()
+	var chk recipientsv1.CheckRecipientNameResponse
+	s.must(s.call(recipientsURL, recipientsService, "CheckRecipientName", &recipientsv1.CheckRecipientNameRequest{Rail: rail, AccountReference: account}, &chk))
+	if !chk.Found {
+		s.t.Fatalf("simulated partner has no account %s", account)
+	}
+	var add recipientsv1.AddRecipientResponse
+	s.must(s.call(recipientsURL, recipientsService, "AddRecipient", &recipientsv1.AddRecipientRequest{
+		Rail: rail, AccountReference: account, DisplayName: "Mom", ConfirmedResolvedName: chk.ResolvedName,
+	}, &add))
+	return add.RecipientId
+}
+
+func (s *sender) mom() string {
+	return s.saved(recipientsv1.PayoutRail_PAYOUT_RAIL_TELEBIRR, "+251911000000")
+}
+
 func (s *sender) send(key, quoteID, to string) (*transfersv1.Transfer, error) {
 	var r transfersv1.CreateTransferResponse
 	err := s.call(transfersURL, transfersService, "CreateTransfer", &transfersv1.CreateTransferRequest{IdempotencyKey: key, QuoteId: quoteID, RecipientId: to}, &r)
@@ -245,6 +266,7 @@ func TestSendingMoneyIsPaidFromTheWalletBalance(t *testing.T) {
 	q := s.lockedQuote(4_000)
 
 	k := key("happy")
+	recipient := s.mom()
 	tr, err := s.send(k, q.QuoteId, recipient)
 	s.must(err)
 	done := s.settled(tr.TransferId)
@@ -285,7 +307,7 @@ func TestATransferTheBalanceCannotCoverMovesNothing(t *testing.T) {
 	s.topUp(1_000)
 	q := s.lockedQuote(5_000)
 
-	tr, err := s.send(key("poor"), q.QuoteId, recipient)
+	tr, err := s.send(key("poor"), q.QuoteId, s.mom())
 	s.must(err)
 	done := s.settled(tr.TransferId)
 	if done.Status != transfersv1.Status_STATUS_FAILED || done.PlainLanguageStatus != "Not enough in your balance" {
@@ -307,7 +329,7 @@ func TestAFailedPayoutGivesTheMoneyBack(t *testing.T) {
 	psql(t, sql)
 	t.Cleanup(func() { psql(t, fmt.Sprintf(`DELETE FROM scenario_overrides WHERE partner_id = '%s'`, partner)) })
 
-	tr, err := s.send(key("down"), q.QuoteId, partner+":+254700000000")
+	tr, err := s.send(key("down"), q.QuoteId, s.saved(recipientsv1.PayoutRail_PAYOUT_RAIL_MPESA, "0700000001"))
 	s.must(err)
 	done := s.settled(tr.TransferId)
 	if done.Status != transfersv1.Status_STATUS_FAILED || done.PlainLanguageDetail != "Your money is back in your balance." {
@@ -323,6 +345,7 @@ func TestATransferBelongsToItsSender(t *testing.T) {
 	alice.topUp(5_000)
 	q := alice.lockedQuote(1_000)
 	shared := key("mine")
+	recipient := alice.mom()
 	tr, err := alice.send(shared, q.QuoteId, recipient)
 	alice.must(err)
 
@@ -333,7 +356,10 @@ func TestATransferBelongsToItsSender(t *testing.T) {
 
 	// The same key from someone else is a different transfer, not Alice's.
 	bq := bob.lockedQuote(1_000)
-	other, err := bob.send(shared, bq.QuoteId, recipient)
+	// Bob cannot pay Alice's saved recipient: the server resolves it as Bob.
+	_, err = bob.send(key("theirs"), bq.QuoteId, recipient)
+	wantCode(t, err, "failed_precondition")
+	other, err := bob.send(shared, bq.QuoteId, bob.mom())
 	bob.must(err)
 	if other.TransferId == tr.TransferId {
 		t.Fatal("two users reusing a key got the same transfer")
@@ -371,7 +397,7 @@ func TestCancellingATransferThatIsBeingReviewedTakesNothing(t *testing.T) {
 	s.topUp(120_000)
 	q := s.lockedQuote(100_100)
 
-	tr, err := s.send(key("review"), q.QuoteId, recipient)
+	tr, err := s.send(key("review"), q.QuoteId, s.mom())
 	s.must(err)
 	for i := 0; i < 40 && s.status(tr.TransferId) != transfersv1.Status_STATUS_COMPLIANCE_REVIEW; i++ {
 		time.Sleep(250 * time.Millisecond)
@@ -399,7 +425,7 @@ func TestACompletedTransferCannotBeCancelledOrRefunded(t *testing.T) {
 	s := newSender(t)
 	s.topUp(10_000)
 	q := s.lockedQuote(2_000)
-	tr, err := s.send(key("done"), q.QuoteId, recipient)
+	tr, err := s.send(key("done"), q.QuoteId, s.mom())
 	s.must(err)
 	if done := s.settled(tr.TransferId); done.Status != transfersv1.Status_STATUS_COMPLETED {
 		t.Fatalf("transfer ended %v", done.Status)
@@ -417,7 +443,7 @@ func TestACompletedTransferCannotBeCancelledOrRefunded(t *testing.T) {
 func TestSomeoneElsesTransferCannotBeCancelled(t *testing.T) {
 	alice, bob := newSender(t), newSender(t)
 	alice.topUp(120_000)
-	tr, err := alice.send(key("hers"), alice.lockedQuote(100_100).QuoteId, recipient)
+	tr, err := alice.send(key("hers"), alice.lockedQuote(100_100).QuoteId, alice.mom())
 	alice.must(err)
 	t.Cleanup(func() { alice.cancel(tr.TransferId) }) // don't leave a held transfer waiting in the dev stack
 	wantCode(t, bob.call(transfersURL, transfersService, "CancelTransfer", &transfersv1.CancelTransferRequest{TransferId: tr.TransferId}, &transfersv1.CancelTransferResponse{}), "not_found")

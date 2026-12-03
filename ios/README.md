@@ -73,7 +73,8 @@ and launch a Debug build with:
   is used only when `-SAVINGS_BASE_URL` is set too, and both need real sign-in
   (every call carries the user's access token).
 - **Sending** is real when `-QUOTES_BASE_URL` and `-TRANSFERS_BASE_URL` are set
-  as well (both, and with the real wallet). The quote comes from quotes-fx and the
+  as well (both, with the real wallet and real recipients: the server pays only
+  recipients the sender saved). The quote comes from quotes-fx and the
   transfer runs as a saga that takes the money from the wallet, pays the recipient
   through a simulated partner and puts the money back if anything fails. The app
   then neither debits nor refunds the balance itself (it only reloads it), and

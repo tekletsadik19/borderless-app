@@ -88,6 +88,19 @@ func (s *Server) ListRecipients(ctx context.Context, _ *recipientsv1.ListRecipie
 	return &recipientsv1.ListRecipientsResponse{Recipients: out, Page: &commonv1.PageResponse{}}, nil
 }
 
+// GetRecipient implements recipientsv1.RecipientsServiceServer.
+func (s *Server) GetRecipient(ctx context.Context, req *recipientsv1.GetRecipientRequest) (*recipientsv1.GetRecipientResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.Svc.Get(ctx, uid, req.GetRecipientId())
+	if err != nil {
+		return nil, s.toStatus(err)
+	}
+	return &recipientsv1.GetRecipientResponse{Recipient: toProto(r)}, nil
+}
+
 // RenameRecipient implements recipientsv1.RecipientsServiceServer.
 func (s *Server) RenameRecipient(ctx context.Context, req *recipientsv1.RenameRecipientRequest) (*recipientsv1.RenameRecipientResponse, error) {
 	uid, err := s.userID(ctx)

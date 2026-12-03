@@ -151,7 +151,7 @@ final class RealSendingTests: XCTestCase {
         RealTransfersClient(interface: service, recipients: StubRecipientsClient(seed: [mom]), token: { "tok-1" })
     }
 
-    func testCreatingNamesTheRecipientByRailAndAccount_underTheCallersKeyAndToken() async throws {
+    func testCreatingNamesTheSavedRecipient_underTheCallersKeyAndToken() async throws {
         let service = FakeTransfers()
         service.created.transferID = "transfer-ab-k1"
         service.created.status = .quoteReserved
@@ -160,7 +160,7 @@ final class RealSendingTests: XCTestCase {
 
         XCTAssertEqual(service.createRequest?.idempotencyKey, "k1")
         XCTAssertEqual(service.createRequest?.quoteID, "q-1")
-        XCTAssertEqual(service.createRequest?.recipientID, "telebirr:+251911000000")
+        XCTAssertEqual(service.createRequest?.recipientID, "r-1", "the saved recipient, never a raw account")
         XCTAssertEqual(service.headers["Authorization"], ["Bearer tok-1"])
         XCTAssertEqual(transfer.payIn, .wallet, "whatever was picked, the server pays from the wallet")
     }
@@ -194,10 +194,10 @@ final class RealSendingTests: XCTestCase {
         XCTAssertEqual(seen, [.payInSettled, .payoutPending, .completed], "a repeat of the same status is not an update")
     }
 
-    func testHistoryNamesPeopleFromTheirRailAndAccount() async throws {
+    func testHistoryNamesPeopleFromTheirSavedRecipient() async throws {
         let service = FakeTransfers()
         var row = Borderless_Transfers_V1_Transfer()
-        row.transferID = "transfer-ab-k1"; row.status = .completed; row.recipientID = "telebirr:+251911000000"
+        row.transferID = "transfer-ab-k1"; row.status = .completed; row.recipientID = "r-1"
         row.sendAmount = money("EUR", 5_000); row.receiveAmount = money("ETB", 813_000)
         service.listed = [row]
 

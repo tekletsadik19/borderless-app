@@ -16,8 +16,10 @@ import (
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
 	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 	"github.com/borderless/backend/services/transfers/internal/saga"
+	"github.com/borderless/backend/services/transfers/internal/server"
 )
 
 func toProto(m saga.Money) *commonv1.Money {
@@ -166,4 +168,48 @@ func (c Wallet) Release(ctx context.Context, userID, key string, amount saga.Mon
 		return saga.WalletResult{}, err
 	}
 	return saga.WalletResult{Settled: r.GetStatus() == walletv1.MoveStatus_MOVE_STATUS_SETTLED, Reason: r.GetFailureReason()}, nil
+}
+
+// Recipients implements server.RecipientResolver against the recipients
+// service, calling it as the sender (x-user-id), so it only ever returns
+// that sender's own, active recipients.
+type Recipients struct {
+	Client recipientsv1.RecipientsServiceClient
+}
+
+var _ server.RecipientResolver = Recipients{}
+
+var railPartner = map[recipientsv1.PayoutRail]string{
+	recipientsv1.PayoutRail_PAYOUT_RAIL_TELEBIRR:    "telebirr",
+	recipientsv1.PayoutRail_PAYOUT_RAIL_MPESA:       "mpesa",
+	recipientsv1.PayoutRail_PAYOUT_RAIL_KACHA:       "kacha",
+	recipientsv1.PayoutRail_PAYOUT_RAIL_YAYA:        "yaya",
+	recipientsv1.PayoutRail_PAYOUT_RAIL_BANK:        "bank",
+	recipientsv1.PayoutRail_PAYOUT_RAIL_CBE_BIRR:    "cbeBirr",
+	recipientsv1.PayoutRail_PAYOUT_RAIL_CASH_PICKUP: "cashPickup",
+}
+
+// Resolve implements server.RecipientResolver.
+func (c Recipients) Resolve(ctx context.Context, userID, recipientID string) (server.ResolvedRecipient, error) {
+	ctx = metadata.AppendToOutgoingContext(ctx, "x-user-id", userID)
+	res, err := c.Client.GetRecipient(ctx, &recipientsv1.GetRecipientRequest{RecipientId: recipientID})
+	switch status.Code(err) {
+	case codes.OK:
+	case codes.NotFound, codes.InvalidArgument:
+		return server.ResolvedRecipient{}, server.ErrRecipientNotFound
+	case codes.Unavailable, codes.DeadlineExceeded:
+		return server.ResolvedRecipient{}, server.ErrRecipientsUnavailable
+	default:
+		return server.ResolvedRecipient{}, fmt.Errorf("resolve recipient: %w", err)
+	}
+	r := res.GetRecipient()
+	partner, ok := railPartner[r.GetRail()]
+	if !ok {
+		return server.ResolvedRecipient{}, fmt.Errorf("resolve recipient: unknown rail %v", r.GetRail())
+	}
+	ref := r.GetAccountReference()
+	if r.GetBankCode() != "" {
+		ref = r.GetBankCode() + "/" + ref // bank accounts are only unique within a bank
+	}
+	return server.ResolvedRecipient{ID: r.GetRecipientId(), PartnerID: partner, AccountRef: ref, Name: r.GetResolvedName()}, nil
 }

@@ -38,6 +38,7 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	state := State{
 		StartedAt:           workflow.Now(ctx),
 		RecipientID:         input.RecipientID,
+		SavedRecipientID:    input.SavedRecipientID,
 		Status:              StatusQuoteReserved,
 		PlainLanguageStatus: "Getting your transfer started",
 	}
