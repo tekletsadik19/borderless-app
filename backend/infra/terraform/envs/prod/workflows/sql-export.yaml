@@ -1,0 +1,40 @@
+# Daily logical export of every production database to the DR-region
+# bucket (envs/prod/dr.tf). Triggered by Cloud Scheduler with
+#   {"bucket": "<bucket>", "targets": [{"instance": "...", "database": "..."}]}
+#
+# Each export is a gzipped SQL dump named <instance>/<UTC timestamp>.sql.gz,
+# unique per run because the bucket's retention policy forbids
+# overwriting. `offload: true` runs it on a temporary serverless
+# instance, so the primary does no extra work.
+#
+# Instances are exported one after another: Cloud SQL runs one export
+# per instance at a time, and the connector waits for each to finish
+# (failing the execution, and so the alert in monitoring.tf, if any
+# export fails).
+main:
+  params: [args]
+  steps:
+    - init:
+        assign:
+          - project: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - stamp: ${text.replace_all(time.format(sys.now()), ":", "-")}
+    - exportEach:
+        for:
+          value: target
+          in: ${args.targets}
+          steps:
+            - export:
+                call: googleapis.sqladmin.v1.instances.export
+                args:
+                  project: ${project}
+                  instance: ${target.instance}
+                  body:
+                    exportContext:
+                      kind: sql#exportContext
+                      fileType: SQL
+                      databases:
+                        - ${target.database}
+                      offload: true
+                      uri: ${"gs://" + args.bucket + "/" + target.instance + "/" + stamp + ".sql.gz"}
+    - done:
+        return: ${len(args.targets)}

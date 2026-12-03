@@ -1,0 +1,24 @@
+# Copy to prod.tfvars (git-ignored) and fill in. None of these are
+# secrets, but they identify real accounts: keep the filled-in copy out
+# of git anyway.
+
+project_id      = "borderless-prod-eu"   # must be globally unique
+folder_id       = "000000000000"         # folders/<id> of the production folder
+billing_account = "000000-000000-000000"
+
+api_domain = "api.example.eu"
+
+# RFC 1918 ranges that may reach the private GKE control plane: a
+# bastion subnet or the operators' VPN range. Never 0.0.0.0/0.
+master_authorized_networks = {
+  ops-vpn = "10.200.0.0/24"
+}
+
+# Once the organisation exists (gcloud access-context-manager policies list --organization=<org>):
+# vpc_sc_access_policy_id = "000000000000"
+# vpc_sc_access_members   = ["serviceAccount:terraform@borderless-admin.iam.gserviceaccount.com"]
+# vpc_sc_access_cidrs     = ["203.0.113.0/24"]
+
+alert_notification_channels = [
+  # "projects/borderless-prod-eu/notificationChannels/000000000000",
+]
