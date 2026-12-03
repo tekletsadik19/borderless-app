@@ -1,0 +1,115 @@
+syntax = "proto3";
+
+package borderless.reconciliation.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/reconciliation/v1;reconciliationv1";
+
+// ReconciliationService proves, per payout partner and value date, that
+// three records agree: the partner's statement, the payouts we
+// instructed (partner-adapters), and what we booked (ledger). Internal
+// only — used by the scheduler inside the service and the back office;
+// never exposed to the apps.
+service ReconciliationService {
+  // RunReconciliation reconciles one partner and value date now. A rerun
+  // creates a new run; the latest run is the current answer.
+  rpc RunReconciliation(RunReconciliationRequest) returns (RunReconciliationResponse);
+  rpc GetRun(GetRunRequest) returns (GetRunResponse);
+  // ListExceptions returns unresolved breaks across runs, oldest first.
+  rpc ListExceptions(ListExceptionsRequest) returns (ListExceptionsResponse);
+  // ResolveException records how a person resolved a break. Resolutions
+  // are append-only; the break itself is never edited.
+  rpc ResolveException(ResolveExceptionRequest) returns (ResolveExceptionResponse);
+}
+
+enum ItemStatus {
+  ITEM_STATUS_UNSPECIFIED = 0;
+  // All three records agree.
+  ITEM_STATUS_MATCHED = 1;
+  // Not on the statement yet, but still inside the settlement window.
+  ITEM_STATUS_PENDING = 2;
+  // A break: see BreakReason.
+  ITEM_STATUS_BREAK = 3;
+}
+
+enum BreakReason {
+  BREAK_REASON_UNSPECIFIED = 0;
+  // Amounts or currencies differ between the records.
+  BREAK_REASON_AMOUNT_MISMATCH = 1;
+  // We instructed (and booked) a payout the partner does not report.
+  BREAK_REASON_NOT_ON_STATEMENT = 2;
+  // The partner reports a payout we never booked.
+  BREAK_REASON_NOT_BOOKED = 3;
+  // The partner reports a payout we never instructed.
+  BREAK_REASON_UNEXPECTED_ON_STATEMENT = 4;
+  // The partner reports the same payout more than once.
+  BREAK_REASON_DUPLICATE_ON_STATEMENT = 5;
+}
+
+message Item {
+  string item_id = 1;
+  string run_id = 2;
+  string partner_id = 3;
+  string value_date = 4;
+  string transfer_id = 5;
+  ItemStatus status = 6;
+  BreakReason break_reason = 7;
+  // Which rule paired the records: "transfer_id" or "partner_reference".
+  string matched_by = 8;
+  borderless.common.v1.Money statement_amount = 9;
+  borderless.common.v1.Money instructed_amount = 10;
+  borderless.common.v1.Money booked_amount = 11;
+  string detail = 12;
+  bool resolved = 13;
+}
+
+message Run {
+  string run_id = 1;
+  string partner_id = 2;
+  string value_date = 3;
+  int64 started_at_unix = 4;
+  int32 matched = 5;
+  int32 pending = 6;
+  int32 breaks = 7;
+  // matched / (matched + breaks); pending items are not counted yet.
+  double match_rate = 8;
+  bool simulated = 9;
+  string statement_sha256 = 10;
+}
+
+message RunReconciliationRequest {
+  string partner_id = 1;
+  string value_date = 2; // "YYYY-MM-DD" (UTC)
+}
+
+message RunReconciliationResponse {
+  Run run = 1;
+}
+
+message GetRunRequest {
+  string run_id = 1;
+}
+
+message GetRunResponse {
+  Run run = 1;
+  repeated Item items = 2;
+}
+
+message ListExceptionsRequest {
+  string partner_id = 1; // optional filter
+}
+
+message ListExceptionsResponse {
+  repeated Item items = 1;
+}
+
+message ResolveExceptionRequest {
+  string item_id = 1;
+  // Who resolved it (staff identity, from the back office).
+  string actor = 2;
+  // What was done, e.g. "partner confirmed late settlement; re-run 2026-12-02".
+  string note = 3;
+}
+
+message ResolveExceptionResponse {}

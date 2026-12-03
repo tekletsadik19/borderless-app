@@ -8,7 +8,10 @@
 // See docs/architecture/ARCHITECTURE.md "Adapter/simulator pattern".
 package adapters
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // Mode selects whether a capability's calls are simulated or hit a real
 // partner. Resolved per (capability, partner) pair by the adapter
@@ -85,6 +88,29 @@ type AccountNameResult struct {
 // partner, plus one simulated implementation.
 type AccountNameResolver interface {
 	ResolveAccountName(ctx context.Context, req AccountNameRequest) (AccountNameResult, error)
+}
+
+// StatementLine is one payout as the partner reports it.
+type StatementLine struct {
+	PartnerReference string // the partner's ID for the payout
+	OurReference     string // the reference we sent: the transfer ID
+	Amount           Money
+	ValueDate        string // "YYYY-MM-DD"
+}
+
+// PayoutStatement is a partner's report of the payouts it settled on one
+// value date, with the raw bytes exactly as received.
+type PayoutStatement struct {
+	Lines       []StatementLine
+	Raw         []byte
+	ContentType string
+	Simulated   bool
+}
+
+// PayoutStatementSource fetches a payout partner's daily statement (an
+// SFTP file or a reporting API for real partners).
+type PayoutStatementSource interface {
+	GetPayoutStatement(ctx context.Context, partnerID string, valueDate time.Time) (PayoutStatement, error)
 }
 
 // PayInRequest describes funds coming in from the sender on the EU side

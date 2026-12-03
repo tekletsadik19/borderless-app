@@ -46,11 +46,15 @@ type Server struct {
 
 	// Names looks up payout account holders before the first send.
 	Names adapters.AccountNameResolver
+
+	// Statements fetches partners' daily payout statements (reconciliation).
+	Statements adapters.PayoutStatementSource
 }
 
 // New returns a Server wired to the given registry and transaction store.
 func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore) *Server {
-	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store)}
+	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store),
+		Statements: &simulated.StatementSource{Registry: store, Payouts: transactions}}
 }
 
 var _ partneradaptersv1.PartnerAdaptersServiceServer = (*Server)(nil)

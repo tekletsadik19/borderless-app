@@ -18,3 +18,4 @@ resources:
   - savings.yaml
   - wallet.yaml
   - recipients.yaml
+  - reconciliation.yaml

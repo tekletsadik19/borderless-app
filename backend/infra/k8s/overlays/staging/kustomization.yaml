@@ -14,7 +14,7 @@
 # from Secret Manager); none are stored in git:
 #   <service>-db            key `url`      runtime-login DSN, per service (ledger, quotes-fx,
 #                           compliance, partner-adapters, savings, identity-auth, wallet,
-#                           recipients)
+#                           recipients, reconciliation)
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
@@ -146,6 +146,20 @@ patches:
                     valueFrom: { secretKeyRef: { name: recipients-db, key: url } }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
+  - target: { kind: Deployment, name: reconciliation }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: reconciliation }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: reconciliation
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: reconciliation-db, key: url } }
   # AUTH_ENV stays "development" from the base: identity-auth refuses to
   # start otherwise until real SMS/attestation vendors are wired in. Its
   # keys still come from secrets rather than the dev literals.

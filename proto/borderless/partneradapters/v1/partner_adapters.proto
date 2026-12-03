@@ -31,6 +31,16 @@ service PartnerAdaptersService {
   // paying before the first send (Verification-of-Payee style).
   rpc ResolveAccountName(ResolveAccountNameRequest) returns (ResolveAccountNameResponse);
 
+  // ListPayouts returns the payouts we instructed a partner to make in a
+  // time window: our side of reconciliation.
+  rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
+
+  // GetPayoutStatement returns the partner's own statement of payouts it
+  // settled on a value date (UTC): their side of reconciliation. Raw
+  // bytes are kept alongside the parsed lines so reconciliation can store
+  // exactly what the partner sent.
+  rpc GetPayoutStatement(GetPayoutStatementRequest) returns (GetPayoutStatementResponse);
+
   // Deposit and Redeem move money into and out of the yield partner
   // behind Savings. GetYieldBalance is what reconciliation compares
   // with the ledger; GetYieldRate is a variable quote, not a promise.
@@ -197,4 +207,47 @@ message ResolveAccountNameResponse {
   bool found = 1;
   string resolved_name = 2;
   bool simulated = 3;
+}
+
+message ListPayoutsRequest {
+  string partner_id = 1;
+  int64 from_unix = 2;
+  int64 to_unix = 3;
+}
+
+message PayoutRecord {
+  string payout_id = 1;
+  string transfer_id = 2;
+  string idempotency_key = 3;
+  borderless.common.v1.Money amount = 4;
+  PayoutStatus status = 5;
+  bool simulated = 6;
+  int64 created_at_unix = 7;
+}
+
+message ListPayoutsResponse {
+  repeated PayoutRecord payouts = 1;
+}
+
+message GetPayoutStatementRequest {
+  string partner_id = 1;
+  // Value date, "YYYY-MM-DD" (UTC).
+  string value_date = 2;
+}
+
+message StatementLine {
+  // The partner's own reference (our payout_id when they echo it).
+  string partner_reference = 1;
+  // The reference we sent them: the transfer ID. May be empty.
+  string our_reference = 2;
+  borderless.common.v1.Money amount = 3;
+  string value_date = 4;
+}
+
+message GetPayoutStatementResponse {
+  repeated StatementLine lines = 1;
+  // The statement exactly as received (simulated: a canonical rendering).
+  bytes raw = 2;
+  string content_type = 3;
+  bool simulated = 4;
 }

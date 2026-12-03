@@ -34,6 +34,12 @@ public protocol Borderless_Ledger_V1_LedgerServiceClientInterface: Sendable {
     /// list, not an error. Used by the wallet service for a user's balances.
     @available(iOS 13, *)
     func `listBalances`(request: Borderless_Ledger_V1_ListBalancesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Ledger_V1_ListBalancesResponse>
+
+    /// ListEntries returns the entries posted to one account in a time
+    /// window, oldest first, paginated. Used by reconciliation to compare
+    /// what we booked with what a partner reports. Read-only.
+    @available(iOS 13, *)
+    func `listEntries`(request: Borderless_Ledger_V1_ListEntriesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Ledger_V1_ListEntriesResponse>
 }
 
 /// Concrete implementation of `Borderless_Ledger_V1_LedgerServiceClientInterface`.
@@ -59,11 +65,17 @@ public final class Borderless_Ledger_V1_LedgerServiceClient: Borderless_Ledger_V
         return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/ListBalances", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `listEntries`(request: Borderless_Ledger_V1_ListEntriesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_ListEntriesResponse> {
+        return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/ListEntries", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let ensureAccount = Connect.MethodSpec(name: "EnsureAccount", service: "borderless.ledger.v1.LedgerService", type: .unary)
             public static let postEntries = Connect.MethodSpec(name: "PostEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
             public static let listBalances = Connect.MethodSpec(name: "ListBalances", service: "borderless.ledger.v1.LedgerService", type: .unary)
+            public static let listEntries = Connect.MethodSpec(name: "ListEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
         }
     }
 }

@@ -35,6 +35,7 @@ locals {
     "savings",
     "wallet",
     "recipients",
+    "reconciliation",
   ]
 }
 

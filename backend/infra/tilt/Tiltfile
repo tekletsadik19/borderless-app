@@ -223,3 +223,22 @@ k8s_resource(
     resource_deps=["postgres", "partner-adapters", "identity-auth"],
     port_forwards=["8091:8080", "8092:8081"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8091 list); 8092 = bearer-authenticated mobile HTTP front
 )
+
+docker_build(
+    "borderless/reconciliation",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/reconciliation/Dockerfile",
+    build_args = {"SERVICE": "reconciliation"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/reconciliation",
+    ],
+)
+k8s_resource(
+    "reconciliation",
+    labels=["services"],
+    resource_deps=["postgres", "ledger", "partner-adapters"],
+    port_forwards=["8093:8080"], # internal gRPC (grpcurl -plaintext localhost:8093 list)
+)
