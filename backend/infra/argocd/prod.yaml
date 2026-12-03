@@ -1,0 +1,72 @@
+# Argo CD Applications for production. Applied once to the prod
+# cluster's argocd namespace — but only after the first promotion
+# (#84) has pinned every image and filled overlays/prod/environment.yaml,
+# i.e. once `backend/infra/k8s/check-prod.sh` passes without
+# PROD_UNPROMOTED_OK. Until then there is nothing safe to sync.
+#
+# Same rules as staging (git is the only writer; selfHeal reverts manual
+# changes; prune removes what git removed), with production's
+# difference: what lands on the tracked branch is a reviewed promotion
+# PR naming digests staging already ran, never a fresh build.
+---
+# The External Secrets Operator, which syncs Secret Manager into the
+# Kubernetes Secrets the services read (overlays/prod/secrets.yaml).
+# Pinned to a chart version and to the image digest of that release.
+# Its own service account gets no Google permissions: every SecretStore
+# authenticates as the workload it serves.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-secrets
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10" # before anything that needs its CRDs
+spec:
+  project: default
+  source:
+    repoURL: https://charts.external-secrets.io
+    chart: external-secrets
+    targetRevision: 2.15.0
+    helm:
+      valuesObject:
+        installCRDs: true
+        image:
+          tag: v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+        webhook:
+          image:
+            tag: v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+        certController:
+          image:
+            tag: v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-secrets
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # the CRDs are too large for client-side apply
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: borderless-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/tekletsadik19/borderless-app.git
+    targetRevision: main
+    path: backend/infra/k8s/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: borderless
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true

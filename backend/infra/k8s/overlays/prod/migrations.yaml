@@ -1,0 +1,328 @@
+# One migration Job per service with a database, the same Jobs as
+# staging (overlays/staging/migrations.yaml) with two differences:
+#
+#   1. They are Sync-phase hooks in sync wave -1, not PreSync hooks.
+#      In prod the Secrets they read are produced by ExternalSecrets
+#      (secrets.yaml, waves -3/-2) that are part of this same sync;
+#      PreSync runs before any of them exist, so on a first sync the
+#      Jobs could never start. Wave -1 still finishes before any
+#      Deployment (wave 0) rolls: migrations complete before a new pod
+#      starts, exactly as with PreSync.
+#   2. Each runs as its own Kubernetes service account,
+#      <service>-migrate, bound by Workload Identity to a Google service
+#      account that alone may read the owner DSN
+#      (backend/infra/terraform/envs/prod/identities.tf).
+#
+# Each Job runs the service's own image (pinned to the same digest as the
+# Deployment, by the images: block in kustomization.yaml) in MIGRATE_ONLY
+# mode, as the database OWNER. It applies the schema, then creates the
+# service's low-privilege runtime login and grants it exactly the access
+# the service needs (libs/pgaccess). The Deployment then runs as that
+# runtime login with RUN_MIGRATIONS=false, so a running service can never
+# alter its own schema.
+#
+# Migrations therefore run while the previous version is still serving:
+# write them to work with both versions (add, backfill, and only drop in a
+# later release).
+#
+# Secrets (synced from Secret Manager by secrets.yaml, never in git), per service:
+#   <service>-db-owner             key `url`       owner DSN, used only here
+#   <service>-db-runtime-password  key `password`  the runtime login's password
+#   <service>-db                   key `url`       runtime DSN, used by the pods
+#
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ledger-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: ledger-migrate }
+    spec:
+      serviceAccountName: ledger-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/ledger
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: ledger-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "ledger_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: ledger-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: quotes-fx-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: quotes-fx-migrate }
+    spec:
+      serviceAccountName: quotes-fx-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/quotes-fx
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: quotes-fx-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "quotes_fx_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: quotes-fx-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: compliance-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: compliance-migrate }
+    spec:
+      serviceAccountName: compliance-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/compliance
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: compliance-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "compliance_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: compliance-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: partner-adapters-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: partner-adapters-migrate }
+    spec:
+      serviceAccountName: partner-adapters-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/partner-adapters
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: partner-adapters-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "partner_adapters_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: partner-adapters-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: identity-auth-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: identity-auth-migrate }
+    spec:
+      serviceAccountName: identity-auth-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/identity-auth
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: identity-auth-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "identity_auth_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: identity-auth-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: savings-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: savings-migrate }
+    spec:
+      serviceAccountName: savings-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/savings
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: savings-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "savings_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: savings-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: wallet-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: wallet-migrate }
+    spec:
+      serviceAccountName: wallet-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/wallet
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: wallet-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "wallet_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: wallet-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: recipients-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: recipients-migrate }
+    spec:
+      serviceAccountName: recipients-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/recipients
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: recipients-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "recipients_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: recipients-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: reconciliation-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: reconciliation-migrate }
+    spec:
+      serviceAccountName: reconciliation-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/reconciliation
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: reconciliation-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "reconciliation_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: reconciliation-db-runtime-password, key: password } }

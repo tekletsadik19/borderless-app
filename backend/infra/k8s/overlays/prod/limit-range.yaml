@@ -1,0 +1,18 @@
+# Defaults for containers that declare no resources (none of the base
+# manifests do yet): every pod gets a request, so the scheduler and the
+# cluster autoscaler can place it, and a memory limit, so one leaking
+# service cannot starve its neighbours. No CPU limit: throttling a
+# payment path is worse than sharing spare CPU.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+  namespace: borderless
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      default:
+        memory: 512Mi

@@ -1,0 +1,30 @@
+# Enforced by GKE Dataplane V2 (backend/infra/terraform/modules/gke).
+#
+# Ingress: nothing reaches a pod in this namespace unless it comes from
+# another pod in this namespace. The future api-gateway's load balancer
+# will get its own explicit allow rule when it exists.
+#
+# Egress is not restricted yet: the services need Cloud SQL private
+# IPs, the GKE metadata server (Workload Identity), Temporal Cloud and
+# partner APIs through Cloud NAT. Narrowing it is a follow-up once
+# those endpoints are fixed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: borderless
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  namespace: borderless
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
