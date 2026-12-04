@@ -36,6 +36,7 @@ locals {
     "wallet",
     "recipients",
     "reconciliation",
+    "audit",
   ]
 }
 

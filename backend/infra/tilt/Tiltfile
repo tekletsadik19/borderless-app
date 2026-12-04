@@ -239,6 +239,25 @@ docker_build(
 k8s_resource(
     "reconciliation",
     labels=["services"],
-    resource_deps=["postgres", "ledger", "partner-adapters"],
+    resource_deps=["postgres", "ledger", "partner-adapters", "audit"],
     port_forwards=["8093:8080"], # internal gRPC (grpcurl -plaintext localhost:8093 list)
+)
+
+docker_build(
+    "borderless/audit",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/audit/Dockerfile",
+    build_args = {"SERVICE": "audit"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/audit",
+    ],
+)
+k8s_resource(
+    "audit",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8094:8080"], # internal gRPC (grpcurl -plaintext localhost:8094 list)
 )

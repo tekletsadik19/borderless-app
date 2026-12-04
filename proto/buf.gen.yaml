@@ -25,15 +25,15 @@ plugins:
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
     opt: Visibility=Public
     # Internal-only APIs never reach the apps.
-    exclude_types: [borderless.reconciliation.v1]
+    exclude_types: [borderless.reconciliation.v1, borderless.audit.v1]
   - remote: buf.build/connectrpc/swift
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
     opt: Visibility=Public
     # Internal-only APIs never reach the apps.
-    exclude_types: [borderless.reconciliation.v1]
+    exclude_types: [borderless.reconciliation.v1, borderless.audit.v1]
 
   # Kotlin: mobile client for Android, via Connect.
   - remote: buf.build/connectrpc/kotlin
     out: gen/kotlin
     # Internal-only APIs never reach the apps.
-    exclude_types: [borderless.reconciliation.v1]
+    exclude_types: [borderless.reconciliation.v1, borderless.audit.v1]

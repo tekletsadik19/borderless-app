@@ -5,6 +5,7 @@ toolchain go1.26.10
 use (
 	./gen/go
 	./libs
+	./services/audit
 	./services/compliance
 	./services/identity-auth
 	./services/ledger

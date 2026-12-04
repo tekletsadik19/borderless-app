@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+package borderless.audit.v1;
+
+import "borderless/common/v1/pagination.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/audit/v1;auditv1";
+
+// AuditService is the tamper-evident record of who did what, to what, when
+// and why: every privileged (staff) action and every money movement.
+// Records are write-once and hash-chained, so altering, inserting or
+// deleting one breaks the chain at that point and VerifyChain says where.
+//
+// Internal only: producers are other backend services (directly over
+// gRPC today, a domain-event consumer later) and the back office reads it.
+// Never exposed to the apps.
+service AuditService {
+  // Append adds one record to the end of the chain. Idempotent on
+  // record_id: a retry with the same id and the same content returns the
+  // stored record and adds nothing; the same id with different content is
+  // ALREADY_EXISTS.
+  rpc Append(AppendRequest) returns (AppendResponse);
+  // Query returns records matching every given filter, newest first.
+  rpc Query(QueryRequest) returns (QueryResponse);
+  // VerifyChain recomputes the hash chain over a range of positions and
+  // reports the first link that does not hold.
+  rpc VerifyChain(VerifyChainRequest) returns (VerifyChainResponse);
+}
+
+enum ActorType {
+  ACTOR_TYPE_UNSPECIFIED = 0;
+  // A customer, acting through the apps.
+  ACTOR_TYPE_USER = 1;
+  // A Borderless employee, acting through the back office.
+  ACTOR_TYPE_STAFF = 2;
+  // Automation with no person behind it: schedulers, sagas, checks.
+  ACTOR_TYPE_SYSTEM = 3;
+  // Another backend service acting on its own authority.
+  ACTOR_TYPE_SERVICE = 4;
+}
+
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+  // The action took effect.
+  OUTCOME_SUCCEEDED = 1;
+  // The action was attempted and failed.
+  OUTCOME_FAILED = 2;
+  // The action was refused (authorisation, policy, limits).
+  OUTCOME_DENIED = 3;
+}
+
+// Entry is what a producer records. Every field is a reference, never
+// personal data: identify a person by their ID, not by name, phone,
+// e-mail or account number.
+message Entry {
+  // Client-generated UUIDv7, required, and the idempotency key: a
+  // producer retrying the same action must reuse it.
+  string record_id = 1;
+  // When the action happened (microseconds since the Unix epoch). Zero
+  // means "now", as seen by the audit service.
+  int64 occurred_at_unix_micros = 2;
+  ActorType actor_type = 3;
+  // Who acted: user ID, staff identity, or service/job name.
+  string actor_id = 4;
+  // Stable dotted code, lower case: <domain>.<object>.<verb>, e.g.
+  // "transfer.refund.approved", "reconciliation.exception.resolved".
+  string action = 5;
+  // What was acted on, e.g. target_type "transfer", target_id its ID.
+  string target_type = 6;
+  string target_id = 7;
+  // Why, in the actor's words (free text; optional for system actions).
+  string reason = 8;
+  string request_id = 9;
+  string trace_id = 10;
+  // The action ran against simulated partners: no real money moved.
+  bool simulated = 11;
+  Outcome outcome = 12;
+  // Small structured context: lower_snake_case keys, string values, at
+  // most 32 entries. References only: keys naming personal data (name,
+  // phone, email, iban, address, date of birth, ...) are rejected.
+  map<string, string> details = 13;
+}
+
+// Record is a stored Entry with its place in the chain.
+message Record {
+  Entry entry = 1;
+  // Position in the chain, from 1, without gaps.
+  int64 seq = 2;
+  // When the audit service stored it (microseconds since the Unix epoch).
+  int64 recorded_at_unix_micros = 3;
+  // Hex SHA-256 of the previous record (64 zeros for the first), and of
+  // this record's canonical encoding followed by prev_hash.
+  string prev_hash = 4;
+  string hash = 5;
+}
+
+message AppendRequest {
+  Entry entry = 1;
+}
+
+message AppendResponse {
+  Record record = 1;
+  // False when this was a retry of an already stored record.
+  bool created = 2;
+}
+
+message QueryRequest {
+  // Each set filter must match; actor_id needs actor_type and target_id
+  // needs target_type.
+  ActorType actor_type = 1;
+  string actor_id = 2;
+  string target_type = 3;
+  string target_id = 4;
+  // Exact action code.
+  string action = 5;
+  // occurred_at in [from, to); zero leaves that side open.
+  int64 from_unix_micros = 6;
+  int64 to_unix_micros = 7;
+  // Default 50, at most 500.
+  borderless.common.v1.PageRequest page = 8;
+}
+
+message QueryResponse {
+  repeated Record records = 1;
+  borderless.common.v1.PageResponse page = 2;
+}
+
+message VerifyChainRequest {
+  // First and last positions to check; zero means the start and the
+  // current head of the chain.
+  int64 from_seq = 1;
+  int64 to_seq = 2;
+}
+
+// BrokenLink is the first record at which the chain does not hold.
+message BrokenLink {
+  int64 seq = 1;
+  // Empty when the record at seq is missing altogether.
+  string record_id = 2;
+  // What failed: "gap" (a position is missing), "prev_hash" (does not
+  // match the previous record's hash) or "hash" (the record's content no
+  // longer matches its hash).
+  string reason = 3;
+}
+
+message VerifyChainResponse {
+  bool ok = 1;
+  // How many records were checked.
+  int64 checked = 2;
+  // The last position checked and its hash.
+  int64 last_seq = 3;
+  string last_hash = 4;
+  // Set when ok is false.
+  BrokenLink first_broken = 5;
+}

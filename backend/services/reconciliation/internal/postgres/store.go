@@ -171,17 +171,41 @@ func (s *Store) items(ctx context.Context, where string, arg any) ([]StoredItem,
 	})
 }
 
-// Resolve records how a person resolved a break in the current run.
-func (s *Store) Resolve(ctx context.Context, itemID, actor, note string) error {
+// Resolution is a break being resolved, as Resolve hands it to its
+// beforeCommit hook.
+type Resolution struct {
+	ID         string
+	ItemID     string
+	RunID      string
+	PartnerID  string
+	TransferID string
+	Actor      string
+	Note       string
+	Simulated  bool
+}
+
+// Resolve records how a person resolved a break in the current run. The
+// resolution is written in a transaction that commits only if
+// beforeCommit (the audit write) succeeds, so a resolution never exists
+// without its audit record.
+func (s *Store) Resolve(ctx context.Context, itemID, actor, note string, beforeCommit func(context.Context, Resolution) error) error {
 	if _, err := uuid.Parse(itemID); err != nil {
 		return ErrNotFound
 	}
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	res := Resolution{ID: uuid.NewString(), ItemID: itemID, Actor: actor, Note: note}
 	var status string
 	var current bool
-	err := s.Pool.QueryRow(ctx, `
-		SELECT i.status,
+	err = tx.QueryRow(ctx, `
+		SELECT i.status, r.id::text, r.partner_id, i.transfer_id, r.simulated,
 		       r.id = (SELECT id FROM recon_runs l WHERE l.partner_id = r.partner_id AND l.value_date = r.value_date ORDER BY started_at DESC LIMIT 1)
-		FROM recon_items i JOIN recon_runs r ON r.id = i.run_id WHERE i.id = $1`, itemID).Scan(&status, &current)
+		FROM recon_items i JOIN recon_runs r ON r.id = i.run_id WHERE i.id = $1`, itemID).
+		Scan(&status, &res.RunID, &res.PartnerID, &res.TransferID, &res.Simulated, &current)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return ErrNotFound
@@ -192,7 +216,12 @@ func (s *Store) Resolve(ctx context.Context, itemID, actor, note string) error {
 	case !current:
 		return ErrNotCurrent
 	}
-	_, err = s.Pool.Exec(ctx, `INSERT INTO recon_resolutions (id, item_id, actor, note) VALUES ($1, $2, $3, $4)`,
-		uuid.NewString(), itemID, actor, note)
-	return err
+	if _, err := tx.Exec(ctx, `INSERT INTO recon_resolutions (id, item_id, actor, note) VALUES ($1, $2, $3, $4)`,
+		res.ID, itemID, actor, note); err != nil {
+		return err
+	}
+	if err := beforeCommit(ctx, res); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
