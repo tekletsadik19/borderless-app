@@ -43,6 +43,8 @@ jobs:
       WALLET_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/wallet?sslmode=disable"
       RECIPIENTS_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/recipients?sslmode=disable"
       RECONCILIATION_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/reconciliation?sslmode=disable"
+      # libs/piivault creates and drops a database of its own per test.
+      PIIVAULT_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/postgres?sslmode=disable"
       AUDIT_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/audit?sslmode=disable"
     steps:
       - uses: actions/checkout@v4
