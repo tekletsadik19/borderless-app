@@ -1,0 +1,497 @@
+{
+  "events": [
+    {
+      "eventId": "1",
+      "eventTime": "2026-12-03T14:24:55.977809Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_STARTED",
+      "taskId": "1048709",
+      "workflowExecutionStartedEventAttributes": {
+        "workflowType": {
+          "name": "TransferWorkflow"
+        },
+        "taskQueue": {
+          "name": "record-insufficient_funds-20261203",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJUcmFuc2ZlcklEIjoicmVjb3JkLWluc3VmZmljaWVudF9mdW5kcy0xNDI0NTUuOTc3MDA0IiwiSWRlbXBvdGVuY3lLZXkiOiJpZGVtLTEiLCJRdW90ZUlEIjoicTEiLCJSZWNpcGllbnRJRCI6InRlbGViaXJyOisyNTE5MTEwMDAwMDAiLCJTYXZlZFJlY2lwaWVudElEIjoiIiwiUmVjaXBpZW50TmFtZSI6IiIsIlB1cnBvc2UiOiIiLCJVc2VySUQiOiJ1MSJ9"
+            }
+          ]
+        },
+        "workflowExecutionTimeout": "0s",
+        "workflowRunTimeout": "0s",
+        "workflowTaskTimeout": "10s",
+        "originalExecutionRunId": "01a23c4b-46a9-7c58-baec-cc4ec5da8de6",
+        "identity": "90597@tesfa@",
+        "firstExecutionRunId": "01a23c4b-46a9-7c58-baec-cc4ec5da8de6",
+        "attempt": 1,
+        "firstWorkflowTaskBackoff": "0s",
+        "header": {},
+        "workflowId": "record-insufficient_funds-142455.977004"
+      }
+    },
+    {
+      "eventId": "2",
+      "eventTime": "2026-12-03T14:24:55.977856Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048710",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "record-insufficient_funds-20261203",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "3",
+      "eventTime": "2026-12-03T14:24:55.981125Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048715",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "90597@tesfa@",
+        "requestId": "47527086-b1cc-4d69-94bf-e684f8039ecb",
+        "historySizeBytes": "547",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "4",
+      "eventTime": "2026-12-03T14:24:55.983561Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048720",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "2",
+        "startedEventId": "3",
+        "identity": "90597@tesfa@",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        },
+        "sdkMetadata": {
+          "langUsedFlags": [
+            3,
+            4
+          ],
+          "sdkName": "temporal-go",
+          "sdkVersion": "1.49.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "5",
+      "eventTime": "2026-12-03T14:24:55.983605Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048721",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "5",
+        "activityType": {
+          "name": "ReserveQuote"
+        },
+        "taskQueue": {
+          "name": "record-insufficient_funds-20261203",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJUcmFuc2ZlcklEIjoicmVjb3JkLWluc3VmZmljaWVudF9mdW5kcy0xNDI0NTUuOTc3MDA0IiwiSWRlbXBvdGVuY3lLZXkiOiJpZGVtLTEiLCJRdW90ZUlEIjoicTEiLCJSZWNpcGllbnRJRCI6InRlbGViaXJyOisyNTE5MTEwMDAwMDAiLCJTYXZlZFJlY2lwaWVudElEIjoiIiwiUmVjaXBpZW50TmFtZSI6IiIsIlB1cnBvc2UiOiIiLCJVc2VySUQiOiJ1MSJ9"
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "30s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "4",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "100s",
+          "maximumAttempts": 3
+        },
+        "useWorkflowBuildId": true
+      }
+    },
+    {
+      "eventId": "6",
+      "eventTime": "2026-12-03T14:24:55.983625Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048725",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "5",
+        "identity": "90597@tesfa@",
+        "requestId": "ec0134d4-7cb1-455c-a09c-3314a055ba84",
+        "attempt": 1,
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "7",
+      "eventTime": "2026-12-03T14:24:55.985251Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048726",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJJRCI6InExIiwiU2VuZCI6eyJBbW91bnRNaW5vclVuaXRzIjoyMDAwMCwiQ3VycmVuY3kiOiJFVVIifSwiRmVlIjp7IkFtb3VudE1pbm9yVW5pdHMiOjMwMCwiQ3VycmVuY3kiOiJFVVIifSwiRXhjaGFuZ2VSYXRlIjoxNjUsIlJlY2VpdmUiOnsiQW1vdW50TWlub3JVbml0cyI6MzI1MDUwMCwiQ3VycmVuY3kiOiJFVEIifX0="
+            }
+          ]
+        },
+        "scheduledEventId": "5",
+        "startedEventId": "6",
+        "identity": "90597@tesfa@"
+      }
+    },
+    {
+      "eventId": "8",
+      "eventTime": "2026-12-03T14:24:55.985262Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048727",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "tesfa:3a4d2aad-3971-4718-bba5-b7e05c29e148",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "record-insufficient_funds-20261203"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "9",
+      "eventTime": "2026-12-03T14:24:55.987881Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048731",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "8",
+        "identity": "90597@tesfa@",
+        "requestId": "04225302-0034-4b5f-96fe-95f50fa5cf05",
+        "historySizeBytes": "1636",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "10",
+      "eventTime": "2026-12-03T14:24:55.989824Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048736",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "8",
+        "startedEventId": "9",
+        "identity": "90597@tesfa@",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        },
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "11",
+      "eventTime": "2026-12-03T14:24:55.989847Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048737",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "11",
+        "activityType": {
+          "name": "RunComplianceCheck"
+        },
+        "taskQueue": {
+          "name": "record-insufficient_funds-20261203",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJUcmFuc2ZlcklEIjoicmVjb3JkLWluc3VmZmljaWVudF9mdW5kcy0xNDI0NTUuOTc3MDA0IiwiSWRlbXBvdGVuY3lLZXkiOiJpZGVtLTEiLCJRdW90ZUlEIjoicTEiLCJSZWNpcGllbnRJRCI6InRlbGViaXJyOisyNTE5MTEwMDAwMDAiLCJTYXZlZFJlY2lwaWVudElEIjoiIiwiUmVjaXBpZW50TmFtZSI6IiIsIlB1cnBvc2UiOiIiLCJVc2VySUQiOiJ1MSJ9"
+            },
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJJRCI6InExIiwiU2VuZCI6eyJBbW91bnRNaW5vclVuaXRzIjoyMDAwMCwiQ3VycmVuY3kiOiJFVVIifSwiRmVlIjp7IkFtb3VudE1pbm9yVW5pdHMiOjMwMCwiQ3VycmVuY3kiOiJFVVIifSwiRXhjaGFuZ2VSYXRlIjoxNjUsIlJlY2VpdmUiOnsiQW1vdW50TWlub3JVbml0cyI6MzI1MDUwMCwiQ3VycmVuY3kiOiJFVEIifX0="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "30s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "10",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "100s",
+          "maximumAttempts": 3
+        },
+        "useWorkflowBuildId": true
+      }
+    },
+    {
+      "eventId": "12",
+      "eventTime": "2026-12-03T14:24:55.989860Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048740",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "11",
+        "identity": "90597@tesfa@",
+        "requestId": "8cfc7223-5c3d-4bcf-b0c6-3d37ea81d4f6",
+        "attempt": 1,
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "13",
+      "eventTime": "2026-12-03T14:24:55.991334Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048741",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJIZWxkIjpmYWxzZSwiSG9sZElEIjoiIiwiUmVhc29uIjoiIiwiRXN0aW1hdGVkQ2xlYXJCeSI6IiJ9"
+            }
+          ]
+        },
+        "scheduledEventId": "11",
+        "startedEventId": "12",
+        "identity": "90597@tesfa@"
+      }
+    },
+    {
+      "eventId": "14",
+      "eventTime": "2026-12-03T14:24:55.991343Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048742",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "tesfa:3a4d2aad-3971-4718-bba5-b7e05c29e148",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "record-insufficient_funds-20261203"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "15",
+      "eventTime": "2026-12-03T14:24:55.992492Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048746",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "14",
+        "identity": "90597@tesfa@",
+        "requestId": "de8c1fc3-264e-4958-b8e8-a57f41270a46",
+        "historySizeBytes": "2793",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "16",
+      "eventTime": "2026-12-03T14:24:55.994284Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048751",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "14",
+        "startedEventId": "15",
+        "identity": "90597@tesfa@",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        },
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "17",
+      "eventTime": "2026-12-03T14:24:55.994324Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048752",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "17",
+        "activityType": {
+          "name": "HoldFunds"
+        },
+        "taskQueue": {
+          "name": "record-insufficient_funds-20261203",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJUcmFuc2ZlcklEIjoicmVjb3JkLWluc3VmZmljaWVudF9mdW5kcy0xNDI0NTUuOTc3MDA0IiwiSWRlbXBvdGVuY3lLZXkiOiJpZGVtLTEiLCJRdW90ZUlEIjoicTEiLCJSZWNpcGllbnRJRCI6InRlbGViaXJyOisyNTE5MTEwMDAwMDAiLCJTYXZlZFJlY2lwaWVudElEIjoiIiwiUmVjaXBpZW50TmFtZSI6IiIsIlB1cnBvc2UiOiIiLCJVc2VySUQiOiJ1MSJ9"
+            },
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJJRCI6InExIiwiU2VuZCI6eyJBbW91bnRNaW5vclVuaXRzIjoyMDAwMCwiQ3VycmVuY3kiOiJFVVIifSwiRmVlIjp7IkFtb3VudE1pbm9yVW5pdHMiOjMwMCwiQ3VycmVuY3kiOiJFVVIifSwiRXhjaGFuZ2VSYXRlIjoxNjUsIlJlY2VpdmUiOnsiQW1vdW50TWlub3JVbml0cyI6MzI1MDUwMCwiQ3VycmVuY3kiOiJFVEIifX0="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "30s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "16",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "100s",
+          "maximumAttempts": 3
+        },
+        "useWorkflowBuildId": true
+      }
+    },
+    {
+      "eventId": "18",
+      "eventTime": "2026-12-03T14:24:55.994345Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048755",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "17",
+        "identity": "90597@tesfa@",
+        "requestId": "da7d76dc-4e6a-42e7-a663-99f12a5c0b9b",
+        "attempt": 1,
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "19",
+      "eventTime": "2026-12-03T14:24:55.995866Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_FAILED",
+      "taskId": "1048756",
+      "activityTaskFailedEventAttributes": {
+        "failure": {
+          "message": "not enough money in the wallet",
+          "source": "GoSDK",
+          "applicationFailureInfo": {
+            "type": "InsufficientFunds",
+            "nonRetryable": true
+          }
+        },
+        "scheduledEventId": "17",
+        "startedEventId": "18",
+        "identity": "90597@tesfa@",
+        "retryState": "RETRY_STATE_NON_RETRYABLE_FAILURE"
+      }
+    },
+    {
+      "eventId": "20",
+      "eventTime": "2026-12-03T14:24:55.995891Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048757",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "tesfa:3a4d2aad-3971-4718-bba5-b7e05c29e148",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "record-insufficient_funds-20261203"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "21",
+      "eventTime": "2026-12-03T14:24:55.996969Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048761",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "20",
+        "identity": "90597@tesfa@",
+        "requestId": "116b483d-e3e4-4c7c-bfee-d06c9e978524",
+        "historySizeBytes": "3916",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        }
+      }
+    },
+    {
+      "eventId": "22",
+      "eventTime": "2026-12-03T14:24:55.998855Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048765",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "20",
+        "startedEventId": "21",
+        "identity": "90597@tesfa@",
+        "workerVersion": {
+          "buildId": "cd70656084ef8ab9b3dbdcb117cbc244"
+        },
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "23",
+      "eventTime": "2026-12-03T14:24:55.998889Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_FAILED",
+      "taskId": "1048766",
+      "workflowExecutionFailedEventAttributes": {
+        "failure": {
+          "message": "activity error",
+          "source": "GoSDK",
+          "cause": {
+            "message": "not enough money in the wallet",
+            "source": "GoSDK",
+            "applicationFailureInfo": {
+              "type": "InsufficientFunds",
+              "nonRetryable": true
+            }
+          },
+          "activityFailureInfo": {
+            "scheduledEventId": "17",
+            "startedEventId": "18",
+            "identity": "90597@tesfa@",
+            "activityType": {
+              "name": "HoldFunds"
+            },
+            "activityId": "17",
+            "retryState": "RETRY_STATE_NON_RETRYABLE_FAILURE"
+          }
+        },
+        "retryState": "RETRY_STATE_RETRY_POLICY_NOT_SET",
+        "workflowTaskCompletedEventId": "22"
+      }
+    }
+  ]
+}

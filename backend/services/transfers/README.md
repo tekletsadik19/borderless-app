@@ -79,7 +79,11 @@ caller's own (Temporal visibility, `WorkflowId STARTS_WITH` their prefix).
 
 | Env var | Default | Purpose |
 | --- | --- | --- |
-| `TEMPORAL_HOST_PORT` | `localhost:7233` | Temporal frontend |
+| `TEMPORAL_HOST_PORT` | `localhost:7233` | Temporal frontend (Temporal Cloud: `<namespace>.<account>.tmprl.cloud:7233`) |
+| `TEMPORAL_NAMESPACE` | `default` | Temporal namespace. Staging/production use a Temporal Cloud namespace in `gcp-europe-west3` (Frankfurt), the only GCP EU region Temporal Cloud offers. |
+| `TEMPORAL_API_KEY` | unset | Temporal Cloud API key (from Secret Manager). Turns on TLS. |
+| `TEMPORAL_TLS_CERT_FILE`, `TEMPORAL_TLS_KEY_FILE` | unset | mTLS client certificate instead of an API key; setting both kinds is refused. |
+| `RECIPIENTS_ADDR` | unset | recipients gRPC. Required: without it every transfer is refused (unless `ALLOW_RAW_RECIPIENTS=true`, local dev only). |
 | `QUOTES_FX_ADDR`, `COMPLIANCE_ADDR`, `PARTNER_ADAPTERS_ADDR`, `LEDGER_ADDR`, `WALLET_ADDR` | `<service>:8080` | sibling services (gRPC) |
 | `IDENTITY_ADDR` | unset | identity-auth gRPC address. **Setting it turns on the mobile HTTP front** (see above). |
 | `ALLOW_DEMO_USER` | off | local dev only: act as `demo-user` when `x-user-id` is missing. Never in staging or production. |
@@ -162,6 +166,52 @@ go test ./...
 No external dependency needed — `internal/saga`'s tests use Temporal's
 in-process test environment (`testsuite.WorkflowTestSuite`), which
 replays the workflow deterministically without a real server.
+
+`TestReplay_EveryRecordedHistoryStillReplays` replays every real workflow
+history in `internal/saga/testdata/histories` (a completed transfer, not
+enough funds, a failed payout that is refunded, a compliance hold that
+clears, a cancel during review) against the current code. It is the deploy
+guard: see "Changing the workflow".
+
+## Changing the workflow
+
+Transfers run for minutes to hours, so a deploy always meets transfers that
+started on the old code. Temporal rebuilds a running workflow by replaying
+its history against the new code; if the new code would make different
+calls in a different order, that transfer is stuck. So:
+
+1. **Any change to what the workflow does** — adding, removing or
+   reordering an activity, timer, signal or update wait — goes behind
+   `workflow.GetVersion(ctx, "<change-id>", workflow.DefaultVersion, 1)`:
+   old transfers keep the old path, new ones take the new one. Remove the old
+   branch only once no transfer that started before the change can still be
+   running (the execution timeout is 24h; wait at least a week).
+2. **Run `go test ./internal/saga/`.** The replay test fails on an unguarded
+   change (Temporal's `[TMPRL1100]` nondeterminism error).
+3. **When the shape changes on purpose, record new histories** next to the
+   old ones (never edit or delete recorded ones):
+
+   ```sh
+   temporal server start-dev --headless --port 17233
+   TEMPORAL_RECORD_HOSTPORT=localhost:17233 \
+     go test -tags temporalrecord -run TestRecordHistories ./internal/saga/
+   ```
+
+Changing activity *options* (timeouts, retry policies) or activity
+*implementations* does not affect replay.
+
+## Retries and timeouts
+
+| Step | Start-to-close | Retries | Why |
+| --- | --- | --- | --- |
+| Quote, compliance, hold funds, settle in ledger | 30s | 3 attempts | Before the payout nothing is owed: failing fast just fails the transfer (and gives back anything already held). |
+| **Payout** | 30s | Transient errors for up to **2h** (1s doubling to 1m) | Idempotent on its key. Giving up early would refund the sender while the partner may already have paid. Business refusals are non-retryable and fail at once. |
+| Book the payout in the ledger | 30s | Up to **24h** | The recipient is paid; the books must catch up, never refund. |
+| **Compensation** (reverse, release) | 30s | Up to **24h** | Money must never stay stuck in flight; if it does, the ledger's `stale_hold` check reports it. |
+| Compliance hold | — | Polls every 30s, up to 12h | Then fails without collecting money. |
+| Whole transfer | — | 24h execution timeout | |
+
+Activities are short calls to sibling services, so none heartbeats.
 
 ## Known accepted vulnerability
 
