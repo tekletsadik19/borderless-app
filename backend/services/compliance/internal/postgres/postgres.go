@@ -68,5 +68,5 @@ func Migrate(pool *pgxpool.Pool) error {
 // can run as that role, so a missing table fails CI rather than staging.
 //
 // Nothing: transfer_checks, holds, hold_decisions and every screening
-// table (0003) are audit records.
+// table (0003) and every KYC table (0004) are audit records.
 var MutableTables []string

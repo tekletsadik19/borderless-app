@@ -22,6 +22,130 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// KycReviewStatus is a KYC vendor's review of an applicant, normalized.
+type KycReviewStatus int32
+
+const (
+	KycReviewStatus_KYC_REVIEW_STATUS_UNSPECIFIED KycReviewStatus = 0
+	// Nothing submitted for review yet.
+	KycReviewStatus_KYC_REVIEW_STATUS_INIT KycReviewStatus = 1
+	// Submitted; the vendor has not decided.
+	KycReviewStatus_KYC_REVIEW_STATUS_PENDING KycReviewStatus = 2
+	// GREEN.
+	KycReviewStatus_KYC_REVIEW_STATUS_APPROVED KycReviewStatus = 3
+	// RED, RETRY: the user may resubmit.
+	KycReviewStatus_KYC_REVIEW_STATUS_RETRY KycReviewStatus = 4
+	// RED, FINAL.
+	KycReviewStatus_KYC_REVIEW_STATUS_REJECTED KycReviewStatus = 5
+	// On hold at the vendor: a person needs to look.
+	KycReviewStatus_KYC_REVIEW_STATUS_ON_HOLD KycReviewStatus = 6
+)
+
+// Enum value maps for KycReviewStatus.
+var (
+	KycReviewStatus_name = map[int32]string{
+		0: "KYC_REVIEW_STATUS_UNSPECIFIED",
+		1: "KYC_REVIEW_STATUS_INIT",
+		2: "KYC_REVIEW_STATUS_PENDING",
+		3: "KYC_REVIEW_STATUS_APPROVED",
+		4: "KYC_REVIEW_STATUS_RETRY",
+		5: "KYC_REVIEW_STATUS_REJECTED",
+		6: "KYC_REVIEW_STATUS_ON_HOLD",
+	}
+	KycReviewStatus_value = map[string]int32{
+		"KYC_REVIEW_STATUS_UNSPECIFIED": 0,
+		"KYC_REVIEW_STATUS_INIT":        1,
+		"KYC_REVIEW_STATUS_PENDING":     2,
+		"KYC_REVIEW_STATUS_APPROVED":    3,
+		"KYC_REVIEW_STATUS_RETRY":       4,
+		"KYC_REVIEW_STATUS_REJECTED":    5,
+		"KYC_REVIEW_STATUS_ON_HOLD":     6,
+	}
+)
+
+func (x KycReviewStatus) Enum() *KycReviewStatus {
+	p := new(KycReviewStatus)
+	*p = x
+	return p
+}
+
+func (x KycReviewStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (KycReviewStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0].Descriptor()
+}
+
+func (KycReviewStatus) Type() protoreflect.EnumType {
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0]
+}
+
+func (x KycReviewStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use KycReviewStatus.Descriptor instead.
+func (KycReviewStatus) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{0}
+}
+
+// KycDocumentType is the kind of image uploaded for an applicant.
+type KycDocumentType int32
+
+const (
+	KycDocumentType_KYC_DOCUMENT_TYPE_UNSPECIFIED      KycDocumentType = 0
+	KycDocumentType_KYC_DOCUMENT_TYPE_PASSPORT         KycDocumentType = 1
+	KycDocumentType_KYC_DOCUMENT_TYPE_ID_CARD          KycDocumentType = 2
+	KycDocumentType_KYC_DOCUMENT_TYPE_RESIDENCE_PERMIT KycDocumentType = 3
+	KycDocumentType_KYC_DOCUMENT_TYPE_SELFIE           KycDocumentType = 4
+)
+
+// Enum value maps for KycDocumentType.
+var (
+	KycDocumentType_name = map[int32]string{
+		0: "KYC_DOCUMENT_TYPE_UNSPECIFIED",
+		1: "KYC_DOCUMENT_TYPE_PASSPORT",
+		2: "KYC_DOCUMENT_TYPE_ID_CARD",
+		3: "KYC_DOCUMENT_TYPE_RESIDENCE_PERMIT",
+		4: "KYC_DOCUMENT_TYPE_SELFIE",
+	}
+	KycDocumentType_value = map[string]int32{
+		"KYC_DOCUMENT_TYPE_UNSPECIFIED":      0,
+		"KYC_DOCUMENT_TYPE_PASSPORT":         1,
+		"KYC_DOCUMENT_TYPE_ID_CARD":          2,
+		"KYC_DOCUMENT_TYPE_RESIDENCE_PERMIT": 3,
+		"KYC_DOCUMENT_TYPE_SELFIE":           4,
+	}
+)
+
+func (x KycDocumentType) Enum() *KycDocumentType {
+	p := new(KycDocumentType)
+	*p = x
+	return p
+}
+
+func (x KycDocumentType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (KycDocumentType) Descriptor() protoreflect.EnumDescriptor {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1].Descriptor()
+}
+
+func (KycDocumentType) Type() protoreflect.EnumType {
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1]
+}
+
+func (x KycDocumentType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use KycDocumentType.Descriptor instead.
+func (KycDocumentType) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{1}
+}
+
 // YieldStatus is the lifecycle state of a yield deposit or redemption.
 type YieldStatus int32
 
@@ -59,11 +183,11 @@ func (x YieldStatus) String() string {
 }
 
 func (YieldStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0].Descriptor()
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[2].Descriptor()
 }
 
 func (YieldStatus) Type() protoreflect.EnumType {
-	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[0]
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[2]
 }
 
 func (x YieldStatus) Number() protoreflect.EnumNumber {
@@ -72,7 +196,7 @@ func (x YieldStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use YieldStatus.Descriptor instead.
 func (YieldStatus) EnumDescriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{0}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{2}
 }
 
 // PayInStatus is the lifecycle state of a pay-in.
@@ -112,11 +236,11 @@ func (x PayInStatus) String() string {
 }
 
 func (PayInStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1].Descriptor()
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[3].Descriptor()
 }
 
 func (PayInStatus) Type() protoreflect.EnumType {
-	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[1]
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[3]
 }
 
 func (x PayInStatus) Number() protoreflect.EnumNumber {
@@ -125,7 +249,7 @@ func (x PayInStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PayInStatus.Descriptor instead.
 func (PayInStatus) EnumDescriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{1}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{3}
 }
 
 // PayoutStatus is the lifecycle state of a payout.
@@ -165,11 +289,11 @@ func (x PayoutStatus) String() string {
 }
 
 func (PayoutStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[2].Descriptor()
+	return file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[4].Descriptor()
 }
 
 func (PayoutStatus) Type() protoreflect.EnumType {
-	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[2]
+	return &file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes[4]
 }
 
 func (x PayoutStatus) Number() protoreflect.EnumNumber {
@@ -178,7 +302,695 @@ func (x PayoutStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PayoutStatus.Descriptor instead.
 func (PayoutStatus) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{4}
+}
+
+type CreateKycApplicantRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// KYC vendor, e.g. "sumsub".
+	PartnerId string `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	// Our user ID; the vendor's external user ID.
+	UserId    string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName  string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// "YYYY-MM-DD".
+	DateOfBirth string `protobuf:"bytes,5,opt,name=date_of_birth,json=dateOfBirth,proto3" json:"date_of_birth,omitempty"`
+	// ISO 3166-1 alpha-2.
+	CountryCode   string `protobuf:"bytes,6,opt,name=country_code,json=countryCode,proto3" json:"country_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateKycApplicantRequest) Reset() {
+	*x = CreateKycApplicantRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateKycApplicantRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateKycApplicantRequest) ProtoMessage() {}
+
+func (x *CreateKycApplicantRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateKycApplicantRequest.ProtoReflect.Descriptor instead.
+func (*CreateKycApplicantRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *CreateKycApplicantRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *CreateKycApplicantRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateKycApplicantRequest) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *CreateKycApplicantRequest) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
+}
+
+func (x *CreateKycApplicantRequest) GetDateOfBirth() string {
+	if x != nil {
+		return x.DateOfBirth
+	}
+	return ""
+}
+
+func (x *CreateKycApplicantRequest) GetCountryCode() string {
+	if x != nil {
+		return x.CountryCode
+	}
+	return ""
+}
+
+type CreateKycApplicantResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ApplicantId   string                 `protobuf:"bytes,1,opt,name=applicant_id,json=applicantId,proto3" json:"applicant_id,omitempty"`
+	Simulated     bool                   `protobuf:"varint,2,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateKycApplicantResponse) Reset() {
+	*x = CreateKycApplicantResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateKycApplicantResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateKycApplicantResponse) ProtoMessage() {}
+
+func (x *CreateKycApplicantResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateKycApplicantResponse.ProtoReflect.Descriptor instead.
+func (*CreateKycApplicantResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CreateKycApplicantResponse) GetApplicantId() string {
+	if x != nil {
+		return x.ApplicantId
+	}
+	return ""
+}
+
+func (x *CreateKycApplicantResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type IssueKycSdkTokenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId     string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IssueKycSdkTokenRequest) Reset() {
+	*x = IssueKycSdkTokenRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssueKycSdkTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssueKycSdkTokenRequest) ProtoMessage() {}
+
+func (x *IssueKycSdkTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssueKycSdkTokenRequest.ProtoReflect.Descriptor instead.
+func (*IssueKycSdkTokenRequest) Descriptor() ([]byte, []int) {
 	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *IssueKycSdkTokenRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *IssueKycSdkTokenRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type IssueKycSdkTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	ExpiresAtUnix int64                  `protobuf:"varint,2,opt,name=expires_at_unix,json=expiresAtUnix,proto3" json:"expires_at_unix,omitempty"`
+	Simulated     bool                   `protobuf:"varint,3,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IssueKycSdkTokenResponse) Reset() {
+	*x = IssueKycSdkTokenResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssueKycSdkTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssueKycSdkTokenResponse) ProtoMessage() {}
+
+func (x *IssueKycSdkTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssueKycSdkTokenResponse.ProtoReflect.Descriptor instead.
+func (*IssueKycSdkTokenResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *IssueKycSdkTokenResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *IssueKycSdkTokenResponse) GetExpiresAtUnix() int64 {
+	if x != nil {
+		return x.ExpiresAtUnix
+	}
+	return 0
+}
+
+func (x *IssueKycSdkTokenResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type UploadKycDocumentRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId    string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	ApplicantId  string                 `protobuf:"bytes,2,opt,name=applicant_id,json=applicantId,proto3" json:"applicant_id,omitempty"`
+	DocumentType KycDocumentType        `protobuf:"varint,3,opt,name=document_type,json=documentType,proto3,enum=borderless.partneradapters.v1.KycDocumentType" json:"document_type,omitempty"`
+	// Issuing country, ISO 3166-1 alpha-2.
+	CountryCode string `protobuf:"bytes,4,opt,name=country_code,json=countryCode,proto3" json:"country_code,omitempty"`
+	// JPEG bytes, at most 10 MiB.
+	Content       []byte `protobuf:"bytes,5,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadKycDocumentRequest) Reset() {
+	*x = UploadKycDocumentRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadKycDocumentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadKycDocumentRequest) ProtoMessage() {}
+
+func (x *UploadKycDocumentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadKycDocumentRequest.ProtoReflect.Descriptor instead.
+func (*UploadKycDocumentRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UploadKycDocumentRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *UploadKycDocumentRequest) GetApplicantId() string {
+	if x != nil {
+		return x.ApplicantId
+	}
+	return ""
+}
+
+func (x *UploadKycDocumentRequest) GetDocumentType() KycDocumentType {
+	if x != nil {
+		return x.DocumentType
+	}
+	return KycDocumentType_KYC_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+func (x *UploadKycDocumentRequest) GetCountryCode() string {
+	if x != nil {
+		return x.CountryCode
+	}
+	return ""
+}
+
+func (x *UploadKycDocumentRequest) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+type UploadKycDocumentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Simulated     bool                   `protobuf:"varint,1,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadKycDocumentResponse) Reset() {
+	*x = UploadKycDocumentResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadKycDocumentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadKycDocumentResponse) ProtoMessage() {}
+
+func (x *UploadKycDocumentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadKycDocumentResponse.ProtoReflect.Descriptor instead.
+func (*UploadKycDocumentResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UploadKycDocumentResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type SubmitKycApplicantRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId     string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	ApplicantId   string                 `protobuf:"bytes,2,opt,name=applicant_id,json=applicantId,proto3" json:"applicant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitKycApplicantRequest) Reset() {
+	*x = SubmitKycApplicantRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitKycApplicantRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitKycApplicantRequest) ProtoMessage() {}
+
+func (x *SubmitKycApplicantRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitKycApplicantRequest.ProtoReflect.Descriptor instead.
+func (*SubmitKycApplicantRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SubmitKycApplicantRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *SubmitKycApplicantRequest) GetApplicantId() string {
+	if x != nil {
+		return x.ApplicantId
+	}
+	return ""
+}
+
+type SubmitKycApplicantResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Simulated     bool                   `protobuf:"varint,1,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitKycApplicantResponse) Reset() {
+	*x = SubmitKycApplicantResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitKycApplicantResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitKycApplicantResponse) ProtoMessage() {}
+
+func (x *SubmitKycApplicantResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitKycApplicantResponse.ProtoReflect.Descriptor instead.
+func (*SubmitKycApplicantResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SubmitKycApplicantResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type GetKycReviewRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId     string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	ApplicantId   string                 `protobuf:"bytes,2,opt,name=applicant_id,json=applicantId,proto3" json:"applicant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetKycReviewRequest) Reset() {
+	*x = GetKycReviewRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetKycReviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetKycReviewRequest) ProtoMessage() {}
+
+func (x *GetKycReviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetKycReviewRequest.ProtoReflect.Descriptor instead.
+func (*GetKycReviewRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetKycReviewRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *GetKycReviewRequest) GetApplicantId() string {
+	if x != nil {
+		return x.ApplicantId
+	}
+	return ""
+}
+
+type GetKycReviewResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status KycReviewStatus        `protobuf:"varint,1,opt,name=status,proto3,enum=borderless.partneradapters.v1.KycReviewStatus" json:"status,omitempty"`
+	// The vendor's reject labels when status is RETRY or REJECTED.
+	RejectLabels  []string `protobuf:"bytes,2,rep,name=reject_labels,json=rejectLabels,proto3" json:"reject_labels,omitempty"`
+	Simulated     bool     `protobuf:"varint,3,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetKycReviewResponse) Reset() {
+	*x = GetKycReviewResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetKycReviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetKycReviewResponse) ProtoMessage() {}
+
+func (x *GetKycReviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetKycReviewResponse.ProtoReflect.Descriptor instead.
+func (*GetKycReviewResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetKycReviewResponse) GetStatus() KycReviewStatus {
+	if x != nil {
+		return x.Status
+	}
+	return KycReviewStatus_KYC_REVIEW_STATUS_UNSPECIFIED
+}
+
+func (x *GetKycReviewResponse) GetRejectLabels() []string {
+	if x != nil {
+		return x.RejectLabels
+	}
+	return nil
+}
+
+func (x *GetKycReviewResponse) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type SimulateKycReviewRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	PartnerId   string                 `protobuf:"bytes,1,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	ApplicantId string                 `protobuf:"bytes,2,opt,name=applicant_id,json=applicantId,proto3" json:"applicant_id,omitempty"`
+	// APPROVED, RETRY or REJECTED.
+	Status        KycReviewStatus `protobuf:"varint,3,opt,name=status,proto3,enum=borderless.partneradapters.v1.KycReviewStatus" json:"status,omitempty"`
+	RejectLabels  []string        `protobuf:"bytes,4,rep,name=reject_labels,json=rejectLabels,proto3" json:"reject_labels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SimulateKycReviewRequest) Reset() {
+	*x = SimulateKycReviewRequest{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SimulateKycReviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SimulateKycReviewRequest) ProtoMessage() {}
+
+func (x *SimulateKycReviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SimulateKycReviewRequest.ProtoReflect.Descriptor instead.
+func (*SimulateKycReviewRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SimulateKycReviewRequest) GetPartnerId() string {
+	if x != nil {
+		return x.PartnerId
+	}
+	return ""
+}
+
+func (x *SimulateKycReviewRequest) GetApplicantId() string {
+	if x != nil {
+		return x.ApplicantId
+	}
+	return ""
+}
+
+func (x *SimulateKycReviewRequest) GetStatus() KycReviewStatus {
+	if x != nil {
+		return x.Status
+	}
+	return KycReviewStatus_KYC_REVIEW_STATUS_UNSPECIFIED
+}
+
+func (x *SimulateKycReviewRequest) GetRejectLabels() []string {
+	if x != nil {
+		return x.RejectLabels
+	}
+	return nil
+}
+
+type SimulateKycReviewResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SimulateKycReviewResponse) Reset() {
+	*x = SimulateKycReviewResponse{}
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SimulateKycReviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SimulateKycReviewResponse) ProtoMessage() {}
+
+func (x *SimulateKycReviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SimulateKycReviewResponse.ProtoReflect.Descriptor instead.
+func (*SimulateKycReviewResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{11}
 }
 
 type InitiatePayInRequest struct {
@@ -196,7 +1008,7 @@ type InitiatePayInRequest struct {
 
 func (x *InitiatePayInRequest) Reset() {
 	*x = InitiatePayInRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[0]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -208,7 +1020,7 @@ func (x *InitiatePayInRequest) String() string {
 func (*InitiatePayInRequest) ProtoMessage() {}
 
 func (x *InitiatePayInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[0]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -221,7 +1033,7 @@ func (x *InitiatePayInRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InitiatePayInRequest.ProtoReflect.Descriptor instead.
 func (*InitiatePayInRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{0}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *InitiatePayInRequest) GetIdempotencyKey() string {
@@ -271,7 +1083,7 @@ type InitiatePayInResponse struct {
 
 func (x *InitiatePayInResponse) Reset() {
 	*x = InitiatePayInResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[1]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -283,7 +1095,7 @@ func (x *InitiatePayInResponse) String() string {
 func (*InitiatePayInResponse) ProtoMessage() {}
 
 func (x *InitiatePayInResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[1]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -296,7 +1108,7 @@ func (x *InitiatePayInResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InitiatePayInResponse.ProtoReflect.Descriptor instead.
 func (*InitiatePayInResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{1}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *InitiatePayInResponse) GetPayInId() string {
@@ -336,7 +1148,7 @@ type GetPayInStatusRequest struct {
 
 func (x *GetPayInStatusRequest) Reset() {
 	*x = GetPayInStatusRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[2]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -348,7 +1160,7 @@ func (x *GetPayInStatusRequest) String() string {
 func (*GetPayInStatusRequest) ProtoMessage() {}
 
 func (x *GetPayInStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[2]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -361,7 +1173,7 @@ func (x *GetPayInStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayInStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetPayInStatusRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{2}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetPayInStatusRequest) GetPayInId() string {
@@ -383,7 +1195,7 @@ type GetPayInStatusResponse struct {
 
 func (x *GetPayInStatusResponse) Reset() {
 	*x = GetPayInStatusResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[3]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -395,7 +1207,7 @@ func (x *GetPayInStatusResponse) String() string {
 func (*GetPayInStatusResponse) ProtoMessage() {}
 
 func (x *GetPayInStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[3]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -408,7 +1220,7 @@ func (x *GetPayInStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayInStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetPayInStatusResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{3}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetPayInStatusResponse) GetPayInId() string {
@@ -454,7 +1266,7 @@ type InitiatePayoutRequest struct {
 
 func (x *InitiatePayoutRequest) Reset() {
 	*x = InitiatePayoutRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[4]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -466,7 +1278,7 @@ func (x *InitiatePayoutRequest) String() string {
 func (*InitiatePayoutRequest) ProtoMessage() {}
 
 func (x *InitiatePayoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[4]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -479,7 +1291,7 @@ func (x *InitiatePayoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InitiatePayoutRequest.ProtoReflect.Descriptor instead.
 func (*InitiatePayoutRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{4}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *InitiatePayoutRequest) GetIdempotencyKey() string {
@@ -529,7 +1341,7 @@ type InitiatePayoutResponse struct {
 
 func (x *InitiatePayoutResponse) Reset() {
 	*x = InitiatePayoutResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[5]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -541,7 +1353,7 @@ func (x *InitiatePayoutResponse) String() string {
 func (*InitiatePayoutResponse) ProtoMessage() {}
 
 func (x *InitiatePayoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[5]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -554,7 +1366,7 @@ func (x *InitiatePayoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InitiatePayoutResponse.ProtoReflect.Descriptor instead.
 func (*InitiatePayoutResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{5}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *InitiatePayoutResponse) GetPayoutId() string {
@@ -594,7 +1406,7 @@ type GetPayoutStatusRequest struct {
 
 func (x *GetPayoutStatusRequest) Reset() {
 	*x = GetPayoutStatusRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[6]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -606,7 +1418,7 @@ func (x *GetPayoutStatusRequest) String() string {
 func (*GetPayoutStatusRequest) ProtoMessage() {}
 
 func (x *GetPayoutStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[6]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -619,7 +1431,7 @@ func (x *GetPayoutStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayoutStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetPayoutStatusRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{6}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetPayoutStatusRequest) GetPayoutId() string {
@@ -641,7 +1453,7 @@ type GetPayoutStatusResponse struct {
 
 func (x *GetPayoutStatusResponse) Reset() {
 	*x = GetPayoutStatusResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[7]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -653,7 +1465,7 @@ func (x *GetPayoutStatusResponse) String() string {
 func (*GetPayoutStatusResponse) ProtoMessage() {}
 
 func (x *GetPayoutStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[7]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -666,7 +1478,7 @@ func (x *GetPayoutStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayoutStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetPayoutStatusResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{7}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetPayoutStatusResponse) GetPayoutId() string {
@@ -709,7 +1521,7 @@ type DepositYieldRequest struct {
 
 func (x *DepositYieldRequest) Reset() {
 	*x = DepositYieldRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[8]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +1533,7 @@ func (x *DepositYieldRequest) String() string {
 func (*DepositYieldRequest) ProtoMessage() {}
 
 func (x *DepositYieldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[8]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +1546,7 @@ func (x *DepositYieldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DepositYieldRequest.ProtoReflect.Descriptor instead.
 func (*DepositYieldRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{8}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DepositYieldRequest) GetIdempotencyKey() string {
@@ -772,7 +1584,7 @@ type DepositYieldResponse struct {
 
 func (x *DepositYieldResponse) Reset() {
 	*x = DepositYieldResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[9]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -784,7 +1596,7 @@ func (x *DepositYieldResponse) String() string {
 func (*DepositYieldResponse) ProtoMessage() {}
 
 func (x *DepositYieldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[9]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -797,7 +1609,7 @@ func (x *DepositYieldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DepositYieldResponse.ProtoReflect.Descriptor instead.
 func (*DepositYieldResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{9}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DepositYieldResponse) GetYieldId() string {
@@ -840,7 +1652,7 @@ type RedeemYieldRequest struct {
 
 func (x *RedeemYieldRequest) Reset() {
 	*x = RedeemYieldRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[10]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -852,7 +1664,7 @@ func (x *RedeemYieldRequest) String() string {
 func (*RedeemYieldRequest) ProtoMessage() {}
 
 func (x *RedeemYieldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[10]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -865,7 +1677,7 @@ func (x *RedeemYieldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemYieldRequest.ProtoReflect.Descriptor instead.
 func (*RedeemYieldRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{10}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RedeemYieldRequest) GetIdempotencyKey() string {
@@ -903,7 +1715,7 @@ type RedeemYieldResponse struct {
 
 func (x *RedeemYieldResponse) Reset() {
 	*x = RedeemYieldResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[11]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -915,7 +1727,7 @@ func (x *RedeemYieldResponse) String() string {
 func (*RedeemYieldResponse) ProtoMessage() {}
 
 func (x *RedeemYieldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[11]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -928,7 +1740,7 @@ func (x *RedeemYieldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemYieldResponse.ProtoReflect.Descriptor instead.
 func (*RedeemYieldResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{11}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RedeemYieldResponse) GetYieldId() string {
@@ -969,7 +1781,7 @@ type GetYieldBalanceRequest struct {
 
 func (x *GetYieldBalanceRequest) Reset() {
 	*x = GetYieldBalanceRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[12]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -981,7 +1793,7 @@ func (x *GetYieldBalanceRequest) String() string {
 func (*GetYieldBalanceRequest) ProtoMessage() {}
 
 func (x *GetYieldBalanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[12]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -994,7 +1806,7 @@ func (x *GetYieldBalanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYieldBalanceRequest.ProtoReflect.Descriptor instead.
 func (*GetYieldBalanceRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{12}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetYieldBalanceRequest) GetPartnerId() string {
@@ -1021,7 +1833,7 @@ type GetYieldBalanceResponse struct {
 
 func (x *GetYieldBalanceResponse) Reset() {
 	*x = GetYieldBalanceResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[13]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1033,7 +1845,7 @@ func (x *GetYieldBalanceResponse) String() string {
 func (*GetYieldBalanceResponse) ProtoMessage() {}
 
 func (x *GetYieldBalanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[13]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1046,7 +1858,7 @@ func (x *GetYieldBalanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYieldBalanceResponse.ProtoReflect.Descriptor instead.
 func (*GetYieldBalanceResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{13}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetYieldBalanceResponse) GetBalance() *v1.Money {
@@ -1073,7 +1885,7 @@ type GetYieldRateRequest struct {
 
 func (x *GetYieldRateRequest) Reset() {
 	*x = GetYieldRateRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[14]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1085,7 +1897,7 @@ func (x *GetYieldRateRequest) String() string {
 func (*GetYieldRateRequest) ProtoMessage() {}
 
 func (x *GetYieldRateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[14]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1098,7 +1910,7 @@ func (x *GetYieldRateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYieldRateRequest.ProtoReflect.Descriptor instead.
 func (*GetYieldRateRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{14}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetYieldRateRequest) GetPartnerId() string {
@@ -1129,7 +1941,7 @@ type GetYieldRateResponse struct {
 
 func (x *GetYieldRateResponse) Reset() {
 	*x = GetYieldRateResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[15]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1953,7 @@ func (x *GetYieldRateResponse) String() string {
 func (*GetYieldRateResponse) ProtoMessage() {}
 
 func (x *GetYieldRateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[15]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1966,7 @@ func (x *GetYieldRateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYieldRateResponse.ProtoReflect.Descriptor instead.
 func (*GetYieldRateResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{15}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetYieldRateResponse) GetAnnualBasisPoints() int32 {
@@ -1199,7 +2011,7 @@ type ResolveAccountNameRequest struct {
 
 func (x *ResolveAccountNameRequest) Reset() {
 	*x = ResolveAccountNameRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[16]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1211,7 +2023,7 @@ func (x *ResolveAccountNameRequest) String() string {
 func (*ResolveAccountNameRequest) ProtoMessage() {}
 
 func (x *ResolveAccountNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[16]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1224,7 +2036,7 @@ func (x *ResolveAccountNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveAccountNameRequest.ProtoReflect.Descriptor instead.
 func (*ResolveAccountNameRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{16}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ResolveAccountNameRequest) GetPartnerId() string {
@@ -1260,7 +2072,7 @@ type ResolveAccountNameResponse struct {
 
 func (x *ResolveAccountNameResponse) Reset() {
 	*x = ResolveAccountNameResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[17]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1272,7 +2084,7 @@ func (x *ResolveAccountNameResponse) String() string {
 func (*ResolveAccountNameResponse) ProtoMessage() {}
 
 func (x *ResolveAccountNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[17]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1285,7 +2097,7 @@ func (x *ResolveAccountNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveAccountNameResponse.ProtoReflect.Descriptor instead.
 func (*ResolveAccountNameResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{17}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ResolveAccountNameResponse) GetFound() bool {
@@ -1320,7 +2132,7 @@ type ListPayoutsRequest struct {
 
 func (x *ListPayoutsRequest) Reset() {
 	*x = ListPayoutsRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[18]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +2144,7 @@ func (x *ListPayoutsRequest) String() string {
 func (*ListPayoutsRequest) ProtoMessage() {}
 
 func (x *ListPayoutsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[18]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +2157,7 @@ func (x *ListPayoutsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPayoutsRequest.ProtoReflect.Descriptor instead.
 func (*ListPayoutsRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{18}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListPayoutsRequest) GetPartnerId() string {
@@ -1384,7 +2196,7 @@ type PayoutRecord struct {
 
 func (x *PayoutRecord) Reset() {
 	*x = PayoutRecord{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[19]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1396,7 +2208,7 @@ func (x *PayoutRecord) String() string {
 func (*PayoutRecord) ProtoMessage() {}
 
 func (x *PayoutRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[19]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1409,7 +2221,7 @@ func (x *PayoutRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayoutRecord.ProtoReflect.Descriptor instead.
 func (*PayoutRecord) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{19}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PayoutRecord) GetPayoutId() string {
@@ -1470,7 +2282,7 @@ type ListPayoutsResponse struct {
 
 func (x *ListPayoutsResponse) Reset() {
 	*x = ListPayoutsResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[20]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +2294,7 @@ func (x *ListPayoutsResponse) String() string {
 func (*ListPayoutsResponse) ProtoMessage() {}
 
 func (x *ListPayoutsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[20]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +2307,7 @@ func (x *ListPayoutsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPayoutsResponse.ProtoReflect.Descriptor instead.
 func (*ListPayoutsResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{20}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListPayoutsResponse) GetPayouts() []*PayoutRecord {
@@ -1516,7 +2328,7 @@ type GetPayoutStatementRequest struct {
 
 func (x *GetPayoutStatementRequest) Reset() {
 	*x = GetPayoutStatementRequest{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[21]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1528,7 +2340,7 @@ func (x *GetPayoutStatementRequest) String() string {
 func (*GetPayoutStatementRequest) ProtoMessage() {}
 
 func (x *GetPayoutStatementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[21]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1541,7 +2353,7 @@ func (x *GetPayoutStatementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayoutStatementRequest.ProtoReflect.Descriptor instead.
 func (*GetPayoutStatementRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{21}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetPayoutStatementRequest) GetPartnerId() string {
@@ -1572,7 +2384,7 @@ type StatementLine struct {
 
 func (x *StatementLine) Reset() {
 	*x = StatementLine{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[22]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1584,7 +2396,7 @@ func (x *StatementLine) String() string {
 func (*StatementLine) ProtoMessage() {}
 
 func (x *StatementLine) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[22]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1597,7 +2409,7 @@ func (x *StatementLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatementLine.ProtoReflect.Descriptor instead.
 func (*StatementLine) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{22}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *StatementLine) GetPartnerReference() string {
@@ -1641,7 +2453,7 @@ type GetPayoutStatementResponse struct {
 
 func (x *GetPayoutStatementResponse) Reset() {
 	*x = GetPayoutStatementResponse{}
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[23]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1653,7 +2465,7 @@ func (x *GetPayoutStatementResponse) String() string {
 func (*GetPayoutStatementResponse) ProtoMessage() {}
 
 func (x *GetPayoutStatementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[23]
+	mi := &file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1666,7 +2478,7 @@ func (x *GetPayoutStatementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPayoutStatementResponse.ProtoReflect.Descriptor instead.
 func (*GetPayoutStatementResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{23}
+	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetPayoutStatementResponse) GetLines() []*StatementLine {
@@ -1701,7 +2513,57 @@ var File_borderless_partneradapters_v1_partner_adapters_proto protoreflect.FileD
 
 const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\n" +
-	"4borderless/partneradapters/v1/partner_adapters.proto\x12\x1dborderless.partneradapters.v1\x1a borderless/common/v1/money.proto\"\xb4\x01\n" +
+	"4borderless/partneradapters/v1/partner_adapters.proto\x12\x1dborderless.partneradapters.v1\x1a borderless/common/v1/money.proto\"\xd6\x01\n" +
+	"\x19CreateKycApplicantRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x03 \x01(\tR\tfirstName\x12\x1b\n" +
+	"\tlast_name\x18\x04 \x01(\tR\blastName\x12\"\n" +
+	"\rdate_of_birth\x18\x05 \x01(\tR\vdateOfBirth\x12!\n" +
+	"\fcountry_code\x18\x06 \x01(\tR\vcountryCode\"]\n" +
+	"\x1aCreateKycApplicantResponse\x12!\n" +
+	"\fapplicant_id\x18\x01 \x01(\tR\vapplicantId\x12\x1c\n" +
+	"\tsimulated\x18\x02 \x01(\bR\tsimulated\"Q\n" +
+	"\x17IssueKycSdkTokenRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"v\n" +
+	"\x18IssueKycSdkTokenResponse\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12&\n" +
+	"\x0fexpires_at_unix\x18\x02 \x01(\x03R\rexpiresAtUnix\x12\x1c\n" +
+	"\tsimulated\x18\x03 \x01(\bR\tsimulated\"\xee\x01\n" +
+	"\x18UploadKycDocumentRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12!\n" +
+	"\fapplicant_id\x18\x02 \x01(\tR\vapplicantId\x12S\n" +
+	"\rdocument_type\x18\x03 \x01(\x0e2..borderless.partneradapters.v1.KycDocumentTypeR\fdocumentType\x12!\n" +
+	"\fcountry_code\x18\x04 \x01(\tR\vcountryCode\x12\x18\n" +
+	"\acontent\x18\x05 \x01(\fR\acontent\"9\n" +
+	"\x19UploadKycDocumentResponse\x12\x1c\n" +
+	"\tsimulated\x18\x01 \x01(\bR\tsimulated\"]\n" +
+	"\x19SubmitKycApplicantRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12!\n" +
+	"\fapplicant_id\x18\x02 \x01(\tR\vapplicantId\":\n" +
+	"\x1aSubmitKycApplicantResponse\x12\x1c\n" +
+	"\tsimulated\x18\x01 \x01(\bR\tsimulated\"W\n" +
+	"\x13GetKycReviewRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12!\n" +
+	"\fapplicant_id\x18\x02 \x01(\tR\vapplicantId\"\xa1\x01\n" +
+	"\x14GetKycReviewResponse\x12F\n" +
+	"\x06status\x18\x01 \x01(\x0e2..borderless.partneradapters.v1.KycReviewStatusR\x06status\x12#\n" +
+	"\rreject_labels\x18\x02 \x03(\tR\frejectLabels\x12\x1c\n" +
+	"\tsimulated\x18\x03 \x01(\bR\tsimulated\"\xc9\x01\n" +
+	"\x18SimulateKycReviewRequest\x12\x1d\n" +
+	"\n" +
+	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12!\n" +
+	"\fapplicant_id\x18\x02 \x01(\tR\vapplicantId\x12F\n" +
+	"\x06status\x18\x03 \x01(\x0e2..borderless.partneradapters.v1.KycReviewStatusR\x06status\x12#\n" +
+	"\rreject_labels\x18\x04 \x03(\tR\frejectLabels\"\x1b\n" +
+	"\x19SimulateKycReviewResponse\"\xb4\x01\n" +
 	"\x14InitiatePayInRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\vtransfer_id\x18\x02 \x01(\tR\n" +
@@ -1818,7 +2680,21 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\x05lines\x18\x01 \x03(\v2,.borderless.partneradapters.v1.StatementLineR\x05lines\x12\x10\n" +
 	"\x03raw\x18\x02 \x01(\fR\x03raw\x12!\n" +
 	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x1c\n" +
-	"\tsimulated\x18\x04 \x01(\bR\tsimulated*x\n" +
+	"\tsimulated\x18\x04 \x01(\bR\tsimulated*\xeb\x01\n" +
+	"\x0fKycReviewStatus\x12!\n" +
+	"\x1dKYC_REVIEW_STATUS_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16KYC_REVIEW_STATUS_INIT\x10\x01\x12\x1d\n" +
+	"\x19KYC_REVIEW_STATUS_PENDING\x10\x02\x12\x1e\n" +
+	"\x1aKYC_REVIEW_STATUS_APPROVED\x10\x03\x12\x1b\n" +
+	"\x17KYC_REVIEW_STATUS_RETRY\x10\x04\x12\x1e\n" +
+	"\x1aKYC_REVIEW_STATUS_REJECTED\x10\x05\x12\x1d\n" +
+	"\x19KYC_REVIEW_STATUS_ON_HOLD\x10\x06*\xb9\x01\n" +
+	"\x0fKycDocumentType\x12!\n" +
+	"\x1dKYC_DOCUMENT_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aKYC_DOCUMENT_TYPE_PASSPORT\x10\x01\x12\x1d\n" +
+	"\x19KYC_DOCUMENT_TYPE_ID_CARD\x10\x02\x12&\n" +
+	"\"KYC_DOCUMENT_TYPE_RESIDENCE_PERMIT\x10\x03\x12\x1c\n" +
+	"\x18KYC_DOCUMENT_TYPE_SELFIE\x10\x04*x\n" +
 	"\vYieldStatus\x12\x1c\n" +
 	"\x18YIELD_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14YIELD_STATUS_PENDING\x10\x01\x12\x18\n" +
@@ -1833,7 +2709,7 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\x19PAYOUT_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PAYOUT_STATUS_PENDING\x10\x01\x12\x16\n" +
 	"\x12PAYOUT_STATUS_PAID\x10\x02\x12\x18\n" +
-	"\x14PAYOUT_STATUS_FAILED\x10\x032\x8e\v\n" +
+	"\x14PAYOUT_STATUS_FAILED\x10\x032\xb7\x11\n" +
 	"\x16PartnerAdaptersService\x12z\n" +
 	"\rInitiatePayIn\x123.borderless.partneradapters.v1.InitiatePayInRequest\x1a4.borderless.partneradapters.v1.InitiatePayInResponse\x12}\n" +
 	"\x0eGetPayInStatus\x124.borderless.partneradapters.v1.GetPayInStatusRequest\x1a5.borderless.partneradapters.v1.GetPayInStatusResponse\x12}\n" +
@@ -1845,7 +2721,13 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\fDepositYield\x122.borderless.partneradapters.v1.DepositYieldRequest\x1a3.borderless.partneradapters.v1.DepositYieldResponse\x12t\n" +
 	"\vRedeemYield\x121.borderless.partneradapters.v1.RedeemYieldRequest\x1a2.borderless.partneradapters.v1.RedeemYieldResponse\x12\x80\x01\n" +
 	"\x0fGetYieldBalance\x125.borderless.partneradapters.v1.GetYieldBalanceRequest\x1a6.borderless.partneradapters.v1.GetYieldBalanceResponse\x12w\n" +
-	"\fGetYieldRate\x122.borderless.partneradapters.v1.GetYieldRateRequest\x1a3.borderless.partneradapters.v1.GetYieldRateResponseB\x9a\x02\n" +
+	"\fGetYieldRate\x122.borderless.partneradapters.v1.GetYieldRateRequest\x1a3.borderless.partneradapters.v1.GetYieldRateResponse\x12\x89\x01\n" +
+	"\x12CreateKycApplicant\x128.borderless.partneradapters.v1.CreateKycApplicantRequest\x1a9.borderless.partneradapters.v1.CreateKycApplicantResponse\x12\x83\x01\n" +
+	"\x10IssueKycSdkToken\x126.borderless.partneradapters.v1.IssueKycSdkTokenRequest\x1a7.borderless.partneradapters.v1.IssueKycSdkTokenResponse\x12\x86\x01\n" +
+	"\x11UploadKycDocument\x127.borderless.partneradapters.v1.UploadKycDocumentRequest\x1a8.borderless.partneradapters.v1.UploadKycDocumentResponse\x12\x89\x01\n" +
+	"\x12SubmitKycApplicant\x128.borderless.partneradapters.v1.SubmitKycApplicantRequest\x1a9.borderless.partneradapters.v1.SubmitKycApplicantResponse\x12w\n" +
+	"\fGetKycReview\x122.borderless.partneradapters.v1.GetKycReviewRequest\x1a3.borderless.partneradapters.v1.GetKycReviewResponse\x12\x86\x01\n" +
+	"\x11SimulateKycReview\x127.borderless.partneradapters.v1.SimulateKycReviewRequest\x1a8.borderless.partneradapters.v1.SimulateKycReviewResponseB\x9a\x02\n" +
 	"!com.borderless.partneradapters.v1B\x14PartnerAdaptersProtoP\x01ZIgithub.com/borderless/backend/gen/go/partneradapters/v1;partneradaptersv1\xa2\x02\x03BPX\xaa\x02\x1dBorderless.Partneradapters.V1\xca\x02\x1dBorderless\\Partneradapters\\V1\xe2\x02)Borderless\\Partneradapters\\V1\\GPBMetadata\xea\x02\x1fBorderless::Partneradapters::V1b\x06proto3"
 
 var (
@@ -1860,82 +2742,111 @@ func file_borderless_partneradapters_v1_partner_adapters_proto_rawDescGZIP() []b
 	return file_borderless_partneradapters_v1_partner_adapters_proto_rawDescData
 }
 
-var file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_borderless_partneradapters_v1_partner_adapters_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_borderless_partneradapters_v1_partner_adapters_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_borderless_partneradapters_v1_partner_adapters_proto_goTypes = []any{
-	(YieldStatus)(0),                   // 0: borderless.partneradapters.v1.YieldStatus
-	(PayInStatus)(0),                   // 1: borderless.partneradapters.v1.PayInStatus
-	(PayoutStatus)(0),                  // 2: borderless.partneradapters.v1.PayoutStatus
-	(*InitiatePayInRequest)(nil),       // 3: borderless.partneradapters.v1.InitiatePayInRequest
-	(*InitiatePayInResponse)(nil),      // 4: borderless.partneradapters.v1.InitiatePayInResponse
-	(*GetPayInStatusRequest)(nil),      // 5: borderless.partneradapters.v1.GetPayInStatusRequest
-	(*GetPayInStatusResponse)(nil),     // 6: borderless.partneradapters.v1.GetPayInStatusResponse
-	(*InitiatePayoutRequest)(nil),      // 7: borderless.partneradapters.v1.InitiatePayoutRequest
-	(*InitiatePayoutResponse)(nil),     // 8: borderless.partneradapters.v1.InitiatePayoutResponse
-	(*GetPayoutStatusRequest)(nil),     // 9: borderless.partneradapters.v1.GetPayoutStatusRequest
-	(*GetPayoutStatusResponse)(nil),    // 10: borderless.partneradapters.v1.GetPayoutStatusResponse
-	(*DepositYieldRequest)(nil),        // 11: borderless.partneradapters.v1.DepositYieldRequest
-	(*DepositYieldResponse)(nil),       // 12: borderless.partneradapters.v1.DepositYieldResponse
-	(*RedeemYieldRequest)(nil),         // 13: borderless.partneradapters.v1.RedeemYieldRequest
-	(*RedeemYieldResponse)(nil),        // 14: borderless.partneradapters.v1.RedeemYieldResponse
-	(*GetYieldBalanceRequest)(nil),     // 15: borderless.partneradapters.v1.GetYieldBalanceRequest
-	(*GetYieldBalanceResponse)(nil),    // 16: borderless.partneradapters.v1.GetYieldBalanceResponse
-	(*GetYieldRateRequest)(nil),        // 17: borderless.partneradapters.v1.GetYieldRateRequest
-	(*GetYieldRateResponse)(nil),       // 18: borderless.partneradapters.v1.GetYieldRateResponse
-	(*ResolveAccountNameRequest)(nil),  // 19: borderless.partneradapters.v1.ResolveAccountNameRequest
-	(*ResolveAccountNameResponse)(nil), // 20: borderless.partneradapters.v1.ResolveAccountNameResponse
-	(*ListPayoutsRequest)(nil),         // 21: borderless.partneradapters.v1.ListPayoutsRequest
-	(*PayoutRecord)(nil),               // 22: borderless.partneradapters.v1.PayoutRecord
-	(*ListPayoutsResponse)(nil),        // 23: borderless.partneradapters.v1.ListPayoutsResponse
-	(*GetPayoutStatementRequest)(nil),  // 24: borderless.partneradapters.v1.GetPayoutStatementRequest
-	(*StatementLine)(nil),              // 25: borderless.partneradapters.v1.StatementLine
-	(*GetPayoutStatementResponse)(nil), // 26: borderless.partneradapters.v1.GetPayoutStatementResponse
-	(*v1.Money)(nil),                   // 27: borderless.common.v1.Money
+	(KycReviewStatus)(0),               // 0: borderless.partneradapters.v1.KycReviewStatus
+	(KycDocumentType)(0),               // 1: borderless.partneradapters.v1.KycDocumentType
+	(YieldStatus)(0),                   // 2: borderless.partneradapters.v1.YieldStatus
+	(PayInStatus)(0),                   // 3: borderless.partneradapters.v1.PayInStatus
+	(PayoutStatus)(0),                  // 4: borderless.partneradapters.v1.PayoutStatus
+	(*CreateKycApplicantRequest)(nil),  // 5: borderless.partneradapters.v1.CreateKycApplicantRequest
+	(*CreateKycApplicantResponse)(nil), // 6: borderless.partneradapters.v1.CreateKycApplicantResponse
+	(*IssueKycSdkTokenRequest)(nil),    // 7: borderless.partneradapters.v1.IssueKycSdkTokenRequest
+	(*IssueKycSdkTokenResponse)(nil),   // 8: borderless.partneradapters.v1.IssueKycSdkTokenResponse
+	(*UploadKycDocumentRequest)(nil),   // 9: borderless.partneradapters.v1.UploadKycDocumentRequest
+	(*UploadKycDocumentResponse)(nil),  // 10: borderless.partneradapters.v1.UploadKycDocumentResponse
+	(*SubmitKycApplicantRequest)(nil),  // 11: borderless.partneradapters.v1.SubmitKycApplicantRequest
+	(*SubmitKycApplicantResponse)(nil), // 12: borderless.partneradapters.v1.SubmitKycApplicantResponse
+	(*GetKycReviewRequest)(nil),        // 13: borderless.partneradapters.v1.GetKycReviewRequest
+	(*GetKycReviewResponse)(nil),       // 14: borderless.partneradapters.v1.GetKycReviewResponse
+	(*SimulateKycReviewRequest)(nil),   // 15: borderless.partneradapters.v1.SimulateKycReviewRequest
+	(*SimulateKycReviewResponse)(nil),  // 16: borderless.partneradapters.v1.SimulateKycReviewResponse
+	(*InitiatePayInRequest)(nil),       // 17: borderless.partneradapters.v1.InitiatePayInRequest
+	(*InitiatePayInResponse)(nil),      // 18: borderless.partneradapters.v1.InitiatePayInResponse
+	(*GetPayInStatusRequest)(nil),      // 19: borderless.partneradapters.v1.GetPayInStatusRequest
+	(*GetPayInStatusResponse)(nil),     // 20: borderless.partneradapters.v1.GetPayInStatusResponse
+	(*InitiatePayoutRequest)(nil),      // 21: borderless.partneradapters.v1.InitiatePayoutRequest
+	(*InitiatePayoutResponse)(nil),     // 22: borderless.partneradapters.v1.InitiatePayoutResponse
+	(*GetPayoutStatusRequest)(nil),     // 23: borderless.partneradapters.v1.GetPayoutStatusRequest
+	(*GetPayoutStatusResponse)(nil),    // 24: borderless.partneradapters.v1.GetPayoutStatusResponse
+	(*DepositYieldRequest)(nil),        // 25: borderless.partneradapters.v1.DepositYieldRequest
+	(*DepositYieldResponse)(nil),       // 26: borderless.partneradapters.v1.DepositYieldResponse
+	(*RedeemYieldRequest)(nil),         // 27: borderless.partneradapters.v1.RedeemYieldRequest
+	(*RedeemYieldResponse)(nil),        // 28: borderless.partneradapters.v1.RedeemYieldResponse
+	(*GetYieldBalanceRequest)(nil),     // 29: borderless.partneradapters.v1.GetYieldBalanceRequest
+	(*GetYieldBalanceResponse)(nil),    // 30: borderless.partneradapters.v1.GetYieldBalanceResponse
+	(*GetYieldRateRequest)(nil),        // 31: borderless.partneradapters.v1.GetYieldRateRequest
+	(*GetYieldRateResponse)(nil),       // 32: borderless.partneradapters.v1.GetYieldRateResponse
+	(*ResolveAccountNameRequest)(nil),  // 33: borderless.partneradapters.v1.ResolveAccountNameRequest
+	(*ResolveAccountNameResponse)(nil), // 34: borderless.partneradapters.v1.ResolveAccountNameResponse
+	(*ListPayoutsRequest)(nil),         // 35: borderless.partneradapters.v1.ListPayoutsRequest
+	(*PayoutRecord)(nil),               // 36: borderless.partneradapters.v1.PayoutRecord
+	(*ListPayoutsResponse)(nil),        // 37: borderless.partneradapters.v1.ListPayoutsResponse
+	(*GetPayoutStatementRequest)(nil),  // 38: borderless.partneradapters.v1.GetPayoutStatementRequest
+	(*StatementLine)(nil),              // 39: borderless.partneradapters.v1.StatementLine
+	(*GetPayoutStatementResponse)(nil), // 40: borderless.partneradapters.v1.GetPayoutStatementResponse
+	(*v1.Money)(nil),                   // 41: borderless.common.v1.Money
 }
 var file_borderless_partneradapters_v1_partner_adapters_proto_depIdxs = []int32{
-	27, // 0: borderless.partneradapters.v1.InitiatePayInRequest.amount:type_name -> borderless.common.v1.Money
-	1,  // 1: borderless.partneradapters.v1.InitiatePayInResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
-	1,  // 2: borderless.partneradapters.v1.GetPayInStatusResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
-	27, // 3: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
-	2,  // 4: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	2,  // 5: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	27, // 6: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
-	0,  // 7: borderless.partneradapters.v1.DepositYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
-	27, // 8: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
-	0,  // 9: borderless.partneradapters.v1.RedeemYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
-	27, // 10: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
-	27, // 11: borderless.partneradapters.v1.PayoutRecord.amount:type_name -> borderless.common.v1.Money
-	2,  // 12: borderless.partneradapters.v1.PayoutRecord.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	22, // 13: borderless.partneradapters.v1.ListPayoutsResponse.payouts:type_name -> borderless.partneradapters.v1.PayoutRecord
-	27, // 14: borderless.partneradapters.v1.StatementLine.amount:type_name -> borderless.common.v1.Money
-	25, // 15: borderless.partneradapters.v1.GetPayoutStatementResponse.lines:type_name -> borderless.partneradapters.v1.StatementLine
-	3,  // 16: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
-	5,  // 17: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
-	7,  // 18: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
-	9,  // 19: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
-	19, // 20: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:input_type -> borderless.partneradapters.v1.ResolveAccountNameRequest
-	21, // 21: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:input_type -> borderless.partneradapters.v1.ListPayoutsRequest
-	24, // 22: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:input_type -> borderless.partneradapters.v1.GetPayoutStatementRequest
-	11, // 23: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
-	13, // 24: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
-	15, // 25: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
-	17, // 26: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
-	4,  // 27: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
-	6,  // 28: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
-	8,  // 29: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
-	10, // 30: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
-	20, // 31: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:output_type -> borderless.partneradapters.v1.ResolveAccountNameResponse
-	23, // 32: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:output_type -> borderless.partneradapters.v1.ListPayoutsResponse
-	26, // 33: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:output_type -> borderless.partneradapters.v1.GetPayoutStatementResponse
-	12, // 34: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
-	14, // 35: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
-	16, // 36: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
-	18, // 37: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
-	27, // [27:38] is the sub-list for method output_type
-	16, // [16:27] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	1,  // 0: borderless.partneradapters.v1.UploadKycDocumentRequest.document_type:type_name -> borderless.partneradapters.v1.KycDocumentType
+	0,  // 1: borderless.partneradapters.v1.GetKycReviewResponse.status:type_name -> borderless.partneradapters.v1.KycReviewStatus
+	0,  // 2: borderless.partneradapters.v1.SimulateKycReviewRequest.status:type_name -> borderless.partneradapters.v1.KycReviewStatus
+	41, // 3: borderless.partneradapters.v1.InitiatePayInRequest.amount:type_name -> borderless.common.v1.Money
+	3,  // 4: borderless.partneradapters.v1.InitiatePayInResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
+	3,  // 5: borderless.partneradapters.v1.GetPayInStatusResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
+	41, // 6: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
+	4,  // 7: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	4,  // 8: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	41, // 9: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
+	2,  // 10: borderless.partneradapters.v1.DepositYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
+	41, // 11: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
+	2,  // 12: borderless.partneradapters.v1.RedeemYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
+	41, // 13: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
+	41, // 14: borderless.partneradapters.v1.PayoutRecord.amount:type_name -> borderless.common.v1.Money
+	4,  // 15: borderless.partneradapters.v1.PayoutRecord.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	36, // 16: borderless.partneradapters.v1.ListPayoutsResponse.payouts:type_name -> borderless.partneradapters.v1.PayoutRecord
+	41, // 17: borderless.partneradapters.v1.StatementLine.amount:type_name -> borderless.common.v1.Money
+	39, // 18: borderless.partneradapters.v1.GetPayoutStatementResponse.lines:type_name -> borderless.partneradapters.v1.StatementLine
+	17, // 19: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
+	19, // 20: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
+	21, // 21: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
+	23, // 22: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
+	33, // 23: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:input_type -> borderless.partneradapters.v1.ResolveAccountNameRequest
+	35, // 24: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:input_type -> borderless.partneradapters.v1.ListPayoutsRequest
+	38, // 25: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:input_type -> borderless.partneradapters.v1.GetPayoutStatementRequest
+	25, // 26: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
+	27, // 27: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
+	29, // 28: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
+	31, // 29: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
+	5,  // 30: borderless.partneradapters.v1.PartnerAdaptersService.CreateKycApplicant:input_type -> borderless.partneradapters.v1.CreateKycApplicantRequest
+	7,  // 31: borderless.partneradapters.v1.PartnerAdaptersService.IssueKycSdkToken:input_type -> borderless.partneradapters.v1.IssueKycSdkTokenRequest
+	9,  // 32: borderless.partneradapters.v1.PartnerAdaptersService.UploadKycDocument:input_type -> borderless.partneradapters.v1.UploadKycDocumentRequest
+	11, // 33: borderless.partneradapters.v1.PartnerAdaptersService.SubmitKycApplicant:input_type -> borderless.partneradapters.v1.SubmitKycApplicantRequest
+	13, // 34: borderless.partneradapters.v1.PartnerAdaptersService.GetKycReview:input_type -> borderless.partneradapters.v1.GetKycReviewRequest
+	15, // 35: borderless.partneradapters.v1.PartnerAdaptersService.SimulateKycReview:input_type -> borderless.partneradapters.v1.SimulateKycReviewRequest
+	18, // 36: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
+	20, // 37: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
+	22, // 38: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
+	24, // 39: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
+	34, // 40: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:output_type -> borderless.partneradapters.v1.ResolveAccountNameResponse
+	37, // 41: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:output_type -> borderless.partneradapters.v1.ListPayoutsResponse
+	40, // 42: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:output_type -> borderless.partneradapters.v1.GetPayoutStatementResponse
+	26, // 43: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
+	28, // 44: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
+	30, // 45: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
+	32, // 46: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
+	6,  // 47: borderless.partneradapters.v1.PartnerAdaptersService.CreateKycApplicant:output_type -> borderless.partneradapters.v1.CreateKycApplicantResponse
+	8,  // 48: borderless.partneradapters.v1.PartnerAdaptersService.IssueKycSdkToken:output_type -> borderless.partneradapters.v1.IssueKycSdkTokenResponse
+	10, // 49: borderless.partneradapters.v1.PartnerAdaptersService.UploadKycDocument:output_type -> borderless.partneradapters.v1.UploadKycDocumentResponse
+	12, // 50: borderless.partneradapters.v1.PartnerAdaptersService.SubmitKycApplicant:output_type -> borderless.partneradapters.v1.SubmitKycApplicantResponse
+	14, // 51: borderless.partneradapters.v1.PartnerAdaptersService.GetKycReview:output_type -> borderless.partneradapters.v1.GetKycReviewResponse
+	16, // 52: borderless.partneradapters.v1.PartnerAdaptersService.SimulateKycReview:output_type -> borderless.partneradapters.v1.SimulateKycReviewResponse
+	36, // [36:53] is the sub-list for method output_type
+	19, // [19:36] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_borderless_partneradapters_v1_partner_adapters_proto_init() }
@@ -1948,8 +2859,8 @@ func file_borderless_partneradapters_v1_partner_adapters_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc), len(file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   24,
+			NumEnums:      5,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

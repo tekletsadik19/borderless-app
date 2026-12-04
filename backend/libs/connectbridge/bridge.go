@@ -28,19 +28,33 @@ import (
 )
 
 const (
-	maxBody     = 1 << 20 // 1 MiB: identity messages are tiny; refuse anything bigger.
+	maxBody     = 1 << 20 // 1 MiB default (see MaxBodyBytes): most messages are tiny; refuse anything bigger.
 	contentType = "application/proto"
 	maxTimeout  = 30 * time.Second
 )
 
+// Option changes a Handler's defaults.
+type Option func(*handler)
+
+// MaxBodyBytes raises (or lowers) the request size limit from its 1 MiB
+// default, for a service whose requests carry more, such as an
+// identity-document photo.
+func MaxBodyBytes(n int64) Option {
+	return func(h *handler) { h.maxBody = n }
+}
+
 // Handler returns an http.Handler for every unary method of desc.
 // interceptor may be nil.
-func Handler(desc *grpc.ServiceDesc, impl any, interceptor grpc.UnaryServerInterceptor, logger *slog.Logger) http.Handler {
+func Handler(desc *grpc.ServiceDesc, impl any, interceptor grpc.UnaryServerInterceptor, logger *slog.Logger, opts ...Option) http.Handler {
 	methods := make(map[string]grpc.MethodDesc, len(desc.Methods))
 	for _, m := range desc.Methods {
 		methods["/"+desc.ServiceName+"/"+m.MethodName] = m
 	}
-	return &handler{methods: methods, impl: impl, interceptor: interceptor, logger: logger}
+	h := &handler{methods: methods, impl: impl, interceptor: interceptor, logger: logger, maxBody: maxBody}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
 }
 
 type handler struct {
@@ -48,6 +62,7 @@ type handler struct {
 	impl        any
 	interceptor grpc.UnaryServerInterceptor
 	logger      *slog.Logger
+	maxBody     int64
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +91,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, status.Error(codes.Unimplemented, "compression is not supported"))
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, h.maxBody))
 	if err != nil {
 		writeError(w, status.Error(codes.InvalidArgument, "request body too large or unreadable"))
 		return

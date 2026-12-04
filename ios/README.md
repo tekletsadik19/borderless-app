@@ -62,7 +62,7 @@ and launch a Debug build with:
 ```
 -AUTH_BASE_URL http://127.0.0.1:8081 -SAVINGS_BASE_URL http://127.0.0.1:8082 -WALLET_BASE_URL http://127.0.0.1:8083 \
 -QUOTES_BASE_URL http://127.0.0.1:8084 -TRANSFERS_BASE_URL http://127.0.0.1:8085 \
--RECIPIENTS_BASE_URL http://127.0.0.1:8086
+-RECIPIENTS_BASE_URL http://127.0.0.1:8086 -KYC_BASE_URL http://127.0.0.1:8088
 ```
 
 - Sign-in is real once `-AUTH_BASE_URL` is set; the one-time code is in the
@@ -82,6 +82,11 @@ and launch a Debug build with:
 - **Recipients** are real when `-RECIPIENTS_BASE_URL` is set (with real
   sign-in): saved on the server, with the name checked against the (simulated)
   payout partner. Numbers ending in `00` are unknown accounts, as in the stub.
+- **Identity verification** is real when `-KYC_BASE_URL` is set (with real
+  sign-in): photos go to the compliance service, which passes them to the KYC
+  vendor through partner-adapters. Locally the vendor is simulated and decides
+  by last name like the stub ("Review", "Reject", "Retry"); with Sumsub sandbox
+  credentials it is Sumsub, and the decision may arrive later.
 - A new user's wallet starts empty: use Add money first. Top-ups come from a
   simulated bank or card partner, so no real money moves.
 - A device key is bound to one account. Signing up a second account on the same
@@ -93,7 +98,7 @@ and launch a Debug build with:
   own setting, when present, still wins.
 - Release builds read `BorderlessAuthURL`, `BorderlessSavingsURL` and
   `BorderlessWalletURL`, `BorderlessQuotesURL`, `BorderlessTransfersURL` and
-  `BorderlessRecipientsURL` from Info.plist (https only).
+  `BorderlessRecipientsURL` and `BorderlessKycURL` from Info.plist (https only).
 
 ## Look and feel
 

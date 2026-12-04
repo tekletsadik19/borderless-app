@@ -16,6 +16,7 @@ const (
 	CapabilityPayIn  = "PAYIN"
 	CapabilityPayout = "PAYOUT"
 	CapabilityYield  = "YIELD"
+	CapabilityKYC    = "KYC"
 )
 
 // Store is the persistence boundary the Registry depends on — the

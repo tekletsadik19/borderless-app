@@ -21,9 +21,14 @@ spec:
             # Local dev token for the ops control panel. Real environments
             # inject a secret; the panel stays disabled when unset.
             - { name: OPS_ADMIN_TOKEN, value: "local-dev-ops-token" }
+            # Where verified KYC webhooks go. The webhook server (port
+            # 8070) stays off until SUMSUB_* credentials and
+            # SUMSUB_WEBHOOK_SECRET are set (see the service README).
+            - { name: COMPLIANCE_ADDR, value: "compliance:8080" }
           ports:
             - { containerPort: 8080 }
             - { containerPort: 8090 }
+            - { containerPort: 8070 }
           # gRPC health protocol (see main.go), not HTTP /healthz —
           # same reasoning as transfers.yaml.
           readinessProbe:
@@ -41,3 +46,4 @@ spec:
   ports:
     - { name: grpc, port: 8080, targetPort: 8080 }
     - { name: ops, port: 8090, targetPort: 8090 }
+    - { name: webhooks, port: 8070, targetPort: 8070 }

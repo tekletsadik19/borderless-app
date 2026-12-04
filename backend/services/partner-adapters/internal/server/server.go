@@ -49,12 +49,26 @@ type Server struct {
 
 	// Statements fetches partners' daily payout statements (reconciliation).
 	Statements adapters.PayoutStatementSource
+
+	// KycRecords keeps KYC vendor applicants, uploads and submissions.
+	KycRecords KycRecords
+	// KycSimulated returns the simulated KYC vendor for a partner ID.
+	KycSimulated func(partnerID string) adapters.IdentityVerificationPort
+	// KycLive is the real KYC vendor (Sumsub) for LIVE_SANDBOX/LIVE_PROD;
+	// nil when no credentials are configured, which keeps every KYC
+	// partner simulated.
+	KycLive LiveKycVendor
 }
 
-// New returns a Server wired to the given registry and transaction store.
-func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore) *Server {
-	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store),
-		Statements: &simulated.StatementSource{Registry: store, Payouts: transactions}}
+// New returns a Server wired to the given registry and stores. kycLive may
+// be nil.
+func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore, kyc *postgres.KycStore, kycLive LiveKycVendor) *Server {
+	s := &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store),
+		Statements: &simulated.StatementSource{Registry: store, Payouts: transactions}, KycRecords: kyc, KycLive: kycLive}
+	s.KycSimulated = func(partnerID string) adapters.IdentityVerificationPort {
+		return simulated.NewKycAdapter(partnerID, store, kyc)
+	}
+	return s
 }
 
 var _ partneradaptersv1.PartnerAdaptersServiceServer = (*Server)(nil)

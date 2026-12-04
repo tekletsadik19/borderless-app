@@ -22,12 +22,15 @@ public enum KycError: Error, Equatable, Sendable {
 }
 
 /// The identity-verification vendor boundary, seen from the app. Mirrors
-/// the backend's `IdentityVerificationPort` (Sumsub, behind a simulator
-/// today): start a check, upload the photos, submit, get a decision.
+/// the backend's `kyc.v1.KycService` (Sumsub behind it, or its simulator):
+/// start a check, upload the photos, submit, get a decision, and read the
+/// decision later when the vendor took its time.
 public protocol KycClient: Sendable {
     func start(document: KycDocumentType, applicant: PersonalDetails) async throws -> String
     func upload(sessionID: String, photo: KycPhoto, jpeg: Data) async throws
     func submit(sessionID: String) async throws -> KycOutcome
+    /// Where the signed-in user stands now.
+    func currentStatus() async throws -> VerificationStatus
 }
 
 /// Simulated vendor. Needs both photos before it will decide; a last name
@@ -38,6 +41,7 @@ public actor StubKycClient: KycClient {
 
     private let latency: Duration
     private var checks: [String: Check] = [:]
+    private var status: VerificationStatus = .notStarted
 
     public init(latency: Duration = .milliseconds(500)) { self.latency = latency }
 
@@ -58,12 +62,21 @@ public actor StubKycClient: KycClient {
     public func submit(sessionID: String) async throws -> KycOutcome {
         try await Task.sleep(for: latency * 3)
         guard let check = checks[sessionID], check.photos.count == 2 else { throw KycError.invalidSession }
+        let outcome: KycOutcome
         switch check.lastName.lowercased() {
-        case "review": return .needsReview
-        case "reject": return .rejected
-        default: return .approved
+        case "review": outcome = .needsReview
+        case "reject": outcome = .rejected
+        default: outcome = .approved
         }
+        status = switch outcome {
+        case .approved: .verified
+        case .needsReview: .pending
+        case .rejected: .notStarted
+        }
+        return outcome
     }
+
+    public func currentStatus() async throws -> VerificationStatus { status }
 }
 
 /// Where a sender stands with identity verification, kept with the session

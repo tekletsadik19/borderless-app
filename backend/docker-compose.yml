@@ -58,16 +58,26 @@ services:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/ledger?sslmode=disable
     restart: unless-stopped
 
+  # Also owns identity verification (KYC): the app reaches it at
+  # http://127.0.0.1:8089 (simulated vendor unless partner-adapters has
+  # Sumsub credentials).
   compliance:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/compliance/Dockerfile, args: {SERVICE: compliance}}
     depends_on:
       postgres: {condition: service_healthy}
       audit: {condition: service_started}
+      identity-auth: {condition: service_started}
+      partner-adapters: {condition: service_started}
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/compliance?sslmode=disable
       AUDIT_ADDR: audit:8080
       SCREENING_PROVIDER: simulated # fictional test list; see the compliance README for yente
+      IDENTITY_ADDR: identity-auth:8080
+      PARTNER_ADAPTERS_ADDR: partner-adapters:8080
+      HTTP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8089:8081" # Connect over HTTP (the mobile app's KYC calls)
     restart: unless-stopped
 
   partner-adapters:
@@ -76,6 +86,7 @@ services:
     depends_on: {postgres: {condition: service_healthy}}
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/partner_adapters?sslmode=disable
+      COMPLIANCE_ADDR: compliance:8080 # KYC webhooks; off without SUMSUB_* credentials
     restart: unless-stopped
 
   wallet:

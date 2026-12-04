@@ -12,6 +12,7 @@ import (
 
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
+	"github.com/borderless/backend/services/compliance/internal/kyc"
 )
 
 // Server implements compliancev1.ComplianceServiceServer.
@@ -19,6 +20,8 @@ type Server struct {
 	compliancev1.UnimplementedComplianceServiceServer
 
 	Compliance *compliance.Service
+	// Kyc serves RecordKycReview and GetKycStatus.
+	Kyc *kyc.Service
 }
 
 // New returns a Server wrapping the given compliance.Service.

@@ -1,14 +1,16 @@
 // Command compliance runs the checks the transfer saga performs before
 // releasing funds — sanctions screening of the sender and beneficiary,
-// then the amount-threshold and velocity rules — and the sanctions/PEP
+// then the amount-threshold and velocity rules — the sanctions/PEP
 // screening service itself (onboarding, beneficiaries, the daily
-// re-screen and list freshness). See internal/compliance and
-// internal/screening for the domain logic and internal/server for the
-// gRPC surface.
+// re-screen and list freshness), and owns each user's
+// identity-verification (KYC) state. See internal/compliance,
+// internal/screening and internal/kyc for the domain logic and
+// internal/server for the gRPC surface.
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -16,6 +18,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,21 +30,30 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	"github.com/borderless/backend/libs/bearerauth"
 	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
 
 	auditv1 "github.com/borderless/backend/gen/go/audit/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
+	kycv1 "github.com/borderless/backend/gen/go/kyc/v1"
+	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	screeningv1 "github.com/borderless/backend/gen/go/screening/v1"
 	"github.com/borderless/backend/services/compliance/internal/clients"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
+	"github.com/borderless/backend/services/compliance/internal/kyc"
 	"github.com/borderless/backend/services/compliance/internal/postgres"
 	"github.com/borderless/backend/services/compliance/internal/screening"
 	"github.com/borderless/backend/services/compliance/internal/screening/simulated"
 	"github.com/borderless/backend/services/compliance/internal/screening/yente"
 	"github.com/borderless/backend/services/compliance/internal/server"
 )
+
+// maxUploadBytes bounds a mobile request: one KYC photo plus framing.
+const maxUploadBytes = kyc.MaxPhotoBytes + 1<<20
 
 func main() {
 	if err := run(); err != nil {
@@ -76,7 +88,10 @@ func run() error {
 		return nil // MIGRATE_ONLY: the migration Job's work is done
 	}
 
-	auditConn, err := grpc.NewClient(config.GetEnvOrDefault("AUDIT_ADDR", "audit:8080"), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	dial := func(addr string) (*grpc.ClientConn, error) {
+		return grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	}
+	auditConn, err := dial(config.GetEnvOrDefault("AUDIT_ADDR", "audit:8080"))
 	if err != nil {
 		return err
 	}
@@ -103,13 +118,60 @@ func run() error {
 		logger.Warn("sanctions list refresh and daily re-screen disabled (SCREENING_EVERY=0)")
 	}
 
-	store := postgres.NewStore(pool)
-	svc := compliance.New(store, uuid.NewString, time.Now)
-	svc.Parties = screeningSvc
+	// The KYC vendor, through partner-adapters. Connected lazily, so
+	// compliance still starts (and checks transfers) while it is down.
+	partnersConn, err := dial(config.GetEnvOrDefault("PARTNER_ADAPTERS_ADDR", "partner-adapters:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = partnersConn.Close() }()
 
-	grpcServer := grpc.NewServer()
-	compliancev1.RegisterComplianceServiceServer(grpcServer, server.New(svc))
+	kycPartner := config.GetEnvOrDefault("KYC_PARTNER_ID", "sumsub")
+	svc := compliance.New(postgres.NewStore(pool), uuid.NewString, time.Now)
+	svc.Parties = screeningSvc
+	kycSvc := &kyc.Service{
+		Store:     postgres.NewKycStore(pool),
+		Vendor:    clients.KycVendor{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn), PartnerID: kycPartner},
+		PartnerID: kycPartner,
+		NewID:     uuid.NewString,
+		Now:       time.Now,
+	}
+
+	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(maxUploadBytes))
+	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc})
 	screeningv1.RegisterScreeningServiceServer(grpcServer, &server.Screening{Svc: screeningSvc, Logger: logger})
+	kycServer := &server.KycServer{Svc: kycSvc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
+	kycv1.RegisterKycServiceServer(grpcServer, kycServer)
+
+	// The mobile-facing front: KycService only, never ComplianceService
+	// (ClearHold and RecordKycReview are internal), over Connect,
+	// authenticated by the user's bearer token, which identity-auth
+	// verifies on every request. Off unless IDENTITY_ADDR is set, so it can
+	// never run unauthenticated.
+	var httpServer *http.Server
+	if identityAddr := os.Getenv("IDENTITY_ADDR"); identityAddr != "" {
+		identityConn, err := dial(identityAddr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = identityConn.Close() }()
+		mux := http.NewServeMux()
+		mux.Handle("/"+kycv1.KycService_ServiceDesc.ServiceName+"/", connectbridge.Handler(
+			&kycv1.KycService_ServiceDesc, kycServer,
+			bearerauth.Interceptor(bearerauth.Identity{Client: identityv1.NewTokenIntrospectionServiceClient(identityConn)}), logger,
+			connectbridge.MaxBodyBytes(maxUploadBytes)))
+		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		httpServer = &http.Server{
+			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
+			Handler:           mux,
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       60 * time.Second, // a photo over a slow mobile link
+			WriteTimeout:      35 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+	} else {
+		logger.Info("mobile HTTP front disabled (IDENTITY_ADDR not set)")
+	}
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
@@ -124,14 +186,18 @@ func run() error {
 		return err
 	}
 
-	runErr := make(chan error, 1)
+	runErr := make(chan error, 2)
+	if httpServer != nil {
+		go func() {
+			logger.Info("starting connect http server", "addr", httpServer.Addr)
+			if err := httpServer.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+				runErr <- err
+			}
+		}()
+	}
 	go func() {
 		logger.Info("starting grpc server", "port", port)
-		if err := grpcServer.Serve(lis); err != nil {
-			runErr <- err
-			return
-		}
-		runErr <- nil
+		runErr <- grpcServer.Serve(lis)
 	}()
 
 	select {
@@ -141,6 +207,11 @@ func run() error {
 	}
 
 	logger.Info("shutting down")
+	if httpServer != nil {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = httpServer.Shutdown(shutdownCtx)
+	}
 	grpcServer.GracefulStop()
 	return nil
 }
