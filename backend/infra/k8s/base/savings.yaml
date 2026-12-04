@@ -17,6 +17,8 @@ spec:
           image: borderless/savings
           imagePullPolicy: IfNotPresent
           env:
+            # Turns on the bearer-authenticated mobile HTTP front (port 8081).
+            - { name: IDENTITY_ADDR, value: "identity-auth:8080" }
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/savings?sslmode=disable" }
             - { name: LEDGER_ADDR, value: "ledger:8080" }
             - { name: PARTNER_ADAPTERS_ADDR, value: "partner-adapters:8080" }
@@ -29,7 +31,8 @@ spec:
             # Never set this in staging or production.
             - { name: ALLOW_DEMO_USER, value: "true" }
           ports:
-            - { containerPort: 8080 }
+            - { containerPort: 8080, name: grpc }
+            - { containerPort: 8081, name: http }
           readinessProbe:
             grpc: { port: 8080 }
             initialDelaySeconds: 3
@@ -43,5 +46,5 @@ metadata:
 spec:
   selector: { app: savings }
   ports:
-    - port: 8080
-      targetPort: 8080
+    - { port: 8080, targetPort: 8080, name: grpc }
+    - { port: 8081, targetPort: 8081, name: http }

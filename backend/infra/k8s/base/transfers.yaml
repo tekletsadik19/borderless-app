@@ -17,11 +17,14 @@ spec:
           image: borderless/transfers
           imagePullPolicy: IfNotPresent
           env:
+            # Turns on the bearer-authenticated mobile HTTP front (port 8081).
+            - { name: IDENTITY_ADDR, value: "identity-auth:8080" }
             - { name: TEMPORAL_HOST_PORT, value: "temporal:7233" }
             # Transfers only pay the sender's saved recipients, resolved here.
             - { name: RECIPIENTS_ADDR, value: "recipients:8080" }
           ports:
-            - { containerPort: 8080 }
+            - { containerPort: 8080, name: grpc }
+            - { containerPort: 8081, name: http }
           # transfers serves the standard gRPC health protocol
           # (grpc.health.v1.Health, see main.go), not an HTTP /healthz
           # — kubelet's native gRPC probe support (k8s 1.24+) speaks it
@@ -39,5 +42,5 @@ metadata:
 spec:
   selector: { app: transfers }
   ports:
-    - port: 8080
-      targetPort: 8080
+    - { port: 8080, targetPort: 8080, name: grpc }
+    - { port: 8081, targetPort: 8081, name: http }

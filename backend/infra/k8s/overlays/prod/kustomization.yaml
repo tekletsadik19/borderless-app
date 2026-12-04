@@ -32,7 +32,26 @@ resources:
   - limit-range.yaml
   - environment.yaml
 
+components:
+  # The apps' single public entry point (#51).
+  - ../../components/api-gateway
+
 patches:
+  # The gateway uses this environment's Terraform-managed address,
+  # certificate and Cloud Armor policy (envs/prod/edge or security.tf).
+  - target: { kind: Gateway, name: api }
+    patch: |-
+      - op: replace
+        path: /spec/addresses/0/value
+        value: prod-api
+      - op: replace
+        path: /spec/listeners/0/tls/options/networking.gke.io~1pre-shared-certs
+        value: prod-api
+  - target: { kind: GCPBackendPolicy }
+    patch: |-
+      - op: replace
+        path: /spec/default/securityPolicy
+        value: prod-edge
   # Pod Security Admission: the namespace only admits pods meeting the
   # "restricted" profile, which the patches below make every pod meet.
   - target: { kind: Namespace, name: borderless }

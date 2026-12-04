@@ -1,0 +1,249 @@
+# The single public entry point for the mobile apps (#51): one Google
+# Cloud global external Application Load Balancer created by the GKE
+# Gateway controller, routing each app-facing Connect service by its path
+# prefix to that service's bearer-authenticated HTTP front (port 8081).
+# Anything not listed here — every internal API (ledger, reconciliation,
+# audit, token introspection, ...) — gets a 404 from the load balancer.
+#
+# Authentication stays in each service (libs/bearerauth): the gateway adds
+# TLS, Cloud Armor (WAF + rate limiting) and one hostname, not trust.
+#
+# Included by the staging and prod overlays, which patch in their own
+# address, certificate and Cloud Armor policy names (see
+# backend/infra/terraform/envs/*/security.tf). Not used in local dev: kind
+# has no GKE Gateway controller.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: api
+  namespace: borderless
+spec:
+  gatewayClassName: gke-l7-global-external-managed
+  addresses:
+    - type: NamedAddress
+      value: ENV-api # patched per overlay: the Terraform global address
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        options:
+          networking.gke.io/pre-shared-certs: ENV-api # patched per overlay: the managed certificate
+      allowedRoutes:
+        namespaces: { from: Same }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api
+  namespace: borderless
+spec:
+  parentRefs:
+    - name: api
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.identity.v1.IdentityService/ }
+      backendRefs:
+        - { name: identity-auth, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.wallet.v1.WalletService/ }
+      backendRefs:
+        - { name: wallet, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.savings.v1.SavingsService/ }
+      backendRefs:
+        - { name: savings, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.quotes.v1.QuotesService/ }
+      backendRefs:
+        - { name: quotes-fx, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.transfers.v1.TransfersService/ }
+      backendRefs:
+        - { name: transfers, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.recipients.v1.RecipientsService/ }
+      backendRefs:
+        - { name: recipients, port: 8081 }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: identity-auth-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: identity-auth }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: identity-auth-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: identity-auth }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: wallet-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: wallet }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: wallet-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: wallet }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: savings-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: savings }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: savings-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: savings }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: quotes-fx-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: quotes-fx }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: quotes-fx-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: quotes-fx }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: transfers-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: transfers }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: transfers-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: transfers }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: recipients-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: recipients }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: recipients-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: recipients }
+---
+# Lets Google's front ends and health checkers reach the app-facing HTTP
+# fronts, and nothing else. Needed in prod, where ingress is default-deny.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-load-balancer-to-public-fronts
+  namespace: borderless
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [identity-auth, wallet, savings, quotes-fx, transfers, recipients] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 35.191.0.0/16 }
+        - ipBlock: { cidr: 130.211.0.0/22 }
+      ports:
+        - { protocol: TCP, port: 8081 }
