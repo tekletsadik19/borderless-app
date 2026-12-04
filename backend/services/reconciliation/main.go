@@ -7,9 +7,11 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -30,6 +32,7 @@ import (
 	"github.com/borderless/backend/services/reconciliation/internal/clients"
 	"github.com/borderless/backend/services/reconciliation/internal/postgres"
 	"github.com/borderless/backend/services/reconciliation/internal/runner"
+	"github.com/borderless/backend/services/reconciliation/internal/safeguarding"
 	"github.com/borderless/backend/services/reconciliation/internal/server"
 )
 
@@ -107,10 +110,39 @@ func run() error {
 		logger.Warn("scheduled reconciliation disabled (RECON_EVERY=0)")
 	}
 
+	// Safeguarding: every hour, check yesterday per currency until a final
+	// result is in (the bank's camt.053 may arrive late), one replica at a time.
+	tolerance, err := strconv.ParseInt(config.GetEnvOrDefault("SAFEGUARDING_EXCESS_TOLERANCE_MINOR", "100000"), 10, 64)
+	if err != nil {
+		return fmt.Errorf("SAFEGUARDING_EXCESS_TOLERANCE_MINOR: %w", err)
+	}
+	sg := &safeguarding.Checker{
+		Required: clients.Owed{Ledger: ledgerv1.NewLedgerServiceClient(ledgerConn)},
+		Store:    store, Logger: logger, ExcessTolerance: tolerance,
+	}
+	if every > 0 {
+		currencies := splitList(config.GetEnvOrDefault("SAFEGUARDING_CURRENCIES", "EUR"))
+		go func() {
+			t := time.NewTicker(every)
+			defer t.Stop()
+			for {
+				if _, err := store.WithLock(ctx, "reconciliation:safeguarding", func(ctx context.Context) error { return sg.Daily(ctx, currencies) }); err != nil && ctx.Err() == nil {
+					logger.Error("safeguarding check failed to run", "error", err)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
+	}
+
 	grpcServer := grpc.NewServer()
 	reconciliationv1.RegisterReconciliationServiceServer(grpcServer, &server.Server{
 		Runner: r, Store: store, Logger: logger,
-		Audit: clients.Audit{Client: auditv1.NewAuditServiceClient(auditConn)},
+		Audit:        clients.Audit{Client: auditv1.NewAuditServiceClient(auditConn)},
+		Safeguarding: sg,
 	})
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
@@ -135,4 +167,14 @@ func run() error {
 	logger.Info("shutting down")
 	grpcServer.GracefulStop()
 	return nil
+}
+
+func splitList(v string) []string {
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

@@ -952,7 +952,7 @@ nonisolated extension Borderless_Identity_V1_LoginRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.credential {
           hadOneofValue = true
-          if case .pin(let m) = current {v = m}
+          if case .pin(let m) = current {v = m; self.credential = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -965,7 +965,7 @@ nonisolated extension Borderless_Identity_V1_LoginRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.credential {
           hadOneofValue = true
-          if case .biometric(let m) = current {v = m}
+          if case .biometric(let m) = current {v = m; self.credential = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

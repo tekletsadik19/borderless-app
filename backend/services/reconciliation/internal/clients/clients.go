@@ -100,3 +100,26 @@ var ledgerNamespace = uuid.MustParse("6ba7b811-9dad-11d1-80b4-00c04fd430c8")
 func PartnerOwnerID(partnerID string) string {
 	return uuid.NewSHA1(ledgerNamespace, []byte("borderless:partner:"+partnerID)).String()
 }
+
+// Owed implements safeguarding.Required from the ledger: the balances of
+// every customer wallet and in-flight account in a currency at endOfDay.
+// Savings are excluded: that money sits with the yield partner, not in
+// the safeguarding account, and is reported separately.
+type Owed struct{ Ledger ledgerv1.LedgerServiceClient }
+
+// Owed implements safeguarding.Required.
+func (o Owed) Owed(ctx context.Context, currency string, endOfDay time.Time) (int64, error) {
+	res, err := o.Ledger.SumBalances(ctx, &ledgerv1.SumBalancesRequest{
+		OwnerType: "user", AccountTypes: []string{"wallet", "suspense"}, AsOfUnix: endOfDay.Unix(),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("sum customer balances: %w", err)
+	}
+	var total int64
+	for _, t := range res.GetTotals() {
+		if t.GetCurrency() == currency {
+			total += t.GetBalanceMinorUnits()
+		}
+	}
+	return total, nil
+}

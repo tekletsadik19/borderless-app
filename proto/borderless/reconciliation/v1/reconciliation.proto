@@ -21,6 +21,70 @@ service ReconciliationService {
   // ResolveException records how a person resolved a break. Resolutions
   // are append-only; the break itself is never edited.
   rpc ResolveException(ResolveExceptionRequest) returns (ResolveExceptionResponse);
+
+  // IngestSafeguardingStatement stores a safeguarding bank's end-of-day
+  // statement (ISO 20022 camt.053) exactly as received and returns the
+  // closing balances it contains. Ingesting the same file twice is a no-op.
+  rpc IngestSafeguardingStatement(IngestSafeguardingStatementRequest) returns (IngestSafeguardingStatementResponse);
+  // RunSafeguardingCheck compares what is owed to customers at the end of
+  // a value date with the safeguarding account's closing balance.
+  rpc RunSafeguardingCheck(RunSafeguardingCheckRequest) returns (RunSafeguardingCheckResponse);
+}
+
+message SafeguardingBalance {
+  string account_iban = 1;
+  borderless.common.v1.Money closing_balance = 2;
+  string value_date = 3; // "YYYY-MM-DD"
+}
+
+message IngestSafeguardingStatementRequest {
+  bytes raw = 1;
+  // "application/xml" (camt.053).
+  string content_type = 2;
+}
+
+message IngestSafeguardingStatementResponse {
+  string statement_id = 1;
+  string sha256 = 2;
+  bool duplicate = 3;
+  repeated SafeguardingBalance balances = 4;
+}
+
+enum SafeguardingOutcome {
+  SAFEGUARDING_OUTCOME_UNSPECIFIED = 0;
+  // Bank balance covers what is owed, within tolerance.
+  SAFEGUARDING_OUTCOME_OK = 1;
+  // Bank balance is below what is owed: must be topped up the same day.
+  SAFEGUARDING_OUTCOME_SHORTFALL = 2;
+  // Bank balance exceeds what is owed by more than the tolerance: the firm's
+  // own money must not sit in the safeguarding account.
+  SAFEGUARDING_OUTCOME_EXCESS = 3;
+  // No statement for the value date (yet).
+  SAFEGUARDING_OUTCOME_NO_STATEMENT = 4;
+}
+
+message RunSafeguardingCheckRequest {
+  string value_date = 1; // "YYYY-MM-DD" (UTC)
+  string currency = 2;   // e.g. "EUR"
+}
+
+message SafeguardingCheck {
+  string check_id = 1;
+  string value_date = 2;
+  string currency = 3;
+  SafeguardingOutcome outcome = 4;
+  // What is owed to customers (user wallet and in-flight balances).
+  borderless.common.v1.Money required = 5;
+  // The safeguarding account's closing balance.
+  borderless.common.v1.Money held = 6;
+  // held - required.
+  borderless.common.v1.Money difference = 7;
+  string statement_id = 8;
+  int64 checked_at_unix = 9;
+}
+
+message RunSafeguardingCheckResponse {
+  SafeguardingCheck check = 1;
 }
 
 enum ItemStatus {

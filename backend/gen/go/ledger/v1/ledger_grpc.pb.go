@@ -23,6 +23,7 @@ const (
 	LedgerService_PostEntries_FullMethodName   = "/borderless.ledger.v1.LedgerService/PostEntries"
 	LedgerService_ListBalances_FullMethodName  = "/borderless.ledger.v1.LedgerService/ListBalances"
 	LedgerService_ListEntries_FullMethodName   = "/borderless.ledger.v1.LedgerService/ListEntries"
+	LedgerService_SumBalances_FullMethodName   = "/borderless.ledger.v1.LedgerService/SumBalances"
 )
 
 // LedgerServiceClient is the client API for LedgerService service.
@@ -52,6 +53,11 @@ type LedgerServiceClient interface {
 	// window, oldest first, paginated. Used by reconciliation to compare
 	// what we booked with what a partner reports. Read-only.
 	ListEntries(ctx context.Context, in *ListEntriesRequest, opts ...grpc.CallOption) (*ListEntriesResponse, error)
+	// SumBalances totals the balances of every account of one owner type,
+	// per currency and account type, counting only entries created before
+	// as_of_unix. Safeguarding uses it for what is owed to customers at the
+	// end of a day. Read-only.
+	SumBalances(ctx context.Context, in *SumBalancesRequest, opts ...grpc.CallOption) (*SumBalancesResponse, error)
 }
 
 type ledgerServiceClient struct {
@@ -102,6 +108,16 @@ func (c *ledgerServiceClient) ListEntries(ctx context.Context, in *ListEntriesRe
 	return out, nil
 }
 
+func (c *ledgerServiceClient) SumBalances(ctx context.Context, in *SumBalancesRequest, opts ...grpc.CallOption) (*SumBalancesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SumBalancesResponse)
+	err := c.cc.Invoke(ctx, LedgerService_SumBalances_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LedgerServiceServer is the server API for LedgerService service.
 // All implementations must embed UnimplementedLedgerServiceServer
 // for forward compatibility.
@@ -129,6 +145,11 @@ type LedgerServiceServer interface {
 	// window, oldest first, paginated. Used by reconciliation to compare
 	// what we booked with what a partner reports. Read-only.
 	ListEntries(context.Context, *ListEntriesRequest) (*ListEntriesResponse, error)
+	// SumBalances totals the balances of every account of one owner type,
+	// per currency and account type, counting only entries created before
+	// as_of_unix. Safeguarding uses it for what is owed to customers at the
+	// end of a day. Read-only.
+	SumBalances(context.Context, *SumBalancesRequest) (*SumBalancesResponse, error)
 	mustEmbedUnimplementedLedgerServiceServer()
 }
 
@@ -150,6 +171,9 @@ func (UnimplementedLedgerServiceServer) ListBalances(context.Context, *ListBalan
 }
 func (UnimplementedLedgerServiceServer) ListEntries(context.Context, *ListEntriesRequest) (*ListEntriesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListEntries not implemented")
+}
+func (UnimplementedLedgerServiceServer) SumBalances(context.Context, *SumBalancesRequest) (*SumBalancesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SumBalances not implemented")
 }
 func (UnimplementedLedgerServiceServer) mustEmbedUnimplementedLedgerServiceServer() {}
 func (UnimplementedLedgerServiceServer) testEmbeddedByValue()                       {}
@@ -244,6 +268,24 @@ func _LedgerService_ListEntries_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LedgerService_SumBalances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SumBalancesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LedgerServiceServer).SumBalances(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LedgerService_SumBalances_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LedgerServiceServer).SumBalances(ctx, req.(*SumBalancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LedgerService_ServiceDesc is the grpc.ServiceDesc for LedgerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +308,10 @@ var LedgerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListEntries",
 			Handler:    _LedgerService_ListEntries_Handler,
+		},
+		{
+			MethodName: "SumBalances",
+			Handler:    _LedgerService_SumBalances_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

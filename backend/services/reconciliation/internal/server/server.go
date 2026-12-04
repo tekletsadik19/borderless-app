@@ -21,6 +21,7 @@ import (
 	"github.com/borderless/backend/services/reconciliation/internal/postgres"
 	"github.com/borderless/backend/services/reconciliation/internal/recon"
 	"github.com/borderless/backend/services/reconciliation/internal/runner"
+	"github.com/borderless/backend/services/reconciliation/internal/safeguarding"
 )
 
 // Server implements reconciliationv1.ReconciliationServiceServer.
@@ -31,6 +32,8 @@ type Server struct {
 	// Audit must succeed for a staff action (ResolveException) to commit.
 	Audit  Auditor
 	Logger *slog.Logger
+	// Safeguarding runs the daily customer-funds check.
+	Safeguarding *safeguarding.Checker
 }
 
 var _ reconciliationv1.ReconciliationServiceServer = (*Server)(nil)
@@ -176,4 +179,67 @@ func money(m *recon.Money) *commonv1.Money {
 		return nil
 	}
 	return &commonv1.Money{MinorUnits: m.Minor, CurrencyCode: m.Currency}
+}
+
+// maxStatementBytes bounds an uploaded bank statement.
+const maxStatementBytes = 20 << 20
+
+// IngestSafeguardingStatement implements reconciliationv1.ReconciliationServiceServer.
+func (s *Server) IngestSafeguardingStatement(ctx context.Context, req *reconciliationv1.IngestSafeguardingStatementRequest) (*reconciliationv1.IngestSafeguardingStatementResponse, error) {
+	if len(req.GetRaw()) == 0 || len(req.GetRaw()) > maxStatementBytes {
+		return nil, status.Error(codes.InvalidArgument, "raw statement is required (up to 20 MiB)")
+	}
+	if ct := req.GetContentType(); ct != "application/xml" && ct != "text/xml" {
+		return nil, status.Error(codes.InvalidArgument, "only camt.053 XML (application/xml) is supported")
+	}
+	balances, err := safeguarding.ParseCamt053(req.GetRaw())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	id, digest, dup, err := s.Store.IngestStatement(ctx, req.GetRaw(), req.GetContentType(), balances)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "store statement: %v", err)
+	}
+	out := make([]*reconciliationv1.SafeguardingBalance, len(balances))
+	for i, b := range balances {
+		out[i] = &reconciliationv1.SafeguardingBalance{
+			AccountIban: b.IBAN, ValueDate: b.ValueDate.Format(time.DateOnly),
+			ClosingBalance: &commonv1.Money{CurrencyCode: b.Currency, MinorUnits: b.Minor},
+		}
+	}
+	return &reconciliationv1.IngestSafeguardingStatementResponse{StatementId: id, Sha256: digest, Duplicate: dup, Balances: out}, nil
+}
+
+var safeguardingOutcomes = map[safeguarding.Outcome]reconciliationv1.SafeguardingOutcome{
+	safeguarding.OK:          reconciliationv1.SafeguardingOutcome_SAFEGUARDING_OUTCOME_OK,
+	safeguarding.Shortfall:   reconciliationv1.SafeguardingOutcome_SAFEGUARDING_OUTCOME_SHORTFALL,
+	safeguarding.Excess:      reconciliationv1.SafeguardingOutcome_SAFEGUARDING_OUTCOME_EXCESS,
+	safeguarding.NoStatement: reconciliationv1.SafeguardingOutcome_SAFEGUARDING_OUTCOME_NO_STATEMENT,
+}
+
+// RunSafeguardingCheck implements reconciliationv1.ReconciliationServiceServer.
+func (s *Server) RunSafeguardingCheck(ctx context.Context, req *reconciliationv1.RunSafeguardingCheckRequest) (*reconciliationv1.RunSafeguardingCheckResponse, error) {
+	day, err := time.Parse(time.DateOnly, req.GetValueDate())
+	if err != nil || req.GetCurrency() == "" {
+		return nil, status.Error(codes.InvalidArgument, "value_date (YYYY-MM-DD) and currency are required")
+	}
+	if s.Safeguarding == nil {
+		return nil, status.Error(codes.Unimplemented, "safeguarding is not configured")
+	}
+	r, err := s.Safeguarding.Check(ctx, day, req.GetCurrency())
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "safeguarding check: %v", err)
+	}
+	c := &reconciliationv1.SafeguardingCheck{
+		CheckId: r.ID, ValueDate: r.ValueDate.Format(time.DateOnly), Currency: r.Currency,
+		Outcome:       safeguardingOutcomes[r.Outcome],
+		Required:      &commonv1.Money{CurrencyCode: r.Currency, MinorUnits: r.Required},
+		StatementId:   r.StatementID,
+		CheckedAtUnix: r.CheckedAt.Unix(),
+	}
+	if r.Held != nil {
+		c.Held = &commonv1.Money{CurrencyCode: r.Currency, MinorUnits: *r.Held}
+		c.Difference = &commonv1.Money{CurrencyCode: r.Currency, MinorUnits: *r.Held - r.Required}
+	}
+	return &reconciliationv1.RunSafeguardingCheckResponse{Check: c}, nil
 }
