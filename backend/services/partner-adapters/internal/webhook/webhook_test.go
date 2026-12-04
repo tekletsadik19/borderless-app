@@ -121,7 +121,7 @@ func sign(body string, newHash func() hash.Hash) string {
 }
 
 func (hs *harness) post(body, digest, alg string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/webhooks/sumsub", strings.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/webhooks/sumsub", strings.NewReader(body))
 	if digest != "" {
 		req.Header.Set("X-Payload-Digest", digest)
 	}
@@ -254,7 +254,7 @@ func TestWebhook_FailuresAskForARetry(t *testing.T) {
 func TestWebhook_OnlyPOST(t *testing.T) {
 	hs := newHarness()
 	rec := httptest.NewRecorder()
-	hs.h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/webhooks/sumsub", nil))
+	hs.h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/webhooks/sumsub", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("GET: %d", rec.Code)
 	}

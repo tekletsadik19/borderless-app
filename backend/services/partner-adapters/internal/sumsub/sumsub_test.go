@@ -79,7 +79,7 @@ func newTestClient(t *testing.T, replies map[string]func(http.ResponseWriter, *h
 	srv := httptest.NewServer(fake)
 	t.Cleanup(srv.Close)
 	now := time.Unix(1_700_000_000, 0)
-	c, err := New(Config{BaseURL: srv.URL, AppToken: "sbx:app-token", SecretKey: "secret", LevelName: "basic-kyc-level"}, srv.Client(), func() time.Time { return now })
+	c, err := New(Config{BaseURL: srv.URL, AppToken: "sbx:app-token", SecretKey: "secret", LevelName: "basic-kyc-level"}, srv.Client(), func() time.Time { return now }) // #nosec G101 -- test credentials
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,10 +279,13 @@ func TestMapReview(t *testing.T) {
 }
 
 func TestAlpha3(t *testing.T) {
-	for in, want := range map[string]string{"NL": "NLD", "de": "DEU", " gb ": "GBR", "ET": "ETH", "CH": "CHE"} {
+	for in, want := range map[string]string{"NL": "NLD", "de": "DEU", "gb": "GBR", "ET": "ETH", "CH": "CHE"} {
 		if got, ok := Alpha3(in); !ok || got != want {
 			t.Errorf("Alpha3(%q) = %q, %v", in, got, ok)
 		}
+	}
+	if got, ok := Alpha3(" gb "); !ok || got != "GBR" {
+		t.Errorf("surrounding whitespace is not ignored: %q, %v", got, ok)
 	}
 	if _, ok := Alpha3("XX"); ok {
 		t.Error("Alpha3(XX) found")

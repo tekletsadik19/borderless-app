@@ -26,14 +26,17 @@ func newKyc(store *fakeStore, records *fakeKycRecords) *KycAdapter {
 	return &KycAdapter{PartnerID: "sumsub", Registry: store, Records: records, Latency: fastLatency, NoBaselineFailures: true}
 }
 
-func TestSimulatedAnswer_MatchesTheIOSStub(t *testing.T) {
+func TestAnswer_MatchesTheIOSStub(t *testing.T) {
 	for name, want := range map[string]adapters.ReviewStatus{
-		"Tesfaye": adapters.ReviewApproved, "Review": adapters.ReviewOnHold, " reject ": adapters.ReviewRejected,
+		"Tesfaye": adapters.ReviewApproved, "Review": adapters.ReviewOnHold, "reject": adapters.ReviewRejected,
 		"RETRY": adapters.ReviewRetry, "": adapters.ReviewApproved,
 	} {
-		if got := SimulatedAnswer(name); got != want {
-			t.Errorf("SimulatedAnswer(%q) = %s, want %s", name, got, want)
+		if got := Answer(name); got != want {
+			t.Errorf("Answer(%q) = %s, want %s", name, got, want)
 		}
+	}
+	if got := Answer("  Reject\t"); got != adapters.ReviewRejected {
+		t.Errorf("surrounding whitespace is not ignored: %s", got)
 	}
 }
 

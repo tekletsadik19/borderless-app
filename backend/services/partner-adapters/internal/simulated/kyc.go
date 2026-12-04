@@ -29,11 +29,11 @@ var ErrUnknownApplicant = errors.New("simulated: unknown applicant")
 // is decided once, from the applicant's last name, when it is created.
 const simulatedApplicantPrefix = "sim-"
 
-// SimulatedAnswer is the review the simulated vendor gives an applicant
+// Answer is the review the simulated vendor gives an applicant
 // once submitted, chosen by last name the same way the iOS StubKycClient
 // does: "Review" goes on hold, "Reject" is rejected for good, "Retry" may
 // try again, anyone else is approved.
-func SimulatedAnswer(lastName string) adapters.ReviewStatus {
+func Answer(lastName string) adapters.ReviewStatus {
 	switch strings.ToLower(strings.TrimSpace(lastName)) {
 	case "review":
 		return adapters.ReviewOnHold
@@ -112,7 +112,7 @@ func (a *KycAdapter) CreateApplicant(ctx context.Context, req adapters.Applicant
 	if err := a.resolve(ctx, req.UserID); err != nil {
 		return adapters.Applicant{}, err
 	}
-	answer := strings.ToLower(strings.ReplaceAll(string(SimulatedAnswer(req.LastName)), "_", ""))
+	answer := strings.ToLower(strings.ReplaceAll(string(Answer(req.LastName)), "_", ""))
 	return adapters.Applicant{ApplicantID: fmt.Sprintf("%s%s-%s", simulatedApplicantPrefix, answer, uuid.NewString()), Simulated: true}, nil
 }
 
