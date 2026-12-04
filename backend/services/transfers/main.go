@@ -56,8 +56,17 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	temporalHost := config.GetEnvOrDefault("TEMPORAL_HOST_PORT", "localhost:7233")
-	temporalClient, err := client.Dial(client.Options{HostPort: temporalHost})
+	temporalOpts, err := temporalOptions(temporalEnv{
+		HostPort:  os.Getenv("TEMPORAL_HOST_PORT"),
+		Namespace: os.Getenv("TEMPORAL_NAMESPACE"),
+		APIKey:    os.Getenv("TEMPORAL_API_KEY"),
+		CertFile:  os.Getenv("TEMPORAL_TLS_CERT_FILE"),
+		KeyFile:   os.Getenv("TEMPORAL_TLS_KEY_FILE"),
+	})
+	if err != nil {
+		return err
+	}
+	temporalClient, err := client.Dial(temporalOpts)
 	if err != nil {
 		return err
 	}

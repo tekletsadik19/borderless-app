@@ -18,6 +18,26 @@ const HoldPollInterval = 30 * time.Second
 // poll interval above.
 const HoldMaxWait = 12 * time.Hour
 
+// payoutOptions keep retrying a payout through transient errors (partner
+// API timeouts, network blips) for up to two hours. The call is idempotent
+// on its key, so a retry can never pay twice; giving up early instead
+// would refund the sender while the partner may already have paid. A
+// business refusal is non-retryable and still fails at once.
+var payoutOptions = workflow.ActivityOptions{
+	StartToCloseTimeout:    30 * time.Second,
+	ScheduleToCloseTimeout: 2 * time.Hour,
+	RetryPolicy:            &temporal.RetryPolicy{InitialInterval: time.Second, BackoffCoefficient: 2, MaximumInterval: time.Minute},
+}
+
+// compensationOptions keep the reversal and the release retrying for a day:
+// stopping after a few seconds would leave the sender's money stuck in
+// flight (the ledger's stale-hold check would then page someone).
+var compensationOptions = workflow.ActivityOptions{
+	StartToCloseTimeout:    30 * time.Second,
+	ScheduleToCloseTimeout: 24 * time.Hour,
+	RetryPolicy:            &temporal.RetryPolicy{InitialInterval: time.Second, BackoffCoefficient: 2, MaximumInterval: time.Minute},
+}
+
 // errCancelRequested unwinds a wait when the sender cancels during it.
 var errCancelRequested = errors.New("the sender cancelled the transfer")
 
@@ -178,7 +198,7 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	payoutStarted = true
 	advance(StatusPayoutPending, "Sending to your recipient")
 	var payout PartnerResult
-	if err := workflow.ExecuteActivity(ctx, a.InitiatePayout, input, quote).Get(ctx, &payout); err != nil {
+	if err := workflow.ExecuteActivity(workflow.WithActivityOptions(ctx, payoutOptions), a.InitiatePayout, input, quote).Get(ctx, &payout); err != nil {
 		return fail(err, "", "")
 	}
 
@@ -250,6 +270,9 @@ func runCompensation(ctx workflow.Context, input Input, quote Quote, state State
 
 	var a *Activities
 	var compensationErr error
+	// Giving money back must not give up on a short outage: these steps are
+	// idempotent, so they retry for as long as compensationOptions allows.
+	ctx = workflow.WithActivityOptions(ctx, compensationOptions)
 
 	if ledgerPayInPosted {
 		if err := workflow.ExecuteActivity(ctx, a.PostReversalLedgerEntry, input, quote).Get(ctx, nil); err != nil {
