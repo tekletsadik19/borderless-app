@@ -30,6 +30,12 @@ service LedgerService {
   // window, oldest first, paginated. Used by reconciliation to compare
   // what we booked with what a partner reports. Read-only.
   rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+
+  // SumBalances totals the balances of every account of one owner type,
+  // per currency and account type, counting only entries created before
+  // as_of_unix. Safeguarding uses it for what is owed to customers at the
+  // end of a day. Read-only.
+  rpc SumBalances(SumBalancesRequest) returns (SumBalancesResponse);
 }
 
 enum Direction {
@@ -127,4 +133,24 @@ message LedgerEntryRecord {
 message ListEntriesResponse {
   repeated LedgerEntryRecord entries = 1;
   string next_page_token = 2;
+}
+
+message SumBalancesRequest {
+  // "user", "partner" or "internal".
+  string owner_type = 1;
+  // Only these account types; empty means all.
+  repeated string account_types = 2;
+  int64 as_of_unix = 3;
+}
+
+message BalanceTotal {
+  string currency = 1;
+  string account_type = 2;
+  // Sum of credits minus debits across the accounts.
+  int64 balance_minor_units = 3;
+  int64 account_count = 4;
+}
+
+message SumBalancesResponse {
+  repeated BalanceTotal totals = 1;
 }

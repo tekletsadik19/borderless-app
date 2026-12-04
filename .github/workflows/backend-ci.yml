@@ -98,7 +98,7 @@ jobs:
           for service in compliance identity-auth ledger partner-adapters quotes-fx savings wallet recipients; do
             (cd "services/${service}" && go test -race -count=1 ./internal/postgres/)
           done
-          (cd services/reconciliation && go test -race -count=1 ./internal/runner/)
+          (cd services/reconciliation && go test -race -count=1 ./internal/runner/ ./internal/postgres/)
           (cd services/audit && go test -race -count=1 ./internal/postgres/ ./internal/checks/ ./internal/server/)
 
   # A migration that has merged may already have run against a real

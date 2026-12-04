@@ -26,9 +26,11 @@ type Server struct {
 	Entries EntryLister
 }
 
-// EntryLister lists one account's posted entries (postgres.Repository).
+// EntryLister lists one account's posted entries and sums balances
+// (postgres.Repository): the ledger's read-only reporting queries.
 type EntryLister interface {
 	ListEntries(ctx context.Context, f postgres.EntryFilter) ([]postgres.EntryRecord, string, error)
+	SumBalances(ctx context.Context, ownerType string, accountTypes []string, asOf time.Time) ([]postgres.BalanceTotal, error)
 }
 
 // New returns a Server wrapping the given Ledger.
@@ -164,4 +166,23 @@ func (s *Server) ListEntries(ctx context.Context, req *ledgerv1.ListEntriesReque
 		}
 	}
 	return &ledgerv1.ListEntriesResponse{Entries: out, NextPageToken: next}, nil
+}
+
+// SumBalances implements ledgerv1.LedgerServiceServer.
+func (s *Server) SumBalances(ctx context.Context, req *ledgerv1.SumBalancesRequest) (*ledgerv1.SumBalancesResponse, error) {
+	if s.Entries == nil {
+		return nil, status.Error(codes.Unimplemented, "SumBalances is not configured")
+	}
+	if req.GetOwnerType() == "" || req.GetAsOfUnix() <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "owner_type and as_of_unix are required")
+	}
+	totals, err := s.Entries.SumBalances(ctx, req.GetOwnerType(), req.GetAccountTypes(), time.Unix(req.GetAsOfUnix(), 0).UTC())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "sum balances: %v", err)
+	}
+	out := make([]*ledgerv1.BalanceTotal, len(totals))
+	for i, t := range totals {
+		out[i] = &ledgerv1.BalanceTotal{Currency: t.Currency, AccountType: t.AccountType, BalanceMinorUnits: t.Balance, AccountCount: t.AccountCount}
+	}
+	return &ledgerv1.SumBalancesResponse{Totals: out}, nil
 }

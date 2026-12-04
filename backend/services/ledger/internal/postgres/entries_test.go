@@ -74,3 +74,56 @@ func TestRepository_ListEntries_PagesOneAccountsWindowOldestFirst(t *testing.T) 
 		t.Fatal("bad token accepted")
 	}
 }
+
+func TestRepository_SumBalances_PerCurrencyAndTypeAsOf(t *testing.T) {
+	pool := testPool(t)
+	repo := NewRepository(pool)
+	ctx := context.Background()
+	// A unique owner type is not possible (constrained), so measure the change.
+	before, err := repo.SumBalances(ctx, "user", []string{"wallet"}, time.Now().UTC().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := map[string]int64{}
+	for _, b := range before {
+		base[b.Currency] = b.Balance
+	}
+
+	wallet, err := repo.EnsureAccount(ctx, ledger.Account{ID: uuid.NewString(), OwnerType: "user", OwnerID: uuid.NewString(), Currency: "EUR", AccountType: "wallet"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bank, err := repo.EnsureAccount(ctx, ledger.Account{ID: uuid.NewString(), OwnerType: "internal", OwnerID: uuid.NewString(), Currency: "EUR", AccountType: "settlement"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx := uuid.NewString()
+	if err := repo.PostEntries(ctx, []ledger.Entry{
+		{ID: uuid.NewString(), TransactionID: tx, AccountID: bank, AmountMinorUnits: 12_345, Currency: "EUR", Direction: ledger.Debit, IdempotencyKey: tx + ":d"},
+		{ID: uuid.NewString(), TransactionID: tx, AccountID: wallet, AmountMinorUnits: 12_345, Currency: "EUR", Direction: ledger.Credit, IdempotencyKey: tx + ":c"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	after, err := repo.SumBalances(ctx, "user", []string{"wallet"}, time.Now().UTC().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range after {
+		if b.Currency == "EUR" && b.AccountType == "wallet" && b.Balance-base["EUR"] != 12_345 {
+			t.Fatalf("EUR wallets grew by %d, want 12345", b.Balance-base["EUR"])
+		}
+		if b.AccountType != "wallet" {
+			t.Fatalf("filter ignored: %+v", b)
+		}
+	}
+	past, err := repo.SumBalances(ctx, "user", []string{"wallet"}, time.Now().UTC().Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range past {
+		if b.Currency == "EUR" && b.Balance != base["EUR"] && b.Balance-base["EUR"] == 12_345 {
+			t.Fatal("as_of ignored: a future entry counted in the past")
+		}
+	}
+}

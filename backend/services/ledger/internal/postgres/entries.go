@@ -90,3 +90,38 @@ func decodeCursor(token string) (time.Time, string, error) {
 	}
 	return t, id, nil
 }
+
+// BalanceTotal is the summed balance of one owner type's accounts of one
+// type in one currency.
+type BalanceTotal struct {
+	Currency     string
+	AccountType  string
+	Balance      int64 // credits minus debits
+	AccountCount int64
+}
+
+// SumBalances totals every account of ownerType (only accountTypes, or all
+// when empty) per currency and account type, counting entries created
+// before asOf. Accounts with no entries yet count as zero.
+func (r *Repository) SumBalances(ctx context.Context, ownerType string, accountTypes []string, asOf time.Time) ([]BalanceTotal, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT a.currency, a.account_type,
+		       COALESCE(SUM(CASE e.direction WHEN 'credit' THEN e.amount_minor_units ELSE -e.amount_minor_units END), 0),
+		       count(DISTINCT a.id)
+		FROM accounts a
+		LEFT JOIN ledger_entries e ON e.account_id = a.id AND e.created_at < $3
+		WHERE a.owner_type = $1 AND (cardinality($2::text[]) = 0 OR a.account_type = ANY($2))
+		GROUP BY a.currency, a.account_type
+		ORDER BY a.currency, a.account_type`, ownerType, accountTypes, asOf)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: sum balances: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (BalanceTotal, error) {
+		var b BalanceTotal
+		return b, row.Scan(&b.Currency, &b.AccountType, &b.Balance, &b.AccountCount)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("postgres: sum balances: %w", err)
+	}
+	return out, nil
+}

@@ -22,6 +22,66 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SafeguardingOutcome int32
+
+const (
+	SafeguardingOutcome_SAFEGUARDING_OUTCOME_UNSPECIFIED SafeguardingOutcome = 0
+	// Bank balance covers what is owed, within tolerance.
+	SafeguardingOutcome_SAFEGUARDING_OUTCOME_OK SafeguardingOutcome = 1
+	// Bank balance is below what is owed: must be topped up the same day.
+	SafeguardingOutcome_SAFEGUARDING_OUTCOME_SHORTFALL SafeguardingOutcome = 2
+	// Bank balance exceeds what is owed by more than the tolerance: the firm's
+	// own money must not sit in the safeguarding account.
+	SafeguardingOutcome_SAFEGUARDING_OUTCOME_EXCESS SafeguardingOutcome = 3
+	// No statement for the value date (yet).
+	SafeguardingOutcome_SAFEGUARDING_OUTCOME_NO_STATEMENT SafeguardingOutcome = 4
+)
+
+// Enum value maps for SafeguardingOutcome.
+var (
+	SafeguardingOutcome_name = map[int32]string{
+		0: "SAFEGUARDING_OUTCOME_UNSPECIFIED",
+		1: "SAFEGUARDING_OUTCOME_OK",
+		2: "SAFEGUARDING_OUTCOME_SHORTFALL",
+		3: "SAFEGUARDING_OUTCOME_EXCESS",
+		4: "SAFEGUARDING_OUTCOME_NO_STATEMENT",
+	}
+	SafeguardingOutcome_value = map[string]int32{
+		"SAFEGUARDING_OUTCOME_UNSPECIFIED":  0,
+		"SAFEGUARDING_OUTCOME_OK":           1,
+		"SAFEGUARDING_OUTCOME_SHORTFALL":    2,
+		"SAFEGUARDING_OUTCOME_EXCESS":       3,
+		"SAFEGUARDING_OUTCOME_NO_STATEMENT": 4,
+	}
+)
+
+func (x SafeguardingOutcome) Enum() *SafeguardingOutcome {
+	p := new(SafeguardingOutcome)
+	*p = x
+	return p
+}
+
+func (x SafeguardingOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SafeguardingOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[0].Descriptor()
+}
+
+func (SafeguardingOutcome) Type() protoreflect.EnumType {
+	return &file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[0]
+}
+
+func (x SafeguardingOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SafeguardingOutcome.Descriptor instead.
+func (SafeguardingOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{0}
+}
+
 type ItemStatus int32
 
 const (
@@ -61,11 +121,11 @@ func (x ItemStatus) String() string {
 }
 
 func (ItemStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[0].Descriptor()
+	return file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[1].Descriptor()
 }
 
 func (ItemStatus) Type() protoreflect.EnumType {
-	return &file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[0]
+	return &file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[1]
 }
 
 func (x ItemStatus) Number() protoreflect.EnumNumber {
@@ -74,7 +134,7 @@ func (x ItemStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ItemStatus.Descriptor instead.
 func (ItemStatus) EnumDescriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{0}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{1}
 }
 
 type BreakReason int32
@@ -124,11 +184,11 @@ func (x BreakReason) String() string {
 }
 
 func (BreakReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[1].Descriptor()
+	return file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[2].Descriptor()
 }
 
 func (BreakReason) Type() protoreflect.EnumType {
-	return &file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[1]
+	return &file_borderless_reconciliation_v1_reconciliation_proto_enumTypes[2]
 }
 
 func (x BreakReason) Number() protoreflect.EnumNumber {
@@ -137,7 +197,395 @@ func (x BreakReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BreakReason.Descriptor instead.
 func (BreakReason) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{2}
+}
+
+type SafeguardingBalance struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	AccountIban    string                 `protobuf:"bytes,1,opt,name=account_iban,json=accountIban,proto3" json:"account_iban,omitempty"`
+	ClosingBalance *v1.Money              `protobuf:"bytes,2,opt,name=closing_balance,json=closingBalance,proto3" json:"closing_balance,omitempty"`
+	ValueDate      string                 `protobuf:"bytes,3,opt,name=value_date,json=valueDate,proto3" json:"value_date,omitempty"` // "YYYY-MM-DD"
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SafeguardingBalance) Reset() {
+	*x = SafeguardingBalance{}
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SafeguardingBalance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SafeguardingBalance) ProtoMessage() {}
+
+func (x *SafeguardingBalance) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SafeguardingBalance.ProtoReflect.Descriptor instead.
+func (*SafeguardingBalance) Descriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *SafeguardingBalance) GetAccountIban() string {
+	if x != nil {
+		return x.AccountIban
+	}
+	return ""
+}
+
+func (x *SafeguardingBalance) GetClosingBalance() *v1.Money {
+	if x != nil {
+		return x.ClosingBalance
+	}
+	return nil
+}
+
+func (x *SafeguardingBalance) GetValueDate() string {
+	if x != nil {
+		return x.ValueDate
+	}
+	return ""
+}
+
+type IngestSafeguardingStatementRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Raw   []byte                 `protobuf:"bytes,1,opt,name=raw,proto3" json:"raw,omitempty"`
+	// "application/xml" (camt.053).
+	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestSafeguardingStatementRequest) Reset() {
+	*x = IngestSafeguardingStatementRequest{}
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestSafeguardingStatementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestSafeguardingStatementRequest) ProtoMessage() {}
+
+func (x *IngestSafeguardingStatementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestSafeguardingStatementRequest.ProtoReflect.Descriptor instead.
+func (*IngestSafeguardingStatementRequest) Descriptor() ([]byte, []int) {
 	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *IngestSafeguardingStatementRequest) GetRaw() []byte {
+	if x != nil {
+		return x.Raw
+	}
+	return nil
+}
+
+func (x *IngestSafeguardingStatementRequest) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+type IngestSafeguardingStatementResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StatementId   string                 `protobuf:"bytes,1,opt,name=statement_id,json=statementId,proto3" json:"statement_id,omitempty"`
+	Sha256        string                 `protobuf:"bytes,2,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Duplicate     bool                   `protobuf:"varint,3,opt,name=duplicate,proto3" json:"duplicate,omitempty"`
+	Balances      []*SafeguardingBalance `protobuf:"bytes,4,rep,name=balances,proto3" json:"balances,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestSafeguardingStatementResponse) Reset() {
+	*x = IngestSafeguardingStatementResponse{}
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestSafeguardingStatementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestSafeguardingStatementResponse) ProtoMessage() {}
+
+func (x *IngestSafeguardingStatementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestSafeguardingStatementResponse.ProtoReflect.Descriptor instead.
+func (*IngestSafeguardingStatementResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *IngestSafeguardingStatementResponse) GetStatementId() string {
+	if x != nil {
+		return x.StatementId
+	}
+	return ""
+}
+
+func (x *IngestSafeguardingStatementResponse) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *IngestSafeguardingStatementResponse) GetDuplicate() bool {
+	if x != nil {
+		return x.Duplicate
+	}
+	return false
+}
+
+func (x *IngestSafeguardingStatementResponse) GetBalances() []*SafeguardingBalance {
+	if x != nil {
+		return x.Balances
+	}
+	return nil
+}
+
+type RunSafeguardingCheckRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ValueDate     string                 `protobuf:"bytes,1,opt,name=value_date,json=valueDate,proto3" json:"value_date,omitempty"` // "YYYY-MM-DD" (UTC)
+	Currency      string                 `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`                    // e.g. "EUR"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunSafeguardingCheckRequest) Reset() {
+	*x = RunSafeguardingCheckRequest{}
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunSafeguardingCheckRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunSafeguardingCheckRequest) ProtoMessage() {}
+
+func (x *RunSafeguardingCheckRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunSafeguardingCheckRequest.ProtoReflect.Descriptor instead.
+func (*RunSafeguardingCheckRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *RunSafeguardingCheckRequest) GetValueDate() string {
+	if x != nil {
+		return x.ValueDate
+	}
+	return ""
+}
+
+func (x *RunSafeguardingCheckRequest) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+type SafeguardingCheck struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CheckId   string                 `protobuf:"bytes,1,opt,name=check_id,json=checkId,proto3" json:"check_id,omitempty"`
+	ValueDate string                 `protobuf:"bytes,2,opt,name=value_date,json=valueDate,proto3" json:"value_date,omitempty"`
+	Currency  string                 `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
+	Outcome   SafeguardingOutcome    `protobuf:"varint,4,opt,name=outcome,proto3,enum=borderless.reconciliation.v1.SafeguardingOutcome" json:"outcome,omitempty"`
+	// What is owed to customers (user wallet and in-flight balances).
+	Required *v1.Money `protobuf:"bytes,5,opt,name=required,proto3" json:"required,omitempty"`
+	// The safeguarding account's closing balance.
+	Held *v1.Money `protobuf:"bytes,6,opt,name=held,proto3" json:"held,omitempty"`
+	// held - required.
+	Difference    *v1.Money `protobuf:"bytes,7,opt,name=difference,proto3" json:"difference,omitempty"`
+	StatementId   string    `protobuf:"bytes,8,opt,name=statement_id,json=statementId,proto3" json:"statement_id,omitempty"`
+	CheckedAtUnix int64     `protobuf:"varint,9,opt,name=checked_at_unix,json=checkedAtUnix,proto3" json:"checked_at_unix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SafeguardingCheck) Reset() {
+	*x = SafeguardingCheck{}
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SafeguardingCheck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SafeguardingCheck) ProtoMessage() {}
+
+func (x *SafeguardingCheck) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SafeguardingCheck.ProtoReflect.Descriptor instead.
+func (*SafeguardingCheck) Descriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SafeguardingCheck) GetCheckId() string {
+	if x != nil {
+		return x.CheckId
+	}
+	return ""
+}
+
+func (x *SafeguardingCheck) GetValueDate() string {
+	if x != nil {
+		return x.ValueDate
+	}
+	return ""
+}
+
+func (x *SafeguardingCheck) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *SafeguardingCheck) GetOutcome() SafeguardingOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return SafeguardingOutcome_SAFEGUARDING_OUTCOME_UNSPECIFIED
+}
+
+func (x *SafeguardingCheck) GetRequired() *v1.Money {
+	if x != nil {
+		return x.Required
+	}
+	return nil
+}
+
+func (x *SafeguardingCheck) GetHeld() *v1.Money {
+	if x != nil {
+		return x.Held
+	}
+	return nil
+}
+
+func (x *SafeguardingCheck) GetDifference() *v1.Money {
+	if x != nil {
+		return x.Difference
+	}
+	return nil
+}
+
+func (x *SafeguardingCheck) GetStatementId() string {
+	if x != nil {
+		return x.StatementId
+	}
+	return ""
+}
+
+func (x *SafeguardingCheck) GetCheckedAtUnix() int64 {
+	if x != nil {
+		return x.CheckedAtUnix
+	}
+	return 0
+}
+
+type RunSafeguardingCheckResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Check         *SafeguardingCheck     `protobuf:"bytes,1,opt,name=check,proto3" json:"check,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunSafeguardingCheckResponse) Reset() {
+	*x = RunSafeguardingCheckResponse{}
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunSafeguardingCheckResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunSafeguardingCheckResponse) ProtoMessage() {}
+
+func (x *RunSafeguardingCheckResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunSafeguardingCheckResponse.ProtoReflect.Descriptor instead.
+func (*RunSafeguardingCheckResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *RunSafeguardingCheckResponse) GetCheck() *SafeguardingCheck {
+	if x != nil {
+		return x.Check
+	}
+	return nil
 }
 
 type Item struct {
@@ -162,7 +610,7 @@ type Item struct {
 
 func (x *Item) Reset() {
 	*x = Item{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[0]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -174,7 +622,7 @@ func (x *Item) String() string {
 func (*Item) ProtoMessage() {}
 
 func (x *Item) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[0]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -187,7 +635,7 @@ func (x *Item) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Item.ProtoReflect.Descriptor instead.
 func (*Item) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{0}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Item) GetItemId() string {
@@ -300,7 +748,7 @@ type Run struct {
 
 func (x *Run) Reset() {
 	*x = Run{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[1]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -312,7 +760,7 @@ func (x *Run) String() string {
 func (*Run) ProtoMessage() {}
 
 func (x *Run) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[1]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -325,7 +773,7 @@ func (x *Run) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Run.ProtoReflect.Descriptor instead.
 func (*Run) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{1}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Run) GetRunId() string {
@@ -408,7 +856,7 @@ type RunReconciliationRequest struct {
 
 func (x *RunReconciliationRequest) Reset() {
 	*x = RunReconciliationRequest{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[2]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -420,7 +868,7 @@ func (x *RunReconciliationRequest) String() string {
 func (*RunReconciliationRequest) ProtoMessage() {}
 
 func (x *RunReconciliationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[2]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -433,7 +881,7 @@ func (x *RunReconciliationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunReconciliationRequest.ProtoReflect.Descriptor instead.
 func (*RunReconciliationRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{2}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RunReconciliationRequest) GetPartnerId() string {
@@ -459,7 +907,7 @@ type RunReconciliationResponse struct {
 
 func (x *RunReconciliationResponse) Reset() {
 	*x = RunReconciliationResponse{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[3]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -471,7 +919,7 @@ func (x *RunReconciliationResponse) String() string {
 func (*RunReconciliationResponse) ProtoMessage() {}
 
 func (x *RunReconciliationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[3]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -484,7 +932,7 @@ func (x *RunReconciliationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunReconciliationResponse.ProtoReflect.Descriptor instead.
 func (*RunReconciliationResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{3}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RunReconciliationResponse) GetRun() *Run {
@@ -503,7 +951,7 @@ type GetRunRequest struct {
 
 func (x *GetRunRequest) Reset() {
 	*x = GetRunRequest{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +963,7 @@ func (x *GetRunRequest) String() string {
 func (*GetRunRequest) ProtoMessage() {}
 
 func (x *GetRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +976,7 @@ func (x *GetRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunRequest.ProtoReflect.Descriptor instead.
 func (*GetRunRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{4}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetRunRequest) GetRunId() string {
@@ -548,7 +996,7 @@ type GetRunResponse struct {
 
 func (x *GetRunResponse) Reset() {
 	*x = GetRunResponse{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[5]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +1008,7 @@ func (x *GetRunResponse) String() string {
 func (*GetRunResponse) ProtoMessage() {}
 
 func (x *GetRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[5]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,7 +1021,7 @@ func (x *GetRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunResponse.ProtoReflect.Descriptor instead.
 func (*GetRunResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{5}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetRunResponse) GetRun() *Run {
@@ -599,7 +1047,7 @@ type ListExceptionsRequest struct {
 
 func (x *ListExceptionsRequest) Reset() {
 	*x = ListExceptionsRequest{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[6]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -611,7 +1059,7 @@ func (x *ListExceptionsRequest) String() string {
 func (*ListExceptionsRequest) ProtoMessage() {}
 
 func (x *ListExceptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[6]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,7 +1072,7 @@ func (x *ListExceptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExceptionsRequest.ProtoReflect.Descriptor instead.
 func (*ListExceptionsRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{6}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListExceptionsRequest) GetPartnerId() string {
@@ -643,7 +1091,7 @@ type ListExceptionsResponse struct {
 
 func (x *ListExceptionsResponse) Reset() {
 	*x = ListExceptionsResponse{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[7]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +1103,7 @@ func (x *ListExceptionsResponse) String() string {
 func (*ListExceptionsResponse) ProtoMessage() {}
 
 func (x *ListExceptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[7]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +1116,7 @@ func (x *ListExceptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExceptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListExceptionsResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{7}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListExceptionsResponse) GetItems() []*Item {
@@ -691,7 +1139,7 @@ type ResolveExceptionRequest struct {
 
 func (x *ResolveExceptionRequest) Reset() {
 	*x = ResolveExceptionRequest{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[8]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -703,7 +1151,7 @@ func (x *ResolveExceptionRequest) String() string {
 func (*ResolveExceptionRequest) ProtoMessage() {}
 
 func (x *ResolveExceptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[8]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -716,7 +1164,7 @@ func (x *ResolveExceptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveExceptionRequest.ProtoReflect.Descriptor instead.
 func (*ResolveExceptionRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{8}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ResolveExceptionRequest) GetItemId() string {
@@ -748,7 +1196,7 @@ type ResolveExceptionResponse struct {
 
 func (x *ResolveExceptionResponse) Reset() {
 	*x = ResolveExceptionResponse{}
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[9]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -760,7 +1208,7 @@ func (x *ResolveExceptionResponse) String() string {
 func (*ResolveExceptionResponse) ProtoMessage() {}
 
 func (x *ResolveExceptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[9]
+	mi := &file_borderless_reconciliation_v1_reconciliation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -773,14 +1221,46 @@ func (x *ResolveExceptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveExceptionResponse.ProtoReflect.Descriptor instead.
 func (*ResolveExceptionResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{9}
+	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{15}
 }
 
 var File_borderless_reconciliation_v1_reconciliation_proto protoreflect.FileDescriptor
 
 const file_borderless_reconciliation_v1_reconciliation_proto_rawDesc = "" +
 	"\n" +
-	"1borderless/reconciliation/v1/reconciliation.proto\x12\x1cborderless.reconciliation.v1\x1a borderless/common/v1/money.proto\"\xcc\x04\n" +
+	"1borderless/reconciliation/v1/reconciliation.proto\x12\x1cborderless.reconciliation.v1\x1a borderless/common/v1/money.proto\"\x9d\x01\n" +
+	"\x13SafeguardingBalance\x12!\n" +
+	"\faccount_iban\x18\x01 \x01(\tR\vaccountIban\x12D\n" +
+	"\x0fclosing_balance\x18\x02 \x01(\v2\x1b.borderless.common.v1.MoneyR\x0eclosingBalance\x12\x1d\n" +
+	"\n" +
+	"value_date\x18\x03 \x01(\tR\tvalueDate\"Y\n" +
+	"\"IngestSafeguardingStatementRequest\x12\x10\n" +
+	"\x03raw\x18\x01 \x01(\fR\x03raw\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\"\xcd\x01\n" +
+	"#IngestSafeguardingStatementResponse\x12!\n" +
+	"\fstatement_id\x18\x01 \x01(\tR\vstatementId\x12\x16\n" +
+	"\x06sha256\x18\x02 \x01(\tR\x06sha256\x12\x1c\n" +
+	"\tduplicate\x18\x03 \x01(\bR\tduplicate\x12M\n" +
+	"\bbalances\x18\x04 \x03(\v21.borderless.reconciliation.v1.SafeguardingBalanceR\bbalances\"X\n" +
+	"\x1bRunSafeguardingCheckRequest\x12\x1d\n" +
+	"\n" +
+	"value_date\x18\x01 \x01(\tR\tvalueDate\x12\x1a\n" +
+	"\bcurrency\x18\x02 \x01(\tR\bcurrency\"\xa8\x03\n" +
+	"\x11SafeguardingCheck\x12\x19\n" +
+	"\bcheck_id\x18\x01 \x01(\tR\acheckId\x12\x1d\n" +
+	"\n" +
+	"value_date\x18\x02 \x01(\tR\tvalueDate\x12\x1a\n" +
+	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12K\n" +
+	"\aoutcome\x18\x04 \x01(\x0e21.borderless.reconciliation.v1.SafeguardingOutcomeR\aoutcome\x127\n" +
+	"\brequired\x18\x05 \x01(\v2\x1b.borderless.common.v1.MoneyR\brequired\x12/\n" +
+	"\x04held\x18\x06 \x01(\v2\x1b.borderless.common.v1.MoneyR\x04held\x12;\n" +
+	"\n" +
+	"difference\x18\a \x01(\v2\x1b.borderless.common.v1.MoneyR\n" +
+	"difference\x12!\n" +
+	"\fstatement_id\x18\b \x01(\tR\vstatementId\x12&\n" +
+	"\x0fchecked_at_unix\x18\t \x01(\x03R\rcheckedAtUnix\"e\n" +
+	"\x1cRunSafeguardingCheckResponse\x12E\n" +
+	"\x05check\x18\x01 \x01(\v2/.borderless.reconciliation.v1.SafeguardingCheckR\x05check\"\xcc\x04\n" +
 	"\x04Item\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1d\n" +
@@ -836,7 +1316,13 @@ const file_borderless_reconciliation_v1_reconciliation_proto_rawDesc = "" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x14\n" +
 	"\x05actor\x18\x02 \x01(\tR\x05actor\x12\x12\n" +
 	"\x04note\x18\x03 \x01(\tR\x04note\"\x1a\n" +
-	"\x18ResolveExceptionResponse*r\n" +
+	"\x18ResolveExceptionResponse*\xc4\x01\n" +
+	"\x13SafeguardingOutcome\x12$\n" +
+	" SAFEGUARDING_OUTCOME_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17SAFEGUARDING_OUTCOME_OK\x10\x01\x12\"\n" +
+	"\x1eSAFEGUARDING_OUTCOME_SHORTFALL\x10\x02\x12\x1f\n" +
+	"\x1bSAFEGUARDING_OUTCOME_EXCESS\x10\x03\x12%\n" +
+	"!SAFEGUARDING_OUTCOME_NO_STATEMENT\x10\x04*r\n" +
 	"\n" +
 	"ItemStatus\x12\x1b\n" +
 	"\x17ITEM_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -849,12 +1335,14 @@ const file_borderless_reconciliation_v1_reconciliation_proto_rawDesc = "" +
 	"\x1dBREAK_REASON_NOT_ON_STATEMENT\x10\x02\x12\x1b\n" +
 	"\x17BREAK_REASON_NOT_BOOKED\x10\x03\x12(\n" +
 	"$BREAK_REASON_UNEXPECTED_ON_STATEMENT\x10\x04\x12'\n" +
-	"#BREAK_REASON_DUPLICATE_ON_STATEMENT\x10\x052\x84\x04\n" +
+	"#BREAK_REASON_DUPLICATE_ON_STATEMENT\x10\x052\xb9\x06\n" +
 	"\x15ReconciliationService\x12\x84\x01\n" +
 	"\x11RunReconciliation\x126.borderless.reconciliation.v1.RunReconciliationRequest\x1a7.borderless.reconciliation.v1.RunReconciliationResponse\x12c\n" +
 	"\x06GetRun\x12+.borderless.reconciliation.v1.GetRunRequest\x1a,.borderless.reconciliation.v1.GetRunResponse\x12{\n" +
 	"\x0eListExceptions\x123.borderless.reconciliation.v1.ListExceptionsRequest\x1a4.borderless.reconciliation.v1.ListExceptionsResponse\x12\x81\x01\n" +
-	"\x10ResolveException\x125.borderless.reconciliation.v1.ResolveExceptionRequest\x1a6.borderless.reconciliation.v1.ResolveExceptionResponseB\x92\x02\n" +
+	"\x10ResolveException\x125.borderless.reconciliation.v1.ResolveExceptionRequest\x1a6.borderless.reconciliation.v1.ResolveExceptionResponse\x12\xa2\x01\n" +
+	"\x1bIngestSafeguardingStatement\x12@.borderless.reconciliation.v1.IngestSafeguardingStatementRequest\x1aA.borderless.reconciliation.v1.IngestSafeguardingStatementResponse\x12\x8d\x01\n" +
+	"\x14RunSafeguardingCheck\x129.borderless.reconciliation.v1.RunSafeguardingCheckRequest\x1a:.borderless.reconciliation.v1.RunSafeguardingCheckResponseB\x92\x02\n" +
 	" com.borderless.reconciliation.v1B\x13ReconciliationProtoP\x01ZGgithub.com/borderless/backend/gen/go/reconciliation/v1;reconciliationv1\xa2\x02\x03BRX\xaa\x02\x1cBorderless.Reconciliation.V1\xca\x02\x1cBorderless\\Reconciliation\\V1\xe2\x02(Borderless\\Reconciliation\\V1\\GPBMetadata\xea\x02\x1eBorderless::Reconciliation::V1b\x06proto3"
 
 var (
@@ -869,46 +1357,64 @@ func file_borderless_reconciliation_v1_reconciliation_proto_rawDescGZIP() []byte
 	return file_borderless_reconciliation_v1_reconciliation_proto_rawDescData
 }
 
-var file_borderless_reconciliation_v1_reconciliation_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_borderless_reconciliation_v1_reconciliation_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_borderless_reconciliation_v1_reconciliation_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_borderless_reconciliation_v1_reconciliation_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_borderless_reconciliation_v1_reconciliation_proto_goTypes = []any{
-	(ItemStatus)(0),                   // 0: borderless.reconciliation.v1.ItemStatus
-	(BreakReason)(0),                  // 1: borderless.reconciliation.v1.BreakReason
-	(*Item)(nil),                      // 2: borderless.reconciliation.v1.Item
-	(*Run)(nil),                       // 3: borderless.reconciliation.v1.Run
-	(*RunReconciliationRequest)(nil),  // 4: borderless.reconciliation.v1.RunReconciliationRequest
-	(*RunReconciliationResponse)(nil), // 5: borderless.reconciliation.v1.RunReconciliationResponse
-	(*GetRunRequest)(nil),             // 6: borderless.reconciliation.v1.GetRunRequest
-	(*GetRunResponse)(nil),            // 7: borderless.reconciliation.v1.GetRunResponse
-	(*ListExceptionsRequest)(nil),     // 8: borderless.reconciliation.v1.ListExceptionsRequest
-	(*ListExceptionsResponse)(nil),    // 9: borderless.reconciliation.v1.ListExceptionsResponse
-	(*ResolveExceptionRequest)(nil),   // 10: borderless.reconciliation.v1.ResolveExceptionRequest
-	(*ResolveExceptionResponse)(nil),  // 11: borderless.reconciliation.v1.ResolveExceptionResponse
-	(*v1.Money)(nil),                  // 12: borderless.common.v1.Money
+	(SafeguardingOutcome)(0),                    // 0: borderless.reconciliation.v1.SafeguardingOutcome
+	(ItemStatus)(0),                             // 1: borderless.reconciliation.v1.ItemStatus
+	(BreakReason)(0),                            // 2: borderless.reconciliation.v1.BreakReason
+	(*SafeguardingBalance)(nil),                 // 3: borderless.reconciliation.v1.SafeguardingBalance
+	(*IngestSafeguardingStatementRequest)(nil),  // 4: borderless.reconciliation.v1.IngestSafeguardingStatementRequest
+	(*IngestSafeguardingStatementResponse)(nil), // 5: borderless.reconciliation.v1.IngestSafeguardingStatementResponse
+	(*RunSafeguardingCheckRequest)(nil),         // 6: borderless.reconciliation.v1.RunSafeguardingCheckRequest
+	(*SafeguardingCheck)(nil),                   // 7: borderless.reconciliation.v1.SafeguardingCheck
+	(*RunSafeguardingCheckResponse)(nil),        // 8: borderless.reconciliation.v1.RunSafeguardingCheckResponse
+	(*Item)(nil),                                // 9: borderless.reconciliation.v1.Item
+	(*Run)(nil),                                 // 10: borderless.reconciliation.v1.Run
+	(*RunReconciliationRequest)(nil),            // 11: borderless.reconciliation.v1.RunReconciliationRequest
+	(*RunReconciliationResponse)(nil),           // 12: borderless.reconciliation.v1.RunReconciliationResponse
+	(*GetRunRequest)(nil),                       // 13: borderless.reconciliation.v1.GetRunRequest
+	(*GetRunResponse)(nil),                      // 14: borderless.reconciliation.v1.GetRunResponse
+	(*ListExceptionsRequest)(nil),               // 15: borderless.reconciliation.v1.ListExceptionsRequest
+	(*ListExceptionsResponse)(nil),              // 16: borderless.reconciliation.v1.ListExceptionsResponse
+	(*ResolveExceptionRequest)(nil),             // 17: borderless.reconciliation.v1.ResolveExceptionRequest
+	(*ResolveExceptionResponse)(nil),            // 18: borderless.reconciliation.v1.ResolveExceptionResponse
+	(*v1.Money)(nil),                            // 19: borderless.common.v1.Money
 }
 var file_borderless_reconciliation_v1_reconciliation_proto_depIdxs = []int32{
-	0,  // 0: borderless.reconciliation.v1.Item.status:type_name -> borderless.reconciliation.v1.ItemStatus
-	1,  // 1: borderless.reconciliation.v1.Item.break_reason:type_name -> borderless.reconciliation.v1.BreakReason
-	12, // 2: borderless.reconciliation.v1.Item.statement_amount:type_name -> borderless.common.v1.Money
-	12, // 3: borderless.reconciliation.v1.Item.instructed_amount:type_name -> borderless.common.v1.Money
-	12, // 4: borderless.reconciliation.v1.Item.booked_amount:type_name -> borderless.common.v1.Money
-	3,  // 5: borderless.reconciliation.v1.RunReconciliationResponse.run:type_name -> borderless.reconciliation.v1.Run
-	3,  // 6: borderless.reconciliation.v1.GetRunResponse.run:type_name -> borderless.reconciliation.v1.Run
-	2,  // 7: borderless.reconciliation.v1.GetRunResponse.items:type_name -> borderless.reconciliation.v1.Item
-	2,  // 8: borderless.reconciliation.v1.ListExceptionsResponse.items:type_name -> borderless.reconciliation.v1.Item
-	4,  // 9: borderless.reconciliation.v1.ReconciliationService.RunReconciliation:input_type -> borderless.reconciliation.v1.RunReconciliationRequest
-	6,  // 10: borderless.reconciliation.v1.ReconciliationService.GetRun:input_type -> borderless.reconciliation.v1.GetRunRequest
-	8,  // 11: borderless.reconciliation.v1.ReconciliationService.ListExceptions:input_type -> borderless.reconciliation.v1.ListExceptionsRequest
-	10, // 12: borderless.reconciliation.v1.ReconciliationService.ResolveException:input_type -> borderless.reconciliation.v1.ResolveExceptionRequest
-	5,  // 13: borderless.reconciliation.v1.ReconciliationService.RunReconciliation:output_type -> borderless.reconciliation.v1.RunReconciliationResponse
-	7,  // 14: borderless.reconciliation.v1.ReconciliationService.GetRun:output_type -> borderless.reconciliation.v1.GetRunResponse
-	9,  // 15: borderless.reconciliation.v1.ReconciliationService.ListExceptions:output_type -> borderless.reconciliation.v1.ListExceptionsResponse
-	11, // 16: borderless.reconciliation.v1.ReconciliationService.ResolveException:output_type -> borderless.reconciliation.v1.ResolveExceptionResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	19, // 0: borderless.reconciliation.v1.SafeguardingBalance.closing_balance:type_name -> borderless.common.v1.Money
+	3,  // 1: borderless.reconciliation.v1.IngestSafeguardingStatementResponse.balances:type_name -> borderless.reconciliation.v1.SafeguardingBalance
+	0,  // 2: borderless.reconciliation.v1.SafeguardingCheck.outcome:type_name -> borderless.reconciliation.v1.SafeguardingOutcome
+	19, // 3: borderless.reconciliation.v1.SafeguardingCheck.required:type_name -> borderless.common.v1.Money
+	19, // 4: borderless.reconciliation.v1.SafeguardingCheck.held:type_name -> borderless.common.v1.Money
+	19, // 5: borderless.reconciliation.v1.SafeguardingCheck.difference:type_name -> borderless.common.v1.Money
+	7,  // 6: borderless.reconciliation.v1.RunSafeguardingCheckResponse.check:type_name -> borderless.reconciliation.v1.SafeguardingCheck
+	1,  // 7: borderless.reconciliation.v1.Item.status:type_name -> borderless.reconciliation.v1.ItemStatus
+	2,  // 8: borderless.reconciliation.v1.Item.break_reason:type_name -> borderless.reconciliation.v1.BreakReason
+	19, // 9: borderless.reconciliation.v1.Item.statement_amount:type_name -> borderless.common.v1.Money
+	19, // 10: borderless.reconciliation.v1.Item.instructed_amount:type_name -> borderless.common.v1.Money
+	19, // 11: borderless.reconciliation.v1.Item.booked_amount:type_name -> borderless.common.v1.Money
+	10, // 12: borderless.reconciliation.v1.RunReconciliationResponse.run:type_name -> borderless.reconciliation.v1.Run
+	10, // 13: borderless.reconciliation.v1.GetRunResponse.run:type_name -> borderless.reconciliation.v1.Run
+	9,  // 14: borderless.reconciliation.v1.GetRunResponse.items:type_name -> borderless.reconciliation.v1.Item
+	9,  // 15: borderless.reconciliation.v1.ListExceptionsResponse.items:type_name -> borderless.reconciliation.v1.Item
+	11, // 16: borderless.reconciliation.v1.ReconciliationService.RunReconciliation:input_type -> borderless.reconciliation.v1.RunReconciliationRequest
+	13, // 17: borderless.reconciliation.v1.ReconciliationService.GetRun:input_type -> borderless.reconciliation.v1.GetRunRequest
+	15, // 18: borderless.reconciliation.v1.ReconciliationService.ListExceptions:input_type -> borderless.reconciliation.v1.ListExceptionsRequest
+	17, // 19: borderless.reconciliation.v1.ReconciliationService.ResolveException:input_type -> borderless.reconciliation.v1.ResolveExceptionRequest
+	4,  // 20: borderless.reconciliation.v1.ReconciliationService.IngestSafeguardingStatement:input_type -> borderless.reconciliation.v1.IngestSafeguardingStatementRequest
+	6,  // 21: borderless.reconciliation.v1.ReconciliationService.RunSafeguardingCheck:input_type -> borderless.reconciliation.v1.RunSafeguardingCheckRequest
+	12, // 22: borderless.reconciliation.v1.ReconciliationService.RunReconciliation:output_type -> borderless.reconciliation.v1.RunReconciliationResponse
+	14, // 23: borderless.reconciliation.v1.ReconciliationService.GetRun:output_type -> borderless.reconciliation.v1.GetRunResponse
+	16, // 24: borderless.reconciliation.v1.ReconciliationService.ListExceptions:output_type -> borderless.reconciliation.v1.ListExceptionsResponse
+	18, // 25: borderless.reconciliation.v1.ReconciliationService.ResolveException:output_type -> borderless.reconciliation.v1.ResolveExceptionResponse
+	5,  // 26: borderless.reconciliation.v1.ReconciliationService.IngestSafeguardingStatement:output_type -> borderless.reconciliation.v1.IngestSafeguardingStatementResponse
+	8,  // 27: borderless.reconciliation.v1.ReconciliationService.RunSafeguardingCheck:output_type -> borderless.reconciliation.v1.RunSafeguardingCheckResponse
+	22, // [22:28] is the sub-list for method output_type
+	16, // [16:22] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_borderless_reconciliation_v1_reconciliation_proto_init() }
@@ -921,8 +1427,8 @@ func file_borderless_reconciliation_v1_reconciliation_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_reconciliation_v1_reconciliation_proto_rawDesc), len(file_borderless_reconciliation_v1_reconciliation_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   10,
+			NumEnums:      3,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

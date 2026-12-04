@@ -19,10 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReconciliationService_RunReconciliation_FullMethodName = "/borderless.reconciliation.v1.ReconciliationService/RunReconciliation"
-	ReconciliationService_GetRun_FullMethodName            = "/borderless.reconciliation.v1.ReconciliationService/GetRun"
-	ReconciliationService_ListExceptions_FullMethodName    = "/borderless.reconciliation.v1.ReconciliationService/ListExceptions"
-	ReconciliationService_ResolveException_FullMethodName  = "/borderless.reconciliation.v1.ReconciliationService/ResolveException"
+	ReconciliationService_RunReconciliation_FullMethodName           = "/borderless.reconciliation.v1.ReconciliationService/RunReconciliation"
+	ReconciliationService_GetRun_FullMethodName                      = "/borderless.reconciliation.v1.ReconciliationService/GetRun"
+	ReconciliationService_ListExceptions_FullMethodName              = "/borderless.reconciliation.v1.ReconciliationService/ListExceptions"
+	ReconciliationService_ResolveException_FullMethodName            = "/borderless.reconciliation.v1.ReconciliationService/ResolveException"
+	ReconciliationService_IngestSafeguardingStatement_FullMethodName = "/borderless.reconciliation.v1.ReconciliationService/IngestSafeguardingStatement"
+	ReconciliationService_RunSafeguardingCheck_FullMethodName        = "/borderless.reconciliation.v1.ReconciliationService/RunSafeguardingCheck"
 )
 
 // ReconciliationServiceClient is the client API for ReconciliationService service.
@@ -44,6 +46,13 @@ type ReconciliationServiceClient interface {
 	// ResolveException records how a person resolved a break. Resolutions
 	// are append-only; the break itself is never edited.
 	ResolveException(ctx context.Context, in *ResolveExceptionRequest, opts ...grpc.CallOption) (*ResolveExceptionResponse, error)
+	// IngestSafeguardingStatement stores a safeguarding bank's end-of-day
+	// statement (ISO 20022 camt.053) exactly as received and returns the
+	// closing balances it contains. Ingesting the same file twice is a no-op.
+	IngestSafeguardingStatement(ctx context.Context, in *IngestSafeguardingStatementRequest, opts ...grpc.CallOption) (*IngestSafeguardingStatementResponse, error)
+	// RunSafeguardingCheck compares what is owed to customers at the end of
+	// a value date with the safeguarding account's closing balance.
+	RunSafeguardingCheck(ctx context.Context, in *RunSafeguardingCheckRequest, opts ...grpc.CallOption) (*RunSafeguardingCheckResponse, error)
 }
 
 type reconciliationServiceClient struct {
@@ -94,6 +103,26 @@ func (c *reconciliationServiceClient) ResolveException(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *reconciliationServiceClient) IngestSafeguardingStatement(ctx context.Context, in *IngestSafeguardingStatementRequest, opts ...grpc.CallOption) (*IngestSafeguardingStatementResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IngestSafeguardingStatementResponse)
+	err := c.cc.Invoke(ctx, ReconciliationService_IngestSafeguardingStatement_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reconciliationServiceClient) RunSafeguardingCheck(ctx context.Context, in *RunSafeguardingCheckRequest, opts ...grpc.CallOption) (*RunSafeguardingCheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RunSafeguardingCheckResponse)
+	err := c.cc.Invoke(ctx, ReconciliationService_RunSafeguardingCheck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReconciliationServiceServer is the server API for ReconciliationService service.
 // All implementations must embed UnimplementedReconciliationServiceServer
 // for forward compatibility.
@@ -113,6 +142,13 @@ type ReconciliationServiceServer interface {
 	// ResolveException records how a person resolved a break. Resolutions
 	// are append-only; the break itself is never edited.
 	ResolveException(context.Context, *ResolveExceptionRequest) (*ResolveExceptionResponse, error)
+	// IngestSafeguardingStatement stores a safeguarding bank's end-of-day
+	// statement (ISO 20022 camt.053) exactly as received and returns the
+	// closing balances it contains. Ingesting the same file twice is a no-op.
+	IngestSafeguardingStatement(context.Context, *IngestSafeguardingStatementRequest) (*IngestSafeguardingStatementResponse, error)
+	// RunSafeguardingCheck compares what is owed to customers at the end of
+	// a value date with the safeguarding account's closing balance.
+	RunSafeguardingCheck(context.Context, *RunSafeguardingCheckRequest) (*RunSafeguardingCheckResponse, error)
 	mustEmbedUnimplementedReconciliationServiceServer()
 }
 
@@ -134,6 +170,12 @@ func (UnimplementedReconciliationServiceServer) ListExceptions(context.Context, 
 }
 func (UnimplementedReconciliationServiceServer) ResolveException(context.Context, *ResolveExceptionRequest) (*ResolveExceptionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveException not implemented")
+}
+func (UnimplementedReconciliationServiceServer) IngestSafeguardingStatement(context.Context, *IngestSafeguardingStatementRequest) (*IngestSafeguardingStatementResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IngestSafeguardingStatement not implemented")
+}
+func (UnimplementedReconciliationServiceServer) RunSafeguardingCheck(context.Context, *RunSafeguardingCheckRequest) (*RunSafeguardingCheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RunSafeguardingCheck not implemented")
 }
 func (UnimplementedReconciliationServiceServer) mustEmbedUnimplementedReconciliationServiceServer() {}
 func (UnimplementedReconciliationServiceServer) testEmbeddedByValue()                               {}
@@ -228,6 +270,42 @@ func _ReconciliationService_ResolveException_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReconciliationService_IngestSafeguardingStatement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IngestSafeguardingStatementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReconciliationServiceServer).IngestSafeguardingStatement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReconciliationService_IngestSafeguardingStatement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReconciliationServiceServer).IngestSafeguardingStatement(ctx, req.(*IngestSafeguardingStatementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReconciliationService_RunSafeguardingCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RunSafeguardingCheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReconciliationServiceServer).RunSafeguardingCheck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReconciliationService_RunSafeguardingCheck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReconciliationServiceServer).RunSafeguardingCheck(ctx, req.(*RunSafeguardingCheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReconciliationService_ServiceDesc is the grpc.ServiceDesc for ReconciliationService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -250,6 +328,14 @@ var ReconciliationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveException",
 			Handler:    _ReconciliationService_ResolveException_Handler,
+		},
+		{
+			MethodName: "IngestSafeguardingStatement",
+			Handler:    _ReconciliationService_IngestSafeguardingStatement_Handler,
+		},
+		{
+			MethodName: "RunSafeguardingCheck",
+			Handler:    _ReconciliationService_RunSafeguardingCheck_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

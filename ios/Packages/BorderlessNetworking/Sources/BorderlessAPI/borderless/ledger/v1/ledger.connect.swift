@@ -40,6 +40,13 @@ public protocol Borderless_Ledger_V1_LedgerServiceClientInterface: Sendable {
     /// what we booked with what a partner reports. Read-only.
     @available(iOS 13, *)
     func `listEntries`(request: Borderless_Ledger_V1_ListEntriesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Ledger_V1_ListEntriesResponse>
+
+    /// SumBalances totals the balances of every account of one owner type,
+    /// per currency and account type, counting only entries created before
+    /// as_of_unix. Safeguarding uses it for what is owed to customers at the
+    /// end of a day. Read-only.
+    @available(iOS 13, *)
+    func `sumBalances`(request: Borderless_Ledger_V1_SumBalancesRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Ledger_V1_SumBalancesResponse>
 }
 
 /// Concrete implementation of `Borderless_Ledger_V1_LedgerServiceClientInterface`.
@@ -70,12 +77,18 @@ public final class Borderless_Ledger_V1_LedgerServiceClient: Borderless_Ledger_V
         return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/ListEntries", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `sumBalances`(request: Borderless_Ledger_V1_SumBalancesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Ledger_V1_SumBalancesResponse> {
+        return await self.client.unary(path: "/borderless.ledger.v1.LedgerService/SumBalances", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let ensureAccount = Connect.MethodSpec(name: "EnsureAccount", service: "borderless.ledger.v1.LedgerService", type: .unary)
             public static let postEntries = Connect.MethodSpec(name: "PostEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
             public static let listBalances = Connect.MethodSpec(name: "ListBalances", service: "borderless.ledger.v1.LedgerService", type: .unary)
             public static let listEntries = Connect.MethodSpec(name: "ListEntries", service: "borderless.ledger.v1.LedgerService", type: .unary)
+            public static let sumBalances = Connect.MethodSpec(name: "SumBalances", service: "borderless.ledger.v1.LedgerService", type: .unary)
         }
     }
 }
