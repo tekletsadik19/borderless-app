@@ -1,0 +1,25 @@
+# gitleaks configuration: the secret scan run by pre-commit
+# (.pre-commit-config.yaml) and CI (.github/workflows/secret-scan.yml).
+#
+# Gitleaks' default rules. The only allow-listed value is the throwaway
+# Postgres that CI's service container and local dev use: user
+# `postgres`, password `postgres` or none at all (CI runs it with
+# POSTGRES_HOST_AUTH_METHOD=trust, see .github/workflows/backend-ci.yml),
+# on localhost or the dev `postgres` host. It protects nothing outside a
+# CI runner or a laptop; GitGuardian flagged it on PR #46, and this is
+# the same exception .gitguardian.yaml makes.
+#
+# Nothing else is allow-listed. A finding is fixed by removing the
+# secret from the code and rotating it, never by adding to this file.
+
+title = "borderless"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway CI / local-dev Postgres (postgres:postgres or trust auth, on localhost or the dev postgres host)"
+regexTarget = "line"
+regexes = [
+  '''postgres(?:ql)?://postgres(?::postgres)?@(?:localhost|127\.0\.0\.1|postgres)(?::\d+)?/''',
+]
