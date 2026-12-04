@@ -180,4 +180,3 @@ func (c countingOwed) Owed(context.Context, string, time.Time) (int64, error) {
 	*c.n++
 	return c.v, nil
 }
-
