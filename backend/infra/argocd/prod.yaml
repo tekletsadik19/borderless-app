@@ -10,7 +10,7 @@
 # PR naming digests staging already ran, never a fresh build.
 ---
 # The External Secrets Operator, which syncs Secret Manager into the
-# Kubernetes Secrets the services read (overlays/prod/secrets.yaml).
+# Kubernetes Secrets the services read (overlays/prod/external-secrets.yaml).
 # Pinned to a chart version and to the image digest of that release.
 # Its own service account gets no Google permissions: every SecretStore
 # authenticates as the workload it serves.

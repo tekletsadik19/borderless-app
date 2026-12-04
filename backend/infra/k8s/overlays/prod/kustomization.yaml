@@ -3,7 +3,7 @@
 # never kubectl edit.
 #
 # Same shape as overlays/staging, plus what production adds:
-#   secrets.yaml          per-workload service accounts (Workload Identity)
+#   external-secrets.yaml          per-workload service accounts (Workload Identity)
 #                         and ExternalSecrets syncing them from Secret Manager
 #   migrations.yaml       the staging migration Jobs, as Sync wave -1 hooks
 #                         running as their own <service>-migrate identity
@@ -26,7 +26,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-  - secrets.yaml
+  - external-secrets.yaml
   - migrations.yaml
   - network-policies.yaml
   - limit-range.yaml
@@ -228,6 +228,21 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: reconciliation-db, key: url } }
+  - target: { kind: Deployment, name: audit }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: audit }
+      spec:
+        template:
+          spec:
+            serviceAccountName: audit
+            containers:
+              - name: audit
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: audit-db, key: url } }
   # AUTH_ENV=development is removed: production never runs with logged
   # OTPs, simulated attestation or an ephemeral key. identity-auth
   # therefore refuses to start until real SMS/attestation vendors exist

@@ -38,6 +38,7 @@ locals {
     "wallet",
     "recipients",
     "reconciliation",
+    "audit",
   ]
 
   # Deployed services without a database of their own.

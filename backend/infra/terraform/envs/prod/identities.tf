@@ -12,7 +12,7 @@
 #                           credentials that change its schema.
 #
 # The External Secrets Operator reads each secret *as* these accounts
-# (one SecretStore per KSA, backend/infra/k8s/overlays/prod/secrets.yaml),
+# (one SecretStore per KSA, backend/infra/k8s/overlays/prod/external-secrets.yaml),
 # so the operator itself holds no Google permissions at all.
 
 module "identity" {

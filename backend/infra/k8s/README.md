@@ -88,7 +88,7 @@ Staging's rules, plus what production needs
 `backend/infra/terraform/envs/prod`):
 
 - **Secrets from Secret Manager through the External Secrets Operator**
-  (`secrets.yaml`). Each workload has its own Kubernetes service
+  (`external-secrets.yaml`). Each workload has its own Kubernetes service
   account, bound by Workload Identity to its own Google service account;
   each ExternalSecret reads through a SecretStore that authenticates as
   that workload, so ESO can fetch only what the workload itself may

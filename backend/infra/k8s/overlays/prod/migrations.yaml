@@ -3,7 +3,7 @@
 #
 #   1. They are Sync-phase hooks in sync wave -1, not PreSync hooks.
 #      In prod the Secrets they read are produced by ExternalSecrets
-#      (secrets.yaml, waves -3/-2) that are part of this same sync;
+#      (external-secrets.yaml, waves -3/-2) that are part of this same sync;
 #      PreSync runs before any of them exist, so on a first sync the
 #      Jobs could never start. Wave -1 still finishes before any
 #      Deployment (wave 0) rolls: migrations complete before a new pod
@@ -25,7 +25,7 @@
 # write them to work with both versions (add, backfill, and only drop in a
 # later release).
 #
-# Secrets (synced from Secret Manager by secrets.yaml, never in git), per service:
+# Secrets (synced from Secret Manager by external-secrets.yaml, never in git), per service:
 #   <service>-db-owner             key `url`       owner DSN, used only here
 #   <service>-db-runtime-password  key `password`  the runtime login's password
 #   <service>-db                   key `url`       runtime DSN, used by the pods
@@ -326,3 +326,36 @@ spec:
             - { name: RUNTIME_DB_ROLE, value: "reconciliation_app" }
             - name: RUNTIME_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: reconciliation-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: audit-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: audit-migrate }
+    spec:
+      serviceAccountName: audit-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/audit
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: audit-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "audit_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-db-runtime-password, key: password } }
