@@ -1,0 +1,311 @@
+# Production, synced by Argo CD (backend/infra/argocd/prod.yaml). Git is
+# the only writer: change this directory through a reviewed pull request;
+# never kubectl edit.
+#
+# Same shape as overlays/staging, plus what production adds:
+#   external-secrets.yaml          per-workload service accounts (Workload Identity)
+#                         and ExternalSecrets syncing them from Secret Manager
+#   migrations.yaml       the staging migration Jobs, as Sync wave -1 hooks
+#                         running as their own <service>-migrate identity
+#   network-policies.yaml ingress only from inside the namespace
+#   limit-range.yaml      default requests and memory limits
+#   environment.yaml      project id, cluster, Temporal endpoint: the
+#                         only values that differ per installation
+#
+# No local-only switch survives here: no demo user, no simulated OTP or
+# attestation (AUTH_ENV is removed, so identity-auth refuses to start
+# until real vendors are wired in: fail closed), no relaxed funds check,
+# no ops-panel token.
+#
+# Images: promotion (#84, not built yet) will write an `images:` block
+# below pinning every service to the digest staging verified, in the
+# prod registry. Until then the overlay names the bare base images and
+# check-prod.sh (without PROD_UNPROMOTED_OK=1) refuses it. Never edit
+# the block by hand; roll back with `git revert`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - external-secrets.yaml
+  - migrations.yaml
+  - network-policies.yaml
+  - limit-range.yaml
+  - environment.yaml
+
+patches:
+  # Pod Security Admission: the namespace only admits pods meeting the
+  # "restricted" profile, which the patches below make every pod meet.
+  - target: { kind: Namespace, name: borderless }
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: borderless
+        labels:
+          pod-security.kubernetes.io/enforce: restricted
+          pod-security.kubernetes.io/enforce-version: latest
+          pod-security.kubernetes.io/warn: restricted
+          pod-security.kubernetes.io/audit: restricted
+
+  # Pods never migrate: the migration Job does, as the owner. They
+  # connect as the runtime login, which could not (and must not) alter
+  # the schema.
+  - target: { kind: Deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: RUN_MIGRATIONS, value: "false" }
+
+  # Every pod and container, Deployments and migration Jobs alike: non-root
+  # (the images are distroless :nonroot), read-only root filesystem, no
+  # privilege escalation, no capabilities, the runtime's seccomp profile,
+  # and no Kubernetes API token (no service calls the Kubernetes API;
+  # Workload Identity does not need it).
+  - target: { kind: Deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile: { type: RuntimeDefault }
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+  - target: { kind: Job }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile: { type: RuntimeDefault }
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+
+  - target: { kind: Deployment, name: ledger }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: ledger }
+      spec:
+        template:
+          spec:
+            serviceAccountName: ledger
+            containers:
+              - name: ledger
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: ledger-db, key: url } }
+  - target: { kind: Deployment, name: quotes-fx }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: quotes-fx }
+      spec:
+        template:
+          spec:
+            serviceAccountName: quotes-fx
+            containers:
+              - name: quotes-fx
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: quotes-fx-db, key: url } }
+  - target: { kind: Deployment, name: compliance }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: compliance }
+      spec:
+        template:
+          spec:
+            serviceAccountName: compliance
+            containers:
+              - name: compliance
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: compliance-db, key: url } }
+  # The ops control panel (simulated-partner scenarios) never runs in
+  # production: no OPS_ADMIN_TOKEN, so it stays disabled.
+  - target: { kind: Deployment, name: partner-adapters }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: partner-adapters }
+      spec:
+        template:
+          spec:
+            serviceAccountName: partner-adapters
+            containers:
+              - name: partner-adapters
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: partner-adapters-db, key: url } }
+                  - name: OPS_ADMIN_TOKEN
+                    $patch: delete
+  # The wallet funds check is on and the demo user is refused.
+  - target: { kind: Deployment, name: savings }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: savings }
+      spec:
+        template:
+          spec:
+            serviceAccountName: savings
+            containers:
+              - name: savings
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: savings-db, key: url } }
+                  - name: WALLET_FUNDS_CHECK
+                    $patch: delete
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  - target: { kind: Deployment, name: wallet }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: wallet }
+      spec:
+        template:
+          spec:
+            serviceAccountName: wallet
+            containers:
+              - name: wallet
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: wallet-db, key: url } }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  - target: { kind: Deployment, name: recipients }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: recipients }
+      spec:
+        template:
+          spec:
+            serviceAccountName: recipients
+            containers:
+              - name: recipients
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: recipients-db, key: url } }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
+  - target: { kind: Deployment, name: reconciliation }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: reconciliation }
+      spec:
+        template:
+          spec:
+            serviceAccountName: reconciliation
+            containers:
+              - name: reconciliation
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: reconciliation-db, key: url } }
+  - target: { kind: Deployment, name: audit }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: audit }
+      spec:
+        template:
+          spec:
+            serviceAccountName: audit
+            containers:
+              - name: audit
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  # AUTH_ENV=development is removed: production never runs with logged
+  # OTPs, simulated attestation or an ephemeral key. identity-auth
+  # therefore refuses to start until real SMS/attestation vendors exist
+  # (see its main.go) — production fails closed rather than open.
+  # JWT_PRIVATE_KEY_PEM is the interim key; the target is signing through
+  # Cloud KMS (docs/runbooks/jwt-signing-key-rotation.md).
+  - target: { kind: Deployment, name: identity-auth }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: identity-auth }
+      spec:
+        template:
+          spec:
+            serviceAccountName: identity-auth
+            containers:
+              - name: identity-auth
+                env:
+                  - name: AUTH_ENV
+                    $patch: delete
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: identity-auth-db, key: url } }
+                  - name: OTP_HMAC_SECRET
+                    value: null
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: otp-hmac-secret } }
+                  - name: JWT_PRIVATE_KEY_PEM
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: jwt-private-key-pem } }
+  # Temporal Cloud instead of the dev server; the endpoint comes from
+  # environment.yaml.
+  - target: { kind: Deployment, name: transfers }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: transfers }
+      spec:
+        template:
+          spec:
+            serviceAccountName: transfers
+
+replacements:
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.projectID }
+    targets:
+      - select: { kind: SecretStore }
+        fieldPaths:
+          - spec.provider.gcpsm.projectID
+          - spec.provider.gcpsm.auth.workloadIdentity.clusterProjectID
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.clusterName }
+    targets:
+      - select: { kind: SecretStore }
+        fieldPaths: [spec.provider.gcpsm.auth.workloadIdentity.clusterName]
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.clusterLocation }
+    targets:
+      - select: { kind: SecretStore }
+        fieldPaths: [spec.provider.gcpsm.auth.workloadIdentity.clusterLocation]
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.serviceAccountDomain }
+    targets:
+      - select: { kind: ServiceAccount }
+        fieldPaths:
+          - "metadata.annotations.[iam.gke.io/gcp-service-account]"
+        options: { delimiter: "@", index: 1 }
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.temporalHostPort }
+    targets:
+      - select: { kind: Deployment, name: transfers }
+        fieldPaths:
+          - "spec.template.spec.containers.[name=transfers].env.[name=TEMPORAL_HOST_PORT].value"

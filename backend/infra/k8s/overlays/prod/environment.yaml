@@ -1,0 +1,24 @@
+# The production values the overlay needs from outside git's control:
+# the one place to change them. kustomize copies them into the
+# manifests (replacements: in kustomization.yaml); this ConfigMap itself
+# is never deployed (local-config).
+#
+# Set them from `terraform output` of backend/infra/terraform/envs/prod
+# in the same PR that first promotes images to prod (#84).
+# check-prod.sh refuses a render that still contains REPLACE_ME.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prod-environment
+  annotations:
+    config.kubernetes.io/local-config: "true"
+data:
+  # var.project_id
+  projectID: REPLACE_ME-prod-project-id
+  # Google service accounts are <name>@<this>
+  serviceAccountDomain: REPLACE_ME-prod-project-id.iam.gserviceaccount.com
+  # terraform output cluster
+  clusterName: borderless-prod
+  clusterLocation: europe-west3
+  # The prod Temporal Cloud namespace's gRPC endpoint (Frankfurt).
+  temporalHostPort: REPLACE_ME-namespace.REPLACE_ME-account.tmprl.cloud:7233

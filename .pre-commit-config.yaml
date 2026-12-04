@@ -1,0 +1,13 @@
+# Local hooks (https://pre-commit.com): `pip install pre-commit &&
+# pre-commit install` once per clone. CI runs the same secret scan on
+# every pull request (.github/workflows/secret-scan.yml), so skipping
+# the hook only moves the failure later.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks # uses .gitleaks.toml
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.109.5
+    hooks:
+      - id: terraform_fmt

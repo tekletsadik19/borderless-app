@@ -28,11 +28,14 @@ android/captures/
 node_modules/
 web/**/dist/
 
-# Terraform
-backend/infra/terraform/.terraform/
-backend/infra/terraform/*.tfstate
-backend/infra/terraform/*.tfstate.backup
-backend/infra/terraform/*.tfvars
+# Terraform (any depth: envs/<env>/.terraform, prod.tfvars, ...)
+backend/infra/terraform/**/.terraform/
+backend/infra/terraform/**/*.tfstate
+backend/infra/terraform/**/*.tfstate.*
+backend/infra/terraform/**/*.tfvars
+backend/infra/terraform/**/*.tfplan
+backend/infra/terraform/**/*.plan
+backend/infra/terraform/**/.terraform.lock.hcl
 
 # Generated proto code
 proto/gen/

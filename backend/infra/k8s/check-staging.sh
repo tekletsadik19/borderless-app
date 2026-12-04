@@ -25,7 +25,7 @@ while read -r image; do
 done < <(printf '%s\n' "$rendered" | sed -n 's/^[ -]*image: *//p' | tr -d '"')
 
 for forbidden in 'privileged: true' 'emptyDir' 'postgres:postgres@' 'local-dev'; do
-  if printf '%s\n' "$rendered" | grep -qF -- "$forbidden"; then
+  if grep -qF -- "$forbidden" <<<"$rendered"; then
     echo "local-only content in staging: $forbidden"; fail=1
   fi
 done

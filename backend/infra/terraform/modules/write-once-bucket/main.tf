@@ -33,9 +33,35 @@ variable "lock_retention" {
   default     = false
 }
 
+variable "project_id" {
+  description = "Project to create the bucket in. Null uses the provider's default project."
+  type        = string
+  default     = null
+}
+
+variable "kms_key_name" {
+  description = "Cloud KMS key for CMEK (default encryption for new objects). Must be in a location matching the bucket's (a regional key for a regional bucket, the \"europe\" multi-region key for the EU multi-region). Null uses Google-managed encryption."
+  type        = string
+  default     = null
+}
+
+variable "labels" {
+  description = "Null sets none (staging's behaviour)."
+  type        = map(string)
+  default     = null
+}
+
+variable "lifecycle_delete_age_days" {
+  description = "Delete objects once they are this many days old (never before the retention period ends; GCS enforces that). Null keeps objects forever."
+  type        = number
+  default     = null
+}
+
 resource "google_storage_bucket" "this" {
+  project  = var.project_id
   name     = var.name
   location = var.location
+  labels   = var.labels
 
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
@@ -45,6 +71,25 @@ resource "google_storage_bucket" "this" {
     is_locked        = var.lock_retention
   }
 
+  dynamic "encryption" {
+    for_each = var.kms_key_name == null ? [] : [var.kms_key_name]
+    content {
+      default_kms_key_name = encryption.value
+    }
+  }
+
+  dynamic "lifecycle_rule" {
+    for_each = var.lifecycle_delete_age_days == null ? [] : [var.lifecycle_delete_age_days]
+    content {
+      condition {
+        age = lifecycle_rule.value
+      }
+      action {
+        type = "Delete"
+      }
+    }
+  }
+
   lifecycle {
     prevent_destroy = true
   }
@@ -52,4 +97,8 @@ resource "google_storage_bucket" "this" {
 
 output "name" {
   value = google_storage_bucket.this.name
+}
+
+output "url" {
+  value = google_storage_bucket.this.url
 }
