@@ -165,6 +165,8 @@ patches:
                   # from environment.yaml (replacements below).
                   - { name: SCREENING_PROVIDER, value: "yente" }
                   - { name: YENTE_URL, value: "set-by-replacement" }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
   # The ops control panel (simulated-partner scenarios) never runs in
   # production: no OPS_ADMIN_TOKEN, so it stays disabled.
   - target: { kind: Deployment, name: partner-adapters }
