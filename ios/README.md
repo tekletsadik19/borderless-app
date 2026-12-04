@@ -87,6 +87,10 @@ and launch a Debug build with:
 - A device key is bound to one account. Signing up a second account on the same
   simulator is refused ("This phone is already linked to another account");
   reset with `xcrun simctl keychain <device> reset`.
+- Against staging or production, one address is enough: every service sits
+  behind the API gateway, which routes by path. Set `BorderlessAPIURL` in
+  Info.plist (or `-API_BASE_URL https://api…` in a Debug build); a service's
+  own setting, when present, still wins.
 - Release builds read `BorderlessAuthURL`, `BorderlessSavingsURL` and
   `BorderlessWalletURL`, `BorderlessQuotesURL`, `BorderlessTransfersURL` and
   `BorderlessRecipientsURL` from Info.plist (https only).

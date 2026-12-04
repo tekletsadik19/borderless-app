@@ -29,11 +29,18 @@ struct BorderlessApp: App {
     /// A backend URL from Info.plist (`plistKey`, https only). Debug builds
     /// also take `-<defaultsKey> <url>` (e.g. http://127.0.0.1:8081 for
     /// `docker compose up`), where plain http is allowed.
+    ///
+    /// Staging and production put every service behind one gateway that
+    /// routes by path, so a service without its own setting falls back to the
+    /// single API address (`BorderlessAPIURL` / `-API_BASE_URL`).
     private static func backendURL(plistKey: String, defaultsKey: String) -> URL? {
-        var raw = Bundle.main.object(forInfoDictionaryKey: plistKey) as? String
+        var raw = (Bundle.main.object(forInfoDictionaryKey: plistKey) as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? (Bundle.main.object(forInfoDictionaryKey: "BorderlessAPIURL") as? String)
         var allowInsecure = false
         #if DEBUG
-        if let override = UserDefaults.standard.string(forKey: defaultsKey) { raw = override; allowInsecure = true }
+        if let override = UserDefaults.standard.string(forKey: defaultsKey) ?? UserDefaults.standard.string(forKey: "API_BASE_URL") {
+            raw = override; allowInsecure = true
+        }
         #endif
         guard let raw, !raw.isEmpty, let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
               scheme == "https" || (allowInsecure && scheme == "http") else { return nil }
