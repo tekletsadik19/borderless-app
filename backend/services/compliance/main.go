@@ -47,6 +47,7 @@ import (
 	"github.com/borderless/backend/services/compliance/internal/clients"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/kyc"
+	"github.com/borderless/backend/services/compliance/internal/limits"
 	"github.com/borderless/backend/services/compliance/internal/postgres"
 	"github.com/borderless/backend/services/compliance/internal/screening"
 	"github.com/borderless/backend/services/compliance/internal/screening/simulated"
@@ -154,6 +155,17 @@ func run() error {
 	// payee's information, recorded when the transfer is checked.
 	travelSvc := &travel.Service{Store: postgres.NewTravelStore(pool), Identities: kycSvc, Sealer: vault}
 	svc.Travel = travelSvc
+
+	// Limits by account tier and payout partner. LIMITS_POLICY (JSON) replaces
+	// the built-in table; an invalid one stops the service, never loosens it.
+	policy := limits.DefaultPolicy()
+	if raw := config.GetEnvOrDefault("LIMITS_POLICY", ""); raw != "" {
+		if policy, err = limits.ParsePolicy([]byte(raw)); err != nil {
+			return err
+		}
+	}
+	limitsStore := postgres.NewLimitsStore(pool)
+	svc.Limits = &limits.Engine{Policy: policy, Spends: limitsStore, Tiers: limitsStore, Now: time.Now}
 
 	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(maxUploadBytes))
 	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc})
