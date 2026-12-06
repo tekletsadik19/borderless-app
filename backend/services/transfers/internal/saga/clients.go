@@ -62,6 +62,12 @@ type PartnersClient interface {
 	InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount Money, travel TravelInformation) (PartnerResult, error)
 }
 
+// NotifierClient tells the sender how their transfer ended. It is optional
+// and best-effort: a failure here never affects the transfer.
+type NotifierClient interface {
+	Notify(ctx context.Context, eventID, userID, kind string, params map[string]string) error
+}
+
 // LedgerClient posts to the ledger service.
 type LedgerClient interface {
 	EnsureAccount(ctx context.Context, ownerType, ownerID, currency, accountType string) (string, error)

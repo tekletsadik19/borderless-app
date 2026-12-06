@@ -14,6 +14,7 @@ import (
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
+	notificationsv1 "github.com/borderless/backend/gen/go/notifications/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
 	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
@@ -243,4 +244,23 @@ func (c Recipients) Resolve(ctx context.Context, userID, recipientID string) (se
 		ref = r.GetBankCode() + "/" + ref // bank accounts are only unique within a bank
 	}
 	return server.ResolvedRecipient{ID: r.GetRecipientId(), PartnerID: partner, AccountRef: ref, Name: r.GetResolvedName()}, nil
+}
+
+// Notifier adapts the notifications service to saga.NotifierClient.
+type Notifier struct {
+	Client notificationsv1.NotificationsServiceClient
+}
+
+var _ saga.NotifierClient = Notifier{}
+
+// Notify implements saga.NotifierClient. kind is the enum name without the KIND_ prefix.
+func (n Notifier) Notify(ctx context.Context, eventID, userID, kind string, params map[string]string) error {
+	k, ok := notificationsv1.Kind_value["KIND_"+kind]
+	if !ok {
+		return fmt.Errorf("unknown notification kind %q", kind)
+	}
+	_, err := n.Client.Notify(ctx, &notificationsv1.NotifyRequest{
+		EventId: eventID, UserId: userID, Kind: notificationsv1.Kind(k), Params: params,
+	})
+	return err
 }

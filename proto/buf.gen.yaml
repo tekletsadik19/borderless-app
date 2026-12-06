@@ -29,6 +29,7 @@ plugins:
       - borderless.reconciliation.v1
       - borderless.audit.v1
       - borderless.screening.v1
+      - borderless.notifications.v1
       - borderless.backoffice.v1
       - borderless.identityadmin.v1
       # Staff-only parts of otherwise app-facing packages.

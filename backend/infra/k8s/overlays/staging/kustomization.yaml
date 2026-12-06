@@ -220,6 +220,20 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  - target: { kind: Deployment, name: notifications }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: notifications }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: notifications
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: notifications-db, key: url } }
   # Staging has no IAP in front of the back office yet and no real
   # customers: it keeps the base's development login and staff. Prod
   # replaces both (IAP_AUDIENCE, STAFF_ROLES_FILE).

@@ -264,6 +264,25 @@ k8s_resource(
 )
 
 docker_build(
+    "borderless/notifications",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/notifications/Dockerfile",
+    build_args = {"SERVICE": "notifications"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/notifications",
+    ],
+)
+k8s_resource(
+    "notifications",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8095:8080"], # internal gRPC (grpcurl -plaintext localhost:8095 list)
+)
+
+docker_build(
     "borderless/back-office",
     repo_root,
     dockerfile = repo_root + "/backend/services/back-office/Dockerfile",
