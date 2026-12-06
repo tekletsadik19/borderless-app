@@ -60,12 +60,18 @@ func (s *LimitsStore) TierOf(ctx context.Context, userID string) (limits.Tier, e
 	return limits.Tier(tier), nil
 }
 
-// SetTier records a tier change. The back office calls it (through
-// maker-checker) once that exists.
-func (s *LimitsStore) SetTier(ctx context.Context, userID string, tier limits.Tier, setBy, reason string) error {
+// SetTier records a tier change. The back office calls it after a
+// maker-checker approval, with the approval's ID as requestID: the same
+// request applied again changes nothing. An empty requestID is always a new change.
+func (s *LimitsStore) SetTier(ctx context.Context, userID string, tier limits.Tier, setBy, reason, requestID string) error {
+	var req *string
+	if requestID != "" {
+		req = &requestID
+	}
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO account_tier_changes (id, user_id, tier, set_by, reason) VALUES ($1, $2, $3, $4, $5)
-	`, uuid.NewString(), userID, string(tier), setBy, reason)
+		INSERT INTO account_tier_changes (id, user_id, tier, set_by, reason, request_id) VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING
+	`, uuid.NewString(), userID, string(tier), setBy, reason, req)
 	if err != nil {
 		return fmt.Errorf("postgres: set tier: %w", err)
 	}

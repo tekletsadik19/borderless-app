@@ -74,6 +74,7 @@ whole matrix out.
 | refund a transfer | support, finance, admin | finance, admin |
 | release a compliance hold | compliance, admin | compliance, admin |
 | unfreeze an account | support, compliance, admin | compliance, admin |
+| change a sender's limit tier (limit override) | compliance, admin | compliance, admin |
 | manual ledger adjustment (recorded only) | finance, admin | finance, admin |
 
 A maker creates a request with a reason; a **different** person with a
@@ -127,6 +128,7 @@ note's text never leaves this service):
 | saved recipients | recipients `ListRecipients` as the customer |
 | transfers, refund | transfers `ListTransfers` / `GetTransfer` / `RequestRefund` as the customer |
 | holds | compliance `ListOpenHolds`, `GetHoldStatus`, `ClearHold` |
+| limit tier | compliance `GetAccountTier`, `SetAccountTier` (idempotent on the approval ID) |
 | reconciliation | reconciliation `ListExceptions`, `RunSafeguardingCheck` |
 
 ## Configuration

@@ -36,6 +36,12 @@ plugins:
       - borderless.compliance.v1.ListOpenHoldsRequest
       - borderless.compliance.v1.ListOpenHoldsResponse
       - borderless.compliance.v1.Hold
+      - borderless.compliance.v1.ComplianceService.GetAccountTier
+      - borderless.compliance.v1.ComplianceService.SetAccountTier
+      - borderless.compliance.v1.GetAccountTierRequest
+      - borderless.compliance.v1.GetAccountTierResponse
+      - borderless.compliance.v1.SetAccountTierRequest
+      - borderless.compliance.v1.SetAccountTierResponse
   - remote: buf.build/connectrpc/swift
     out: ../ios/Packages/BorderlessNetworking/Sources/BorderlessAPI
     opt: Visibility=Public

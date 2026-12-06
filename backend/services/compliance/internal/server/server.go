@@ -16,6 +16,7 @@ import (
 	"github.com/borderless/backend/libs/tfr"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/kyc"
+	"github.com/borderless/backend/services/compliance/internal/limits"
 	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
@@ -28,6 +29,14 @@ type Server struct {
 	Kyc *kyc.Service
 	// Travel serves GetTravelInformation.
 	Travel *travel.Service
+	// Tiers serves GetAccountTier and SetAccountTier (staff only).
+	Tiers TierAdmin
+}
+
+// TierAdmin reads and changes a sender's limit tier.
+type TierAdmin interface {
+	TierOf(ctx context.Context, userID string) (limits.Tier, error)
+	SetTier(ctx context.Context, userID string, tier limits.Tier, setBy, reason, requestID string) error
 }
 
 // New returns a Server wrapping the given compliance.Service.
@@ -168,4 +177,41 @@ func (s *Server) ListOpenHolds(ctx context.Context, req *compliancev1.ListOpenHo
 		}
 	}
 	return &compliancev1.ListOpenHoldsResponse{Holds: out}, nil
+}
+
+// GetAccountTier implements compliancev1.ComplianceServiceServer.
+func (s *Server) GetAccountTier(ctx context.Context, req *compliancev1.GetAccountTierRequest) (*compliancev1.GetAccountTierResponse, error) {
+	if req.GetUserId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "user_id is required")
+	}
+	if s.Tiers == nil {
+		return nil, status.Error(codes.Unimplemented, "account tiers are not configured")
+	}
+	tier, err := s.Tiers.TierOf(ctx, req.GetUserId())
+	if err != nil {
+		return nil, status.Error(codes.Internal, "get account tier")
+	}
+	return &compliancev1.GetAccountTierResponse{Tier: string(tier)}, nil
+}
+
+// SetAccountTier implements compliancev1.ComplianceServiceServer.
+func (s *Server) SetAccountTier(ctx context.Context, req *compliancev1.SetAccountTierRequest) (*compliancev1.SetAccountTierResponse, error) {
+	tier := limits.Tier(req.GetTier())
+	if req.GetUserId() == "" || req.GetSetBy() == "" || req.GetReason() == "" || req.GetRequestId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "user_id, set_by, reason and request_id are required")
+	}
+	if tier != limits.TierStandard && tier != limits.TierEnhanced {
+		return nil, status.Error(codes.InvalidArgument, "tier must be STANDARD or ENHANCED")
+	}
+	if s.Tiers == nil {
+		return nil, status.Error(codes.Unimplemented, "account tiers are not configured")
+	}
+	if err := s.Tiers.SetTier(ctx, req.GetUserId(), tier, req.GetSetBy(), req.GetReason(), req.GetRequestId()); err != nil {
+		return nil, status.Error(codes.Internal, "set account tier")
+	}
+	cur, err := s.Tiers.TierOf(ctx, req.GetUserId())
+	if err != nil {
+		return nil, status.Error(codes.Internal, "get account tier")
+	}
+	return &compliancev1.SetAccountTierResponse{Tier: string(cur)}, nil
 }

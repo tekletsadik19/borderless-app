@@ -304,8 +304,9 @@ that says what they can still send. A refusal records nothing and holds
 nothing, so it does not count toward later limits.
 
 - **Tiers:** `STANDARD` (every verified sender) and `ENHANCED`. A tier is the
-  latest row of the append-only `account_tier_changes`; `LimitsStore.SetTier`
-  writes one. The back office will call it through maker-checker (#64).
+  latest row of the append-only `account_tier_changes`; the staff-only `SetAccountTier` RPC
+  writes one, idempotent on the request ID. The back office calls it after a
+  maker-checker approval (`LIMIT_TIER_CHANGE`).
 - **Windows:** rolling 24 hours and 30 days, counting approved and held
   transfers once each (a retried check does not count twice, and the transfer
   being checked is excluded).

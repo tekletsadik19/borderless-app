@@ -284,6 +284,47 @@ func TestReleaseHold_FourEyesAndIdempotent(t *testing.T) {
 	}
 }
 
+func TestLimitTierChange_FourEyes(t *testing.T) {
+	w := newWorld(t)
+	up := &backofficev1.ApprovalAction{Action: &backofficev1.ApprovalAction_LimitTierChange{LimitTierChange: &backofficev1.LimitTierChangeAction{UserId: "u1", Tier: "ENHANCED"}}}
+
+	// support cannot even ask for a limit override
+	if _, err := w.srv.CreateApproval(supportAmina, &backofficev1.CreateApprovalRequest{Action: up, Reason: "customer asked"}); err == nil {
+		t.Fatal("support created a tier change")
+	}
+	a, err := w.srv.CreateApproval(complianceSara, &backofficev1.CreateApprovalRequest{Action: up, Reason: "source of funds documented"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := a.GetApproval().GetApprovalId()
+	if len(w.compliance.tierSet) != 0 {
+		t.Fatal("changed before anyone approved it")
+	}
+	// the maker cannot approve their own request
+	if _, err := w.srv.ApproveApproval(complianceSara, &backofficev1.ApproveApprovalRequest{ApprovalId: id}); err == nil {
+		t.Fatal("maker approved their own tier change")
+	}
+	if len(w.compliance.tierSet) != 0 {
+		t.Fatal("changed on a self-approval")
+	}
+	res, err := w.srv.ApproveApproval(complianceYoni, &backofficev1.ApproveApprovalRequest{ApprovalId: id})
+	if err != nil || res.GetApproval().GetExecutionStatus() != backofficev1.ExecutionStatus_EXECUTION_STATUS_SUCCEEDED {
+		t.Fatalf("%v %v", res, err)
+	}
+	if !slices.Equal(w.compliance.tierSet, []string{"u1:ENHANCED:" + id}) {
+		t.Fatalf("tier set = %v", w.compliance.tierSet)
+	}
+	// already on the tier: no second request
+	if _, err := w.srv.CreateApproval(complianceSara, &backofficev1.CreateApprovalRequest{Action: up, Reason: "again"}); code(err) != codes.FailedPrecondition {
+		t.Fatalf("redundant tier change: %v", err)
+	}
+	// an unknown tier is refused up front
+	bad := &backofficev1.ApprovalAction{Action: &backofficev1.ApprovalAction_LimitTierChange{LimitTierChange: &backofficev1.LimitTierChangeAction{UserId: "u1", Tier: "PLATINUM"}}}
+	if _, err := w.srv.CreateApproval(complianceSara, &backofficev1.CreateApprovalRequest{Action: bad, Reason: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("unknown tier: %v", err)
+	}
+}
+
 func TestUnfreeze_NeedsTwo_FreezeNeedsOne(t *testing.T) {
 	w := newWorld(t)
 	w.identity.status = identityadminv1.AccountStatus_ACCOUNT_STATUS_ACTIVE

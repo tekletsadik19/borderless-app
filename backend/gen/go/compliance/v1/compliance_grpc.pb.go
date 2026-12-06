@@ -26,6 +26,8 @@ const (
 	ComplianceService_GetKycStatus_FullMethodName         = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
 	ComplianceService_GetTravelInformation_FullMethodName = "/borderless.compliance.v1.ComplianceService/GetTravelInformation"
 	ComplianceService_ListOpenHolds_FullMethodName        = "/borderless.compliance.v1.ComplianceService/ListOpenHolds"
+	ComplianceService_GetAccountTier_FullMethodName       = "/borderless.compliance.v1.ComplianceService/GetAccountTier"
+	ComplianceService_SetAccountTier_FullMethodName       = "/borderless.compliance.v1.ComplianceService/SetAccountTier"
 )
 
 // ComplianceServiceClient is the client API for ComplianceService service.
@@ -70,6 +72,12 @@ type ComplianceServiceClient interface {
 	// first: the compliance review queue. Operator tooling only (the back
 	// office); never exposed to the apps.
 	ListOpenHolds(ctx context.Context, in *ListOpenHoldsRequest, opts ...grpc.CallOption) (*ListOpenHoldsResponse, error)
+	// GetAccountTier and SetAccountTier read and change a sender's limit tier
+	// (STANDARD or ENHANCED). Operator tooling only: SetAccountTier is called
+	// by the back office after a maker-checker approval, and is idempotent on
+	// request_id.
+	GetAccountTier(ctx context.Context, in *GetAccountTierRequest, opts ...grpc.CallOption) (*GetAccountTierResponse, error)
+	SetAccountTier(ctx context.Context, in *SetAccountTierRequest, opts ...grpc.CallOption) (*SetAccountTierResponse, error)
 }
 
 type complianceServiceClient struct {
@@ -150,6 +158,26 @@ func (c *complianceServiceClient) ListOpenHolds(ctx context.Context, in *ListOpe
 	return out, nil
 }
 
+func (c *complianceServiceClient) GetAccountTier(ctx context.Context, in *GetAccountTierRequest, opts ...grpc.CallOption) (*GetAccountTierResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAccountTierResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_GetAccountTier_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *complianceServiceClient) SetAccountTier(ctx context.Context, in *SetAccountTierRequest, opts ...grpc.CallOption) (*SetAccountTierResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetAccountTierResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_SetAccountTier_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ComplianceServiceServer is the server API for ComplianceService service.
 // All implementations must embed UnimplementedComplianceServiceServer
 // for forward compatibility.
@@ -192,6 +220,12 @@ type ComplianceServiceServer interface {
 	// first: the compliance review queue. Operator tooling only (the back
 	// office); never exposed to the apps.
 	ListOpenHolds(context.Context, *ListOpenHoldsRequest) (*ListOpenHoldsResponse, error)
+	// GetAccountTier and SetAccountTier read and change a sender's limit tier
+	// (STANDARD or ENHANCED). Operator tooling only: SetAccountTier is called
+	// by the back office after a maker-checker approval, and is idempotent on
+	// request_id.
+	GetAccountTier(context.Context, *GetAccountTierRequest) (*GetAccountTierResponse, error)
+	SetAccountTier(context.Context, *SetAccountTierRequest) (*SetAccountTierResponse, error)
 	mustEmbedUnimplementedComplianceServiceServer()
 }
 
@@ -222,6 +256,12 @@ func (UnimplementedComplianceServiceServer) GetTravelInformation(context.Context
 }
 func (UnimplementedComplianceServiceServer) ListOpenHolds(context.Context, *ListOpenHoldsRequest) (*ListOpenHoldsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOpenHolds not implemented")
+}
+func (UnimplementedComplianceServiceServer) GetAccountTier(context.Context, *GetAccountTierRequest) (*GetAccountTierResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAccountTier not implemented")
+}
+func (UnimplementedComplianceServiceServer) SetAccountTier(context.Context, *SetAccountTierRequest) (*SetAccountTierResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetAccountTier not implemented")
 }
 func (UnimplementedComplianceServiceServer) mustEmbedUnimplementedComplianceServiceServer() {}
 func (UnimplementedComplianceServiceServer) testEmbeddedByValue()                           {}
@@ -370,6 +410,42 @@ func _ComplianceService_ListOpenHolds_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ComplianceService_GetAccountTier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAccountTierRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).GetAccountTier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_GetAccountTier_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).GetAccountTier(ctx, req.(*GetAccountTierRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ComplianceService_SetAccountTier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetAccountTierRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).SetAccountTier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_SetAccountTier_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).SetAccountTier(ctx, req.(*SetAccountTierRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ComplianceService_ServiceDesc is the grpc.ServiceDesc for ComplianceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -404,6 +480,14 @@ var ComplianceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOpenHolds",
 			Handler:    _ComplianceService_ListOpenHolds_Handler,
+		},
+		{
+			MethodName: "GetAccountTier",
+			Handler:    _ComplianceService_GetAccountTier_Handler,
+		},
+		{
+			MethodName: "SetAccountTier",
+			Handler:    _ComplianceService_SetAccountTier_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
