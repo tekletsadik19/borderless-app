@@ -39,6 +39,7 @@ locals {
     "recipients",
     "reconciliation",
     "audit",
+    "growth",
     "billpay",
     "scheduler",
     "notifications",

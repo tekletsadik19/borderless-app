@@ -20,6 +20,7 @@ resources:
   - recipients.yaml
   - reconciliation.yaml
   - audit.yaml
+  - growth.yaml
   - billpay.yaml
   - scheduler.yaml
   - notifications.yaml
