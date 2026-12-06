@@ -40,7 +40,7 @@ for forbidden in \
   'privileged: true' 'emptyDir' 'postgres:postgres@' 'local-dev' \
   'sslmode=disable' 'temporal:7233' \
   'AUTH_ENV' 'ALLOW_DEMO_USER' 'WALLET_FUNDS_CHECK' 'OPS_ADMIN_TOKEN' \
-  'OTP_RESEND_COOLDOWN_SECONDS' 'ALLOW_RAW_RECIPIENTS' \
+  'OTP_RESEND_COOLDOWN_SECONDS' 'ALLOW_RAW_RECIPIENTS' 'value: simulated' \
   'PROJECT_ID' 'CLUSTER_NAME' 'CLUSTER_LOCATION'; do
   if grep -qF -- "$forbidden" <<<"$rendered"; then
     echo "local-only or unresolved content in prod: $forbidden"; fail=1

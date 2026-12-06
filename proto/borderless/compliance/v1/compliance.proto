@@ -19,7 +19,9 @@ service ComplianceService {
   rpc CheckTransfer(CheckTransferRequest) returns (CheckTransferResponse);
 
   // ClearHold releases a held transfer, approving it. Operator
-  // tooling only — not called by the sender's own client.
+  // tooling only — not called by the sender's own client. A hold raised
+  // by a sanctions screening case is FAILED_PRECONDITION until that case
+  // is resolved as a false positive.
   rpc ClearHold(ClearHoldRequest) returns (ClearHoldResponse);
 
   // GetHoldStatus lets the transfer saga poll whether a hold it's
@@ -37,6 +39,15 @@ message CheckTransferRequest {
   string transfer_id = 1;
   string user_id = 2; // the sender
   borderless.common.v1.Money amount = 3;
+  // The saved recipient (recipients-service ID) a payout goes to, and the
+  // name the payout partner has on record for them. Empty for moves
+  // without a third-party beneficiary (e.g. savings). When set, the
+  // transfer is held if the beneficiary has an unresolved sanctions
+  // screening case, if they have never been screened and screening is
+  // unavailable, or if the sanctions lists are stale. The sender is held
+  // whenever they have an unresolved case.
+  string recipient_id = 4;
+  string recipient_name = 5;
 }
 
 message CheckTransferResponse {

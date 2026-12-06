@@ -67,5 +67,6 @@ func Migrate(pool *pgxpool.Pool) error {
 // everything else (see libs/pgaccess). Keep it exact: the integration tests
 // can run as that role, so a missing table fails CI rather than staging.
 //
-// Nothing: transfer_checks, holds and hold_decisions are audit records.
+// Nothing: transfer_checks, holds, hold_decisions and every screening
+// table (0003) are audit records.
 var MutableTables []string

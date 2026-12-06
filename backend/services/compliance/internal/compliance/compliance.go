@@ -16,6 +16,11 @@ import (
 // exist or is not currently HELD (e.g. already cleared).
 var ErrHoldNotClearable = errors.New("compliance: hold not found or not currently held")
 
+// ErrHoldUnderScreeningReview is returned when a hold was raised by a
+// sanctions screening case that has not been resolved as a false
+// positive: the case must be reviewed first.
+var ErrHoldUnderScreeningReview = errors.New("compliance: hold is linked to an unresolved screening case")
+
 // AmountThresholdMinorUnits is the single-transfer amount (in the
 // transfer's own currency's minor units) above which a transfer is
 // held for review, regardless of the sender's history.
@@ -72,6 +77,37 @@ type Hold struct {
 	EstimatedClearBy time.Time
 	ClearedAt        *time.Time
 	ClearedBy        string
+	// ScreeningCaseIDs are the sanctions screening cases that caused the
+	// hold; it cannot be cleared until each is resolved as a false
+	// positive.
+	ScreeningCaseIDs []string
+}
+
+// Beneficiary is the third party a payout goes to: the saved recipient's
+// ID and the name the payout partner has on record. Zero for moves
+// without one (savings).
+type Beneficiary struct {
+	RecipientID string
+	Name        string
+}
+
+// PartyCheck is the screening verdict on a transfer's parties.
+type PartyCheck struct {
+	Hold bool
+	// Reason is plain language for the sender. It never says "sanctions":
+	// telling someone they matched a list is tipping off.
+	Reason string
+	// CaseIDs are the screening cases behind the hold, if any.
+	CaseIDs []string
+	// ReviewWindow is the ETA to show; the ReviewWindow constant if zero.
+	ReviewWindow time.Duration
+}
+
+// PartyGate screens a transfer's sender and beneficiary (sanctions
+// screening, internal/screening). It must fail closed: anything it cannot
+// establish is a hold or an error, never a pass.
+type PartyGate interface {
+	CheckParties(ctx context.Context, transferID, senderID string, b Beneficiary) (PartyCheck, error)
 }
 
 // Stats summarizes a sender's recent transfer activity for velocity
@@ -99,7 +135,9 @@ type Store interface {
 	// ClearHold marks a hold approved, but only if it is currently
 	// HELD — implementations must make this check atomic (a single
 	// conditional UPDATE), not a read-then-write, so a hold can't be
-	// cleared twice or cleared after being cleared already.
+	// cleared twice or cleared after being cleared already. A hold with
+	// a screening case not resolved as a false positive is
+	// ErrHoldUnderScreeningReview.
 	ClearHold(ctx context.Context, id, clearedBy string, clearedAt time.Time) (Hold, error)
 }
 
@@ -111,6 +149,9 @@ type Service struct {
 	Store Store
 	NewID IDGenerator
 	Now   func() time.Time
+	// Parties screens the sender and beneficiary before the amount and
+	// velocity rules run. Optional: nil skips screening.
+	Parties PartyGate
 }
 
 // New returns a Service.
@@ -122,7 +163,28 @@ func New(store Store, newID IDGenerator, now func() time.Time) *Service {
 // and velocity rules, records the check for future velocity
 // evaluation, and — if held — creates a Hold row.
 func (s *Service) CheckTransfer(ctx context.Context, transferID, userID string, amount Money) (CheckResult, error) {
+	return s.CheckTransferTo(ctx, transferID, userID, amount, Beneficiary{})
+}
+
+// CheckTransferTo is CheckTransfer for a payout to a beneficiary: the
+// sender and beneficiary are screened first (Parties), and a screening
+// hold wins over the amount and velocity rules.
+func (s *Service) CheckTransferTo(ctx context.Context, transferID, userID string, amount Money, b Beneficiary) (CheckResult, error) {
 	now := s.Now()
+
+	if s.Parties != nil {
+		pc, err := s.Parties.CheckParties(ctx, transferID, userID, b)
+		if err != nil {
+			return CheckResult{}, fmt.Errorf("compliance: screen parties: %w", err)
+		}
+		if pc.Hold {
+			window := pc.ReviewWindow
+			if window <= 0 {
+				window = ReviewWindow
+			}
+			return s.hold(ctx, now, transferID, userID, amount, pc.Reason, window, pc.CaseIDs)
+		}
+	}
 
 	stats, err := s.Store.RecentStats(ctx, userID, now.Add(-VelocityWindow))
 	if err != nil {
@@ -130,16 +192,23 @@ func (s *Service) CheckTransfer(ctx context.Context, transferID, userID string, 
 	}
 
 	outcome, reason := evaluate(amount, stats)
+	if outcome == OutcomeHeld {
+		return s.hold(ctx, now, transferID, userID, amount, reason, ReviewWindow, nil)
+	}
 
 	if err := s.Store.RecordCheck(ctx, transferID, userID, amount, outcome); err != nil {
 		return CheckResult{}, fmt.Errorf("compliance: record check: %w", err)
 	}
+	return CheckResult{Outcome: OutcomeApproved}, nil
+}
 
-	if outcome == OutcomeApproved {
-		return CheckResult{Outcome: OutcomeApproved}, nil
+// hold records a held check and creates its Hold row.
+func (s *Service) hold(ctx context.Context, now time.Time, transferID, userID string, amount Money, reason string, window time.Duration, caseIDs []string) (CheckResult, error) {
+	if err := s.Store.RecordCheck(ctx, transferID, userID, amount, OutcomeHeld); err != nil {
+		return CheckResult{}, fmt.Errorf("compliance: record check: %w", err)
 	}
 
-	clearBy := now.Add(ReviewWindow)
+	clearBy := now.Add(window)
 	hold := Hold{
 		ID:               s.NewID(),
 		TransferID:       transferID,
@@ -148,6 +217,7 @@ func (s *Service) CheckTransfer(ctx context.Context, transferID, userID string, 
 		Reason:           reason,
 		CreatedAt:        now,
 		EstimatedClearBy: clearBy,
+		ScreeningCaseIDs: caseIDs,
 	}
 	if err := s.Store.CreateHold(ctx, hold); err != nil {
 		return CheckResult{}, fmt.Errorf("compliance: create hold: %w", err)

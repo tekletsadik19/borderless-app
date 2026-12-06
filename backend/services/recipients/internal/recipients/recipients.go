@@ -67,7 +67,34 @@ var (
 	ErrLimit        = errors.New("saved-recipient limit reached")
 	// ErrLookupUnavailable: the partner could not be asked right now.
 	ErrLookupUnavailable = errors.New("name lookup unavailable")
+	// ErrNotAllowed: sanctions screening refused the recipient. The sender
+	// is not told why (that would be tipping off).
+	ErrNotAllowed = errors.New("recipient_not_allowed")
+	// ErrScreeningUnavailable: sanctions screening could not run, so the
+	// recipient was not saved.
+	ErrScreeningUnavailable = errors.New("screening unavailable")
 )
+
+// ScreeningOutcome is compliance's verdict on a new recipient.
+type ScreeningOutcome int
+
+// Screening outcomes.
+const (
+	// ScreeningClear: no match; the recipient is saved.
+	ScreeningClear ScreeningOutcome = iota
+	// ScreeningReview: a possible match; the recipient is saved, and
+	// compliance holds payouts to them until a person reviews the case.
+	ScreeningReview
+	// ScreeningHit: a sanctions match; the recipient is refused.
+	ScreeningHit
+)
+
+// Screener asks compliance to screen a recipient's name against
+// sanctions lists. It returns ErrScreeningUnavailable when compliance or
+// the lists cannot be reached.
+type Screener interface {
+	ScreenBeneficiary(ctx context.Context, ownerUserID, recipientID, name string) (ScreeningOutcome, error)
+}
 
 // Store persists recipients. Implementations scope every call to userID.
 type Store interface {
@@ -92,6 +119,9 @@ type Service struct {
 	Names NameChecker
 	NewID func() string
 	Now   func() time.Time
+	// Screening screens each new recipient (compliance). Optional: nil
+	// skips it, and compliance then screens the recipient on first payout.
+	Screening Screener
 }
 
 // Account is the normalized, validated form of what the sender typed.
@@ -214,7 +244,32 @@ func (s *Service) Add(ctx context.Context, userID string, rail Rail, ref, bankCo
 	if err := s.Store.Insert(ctx, r); err != nil {
 		return Recipient{}, err
 	}
+	if err := s.screen(ctx, r); err != nil {
+		return Recipient{}, err
+	}
 	return r, nil
+}
+
+// screen runs sanctions screening on a just-saved recipient. It runs
+// after the insert so compliance only ever screens real recipients (a
+// duplicate never reaches it). A hit, or screening that could not run,
+// removes the recipient again: fail closed. A possible match keeps it;
+// compliance holds payouts to it until the case is reviewed.
+func (s *Service) screen(ctx context.Context, r Recipient) error {
+	if s.Screening == nil {
+		return nil
+	}
+	outcome, err := s.Screening.ScreenBeneficiary(ctx, r.UserID, r.ID, r.ResolvedName)
+	if err == nil && outcome != ScreeningHit {
+		return nil
+	}
+	if rmErr := s.Store.Remove(context.WithoutCancel(ctx), r.UserID, r.ID); rmErr != nil {
+		return fmt.Errorf("recipients: undo unscreened recipient %s: %w", r.ID, rmErr)
+	}
+	if err != nil {
+		return err
+	}
+	return ErrNotAllowed
 }
 
 // List returns the sender's saved recipients, oldest first.

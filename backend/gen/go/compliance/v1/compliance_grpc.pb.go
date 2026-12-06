@@ -40,7 +40,9 @@ type ComplianceServiceClient interface {
 	// holds it. A held transfer's hold_id is used to track and clear it.
 	CheckTransfer(ctx context.Context, in *CheckTransferRequest, opts ...grpc.CallOption) (*CheckTransferResponse, error)
 	// ClearHold releases a held transfer, approving it. Operator
-	// tooling only — not called by the sender's own client.
+	// tooling only — not called by the sender's own client. A hold raised
+	// by a sanctions screening case is FAILED_PRECONDITION until that case
+	// is resolved as a false positive.
 	ClearHold(ctx context.Context, in *ClearHoldRequest, opts ...grpc.CallOption) (*ClearHoldResponse, error)
 	// GetHoldStatus lets the transfer saga poll whether a hold it's
 	// waiting on has been cleared.
@@ -101,7 +103,9 @@ type ComplianceServiceServer interface {
 	// holds it. A held transfer's hold_id is used to track and clear it.
 	CheckTransfer(context.Context, *CheckTransferRequest) (*CheckTransferResponse, error)
 	// ClearHold releases a held transfer, approving it. Operator
-	// tooling only — not called by the sender's own client.
+	// tooling only — not called by the sender's own client. A hold raised
+	// by a sanctions screening case is FAILED_PRECONDITION until that case
+	// is resolved as a false positive.
 	ClearHold(context.Context, *ClearHoldRequest) (*ClearHoldResponse, error)
 	// GetHoldStatus lets the transfer saga poll whether a hold it's
 	// waiting on has been cleared.

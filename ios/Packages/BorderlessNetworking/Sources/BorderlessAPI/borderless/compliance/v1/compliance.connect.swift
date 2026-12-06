@@ -24,7 +24,9 @@ public protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Senda
     func `checkTransfer`(request: Borderless_Compliance_V1_CheckTransferRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_CheckTransferResponse>
 
     /// ClearHold releases a held transfer, approving it. Operator
-    /// tooling only — not called by the sender's own client.
+    /// tooling only — not called by the sender's own client. A hold raised
+    /// by a sanctions screening case is FAILED_PRECONDITION until that case
+    /// is resolved as a false positive.
     @available(iOS 13, *)
     func `clearHold`(request: Borderless_Compliance_V1_ClearHoldRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_ClearHoldResponse>
 

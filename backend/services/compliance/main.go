@@ -1,19 +1,28 @@
-// Command compliance runs the rule-based check (amount threshold,
-// velocity) the transfer saga performs before releasing funds. See
-// internal/compliance for the domain logic and internal/server for
-// the gRPC surface.
+// Command compliance runs the checks the transfer saga performs before
+// releasing funds — sanctions screening of the sender and beneficiary,
+// then the amount-threshold and velocity rules — and the sanctions/PEP
+// screening service itself (onboarding, beneficiaries, the daily
+// re-screen and list freshness). See internal/compliance and
+// internal/screening for the domain logic and internal/server for the
+// gRPC surface.
 package main
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
@@ -22,9 +31,15 @@ import (
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
 
+	auditv1 "github.com/borderless/backend/gen/go/audit/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	screeningv1 "github.com/borderless/backend/gen/go/screening/v1"
+	"github.com/borderless/backend/services/compliance/internal/clients"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/postgres"
+	"github.com/borderless/backend/services/compliance/internal/screening"
+	"github.com/borderless/backend/services/compliance/internal/screening/simulated"
+	"github.com/borderless/backend/services/compliance/internal/screening/yente"
 	"github.com/borderless/backend/services/compliance/internal/server"
 )
 
@@ -61,11 +76,40 @@ func run() error {
 		return nil // MIGRATE_ONLY: the migration Job's work is done
 	}
 
+	auditConn, err := grpc.NewClient(config.GetEnvOrDefault("AUDIT_ADDR", "audit:8080"), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = auditConn.Close() }()
+
+	screeningSvc, err := newScreeningService(pool, logger, auditv1.NewAuditServiceClient(auditConn))
+	if err != nil {
+		return err
+	}
+
+	every, err := time.ParseDuration(config.GetEnvOrDefault("SCREENING_EVERY", "15m"))
+	if err != nil {
+		return fmt.Errorf("SCREENING_EVERY: %w", err)
+	}
+	if every > 0 {
+		batch, err := strconv.Atoi(config.GetEnvOrDefault("SCREENING_BATCH", "100"))
+		if err != nil || batch <= 0 {
+			return fmt.Errorf("SCREENING_BATCH: a positive integer is required")
+		}
+		go (&screening.Scheduler{Service: screeningSvc, Locker: postgres.Locker{Pool: pool}, Every: every, Batch: batch}).Run(ctx)
+	} else {
+		// Without the scheduler no list version is ever recorded, so every
+		// payout is held as "lists stale": fail closed, never open.
+		logger.Warn("sanctions list refresh and daily re-screen disabled (SCREENING_EVERY=0)")
+	}
+
 	store := postgres.NewStore(pool)
 	svc := compliance.New(store, uuid.NewString, time.Now)
+	svc.Parties = screeningSvc
 
 	grpcServer := grpc.NewServer()
 	compliancev1.RegisterComplianceServiceServer(grpcServer, server.New(svc))
+	screeningv1.RegisterScreeningServiceServer(grpcServer, &server.Screening{Svc: screeningSvc, Logger: logger})
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
@@ -99,4 +143,81 @@ func run() error {
 	logger.Info("shutting down")
 	grpcServer.GracefulStop()
 	return nil
+}
+
+// newScreeningService wires sanctions screening from the environment.
+func newScreeningService(pool *pgxpool.Pool, logger *slog.Logger, audit auditv1.AuditServiceClient) (*screening.Service, error) {
+	thresholds := screening.Thresholds{
+		Hit:    envFloat("SCREENING_HIT_THRESHOLD", screening.DefaultThresholds.Hit),
+		Review: envFloat("SCREENING_REVIEW_THRESHOLD", screening.DefaultThresholds.Review),
+	}
+	if err := thresholds.Validate(); err != nil {
+		return nil, err
+	}
+	maxAge, err := time.ParseDuration(config.GetEnvOrDefault("SANCTIONS_LIST_MAX_AGE", screening.DefaultMaxListAge.String()))
+	if err != nil || maxAge <= 0 {
+		return nil, fmt.Errorf("SANCTIONS_LIST_MAX_AGE: a positive duration is required")
+	}
+	screener, err := newScreener(logger, thresholds)
+	if err != nil {
+		return nil, err
+	}
+	return &screening.Service{
+		Screener:   screener,
+		Store:      postgres.NewScreeningStore(pool),
+		Audit:      clients.Audit{Client: audit},
+		Thresholds: thresholds,
+		Datasets: screening.Datasets{
+			Customer:    config.GetEnvOrDefault("SCREENING_CUSTOMER_DATASET", screening.DefaultDatasets.Customer),
+			Beneficiary: config.GetEnvOrDefault("SCREENING_BENEFICIARY_DATASET", screening.DefaultDatasets.Beneficiary),
+		},
+		MaxListAge: maxAge,
+		Logger:     logger,
+		Now:        time.Now,
+		NewID:      uuid.NewString,
+		NewAuditID: func() string { return uuid.Must(uuid.NewV7()).String() },
+	}, nil
+}
+
+// newScreener picks the matching engine: the simulated list unless
+// SCREENING_PROVIDER=yente.
+func newScreener(logger *slog.Logger, t screening.Thresholds) (screening.Screener, error) {
+	switch provider := config.GetEnvOrDefault("SCREENING_PROVIDER", "simulated"); provider {
+	case "simulated":
+		logger.Warn("sanctions screening is SIMULATED: a built-in list of fictional people, not real sanctions lists")
+		return simulated.Screener{}, nil
+	case "yente":
+		timeout, err := time.ParseDuration(config.GetEnvOrDefault("YENTE_TIMEOUT", "10s"))
+		if err != nil || timeout <= 0 {
+			return nil, fmt.Errorf("YENTE_TIMEOUT: a positive duration is required")
+		}
+		base := os.Getenv("YENTE_URL")
+		if base == "" {
+			return nil, fmt.Errorf("SCREENING_PROVIDER=yente needs YENTE_URL")
+		}
+		return &yente.Client{
+			BaseURL:   base,
+			APIKey:    os.Getenv("YENTE_API_KEY"),
+			Algorithm: config.GetEnvOrDefault("YENTE_ALGORITHM", "logic-v2"),
+			Cutoff:    t.Review,
+			HTTP:      &http.Client{Timeout: timeout},
+		}, nil
+	default:
+		return nil, fmt.Errorf("SCREENING_PROVIDER %q: want simulated or yente", provider)
+	}
+}
+
+// envFloat reads a float variable; an unparsable value becomes -1, which
+// Thresholds.Validate refuses, so a typo stops the service rather than
+// silently using the default.
+func envFloat(key string, fallback float64) float64 {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil {
+		return -1
+	}
+	return f
 }

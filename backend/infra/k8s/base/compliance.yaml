@@ -18,6 +18,15 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/compliance?sslmode=disable" }
+            - { name: AUDIT_ADDR, value: "audit:8080" }
+            # Sanctions screening (#68). "simulated" is a built-in list of
+            # fictional people; set "yente" plus YENTE_URL (and
+            # YENTE_API_KEY from a secret, for the hosted API) to screen
+            # against real lists. See the compliance README.
+            - { name: SCREENING_PROVIDER, value: "simulated" }
+            - { name: SCREENING_HIT_THRESHOLD, value: "0.90" }
+            - { name: SCREENING_REVIEW_THRESHOLD, value: "0.70" }
+            - { name: SANCTIONS_LIST_MAX_AGE, value: "36h" }
           ports:
             - { containerPort: 8080 }
           # gRPC health protocol (see main.go), not HTTP /healthz —

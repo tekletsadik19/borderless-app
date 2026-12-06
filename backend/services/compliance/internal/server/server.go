@@ -34,10 +34,10 @@ func (s *Server) CheckTransfer(ctx context.Context, req *compliancev1.CheckTrans
 		return nil, status.Error(codes.InvalidArgument, "transfer_id and user_id are required")
 	}
 
-	result, err := s.Compliance.CheckTransfer(ctx, req.GetTransferId(), req.GetUserId(), compliance.Money{
+	result, err := s.Compliance.CheckTransferTo(ctx, req.GetTransferId(), req.GetUserId(), compliance.Money{
 		AmountMinorUnits: req.GetAmount().GetMinorUnits(),
 		Currency:         req.GetAmount().GetCurrencyCode(),
-	})
+	}, compliance.Beneficiary{RecipientID: req.GetRecipientId(), Name: req.GetRecipientName()})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "check transfer: %v", err)
 	}
@@ -60,6 +60,9 @@ func (s *Server) ClearHold(ctx context.Context, req *compliancev1.ClearHoldReque
 	}
 
 	h, err := s.Compliance.ClearHold(ctx, req.GetHoldId(), req.GetClearedBy())
+	if errors.Is(err, compliance.ErrHoldUnderScreeningReview) {
+		return nil, status.Errorf(codes.FailedPrecondition, "hold %s is linked to a screening case that is not resolved as a false positive", req.GetHoldId())
+	}
 	if errors.Is(err, compliance.ErrHoldNotClearable) {
 		return nil, status.Errorf(codes.FailedPrecondition, "hold %s not found or not currently held", req.GetHoldId())
 	}

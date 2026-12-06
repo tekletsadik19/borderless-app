@@ -23,6 +23,7 @@ backups; see the DR runbook).
 | Identity (KYC) | Name, date of birth, ID document, selfie | identity-auth / KYC vendor | 5 years after the business relationship ends | AML record keeping (AMLR from 10 Jul 2027; national law until then) — **confirm** |
 | Transaction records | Payer/payee data carried with each transfer (TFR) | transfers, ledger, audit | 5 years after the transaction | AML / Transfer of Funds Regulation — **confirm** |
 | Beneficiaries | Saved recipient name, wallet number, bank account | recipients | While the customer keeps them; data used in a transfer follows that transfer's retention | Contract; AML for used ones |
+| Sanctions screening | Name screened (any script), date of birth, nationality, list matches and scores, review cases and decisions | compliance (append-only), audit (references only) | 5 years after the business relationship ends, as identity — **confirm** | AML record keeping; EU Instant Payments Regulation (daily sanctions checks) |
 | Contact | Phone number, email, device tokens | identity-auth, notifications | Until account closure + 90 days (fraud handling) | Contract, legitimate interest |
 | Support | Problem reports, chat with support | support | 2 years | Legitimate interest |
 | Technical logs | Request logs, traces (no personal data by design) | Cloud Logging | 30 days (security logs 1 year) | Legitimate interest |
