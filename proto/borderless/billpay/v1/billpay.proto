@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package borderless.billpay.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/billpay/v1;billpayv1";
+
+// BillPayService lets a sender pay a biller in Ethiopia directly: school
+// fees, medical bills, utilities, airtime and gift vouchers. Mobile-facing via
+// the api-gateway (the caller is the x-user-id the gateway sets). The sender
+// pays in EUR; the biller receives birr.
+service BillPayService {
+  rpc ListBillers(ListBillersRequest) returns (ListBillersResponse);
+
+  // ConfirmName returns the name the biller has on file for the reference, so
+  // the sender sees who they are paying before any money moves.
+  rpc ConfirmName(ConfirmNameRequest) returns (ConfirmNameResponse);
+
+  // QuoteBill prices an amount in birr: what leaves the wallet, the fee, and
+  // the rate. It is not a lock; PayBill reprices and refuses a price above
+  // max_pay.
+  rpc QuoteBill(QuoteBillRequest) returns (QuoteBillResponse);
+
+  // PayBill pays once per idempotency_key. If the biller's answer is slow the
+  // payment stays PENDING and is finished in the background; the money is
+  // never taken twice and never left taken for a failed payment.
+  rpc PayBill(PayBillRequest) returns (PayBillResponse);
+
+  rpc GetReceipt(GetReceiptRequest) returns (GetReceiptResponse);
+  rpc ListReceipts(ListReceiptsRequest) returns (ListReceiptsResponse);
+}
+
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_SCHOOL = 1;
+  CATEGORY_MEDICAL = 2;
+  CATEGORY_UTILITIES = 3;
+  CATEGORY_AIRTIME = 4;
+  CATEGORY_VOUCHER = 5;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_PAID = 2;
+  PAYMENT_STATUS_FAILED = 3;
+}
+
+message Biller {
+  string biller_id = 1;
+  string name = 2;
+  Category category = 3;
+  // What the biller calls the number to enter: "Student ID", "Contract number".
+  string reference_label = 4;
+}
+
+message ListBillersRequest {}
+message ListBillersResponse { repeated Biller billers = 1; }
+
+message ConfirmNameRequest {
+  string biller_id = 1;
+  string reference = 2;
+}
+message ConfirmNameResponse { string confirmed_name = 1; }
+
+message QuoteBillRequest {
+  string biller_id = 1;
+  borderless.common.v1.Money amount = 2; // ETB
+}
+message QuoteBillResponse {
+  borderless.common.v1.Money amount = 1; // ETB the biller receives
+  borderless.common.v1.Money fee = 2;    // EUR
+  borderless.common.v1.Money pay = 3;    // EUR that leaves the wallet, fee included
+  double rate = 4;                       // ETB per EUR
+}
+
+message PayBillRequest {
+  string idempotency_key = 1;
+  string biller_id = 2;
+  string reference = 3;
+  string confirmed_name = 4;
+  borderless.common.v1.Money amount = 5;  // ETB
+  borderless.common.v1.Money max_pay = 6; // EUR the sender agreed to
+}
+message PayBillResponse { Receipt receipt = 1; }
+
+message Receipt {
+  string receipt_id = 1;
+  PaymentStatus status = 2;
+  // Set when FAILED: a stable code (INSUFFICIENT_FUNDS, PRICE_CHANGED, BILLER_DECLINED).
+  string failure_reason = 3;
+  string biller_name = 4;
+  Category category = 5;
+  string reference = 6;
+  string confirmed_name = 7;
+  borderless.common.v1.Money amount = 8; // ETB
+  borderless.common.v1.Money paid = 9;   // EUR
+  int64 created_at_unix = 10;
+  // Gift vouchers: the code redeemed in store.
+  string voucher_code = 11;
+}
+
+message GetReceiptRequest { string receipt_id = 1; }
+message GetReceiptResponse { Receipt receipt = 1; }
+message ListReceiptsRequest { int32 limit = 1; }
+message ListReceiptsResponse { repeated Receipt receipts = 1; }

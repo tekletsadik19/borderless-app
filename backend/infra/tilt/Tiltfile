@@ -264,6 +264,25 @@ k8s_resource(
 )
 
 docker_build(
+    "borderless/billpay",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/billpay/Dockerfile",
+    build_args = {"SERVICE": "billpay"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/billpay",
+    ],
+)
+k8s_resource(
+    "billpay",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8100:8080"], # internal gRPC (grpcurl -plaintext localhost:8100 list)
+)
+
+docker_build(
     "borderless/scheduler",
     repo_root,
     dockerfile = repo_root + "/backend/services/scheduler/Dockerfile",

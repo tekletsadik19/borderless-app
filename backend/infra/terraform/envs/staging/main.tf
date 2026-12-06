@@ -37,6 +37,7 @@ locals {
     "recipients",
     "reconciliation",
     "audit",
+    "billpay",
     "scheduler",
     "notifications",
     "back-office",
