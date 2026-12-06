@@ -47,6 +47,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("quotes-fx")
 
+	otelShutdown, err := observability.Setup(context.Background(), "quotes-fx")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -70,7 +80,7 @@ func run() error {
 	quoteStore := postgres.NewQuoteStore(pool)
 	svc := quotes.New(rateStore, quoteStore, uuid.NewString, time.Now)
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	quotesSrv := server.New(svc)
 	quotesv1.RegisterQuotesServiceServer(grpcServer, quotesSrv)
 
@@ -79,7 +89,7 @@ func run() error {
 	// Off unless IDENTITY_ADDR is set, so it can never run unauthenticated.
 	var httpServer *http.Server
 	if identityAddr := os.Getenv("IDENTITY_ADDR"); identityAddr != "" {
-		identityConn, err := grpc.NewClient(identityAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		identityConn, err := grpc.NewClient(identityAddr, append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 		if err != nil {
 			return err
 		}
@@ -91,7 +101,7 @@ func run() error {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
-			Handler:           mux,
+			Handler:           observability.HTTPHandler(mux, "quotes-fx-http"),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			WriteTimeout:      35 * time.Second,

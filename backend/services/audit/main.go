@@ -36,6 +36,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("audit")
 
+	otelShutdown, err := observability.Setup(context.Background(), "audit")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -64,7 +74,7 @@ func run() error {
 		logger.Warn("scheduled chain verification disabled (AUDIT_VERIFY_EVERY=0)")
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	auditv1.RegisterAuditServiceServer(grpcServer, &server.Server{Appender: store, Store: store})
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)

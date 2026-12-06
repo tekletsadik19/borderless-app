@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"go.temporal.io/sdk/client"
+	temporalotel "go.temporal.io/sdk/contrib/opentelemetry"
+	"go.temporal.io/sdk/interceptor"
 )
 
 // temporalEnv is how transfers reaches Temporal. Locally a dev server on
@@ -25,6 +27,13 @@ type temporalEnv struct {
 
 func temporalOptions(e temporalEnv) (client.Options, error) {
 	opts := client.Options{HostPort: e.HostPort, Namespace: e.Namespace}
+	// Workflows and activities join the trace of the request that started
+	// them, and calls they make continue it (OpenTelemetry).
+	tracing, err := temporalotel.NewTracingInterceptor(temporalotel.TracerOptions{})
+	if err != nil {
+		return client.Options{}, fmt.Errorf("temporal: tracing interceptor: %w", err)
+	}
+	opts.Interceptors = []interceptor.ClientInterceptor{tracing}
 	if opts.HostPort == "" {
 		opts.HostPort = "localhost:7233"
 	}

@@ -53,6 +53,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("transfers")
 
+	otelShutdown, err := observability.Setup(context.Background(), "transfers")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -76,7 +86,7 @@ func run() error {
 	// security between services is the service mesh's job (mTLS via
 	// Linkerd in staging/prod), not this process's.
 	dial := func(envKey, fallback string) (*grpc.ClientConn, error) {
-		return grpc.NewClient(config.GetEnvOrDefault(envKey, fallback), grpc.WithTransportCredentials(insecure.NewCredentials()))
+		return grpc.NewClient(config.GetEnvOrDefault(envKey, fallback), append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 	}
 	quotesConn, err := dial("QUOTES_FX_ADDR", "quotes-fx:8080")
 	if err != nil {
@@ -129,7 +139,7 @@ func run() error {
 	}
 	defer w.Stop()
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	transfersSrv := server.New(temporalClient)
 	transfersSrv.AllowDemoUser = os.Getenv("ALLOW_DEMO_USER") != ""
 	// Transfers only pay saved recipients. Without RECIPIENTS_ADDR every
@@ -166,7 +176,7 @@ func run() error {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
-			Handler:           mux,
+			Handler:           observability.HTTPHandler(mux, "transfers-http"),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			WriteTimeout:      35 * time.Second,
