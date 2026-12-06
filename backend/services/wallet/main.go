@@ -48,6 +48,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("wallet")
 
+	otelShutdown, err := observability.Setup(context.Background(), "wallet")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -65,7 +75,7 @@ func run() error {
 	}
 
 	dial := func(envKey, fallback string) (*grpc.ClientConn, error) {
-		return grpc.NewClient(config.GetEnvOrDefault(envKey, fallback), grpc.WithTransportCredentials(insecure.NewCredentials()))
+		return grpc.NewClient(config.GetEnvOrDefault(envKey, fallback), append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 	}
 	ledgerConn, err := dial("LEDGER_ADDR", "ledger:8080")
 	if err != nil {
@@ -85,7 +95,7 @@ func run() error {
 		nil,
 	)
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	walletSrv := server.New(svc, strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), logger)
 	walletv1.RegisterWalletServiceServer(grpcServer, walletSrv)
 
@@ -106,7 +116,7 @@ func run() error {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
-			Handler:           mux,
+			Handler:           observability.HTTPHandler(mux, "wallet-http"),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			WriteTimeout:      35 * time.Second,

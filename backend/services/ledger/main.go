@@ -44,6 +44,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("ledger")
 
+	otelShutdown, err := observability.Setup(context.Background(), "ledger")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -77,7 +87,7 @@ func run() error {
 		logger.Warn("ledger invariant checks disabled (LEDGER_CHECKS_INTERVAL=0)")
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	repo := postgres.NewRepository(pool)
 	ledgerSrv := server.New(ledger.New(repo))
 	ledgerSrv.Entries = repo

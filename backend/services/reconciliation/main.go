@@ -49,6 +49,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("reconciliation")
 
+	otelShutdown, err := observability.Setup(context.Background(), "reconciliation")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -66,7 +76,7 @@ func run() error {
 	}
 
 	dial := func(addr string) (*grpc.ClientConn, error) {
-		return grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		return grpc.NewClient(addr, append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 	}
 	partnersConn, err := dial(config.GetEnvOrDefault("PARTNER_ADAPTERS_ADDR", "partner-adapters:8080"))
 	if err != nil {
@@ -138,7 +148,7 @@ func run() error {
 		}()
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	reconciliationv1.RegisterReconciliationServiceServer(grpcServer, &server.Server{
 		Runner: r, Store: store, Logger: logger,
 		Audit:        clients.Audit{Client: auditv1.NewAuditServiceClient(auditConn)},
