@@ -255,6 +255,21 @@ type fakeCompliance struct {
 	compliancev1.ComplianceServiceClient
 	outcome compliancev1.Outcome
 	clears  []string
+	tier    string   // "" means STANDARD
+	tierSet []string // "user:tier:request"
+}
+
+func (f *fakeCompliance) GetAccountTier(context.Context, *compliancev1.GetAccountTierRequest, ...grpc.CallOption) (*compliancev1.GetAccountTierResponse, error) {
+	if f.tier == "" {
+		return &compliancev1.GetAccountTierResponse{Tier: "STANDARD"}, nil
+	}
+	return &compliancev1.GetAccountTierResponse{Tier: f.tier}, nil
+}
+
+func (f *fakeCompliance) SetAccountTier(_ context.Context, in *compliancev1.SetAccountTierRequest, _ ...grpc.CallOption) (*compliancev1.SetAccountTierResponse, error) {
+	f.tier = in.GetTier()
+	f.tierSet = append(f.tierSet, in.GetUserId()+":"+in.GetTier()+":"+in.GetRequestId())
+	return &compliancev1.SetAccountTierResponse{Tier: f.tier}, nil
 }
 
 func (f *fakeCompliance) GetHoldStatus(_ context.Context, in *compliancev1.GetHoldStatusRequest, _ ...grpc.CallOption) (*compliancev1.GetHoldStatusResponse, error) {

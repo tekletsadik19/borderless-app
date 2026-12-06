@@ -55,13 +55,13 @@ func TestLimitsStore_TierDefaultsToStandardAndLatestWins(t *testing.T) {
 	if tier, err := store.TierOf(ctx, user); err != nil || tier != limits.TierStandard {
 		t.Fatalf("default = %q, %v", tier, err)
 	}
-	if err := store.SetTier(ctx, user, limits.TierEnhanced, "officer-1", "source of funds seen"); err != nil {
+	if err := store.SetTier(ctx, user, limits.TierEnhanced, "officer-1", "source of funds seen", ""); err != nil {
 		t.Fatal(err)
 	}
 	if tier, _ := store.TierOf(ctx, user); tier != limits.TierEnhanced {
 		t.Fatalf("tier = %q", tier)
 	}
-	if err := store.SetTier(ctx, user, limits.TierStandard, "officer-2", "review"); err != nil {
+	if err := store.SetTier(ctx, user, limits.TierStandard, "officer-2", "review", ""); err != nil {
 		t.Fatal(err)
 	}
 	if tier, _ := store.TierOf(ctx, user); tier != limits.TierStandard {
@@ -70,7 +70,28 @@ func TestLimitsStore_TierDefaultsToStandardAndLatestWins(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE account_tier_changes SET tier = 'ENHANCED' WHERE user_id = $1`, user); err == nil {
 		t.Fatal("tier history must be append-only")
 	}
-	if err := store.SetTier(ctx, user, limits.Tier("GOLD"), "x", "y"); err == nil {
+	if err := store.SetTier(ctx, user, limits.Tier("GOLD"), "x", "y", ""); err == nil {
 		t.Fatal("unknown tier accepted")
+	}
+}
+
+// The same approval applied twice is one change, and a retry after a later
+// change does not undo it.
+func TestLimitsStore_SetTierIsIdempotentOnTheRequest(t *testing.T) {
+	ctx := context.Background()
+	store := NewLimitsStore(testPool(t))
+	user, req := "user-"+uuid.NewString(), "approval-"+uuid.NewString()
+
+	if err := store.SetTier(ctx, user, limits.TierEnhanced, "checker", "approved", req); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetTier(ctx, user, limits.TierStandard, "other", "later change", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetTier(ctx, user, limits.TierEnhanced, "checker", "approved", req); err != nil { // the retry
+		t.Fatal(err)
+	}
+	if tier, _ := store.TierOf(ctx, user); tier != limits.TierStandard {
+		t.Fatalf("a retried approval undid a later change: tier = %s", tier)
 	}
 }

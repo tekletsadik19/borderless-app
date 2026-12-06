@@ -34,6 +34,9 @@ const (
 	ReleaseHold      Kind = "RELEASE_HOLD"
 	UnfreezeAccount  Kind = "UNFREEZE_ACCOUNT"
 	LedgerAdjustment Kind = "LEDGER_ADJUSTMENT"
+	// LimitTierChange moves a sender to another limit tier (STANDARD or
+	// ENHANCED): a limit override.
+	LimitTierChange Kind = "LIMIT_TIER_CHANGE"
 )
 
 // Rule is who may make and who may check one kind.
@@ -57,6 +60,10 @@ var Policy = map[Kind]Rule{
 	},
 	UnfreezeAccount: {
 		Makers:   []rbac.Role{rbac.Support, rbac.Compliance, rbac.Admin},
+		Checkers: []rbac.Role{rbac.Compliance, rbac.Admin},
+	},
+	LimitTierChange: {
+		Makers:   []rbac.Role{rbac.Compliance, rbac.Admin},
 		Checkers: []rbac.Role{rbac.Compliance, rbac.Admin},
 	},
 	LedgerAdjustment: {
@@ -190,6 +197,8 @@ type Params struct {
 	AmountMinor int64  `json:"amount_minor,omitempty"`
 	Currency    string `json:"currency,omitempty"`
 	Direction   string `json:"direction,omitempty"` // "DEBIT" or "CREDIT"
+	// Tier is the limit tier a LimitTierChange moves the sender to.
+	Tier string `json:"tier,omitempty"`
 }
 
 // NewRequest validates what a maker asks for and builds the request:
@@ -289,6 +298,7 @@ func AuditAction(kind Kind, verb string) string {
 		ReleaseHold:      "backoffice.compliance_hold.release",
 		UnfreezeAccount:  "backoffice.account.unfreeze",
 		LedgerAdjustment: "backoffice.ledger.adjustment",
+		LimitTierChange:  "backoffice.account.tier_change",
 	}[kind]
 	return prefix + "." + verb
 }
@@ -300,6 +310,7 @@ func validate(kind Kind, p Params) (targetType, targetID string, err error) {
 			"user_id": p.UserID != "", "transfer_id": p.TransferID != "", "hold_id": p.HoldID != "",
 			"owner_type": p.OwnerType != "", "owner_id": p.OwnerID != "", "account_type": p.AccountType != "",
 			"amount": p.AmountMinor != 0, "currency": p.Currency != "", "direction": p.Direction != "",
+			"tier": p.Tier != "",
 		}
 		for f, isSet := range fields {
 			if isSet != slices.Contains(set, f) {
@@ -308,7 +319,7 @@ func validate(kind Kind, p Params) (targetType, targetID string, err error) {
 		}
 		return true
 	}
-	for _, v := range []string{p.UserID, p.TransferID, p.HoldID, p.OwnerType, p.OwnerID, p.AccountType, p.Currency, p.Direction} {
+	for _, v := range []string{p.UserID, p.TransferID, p.HoldID, p.OwnerType, p.OwnerID, p.AccountType, p.Currency, p.Direction, p.Tier} {
 		if len(v) > 256 || strings.TrimSpace(v) != v {
 			return bad("identifiers must be at most 256 characters, without surrounding spaces")
 		}
@@ -327,6 +338,14 @@ func validate(kind Kind, p Params) (targetType, targetID string, err error) {
 	case UnfreezeAccount:
 		if !only("user_id") {
 			return bad("an unfreeze names the user_id")
+		}
+		return "account", p.UserID, nil
+	case LimitTierChange:
+		if !only("user_id", "tier") {
+			return bad("a tier change names the user_id and the tier")
+		}
+		if p.Tier != "STANDARD" && p.Tier != "ENHANCED" {
+			return bad("tier must be STANDARD or ENHANCED")
 		}
 		return "account", p.UserID, nil
 	case LedgerAdjustment:

@@ -194,7 +194,7 @@ func run() error {
 	}
 
 	grpcServer := grpc.NewServer(append(observability.GRPCServerOptions(), grpc.MaxRecvMsgSize(maxUploadBytes))...)
-	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc})
+	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc, Tiers: limitsStore})
 	screeningv1.RegisterScreeningServiceServer(grpcServer, &server.Screening{Svc: screeningSvc, Logger: logger})
 	kycServer := &server.KycServer{Svc: kycSvc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
 	kycv1.RegisterKycServiceServer(grpcServer, kycServer)

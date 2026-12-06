@@ -52,6 +52,13 @@ service ComplianceService {
   // first: the compliance review queue. Operator tooling only (the back
   // office); never exposed to the apps.
   rpc ListOpenHolds(ListOpenHoldsRequest) returns (ListOpenHoldsResponse);
+
+  // GetAccountTier and SetAccountTier read and change a sender's limit tier
+  // (STANDARD or ENHANCED). Operator tooling only: SetAccountTier is called
+  // by the back office after a maker-checker approval, and is idempotent on
+  // request_id.
+  rpc GetAccountTier(GetAccountTierRequest) returns (GetAccountTierResponse);
+  rpc SetAccountTier(SetAccountTierRequest) returns (SetAccountTierResponse);
 }
 
 // KycReviewStatus is the vendor's review of an applicant, normalized.
@@ -197,4 +204,26 @@ message Hold {
 
 message ListOpenHoldsResponse {
   repeated Hold holds = 1;
+}
+
+message GetAccountTierRequest {
+  string user_id = 1;
+}
+
+message GetAccountTierResponse {
+  string tier = 1; // STANDARD or ENHANCED
+}
+
+message SetAccountTierRequest {
+  string user_id = 1;
+  string tier = 2;
+  // Who made the change (the approving staff member) and why.
+  string set_by = 3;
+  string reason = 4;
+  // The approval's ID: the same request applied twice changes nothing.
+  string request_id = 5;
+}
+
+message SetAccountTierResponse {
+  string tier = 1;
 }

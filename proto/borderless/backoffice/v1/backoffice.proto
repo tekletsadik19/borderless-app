@@ -210,6 +210,8 @@ enum ApprovalKind {
   // the decision; the posting itself is made by finance outside this
   // service until the ledger offers a reviewed adjustment API.
   APPROVAL_KIND_LEDGER_ADJUSTMENT = 4;
+  // Move a sender to another limit tier (a limit override).
+  APPROVAL_KIND_LIMIT_TIER_CHANGE = 5;
 }
 
 enum ApprovalStatus {
@@ -257,12 +259,18 @@ message LedgerAdjustmentAction {
   borderless.ledger.v1.Direction direction = 5;
 }
 
+message LimitTierChangeAction {
+  string user_id = 1;
+  string tier = 2; // STANDARD or ENHANCED
+}
+
 message ApprovalAction {
   oneof action {
     RefundTransferAction refund_transfer = 1;
     ReleaseHoldAction release_hold = 2;
     UnfreezeAccountAction unfreeze_account = 3;
     LedgerAdjustmentAction ledger_adjustment = 4;
+    LimitTierChangeAction limit_tier_change = 5;
   }
 }
 

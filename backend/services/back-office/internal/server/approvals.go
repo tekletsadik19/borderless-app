@@ -70,6 +70,14 @@ func (s *Server) precheck(ctx context.Context, r approval.Request) error {
 		if res.GetOutcome() != compliancev1.Outcome_OUTCOME_HELD {
 			return status.Error(codes.FailedPrecondition, "the hold is not held any more")
 		}
+	case approval.LimitTierChange:
+		res, err := s.Compliance.GetAccountTier(ctx, &compliancev1.GetAccountTierRequest{UserId: r.Params.UserID})
+		if err != nil {
+			return downstream("compliance", err)
+		}
+		if res.GetTier() == r.Params.Tier {
+			return status.Errorf(codes.FailedPrecondition, "the account is already on the %s tier", res.GetTier())
+		}
 	case approval.UnfreezeAccount:
 		res, err := s.Identity.GetAccount(ctx, &identityadminv1.GetAccountRequest{UserId: r.Params.UserID})
 		if err != nil {
@@ -288,6 +296,15 @@ func (s *Server) execute(ctx context.Context, c Caller, st approval.State) (stri
 			return "", fmt.Errorf("compliance: %s", status.Convert(err).Message())
 		}
 		return "hold released", nil
+	case approval.LimitTierChange:
+		res, err := s.Compliance.SetAccountTier(ctx, &compliancev1.SetAccountTierRequest{
+			UserId: p.UserID, Tier: p.Tier, SetBy: fmt.Sprintf("%s (back-office approval %s, maker %s)", c.Email, st.ID, st.Maker),
+			Reason: st.Reason, RequestId: st.ID,
+		})
+		if err != nil {
+			return "", fmt.Errorf("compliance: %s", status.Convert(err).Message())
+		}
+		return "tier " + res.GetTier(), nil
 	case approval.UnfreezeAccount:
 		_, err := s.Identity.AdminUnfreezeAccount(ctx, &identityadminv1.AdminUnfreezeAccountRequest{
 			UserId: p.UserID, Reason: st.Reason, Actor: c.Email, RequestId: st.ID,
@@ -356,6 +373,7 @@ var kindToProto = map[approval.Kind]backofficev1.ApprovalKind{
 	approval.ReleaseHold:      backofficev1.ApprovalKind_APPROVAL_KIND_RELEASE_HOLD,
 	approval.UnfreezeAccount:  backofficev1.ApprovalKind_APPROVAL_KIND_UNFREEZE_ACCOUNT,
 	approval.LedgerAdjustment: backofficev1.ApprovalKind_APPROVAL_KIND_LEDGER_ADJUSTMENT,
+	approval.LimitTierChange:  backofficev1.ApprovalKind_APPROVAL_KIND_LIMIT_TIER_CHANGE,
 }
 
 var kindFromProto = func() map[backofficev1.ApprovalKind]approval.Kind {
@@ -391,6 +409,9 @@ func fromAction(a *backofficev1.ApprovalAction) (approval.Kind, approval.Params,
 		return approval.ReleaseHold, approval.Params{HoldID: a.GetReleaseHold().GetHoldId()}, nil
 	case a.GetUnfreezeAccount() != nil:
 		return approval.UnfreezeAccount, approval.Params{UserID: a.GetUnfreezeAccount().GetUserId()}, nil
+	case a.GetLimitTierChange() != nil:
+		t := a.GetLimitTierChange()
+		return approval.LimitTierChange, approval.Params{UserID: t.GetUserId(), Tier: t.GetTier()}, nil
 	case a.GetLedgerAdjustment() != nil:
 		l := a.GetLedgerAdjustment()
 		dir := map[ledgerv1.Direction]string{ledgerv1.Direction_DIRECTION_DEBIT: "DEBIT", ledgerv1.Direction_DIRECTION_CREDIT: "CREDIT"}[l.GetDirection()]
@@ -410,6 +431,8 @@ func toAction(kind approval.Kind, p approval.Params) *backofficev1.ApprovalActio
 		return &backofficev1.ApprovalAction{Action: &backofficev1.ApprovalAction_ReleaseHold{ReleaseHold: &backofficev1.ReleaseHoldAction{HoldId: p.HoldID}}}
 	case approval.UnfreezeAccount:
 		return &backofficev1.ApprovalAction{Action: &backofficev1.ApprovalAction_UnfreezeAccount{UnfreezeAccount: &backofficev1.UnfreezeAccountAction{UserId: p.UserID}}}
+	case approval.LimitTierChange:
+		return &backofficev1.ApprovalAction{Action: &backofficev1.ApprovalAction_LimitTierChange{LimitTierChange: &backofficev1.LimitTierChangeAction{UserId: p.UserID, Tier: p.Tier}}}
 	case approval.LedgerAdjustment:
 		dir := map[string]ledgerv1.Direction{"DEBIT": ledgerv1.Direction_DIRECTION_DEBIT, "CREDIT": ledgerv1.Direction_DIRECTION_CREDIT}[p.Direction]
 		return &backofficev1.ApprovalAction{Action: &backofficev1.ApprovalAction_LedgerAdjustment{LedgerAdjustment: &backofficev1.LedgerAdjustmentAction{

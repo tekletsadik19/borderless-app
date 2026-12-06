@@ -1054,6 +1054,216 @@ func (x *ListOpenHoldsResponse) GetHolds() []*Hold {
 	return nil
 }
 
+type GetAccountTierRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountTierRequest) Reset() {
+	*x = GetAccountTierRequest{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountTierRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountTierRequest) ProtoMessage() {}
+
+func (x *GetAccountTierRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountTierRequest.ProtoReflect.Descriptor instead.
+func (*GetAccountTierRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetAccountTierRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetAccountTierResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tier          string                 `protobuf:"bytes,1,opt,name=tier,proto3" json:"tier,omitempty"` // STANDARD or ENHANCED
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountTierResponse) Reset() {
+	*x = GetAccountTierResponse{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountTierResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountTierResponse) ProtoMessage() {}
+
+func (x *GetAccountTierResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountTierResponse.ProtoReflect.Descriptor instead.
+func (*GetAccountTierResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetAccountTierResponse) GetTier() string {
+	if x != nil {
+		return x.Tier
+	}
+	return ""
+}
+
+type SetAccountTierRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Tier   string                 `protobuf:"bytes,2,opt,name=tier,proto3" json:"tier,omitempty"`
+	// Who made the change (the approving staff member) and why.
+	SetBy  string `protobuf:"bytes,3,opt,name=set_by,json=setBy,proto3" json:"set_by,omitempty"`
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The approval's ID: the same request applied twice changes nothing.
+	RequestId     string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAccountTierRequest) Reset() {
+	*x = SetAccountTierRequest{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAccountTierRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAccountTierRequest) ProtoMessage() {}
+
+func (x *SetAccountTierRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAccountTierRequest.ProtoReflect.Descriptor instead.
+func (*SetAccountTierRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SetAccountTierRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SetAccountTierRequest) GetTier() string {
+	if x != nil {
+		return x.Tier
+	}
+	return ""
+}
+
+func (x *SetAccountTierRequest) GetSetBy() string {
+	if x != nil {
+		return x.SetBy
+	}
+	return ""
+}
+
+func (x *SetAccountTierRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *SetAccountTierRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+type SetAccountTierResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tier          string                 `protobuf:"bytes,1,opt,name=tier,proto3" json:"tier,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAccountTierResponse) Reset() {
+	*x = SetAccountTierResponse{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAccountTierResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAccountTierResponse) ProtoMessage() {}
+
+func (x *SetAccountTierResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAccountTierResponse.ProtoReflect.Descriptor instead.
+func (*SetAccountTierResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SetAccountTierResponse) GetTier() string {
+	if x != nil {
+		return x.Tier
+	}
+	return ""
+}
+
 var File_borderless_compliance_v1_compliance_proto protoreflect.FileDescriptor
 
 const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
@@ -1120,7 +1330,20 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12,\n" +
 	"\x12estimated_clear_by\x18\a \x01(\tR\x10estimatedClearBy\"M\n" +
 	"\x15ListOpenHoldsResponse\x124\n" +
-	"\x05holds\x18\x01 \x03(\v2\x1e.borderless.compliance.v1.HoldR\x05holds*\xeb\x01\n" +
+	"\x05holds\x18\x01 \x03(\v2\x1e.borderless.compliance.v1.HoldR\x05holds\"0\n" +
+	"\x15GetAccountTierRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\",\n" +
+	"\x16GetAccountTierResponse\x12\x12\n" +
+	"\x04tier\x18\x01 \x01(\tR\x04tier\"\x92\x01\n" +
+	"\x15SetAccountTierRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04tier\x18\x02 \x01(\tR\x04tier\x12\x15\n" +
+	"\x06set_by\x18\x03 \x01(\tR\x05setBy\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\",\n" +
+	"\x16SetAccountTierResponse\x12\x12\n" +
+	"\x04tier\x18\x01 \x01(\tR\x04tier*\xeb\x01\n" +
 	"\x0fKycReviewStatus\x12!\n" +
 	"\x1dKYC_REVIEW_STATUS_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16KYC_REVIEW_STATUS_INIT\x10\x01\x12\x1d\n" +
@@ -1133,7 +1356,7 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\x13OUTCOME_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10OUTCOME_APPROVED\x10\x01\x12\x10\n" +
 	"\fOUTCOME_HELD\x10\x02\x12\x13\n" +
-	"\x0fOUTCOME_REFUSED\x10\x032\xbe\x06\n" +
+	"\x0fOUTCOME_REFUSED\x10\x032\xa8\b\n" +
 	"\x11ComplianceService\x12p\n" +
 	"\rCheckTransfer\x12..borderless.compliance.v1.CheckTransferRequest\x1a/.borderless.compliance.v1.CheckTransferResponse\x12d\n" +
 	"\tClearHold\x12*.borderless.compliance.v1.ClearHoldRequest\x1a+.borderless.compliance.v1.ClearHoldResponse\x12p\n" +
@@ -1141,7 +1364,9 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\x0fRecordKycReview\x120.borderless.compliance.v1.RecordKycReviewRequest\x1a1.borderless.compliance.v1.RecordKycReviewResponse\x12m\n" +
 	"\fGetKycStatus\x12-.borderless.compliance.v1.GetKycStatusRequest\x1a..borderless.compliance.v1.GetKycStatusResponse\x12\x85\x01\n" +
 	"\x14GetTravelInformation\x125.borderless.compliance.v1.GetTravelInformationRequest\x1a6.borderless.compliance.v1.GetTravelInformationResponse\x12p\n" +
-	"\rListOpenHolds\x12..borderless.compliance.v1.ListOpenHoldsRequest\x1a/.borderless.compliance.v1.ListOpenHoldsResponseB\xf2\x01\n" +
+	"\rListOpenHolds\x12..borderless.compliance.v1.ListOpenHoldsRequest\x1a/.borderless.compliance.v1.ListOpenHoldsResponse\x12s\n" +
+	"\x0eGetAccountTier\x12/.borderless.compliance.v1.GetAccountTierRequest\x1a0.borderless.compliance.v1.GetAccountTierResponse\x12s\n" +
+	"\x0eSetAccountTier\x12/.borderless.compliance.v1.SetAccountTierRequest\x1a0.borderless.compliance.v1.SetAccountTierResponseB\xf2\x01\n" +
 	"\x1ccom.borderless.compliance.v1B\x0fComplianceProtoP\x01Z?github.com/borderless/backend/gen/go/compliance/v1;compliancev1\xa2\x02\x03BCX\xaa\x02\x18Borderless.Compliance.V1\xca\x02\x18Borderless\\Compliance\\V1\xe2\x02$Borderless\\Compliance\\V1\\GPBMetadata\xea\x02\x1aBorderless::Compliance::V1b\x06proto3"
 
 var (
@@ -1157,7 +1382,7 @@ func file_borderless_compliance_v1_compliance_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_compliance_v1_compliance_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_borderless_compliance_v1_compliance_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_borderless_compliance_v1_compliance_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_borderless_compliance_v1_compliance_proto_goTypes = []any{
 	(KycReviewStatus)(0),                 // 0: borderless.compliance.v1.KycReviewStatus
 	(Outcome)(0),                         // 1: borderless.compliance.v1.Outcome
@@ -1176,17 +1401,21 @@ var file_borderless_compliance_v1_compliance_proto_goTypes = []any{
 	(*ListOpenHoldsRequest)(nil),         // 14: borderless.compliance.v1.ListOpenHoldsRequest
 	(*Hold)(nil),                         // 15: borderless.compliance.v1.Hold
 	(*ListOpenHoldsResponse)(nil),        // 16: borderless.compliance.v1.ListOpenHoldsResponse
-	(v1.VerificationState)(0),            // 17: borderless.kyc.v1.VerificationState
-	(*v11.Money)(nil),                    // 18: borderless.common.v1.Money
-	(*v12.TravelInformation)(nil),        // 19: borderless.tfr.v1.TravelInformation
+	(*GetAccountTierRequest)(nil),        // 17: borderless.compliance.v1.GetAccountTierRequest
+	(*GetAccountTierResponse)(nil),       // 18: borderless.compliance.v1.GetAccountTierResponse
+	(*SetAccountTierRequest)(nil),        // 19: borderless.compliance.v1.SetAccountTierRequest
+	(*SetAccountTierResponse)(nil),       // 20: borderless.compliance.v1.SetAccountTierResponse
+	(v1.VerificationState)(0),            // 21: borderless.kyc.v1.VerificationState
+	(*v11.Money)(nil),                    // 22: borderless.common.v1.Money
+	(*v12.TravelInformation)(nil),        // 23: borderless.tfr.v1.TravelInformation
 }
 var file_borderless_compliance_v1_compliance_proto_depIdxs = []int32{
 	0,  // 0: borderless.compliance.v1.RecordKycReviewRequest.review_status:type_name -> borderless.compliance.v1.KycReviewStatus
-	17, // 1: borderless.compliance.v1.RecordKycReviewResponse.state:type_name -> borderless.kyc.v1.VerificationState
-	17, // 2: borderless.compliance.v1.GetKycStatusResponse.state:type_name -> borderless.kyc.v1.VerificationState
-	18, // 3: borderless.compliance.v1.CheckTransferRequest.amount:type_name -> borderless.common.v1.Money
+	21, // 1: borderless.compliance.v1.RecordKycReviewResponse.state:type_name -> borderless.kyc.v1.VerificationState
+	21, // 2: borderless.compliance.v1.GetKycStatusResponse.state:type_name -> borderless.kyc.v1.VerificationState
+	22, // 3: borderless.compliance.v1.CheckTransferRequest.amount:type_name -> borderless.common.v1.Money
 	1,  // 4: borderless.compliance.v1.CheckTransferResponse.outcome:type_name -> borderless.compliance.v1.Outcome
-	19, // 5: borderless.compliance.v1.GetTravelInformationResponse.information:type_name -> borderless.tfr.v1.TravelInformation
+	23, // 5: borderless.compliance.v1.GetTravelInformationResponse.information:type_name -> borderless.tfr.v1.TravelInformation
 	1,  // 6: borderless.compliance.v1.ClearHoldResponse.outcome:type_name -> borderless.compliance.v1.Outcome
 	1,  // 7: borderless.compliance.v1.GetHoldStatusResponse.outcome:type_name -> borderless.compliance.v1.Outcome
 	1,  // 8: borderless.compliance.v1.Hold.outcome:type_name -> borderless.compliance.v1.Outcome
@@ -1198,15 +1427,19 @@ var file_borderless_compliance_v1_compliance_proto_depIdxs = []int32{
 	4,  // 14: borderless.compliance.v1.ComplianceService.GetKycStatus:input_type -> borderless.compliance.v1.GetKycStatusRequest
 	8,  // 15: borderless.compliance.v1.ComplianceService.GetTravelInformation:input_type -> borderless.compliance.v1.GetTravelInformationRequest
 	14, // 16: borderless.compliance.v1.ComplianceService.ListOpenHolds:input_type -> borderless.compliance.v1.ListOpenHoldsRequest
-	7,  // 17: borderless.compliance.v1.ComplianceService.CheckTransfer:output_type -> borderless.compliance.v1.CheckTransferResponse
-	11, // 18: borderless.compliance.v1.ComplianceService.ClearHold:output_type -> borderless.compliance.v1.ClearHoldResponse
-	13, // 19: borderless.compliance.v1.ComplianceService.GetHoldStatus:output_type -> borderless.compliance.v1.GetHoldStatusResponse
-	3,  // 20: borderless.compliance.v1.ComplianceService.RecordKycReview:output_type -> borderless.compliance.v1.RecordKycReviewResponse
-	5,  // 21: borderless.compliance.v1.ComplianceService.GetKycStatus:output_type -> borderless.compliance.v1.GetKycStatusResponse
-	9,  // 22: borderless.compliance.v1.ComplianceService.GetTravelInformation:output_type -> borderless.compliance.v1.GetTravelInformationResponse
-	16, // 23: borderless.compliance.v1.ComplianceService.ListOpenHolds:output_type -> borderless.compliance.v1.ListOpenHoldsResponse
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
+	17, // 17: borderless.compliance.v1.ComplianceService.GetAccountTier:input_type -> borderless.compliance.v1.GetAccountTierRequest
+	19, // 18: borderless.compliance.v1.ComplianceService.SetAccountTier:input_type -> borderless.compliance.v1.SetAccountTierRequest
+	7,  // 19: borderless.compliance.v1.ComplianceService.CheckTransfer:output_type -> borderless.compliance.v1.CheckTransferResponse
+	11, // 20: borderless.compliance.v1.ComplianceService.ClearHold:output_type -> borderless.compliance.v1.ClearHoldResponse
+	13, // 21: borderless.compliance.v1.ComplianceService.GetHoldStatus:output_type -> borderless.compliance.v1.GetHoldStatusResponse
+	3,  // 22: borderless.compliance.v1.ComplianceService.RecordKycReview:output_type -> borderless.compliance.v1.RecordKycReviewResponse
+	5,  // 23: borderless.compliance.v1.ComplianceService.GetKycStatus:output_type -> borderless.compliance.v1.GetKycStatusResponse
+	9,  // 24: borderless.compliance.v1.ComplianceService.GetTravelInformation:output_type -> borderless.compliance.v1.GetTravelInformationResponse
+	16, // 25: borderless.compliance.v1.ComplianceService.ListOpenHolds:output_type -> borderless.compliance.v1.ListOpenHoldsResponse
+	18, // 26: borderless.compliance.v1.ComplianceService.GetAccountTier:output_type -> borderless.compliance.v1.GetAccountTierResponse
+	20, // 27: borderless.compliance.v1.ComplianceService.SetAccountTier:output_type -> borderless.compliance.v1.SetAccountTierResponse
+	19, // [19:28] is the sub-list for method output_type
+	10, // [10:19] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name
@@ -1223,7 +1456,7 @@ func file_borderless_compliance_v1_compliance_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_compliance_v1_compliance_proto_rawDesc), len(file_borderless_compliance_v1_compliance_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   15,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

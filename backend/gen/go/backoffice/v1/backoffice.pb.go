@@ -96,6 +96,8 @@ const (
 	// the decision; the posting itself is made by finance outside this
 	// service until the ledger offers a reviewed adjustment API.
 	ApprovalKind_APPROVAL_KIND_LEDGER_ADJUSTMENT ApprovalKind = 4
+	// Move a sender to another limit tier (a limit override).
+	ApprovalKind_APPROVAL_KIND_LIMIT_TIER_CHANGE ApprovalKind = 5
 )
 
 // Enum value maps for ApprovalKind.
@@ -106,6 +108,7 @@ var (
 		2: "APPROVAL_KIND_RELEASE_HOLD",
 		3: "APPROVAL_KIND_UNFREEZE_ACCOUNT",
 		4: "APPROVAL_KIND_LEDGER_ADJUSTMENT",
+		5: "APPROVAL_KIND_LIMIT_TIER_CHANGE",
 	}
 	ApprovalKind_value = map[string]int32{
 		"APPROVAL_KIND_UNSPECIFIED":       0,
@@ -113,6 +116,7 @@ var (
 		"APPROVAL_KIND_RELEASE_HOLD":      2,
 		"APPROVAL_KIND_UNFREEZE_ACCOUNT":  3,
 		"APPROVAL_KIND_LEDGER_ADJUSTMENT": 4,
+		"APPROVAL_KIND_LIMIT_TIER_CHANGE": 5,
 	}
 )
 
@@ -1562,6 +1566,58 @@ func (x *LedgerAdjustmentAction) GetDirection() v15.Direction {
 	return v15.Direction(0)
 }
 
+type LimitTierChangeAction struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Tier          string                 `protobuf:"bytes,2,opt,name=tier,proto3" json:"tier,omitempty"` // STANDARD or ENHANCED
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LimitTierChangeAction) Reset() {
+	*x = LimitTierChangeAction{}
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LimitTierChangeAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LimitTierChangeAction) ProtoMessage() {}
+
+func (x *LimitTierChangeAction) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LimitTierChangeAction.ProtoReflect.Descriptor instead.
+func (*LimitTierChangeAction) Descriptor() ([]byte, []int) {
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *LimitTierChangeAction) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *LimitTierChangeAction) GetTier() string {
+	if x != nil {
+		return x.Tier
+	}
+	return ""
+}
+
 type ApprovalAction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Action:
@@ -1570,6 +1626,7 @@ type ApprovalAction struct {
 	//	*ApprovalAction_ReleaseHold
 	//	*ApprovalAction_UnfreezeAccount
 	//	*ApprovalAction_LedgerAdjustment
+	//	*ApprovalAction_LimitTierChange
 	Action        isApprovalAction_Action `protobuf_oneof:"action"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1577,7 +1634,7 @@ type ApprovalAction struct {
 
 func (x *ApprovalAction) Reset() {
 	*x = ApprovalAction{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[25]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1589,7 +1646,7 @@ func (x *ApprovalAction) String() string {
 func (*ApprovalAction) ProtoMessage() {}
 
 func (x *ApprovalAction) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[25]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,7 +1659,7 @@ func (x *ApprovalAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovalAction.ProtoReflect.Descriptor instead.
 func (*ApprovalAction) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{25}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ApprovalAction) GetAction() isApprovalAction_Action {
@@ -1648,6 +1705,15 @@ func (x *ApprovalAction) GetLedgerAdjustment() *LedgerAdjustmentAction {
 	return nil
 }
 
+func (x *ApprovalAction) GetLimitTierChange() *LimitTierChangeAction {
+	if x != nil {
+		if x, ok := x.Action.(*ApprovalAction_LimitTierChange); ok {
+			return x.LimitTierChange
+		}
+	}
+	return nil
+}
+
 type isApprovalAction_Action interface {
 	isApprovalAction_Action()
 }
@@ -1668,6 +1734,10 @@ type ApprovalAction_LedgerAdjustment struct {
 	LedgerAdjustment *LedgerAdjustmentAction `protobuf:"bytes,4,opt,name=ledger_adjustment,json=ledgerAdjustment,proto3,oneof"`
 }
 
+type ApprovalAction_LimitTierChange struct {
+	LimitTierChange *LimitTierChangeAction `protobuf:"bytes,5,opt,name=limit_tier_change,json=limitTierChange,proto3,oneof"`
+}
+
 func (*ApprovalAction_RefundTransfer) isApprovalAction_Action() {}
 
 func (*ApprovalAction_ReleaseHold) isApprovalAction_Action() {}
@@ -1675,6 +1745,8 @@ func (*ApprovalAction_ReleaseHold) isApprovalAction_Action() {}
 func (*ApprovalAction_UnfreezeAccount) isApprovalAction_Action() {}
 
 func (*ApprovalAction_LedgerAdjustment) isApprovalAction_Action() {}
+
+func (*ApprovalAction_LimitTierChange) isApprovalAction_Action() {}
 
 type Approval struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
@@ -1700,7 +1772,7 @@ type Approval struct {
 
 func (x *Approval) Reset() {
 	*x = Approval{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[26]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1712,7 +1784,7 @@ func (x *Approval) String() string {
 func (*Approval) ProtoMessage() {}
 
 func (x *Approval) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[26]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1725,7 +1797,7 @@ func (x *Approval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Approval.ProtoReflect.Descriptor instead.
 func (*Approval) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{26}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Approval) GetApprovalId() string {
@@ -1837,7 +1909,7 @@ type CreateApprovalRequest struct {
 
 func (x *CreateApprovalRequest) Reset() {
 	*x = CreateApprovalRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[27]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1849,7 +1921,7 @@ func (x *CreateApprovalRequest) String() string {
 func (*CreateApprovalRequest) ProtoMessage() {}
 
 func (x *CreateApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[27]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1862,7 +1934,7 @@ func (x *CreateApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateApprovalRequest.ProtoReflect.Descriptor instead.
 func (*CreateApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{27}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *CreateApprovalRequest) GetAction() *ApprovalAction {
@@ -1888,7 +1960,7 @@ type CreateApprovalResponse struct {
 
 func (x *CreateApprovalResponse) Reset() {
 	*x = CreateApprovalResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[28]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1900,7 +1972,7 @@ func (x *CreateApprovalResponse) String() string {
 func (*CreateApprovalResponse) ProtoMessage() {}
 
 func (x *CreateApprovalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[28]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1913,7 +1985,7 @@ func (x *CreateApprovalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateApprovalResponse.ProtoReflect.Descriptor instead.
 func (*CreateApprovalResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{28}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateApprovalResponse) GetApproval() *Approval {
@@ -1932,7 +2004,7 @@ type GetApprovalRequest struct {
 
 func (x *GetApprovalRequest) Reset() {
 	*x = GetApprovalRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[29]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1944,7 +2016,7 @@ func (x *GetApprovalRequest) String() string {
 func (*GetApprovalRequest) ProtoMessage() {}
 
 func (x *GetApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[29]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1957,7 +2029,7 @@ func (x *GetApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApprovalRequest.ProtoReflect.Descriptor instead.
 func (*GetApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{29}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetApprovalRequest) GetApprovalId() string {
@@ -1976,7 +2048,7 @@ type GetApprovalResponse struct {
 
 func (x *GetApprovalResponse) Reset() {
 	*x = GetApprovalResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[30]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1988,7 +2060,7 @@ func (x *GetApprovalResponse) String() string {
 func (*GetApprovalResponse) ProtoMessage() {}
 
 func (x *GetApprovalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[30]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2001,7 +2073,7 @@ func (x *GetApprovalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApprovalResponse.ProtoReflect.Descriptor instead.
 func (*GetApprovalResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{30}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetApprovalResponse) GetApproval() *Approval {
@@ -2024,7 +2096,7 @@ type ListApprovalsRequest struct {
 
 func (x *ListApprovalsRequest) Reset() {
 	*x = ListApprovalsRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[31]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2036,7 +2108,7 @@ func (x *ListApprovalsRequest) String() string {
 func (*ListApprovalsRequest) ProtoMessage() {}
 
 func (x *ListApprovalsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[31]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2049,7 +2121,7 @@ func (x *ListApprovalsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApprovalsRequest.ProtoReflect.Descriptor instead.
 func (*ListApprovalsRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{31}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListApprovalsRequest) GetStatus() ApprovalStatus {
@@ -2082,7 +2154,7 @@ type ListApprovalsResponse struct {
 
 func (x *ListApprovalsResponse) Reset() {
 	*x = ListApprovalsResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[32]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2094,7 +2166,7 @@ func (x *ListApprovalsResponse) String() string {
 func (*ListApprovalsResponse) ProtoMessage() {}
 
 func (x *ListApprovalsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[32]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2107,7 +2179,7 @@ func (x *ListApprovalsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApprovalsResponse.ProtoReflect.Descriptor instead.
 func (*ListApprovalsResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{32}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListApprovalsResponse) GetApprovals() []*Approval {
@@ -2128,7 +2200,7 @@ type ApproveApprovalRequest struct {
 
 func (x *ApproveApprovalRequest) Reset() {
 	*x = ApproveApprovalRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[33]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2140,7 +2212,7 @@ func (x *ApproveApprovalRequest) String() string {
 func (*ApproveApprovalRequest) ProtoMessage() {}
 
 func (x *ApproveApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[33]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2153,7 +2225,7 @@ func (x *ApproveApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveApprovalRequest.ProtoReflect.Descriptor instead.
 func (*ApproveApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{33}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ApproveApprovalRequest) GetApprovalId() string {
@@ -2179,7 +2251,7 @@ type ApproveApprovalResponse struct {
 
 func (x *ApproveApprovalResponse) Reset() {
 	*x = ApproveApprovalResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[34]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2191,7 +2263,7 @@ func (x *ApproveApprovalResponse) String() string {
 func (*ApproveApprovalResponse) ProtoMessage() {}
 
 func (x *ApproveApprovalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[34]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2204,7 +2276,7 @@ func (x *ApproveApprovalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveApprovalResponse.ProtoReflect.Descriptor instead.
 func (*ApproveApprovalResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{34}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ApproveApprovalResponse) GetApproval() *Approval {
@@ -2225,7 +2297,7 @@ type RejectApprovalRequest struct {
 
 func (x *RejectApprovalRequest) Reset() {
 	*x = RejectApprovalRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[35]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2237,7 +2309,7 @@ func (x *RejectApprovalRequest) String() string {
 func (*RejectApprovalRequest) ProtoMessage() {}
 
 func (x *RejectApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[35]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2250,7 +2322,7 @@ func (x *RejectApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectApprovalRequest.ProtoReflect.Descriptor instead.
 func (*RejectApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{35}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RejectApprovalRequest) GetApprovalId() string {
@@ -2276,7 +2348,7 @@ type RejectApprovalResponse struct {
 
 func (x *RejectApprovalResponse) Reset() {
 	*x = RejectApprovalResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[36]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2288,7 +2360,7 @@ func (x *RejectApprovalResponse) String() string {
 func (*RejectApprovalResponse) ProtoMessage() {}
 
 func (x *RejectApprovalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[36]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2301,7 +2373,7 @@ func (x *RejectApprovalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectApprovalResponse.ProtoReflect.Descriptor instead.
 func (*RejectApprovalResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{36}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *RejectApprovalResponse) GetApproval() *Approval {
@@ -2321,7 +2393,7 @@ type WithdrawApprovalRequest struct {
 
 func (x *WithdrawApprovalRequest) Reset() {
 	*x = WithdrawApprovalRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[37]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2333,7 +2405,7 @@ func (x *WithdrawApprovalRequest) String() string {
 func (*WithdrawApprovalRequest) ProtoMessage() {}
 
 func (x *WithdrawApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[37]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2346,7 +2418,7 @@ func (x *WithdrawApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawApprovalRequest.ProtoReflect.Descriptor instead.
 func (*WithdrawApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{37}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *WithdrawApprovalRequest) GetApprovalId() string {
@@ -2372,7 +2444,7 @@ type WithdrawApprovalResponse struct {
 
 func (x *WithdrawApprovalResponse) Reset() {
 	*x = WithdrawApprovalResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[38]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2384,7 +2456,7 @@ func (x *WithdrawApprovalResponse) String() string {
 func (*WithdrawApprovalResponse) ProtoMessage() {}
 
 func (x *WithdrawApprovalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[38]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2397,7 +2469,7 @@ func (x *WithdrawApprovalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawApprovalResponse.ProtoReflect.Descriptor instead.
 func (*WithdrawApprovalResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{38}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *WithdrawApprovalResponse) GetApproval() *Approval {
@@ -2416,7 +2488,7 @@ type RetryApprovalExecutionRequest struct {
 
 func (x *RetryApprovalExecutionRequest) Reset() {
 	*x = RetryApprovalExecutionRequest{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[39]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2428,7 +2500,7 @@ func (x *RetryApprovalExecutionRequest) String() string {
 func (*RetryApprovalExecutionRequest) ProtoMessage() {}
 
 func (x *RetryApprovalExecutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[39]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2441,7 +2513,7 @@ func (x *RetryApprovalExecutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryApprovalExecutionRequest.ProtoReflect.Descriptor instead.
 func (*RetryApprovalExecutionRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{39}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *RetryApprovalExecutionRequest) GetApprovalId() string {
@@ -2460,7 +2532,7 @@ type RetryApprovalExecutionResponse struct {
 
 func (x *RetryApprovalExecutionResponse) Reset() {
 	*x = RetryApprovalExecutionResponse{}
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[40]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2472,7 +2544,7 @@ func (x *RetryApprovalExecutionResponse) String() string {
 func (*RetryApprovalExecutionResponse) ProtoMessage() {}
 
 func (x *RetryApprovalExecutionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[40]
+	mi := &file_borderless_backoffice_v1_backoffice_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2485,7 +2557,7 @@ func (x *RetryApprovalExecutionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryApprovalExecutionResponse.ProtoReflect.Descriptor instead.
 func (*RetryApprovalExecutionResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{40}
+	return file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *RetryApprovalExecutionResponse) GetApproval() *Approval {
@@ -2580,12 +2652,16 @@ const file_borderless_backoffice_v1_backoffice_proto_rawDesc = "" +
 	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12!\n" +
 	"\faccount_type\x18\x03 \x01(\tR\vaccountType\x123\n" +
 	"\x06amount\x18\x04 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\x12=\n" +
-	"\tdirection\x18\x05 \x01(\x0e2\x1f.borderless.ledger.v1.DirectionR\tdirection\"\x86\x03\n" +
+	"\tdirection\x18\x05 \x01(\x0e2\x1f.borderless.ledger.v1.DirectionR\tdirection\"D\n" +
+	"\x15LimitTierChangeAction\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04tier\x18\x02 \x01(\tR\x04tier\"\xe5\x03\n" +
 	"\x0eApprovalAction\x12Y\n" +
 	"\x0frefund_transfer\x18\x01 \x01(\v2..borderless.backoffice.v1.RefundTransferActionH\x00R\x0erefundTransfer\x12P\n" +
 	"\frelease_hold\x18\x02 \x01(\v2+.borderless.backoffice.v1.ReleaseHoldActionH\x00R\vreleaseHold\x12\\\n" +
 	"\x10unfreeze_account\x18\x03 \x01(\v2/.borderless.backoffice.v1.UnfreezeAccountActionH\x00R\x0funfreezeAccount\x12_\n" +
-	"\x11ledger_adjustment\x18\x04 \x01(\v20.borderless.backoffice.v1.LedgerAdjustmentActionH\x00R\x10ledgerAdjustmentB\b\n" +
+	"\x11ledger_adjustment\x18\x04 \x01(\v20.borderless.backoffice.v1.LedgerAdjustmentActionH\x00R\x10ledgerAdjustment\x12]\n" +
+	"\x11limit_tier_change\x18\x05 \x01(\v2/.borderless.backoffice.v1.LimitTierChangeActionH\x00R\x0flimitTierChangeB\b\n" +
 	"\x06action\"\xff\x04\n" +
 	"\bApproval\x12\x1f\n" +
 	"\vapproval_id\x18\x01 \x01(\tR\n" +
@@ -2649,13 +2725,14 @@ const file_borderless_backoffice_v1_backoffice_proto_rawDesc = "" +
 	"\x0fROLE_COMPLIANCE\x10\x02\x12\x10\n" +
 	"\fROLE_FINANCE\x10\x03\x12\x0e\n" +
 	"\n" +
-	"ROLE_ADMIN\x10\x04*\xb9\x01\n" +
+	"ROLE_ADMIN\x10\x04*\xde\x01\n" +
 	"\fApprovalKind\x12\x1d\n" +
 	"\x19APPROVAL_KIND_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dAPPROVAL_KIND_REFUND_TRANSFER\x10\x01\x12\x1e\n" +
 	"\x1aAPPROVAL_KIND_RELEASE_HOLD\x10\x02\x12\"\n" +
 	"\x1eAPPROVAL_KIND_UNFREEZE_ACCOUNT\x10\x03\x12#\n" +
-	"\x1fAPPROVAL_KIND_LEDGER_ADJUSTMENT\x10\x04*\xc6\x01\n" +
+	"\x1fAPPROVAL_KIND_LEDGER_ADJUSTMENT\x10\x04\x12#\n" +
+	"\x1fAPPROVAL_KIND_LIMIT_TIER_CHANGE\x10\x05*\xc6\x01\n" +
 	"\x0eApprovalStatus\x12\x1f\n" +
 	"\x1bAPPROVAL_STATUS_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17APPROVAL_STATUS_PENDING\x10\x01\x12\x1c\n" +
@@ -2702,7 +2779,7 @@ func file_borderless_backoffice_v1_backoffice_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_backoffice_v1_backoffice_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_borderless_backoffice_v1_backoffice_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_borderless_backoffice_v1_backoffice_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_borderless_backoffice_v1_backoffice_proto_goTypes = []any{
 	(Role)(0),                                    // 0: borderless.backoffice.v1.Role
 	(ApprovalKind)(0),                            // 1: borderless.backoffice.v1.ApprovalKind
@@ -2733,107 +2810,109 @@ var file_borderless_backoffice_v1_backoffice_proto_goTypes = []any{
 	(*ReleaseHoldAction)(nil),                    // 26: borderless.backoffice.v1.ReleaseHoldAction
 	(*UnfreezeAccountAction)(nil),                // 27: borderless.backoffice.v1.UnfreezeAccountAction
 	(*LedgerAdjustmentAction)(nil),               // 28: borderless.backoffice.v1.LedgerAdjustmentAction
-	(*ApprovalAction)(nil),                       // 29: borderless.backoffice.v1.ApprovalAction
-	(*Approval)(nil),                             // 30: borderless.backoffice.v1.Approval
-	(*CreateApprovalRequest)(nil),                // 31: borderless.backoffice.v1.CreateApprovalRequest
-	(*CreateApprovalResponse)(nil),               // 32: borderless.backoffice.v1.CreateApprovalResponse
-	(*GetApprovalRequest)(nil),                   // 33: borderless.backoffice.v1.GetApprovalRequest
-	(*GetApprovalResponse)(nil),                  // 34: borderless.backoffice.v1.GetApprovalResponse
-	(*ListApprovalsRequest)(nil),                 // 35: borderless.backoffice.v1.ListApprovalsRequest
-	(*ListApprovalsResponse)(nil),                // 36: borderless.backoffice.v1.ListApprovalsResponse
-	(*ApproveApprovalRequest)(nil),               // 37: borderless.backoffice.v1.ApproveApprovalRequest
-	(*ApproveApprovalResponse)(nil),              // 38: borderless.backoffice.v1.ApproveApprovalResponse
-	(*RejectApprovalRequest)(nil),                // 39: borderless.backoffice.v1.RejectApprovalRequest
-	(*RejectApprovalResponse)(nil),               // 40: borderless.backoffice.v1.RejectApprovalResponse
-	(*WithdrawApprovalRequest)(nil),              // 41: borderless.backoffice.v1.WithdrawApprovalRequest
-	(*WithdrawApprovalResponse)(nil),             // 42: borderless.backoffice.v1.WithdrawApprovalResponse
-	(*RetryApprovalExecutionRequest)(nil),        // 43: borderless.backoffice.v1.RetryApprovalExecutionRequest
-	(*RetryApprovalExecutionResponse)(nil),       // 44: borderless.backoffice.v1.RetryApprovalExecutionResponse
-	(v1.AccountStatus)(0),                        // 45: borderless.identityadmin.v1.AccountStatus
-	(v11.Language)(0),                            // 46: borderless.common.v1.Language
-	(*v11.Money)(nil),                            // 47: borderless.common.v1.Money
-	(*v11.PageRequest)(nil),                      // 48: borderless.common.v1.PageRequest
-	(*v12.Transfer)(nil),                         // 49: borderless.transfers.v1.Transfer
-	(*v11.PageResponse)(nil),                     // 50: borderless.common.v1.PageResponse
-	(*v13.Hold)(nil),                             // 51: borderless.compliance.v1.Hold
-	(*v14.Item)(nil),                             // 52: borderless.reconciliation.v1.Item
-	(*v14.SafeguardingCheck)(nil),                // 53: borderless.reconciliation.v1.SafeguardingCheck
-	(v15.Direction)(0),                           // 54: borderless.ledger.v1.Direction
+	(*LimitTierChangeAction)(nil),                // 29: borderless.backoffice.v1.LimitTierChangeAction
+	(*ApprovalAction)(nil),                       // 30: borderless.backoffice.v1.ApprovalAction
+	(*Approval)(nil),                             // 31: borderless.backoffice.v1.Approval
+	(*CreateApprovalRequest)(nil),                // 32: borderless.backoffice.v1.CreateApprovalRequest
+	(*CreateApprovalResponse)(nil),               // 33: borderless.backoffice.v1.CreateApprovalResponse
+	(*GetApprovalRequest)(nil),                   // 34: borderless.backoffice.v1.GetApprovalRequest
+	(*GetApprovalResponse)(nil),                  // 35: borderless.backoffice.v1.GetApprovalResponse
+	(*ListApprovalsRequest)(nil),                 // 36: borderless.backoffice.v1.ListApprovalsRequest
+	(*ListApprovalsResponse)(nil),                // 37: borderless.backoffice.v1.ListApprovalsResponse
+	(*ApproveApprovalRequest)(nil),               // 38: borderless.backoffice.v1.ApproveApprovalRequest
+	(*ApproveApprovalResponse)(nil),              // 39: borderless.backoffice.v1.ApproveApprovalResponse
+	(*RejectApprovalRequest)(nil),                // 40: borderless.backoffice.v1.RejectApprovalRequest
+	(*RejectApprovalResponse)(nil),               // 41: borderless.backoffice.v1.RejectApprovalResponse
+	(*WithdrawApprovalRequest)(nil),              // 42: borderless.backoffice.v1.WithdrawApprovalRequest
+	(*WithdrawApprovalResponse)(nil),             // 43: borderless.backoffice.v1.WithdrawApprovalResponse
+	(*RetryApprovalExecutionRequest)(nil),        // 44: borderless.backoffice.v1.RetryApprovalExecutionRequest
+	(*RetryApprovalExecutionResponse)(nil),       // 45: borderless.backoffice.v1.RetryApprovalExecutionResponse
+	(v1.AccountStatus)(0),                        // 46: borderless.identityadmin.v1.AccountStatus
+	(v11.Language)(0),                            // 47: borderless.common.v1.Language
+	(*v11.Money)(nil),                            // 48: borderless.common.v1.Money
+	(*v11.PageRequest)(nil),                      // 49: borderless.common.v1.PageRequest
+	(*v12.Transfer)(nil),                         // 50: borderless.transfers.v1.Transfer
+	(*v11.PageResponse)(nil),                     // 51: borderless.common.v1.PageResponse
+	(*v13.Hold)(nil),                             // 52: borderless.compliance.v1.Hold
+	(*v14.Item)(nil),                             // 53: borderless.reconciliation.v1.Item
+	(*v14.SafeguardingCheck)(nil),                // 54: borderless.reconciliation.v1.SafeguardingCheck
+	(v15.Direction)(0),                           // 55: borderless.ledger.v1.Direction
 }
 var file_borderless_backoffice_v1_backoffice_proto_depIdxs = []int32{
 	0,  // 0: borderless.backoffice.v1.WhoAmIResponse.roles:type_name -> borderless.backoffice.v1.Role
-	45, // 1: borderless.backoffice.v1.GetCustomerResponse.status:type_name -> borderless.identityadmin.v1.AccountStatus
-	46, // 2: borderless.backoffice.v1.GetCustomerResponse.preferred_language:type_name -> borderless.common.v1.Language
-	47, // 3: borderless.backoffice.v1.GetCustomerResponse.balances:type_name -> borderless.common.v1.Money
-	48, // 4: borderless.backoffice.v1.ListCustomerTransfersRequest.page:type_name -> borderless.common.v1.PageRequest
-	49, // 5: borderless.backoffice.v1.ListCustomerTransfersResponse.transfers:type_name -> borderless.transfers.v1.Transfer
-	50, // 6: borderless.backoffice.v1.ListCustomerTransfersResponse.page:type_name -> borderless.common.v1.PageResponse
-	49, // 7: borderless.backoffice.v1.GetTransferResponse.transfer:type_name -> borderless.transfers.v1.Transfer
-	51, // 8: borderless.backoffice.v1.ListOpenHoldsResponse.holds:type_name -> borderless.compliance.v1.Hold
-	52, // 9: borderless.backoffice.v1.ListReconciliationExceptionsResponse.items:type_name -> borderless.reconciliation.v1.Item
-	53, // 10: borderless.backoffice.v1.RunSafeguardingCheckResponse.check:type_name -> borderless.reconciliation.v1.SafeguardingCheck
+	46, // 1: borderless.backoffice.v1.GetCustomerResponse.status:type_name -> borderless.identityadmin.v1.AccountStatus
+	47, // 2: borderless.backoffice.v1.GetCustomerResponse.preferred_language:type_name -> borderless.common.v1.Language
+	48, // 3: borderless.backoffice.v1.GetCustomerResponse.balances:type_name -> borderless.common.v1.Money
+	49, // 4: borderless.backoffice.v1.ListCustomerTransfersRequest.page:type_name -> borderless.common.v1.PageRequest
+	50, // 5: borderless.backoffice.v1.ListCustomerTransfersResponse.transfers:type_name -> borderless.transfers.v1.Transfer
+	51, // 6: borderless.backoffice.v1.ListCustomerTransfersResponse.page:type_name -> borderless.common.v1.PageResponse
+	50, // 7: borderless.backoffice.v1.GetTransferResponse.transfer:type_name -> borderless.transfers.v1.Transfer
+	52, // 8: borderless.backoffice.v1.ListOpenHoldsResponse.holds:type_name -> borderless.compliance.v1.Hold
+	53, // 9: borderless.backoffice.v1.ListReconciliationExceptionsResponse.items:type_name -> borderless.reconciliation.v1.Item
+	54, // 10: borderless.backoffice.v1.RunSafeguardingCheckResponse.check:type_name -> borderless.reconciliation.v1.SafeguardingCheck
 	18, // 11: borderless.backoffice.v1.AddCustomerNoteResponse.note:type_name -> borderless.backoffice.v1.Note
 	18, // 12: borderless.backoffice.v1.ListCustomerNotesResponse.notes:type_name -> borderless.backoffice.v1.Note
-	45, // 13: borderless.backoffice.v1.FreezeAccountResponse.status:type_name -> borderless.identityadmin.v1.AccountStatus
-	47, // 14: borderless.backoffice.v1.LedgerAdjustmentAction.amount:type_name -> borderless.common.v1.Money
-	54, // 15: borderless.backoffice.v1.LedgerAdjustmentAction.direction:type_name -> borderless.ledger.v1.Direction
+	46, // 13: borderless.backoffice.v1.FreezeAccountResponse.status:type_name -> borderless.identityadmin.v1.AccountStatus
+	48, // 14: borderless.backoffice.v1.LedgerAdjustmentAction.amount:type_name -> borderless.common.v1.Money
+	55, // 15: borderless.backoffice.v1.LedgerAdjustmentAction.direction:type_name -> borderless.ledger.v1.Direction
 	25, // 16: borderless.backoffice.v1.ApprovalAction.refund_transfer:type_name -> borderless.backoffice.v1.RefundTransferAction
 	26, // 17: borderless.backoffice.v1.ApprovalAction.release_hold:type_name -> borderless.backoffice.v1.ReleaseHoldAction
 	27, // 18: borderless.backoffice.v1.ApprovalAction.unfreeze_account:type_name -> borderless.backoffice.v1.UnfreezeAccountAction
 	28, // 19: borderless.backoffice.v1.ApprovalAction.ledger_adjustment:type_name -> borderless.backoffice.v1.LedgerAdjustmentAction
-	1,  // 20: borderless.backoffice.v1.Approval.kind:type_name -> borderless.backoffice.v1.ApprovalKind
-	29, // 21: borderless.backoffice.v1.Approval.action:type_name -> borderless.backoffice.v1.ApprovalAction
-	2,  // 22: borderless.backoffice.v1.Approval.status:type_name -> borderless.backoffice.v1.ApprovalStatus
-	3,  // 23: borderless.backoffice.v1.Approval.execution_status:type_name -> borderless.backoffice.v1.ExecutionStatus
-	29, // 24: borderless.backoffice.v1.CreateApprovalRequest.action:type_name -> borderless.backoffice.v1.ApprovalAction
-	30, // 25: borderless.backoffice.v1.CreateApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
-	30, // 26: borderless.backoffice.v1.GetApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
-	2,  // 27: borderless.backoffice.v1.ListApprovalsRequest.status:type_name -> borderless.backoffice.v1.ApprovalStatus
-	1,  // 28: borderless.backoffice.v1.ListApprovalsRequest.kind:type_name -> borderless.backoffice.v1.ApprovalKind
-	30, // 29: borderless.backoffice.v1.ListApprovalsResponse.approvals:type_name -> borderless.backoffice.v1.Approval
-	30, // 30: borderless.backoffice.v1.ApproveApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
-	30, // 31: borderless.backoffice.v1.RejectApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
-	30, // 32: borderless.backoffice.v1.WithdrawApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
-	30, // 33: borderless.backoffice.v1.RetryApprovalExecutionResponse.approval:type_name -> borderless.backoffice.v1.Approval
-	4,  // 34: borderless.backoffice.v1.BackOfficeService.WhoAmI:input_type -> borderless.backoffice.v1.WhoAmIRequest
-	6,  // 35: borderless.backoffice.v1.BackOfficeService.GetCustomer:input_type -> borderless.backoffice.v1.GetCustomerRequest
-	8,  // 36: borderless.backoffice.v1.BackOfficeService.ListCustomerTransfers:input_type -> borderless.backoffice.v1.ListCustomerTransfersRequest
-	10, // 37: borderless.backoffice.v1.BackOfficeService.GetTransfer:input_type -> borderless.backoffice.v1.GetTransferRequest
-	12, // 38: borderless.backoffice.v1.BackOfficeService.ListOpenHolds:input_type -> borderless.backoffice.v1.ListOpenHoldsRequest
-	14, // 39: borderless.backoffice.v1.BackOfficeService.ListReconciliationExceptions:input_type -> borderless.backoffice.v1.ListReconciliationExceptionsRequest
-	16, // 40: borderless.backoffice.v1.BackOfficeService.RunSafeguardingCheck:input_type -> borderless.backoffice.v1.RunSafeguardingCheckRequest
-	19, // 41: borderless.backoffice.v1.BackOfficeService.AddCustomerNote:input_type -> borderless.backoffice.v1.AddCustomerNoteRequest
-	21, // 42: borderless.backoffice.v1.BackOfficeService.ListCustomerNotes:input_type -> borderless.backoffice.v1.ListCustomerNotesRequest
-	23, // 43: borderless.backoffice.v1.BackOfficeService.FreezeAccount:input_type -> borderless.backoffice.v1.FreezeAccountRequest
-	31, // 44: borderless.backoffice.v1.BackOfficeService.CreateApproval:input_type -> borderless.backoffice.v1.CreateApprovalRequest
-	33, // 45: borderless.backoffice.v1.BackOfficeService.GetApproval:input_type -> borderless.backoffice.v1.GetApprovalRequest
-	35, // 46: borderless.backoffice.v1.BackOfficeService.ListApprovals:input_type -> borderless.backoffice.v1.ListApprovalsRequest
-	37, // 47: borderless.backoffice.v1.BackOfficeService.ApproveApproval:input_type -> borderless.backoffice.v1.ApproveApprovalRequest
-	39, // 48: borderless.backoffice.v1.BackOfficeService.RejectApproval:input_type -> borderless.backoffice.v1.RejectApprovalRequest
-	41, // 49: borderless.backoffice.v1.BackOfficeService.WithdrawApproval:input_type -> borderless.backoffice.v1.WithdrawApprovalRequest
-	43, // 50: borderless.backoffice.v1.BackOfficeService.RetryApprovalExecution:input_type -> borderless.backoffice.v1.RetryApprovalExecutionRequest
-	5,  // 51: borderless.backoffice.v1.BackOfficeService.WhoAmI:output_type -> borderless.backoffice.v1.WhoAmIResponse
-	7,  // 52: borderless.backoffice.v1.BackOfficeService.GetCustomer:output_type -> borderless.backoffice.v1.GetCustomerResponse
-	9,  // 53: borderless.backoffice.v1.BackOfficeService.ListCustomerTransfers:output_type -> borderless.backoffice.v1.ListCustomerTransfersResponse
-	11, // 54: borderless.backoffice.v1.BackOfficeService.GetTransfer:output_type -> borderless.backoffice.v1.GetTransferResponse
-	13, // 55: borderless.backoffice.v1.BackOfficeService.ListOpenHolds:output_type -> borderless.backoffice.v1.ListOpenHoldsResponse
-	15, // 56: borderless.backoffice.v1.BackOfficeService.ListReconciliationExceptions:output_type -> borderless.backoffice.v1.ListReconciliationExceptionsResponse
-	17, // 57: borderless.backoffice.v1.BackOfficeService.RunSafeguardingCheck:output_type -> borderless.backoffice.v1.RunSafeguardingCheckResponse
-	20, // 58: borderless.backoffice.v1.BackOfficeService.AddCustomerNote:output_type -> borderless.backoffice.v1.AddCustomerNoteResponse
-	22, // 59: borderless.backoffice.v1.BackOfficeService.ListCustomerNotes:output_type -> borderless.backoffice.v1.ListCustomerNotesResponse
-	24, // 60: borderless.backoffice.v1.BackOfficeService.FreezeAccount:output_type -> borderless.backoffice.v1.FreezeAccountResponse
-	32, // 61: borderless.backoffice.v1.BackOfficeService.CreateApproval:output_type -> borderless.backoffice.v1.CreateApprovalResponse
-	34, // 62: borderless.backoffice.v1.BackOfficeService.GetApproval:output_type -> borderless.backoffice.v1.GetApprovalResponse
-	36, // 63: borderless.backoffice.v1.BackOfficeService.ListApprovals:output_type -> borderless.backoffice.v1.ListApprovalsResponse
-	38, // 64: borderless.backoffice.v1.BackOfficeService.ApproveApproval:output_type -> borderless.backoffice.v1.ApproveApprovalResponse
-	40, // 65: borderless.backoffice.v1.BackOfficeService.RejectApproval:output_type -> borderless.backoffice.v1.RejectApprovalResponse
-	42, // 66: borderless.backoffice.v1.BackOfficeService.WithdrawApproval:output_type -> borderless.backoffice.v1.WithdrawApprovalResponse
-	44, // 67: borderless.backoffice.v1.BackOfficeService.RetryApprovalExecution:output_type -> borderless.backoffice.v1.RetryApprovalExecutionResponse
-	51, // [51:68] is the sub-list for method output_type
-	34, // [34:51] is the sub-list for method input_type
-	34, // [34:34] is the sub-list for extension type_name
-	34, // [34:34] is the sub-list for extension extendee
-	0,  // [0:34] is the sub-list for field type_name
+	29, // 20: borderless.backoffice.v1.ApprovalAction.limit_tier_change:type_name -> borderless.backoffice.v1.LimitTierChangeAction
+	1,  // 21: borderless.backoffice.v1.Approval.kind:type_name -> borderless.backoffice.v1.ApprovalKind
+	30, // 22: borderless.backoffice.v1.Approval.action:type_name -> borderless.backoffice.v1.ApprovalAction
+	2,  // 23: borderless.backoffice.v1.Approval.status:type_name -> borderless.backoffice.v1.ApprovalStatus
+	3,  // 24: borderless.backoffice.v1.Approval.execution_status:type_name -> borderless.backoffice.v1.ExecutionStatus
+	30, // 25: borderless.backoffice.v1.CreateApprovalRequest.action:type_name -> borderless.backoffice.v1.ApprovalAction
+	31, // 26: borderless.backoffice.v1.CreateApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
+	31, // 27: borderless.backoffice.v1.GetApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
+	2,  // 28: borderless.backoffice.v1.ListApprovalsRequest.status:type_name -> borderless.backoffice.v1.ApprovalStatus
+	1,  // 29: borderless.backoffice.v1.ListApprovalsRequest.kind:type_name -> borderless.backoffice.v1.ApprovalKind
+	31, // 30: borderless.backoffice.v1.ListApprovalsResponse.approvals:type_name -> borderless.backoffice.v1.Approval
+	31, // 31: borderless.backoffice.v1.ApproveApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
+	31, // 32: borderless.backoffice.v1.RejectApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
+	31, // 33: borderless.backoffice.v1.WithdrawApprovalResponse.approval:type_name -> borderless.backoffice.v1.Approval
+	31, // 34: borderless.backoffice.v1.RetryApprovalExecutionResponse.approval:type_name -> borderless.backoffice.v1.Approval
+	4,  // 35: borderless.backoffice.v1.BackOfficeService.WhoAmI:input_type -> borderless.backoffice.v1.WhoAmIRequest
+	6,  // 36: borderless.backoffice.v1.BackOfficeService.GetCustomer:input_type -> borderless.backoffice.v1.GetCustomerRequest
+	8,  // 37: borderless.backoffice.v1.BackOfficeService.ListCustomerTransfers:input_type -> borderless.backoffice.v1.ListCustomerTransfersRequest
+	10, // 38: borderless.backoffice.v1.BackOfficeService.GetTransfer:input_type -> borderless.backoffice.v1.GetTransferRequest
+	12, // 39: borderless.backoffice.v1.BackOfficeService.ListOpenHolds:input_type -> borderless.backoffice.v1.ListOpenHoldsRequest
+	14, // 40: borderless.backoffice.v1.BackOfficeService.ListReconciliationExceptions:input_type -> borderless.backoffice.v1.ListReconciliationExceptionsRequest
+	16, // 41: borderless.backoffice.v1.BackOfficeService.RunSafeguardingCheck:input_type -> borderless.backoffice.v1.RunSafeguardingCheckRequest
+	19, // 42: borderless.backoffice.v1.BackOfficeService.AddCustomerNote:input_type -> borderless.backoffice.v1.AddCustomerNoteRequest
+	21, // 43: borderless.backoffice.v1.BackOfficeService.ListCustomerNotes:input_type -> borderless.backoffice.v1.ListCustomerNotesRequest
+	23, // 44: borderless.backoffice.v1.BackOfficeService.FreezeAccount:input_type -> borderless.backoffice.v1.FreezeAccountRequest
+	32, // 45: borderless.backoffice.v1.BackOfficeService.CreateApproval:input_type -> borderless.backoffice.v1.CreateApprovalRequest
+	34, // 46: borderless.backoffice.v1.BackOfficeService.GetApproval:input_type -> borderless.backoffice.v1.GetApprovalRequest
+	36, // 47: borderless.backoffice.v1.BackOfficeService.ListApprovals:input_type -> borderless.backoffice.v1.ListApprovalsRequest
+	38, // 48: borderless.backoffice.v1.BackOfficeService.ApproveApproval:input_type -> borderless.backoffice.v1.ApproveApprovalRequest
+	40, // 49: borderless.backoffice.v1.BackOfficeService.RejectApproval:input_type -> borderless.backoffice.v1.RejectApprovalRequest
+	42, // 50: borderless.backoffice.v1.BackOfficeService.WithdrawApproval:input_type -> borderless.backoffice.v1.WithdrawApprovalRequest
+	44, // 51: borderless.backoffice.v1.BackOfficeService.RetryApprovalExecution:input_type -> borderless.backoffice.v1.RetryApprovalExecutionRequest
+	5,  // 52: borderless.backoffice.v1.BackOfficeService.WhoAmI:output_type -> borderless.backoffice.v1.WhoAmIResponse
+	7,  // 53: borderless.backoffice.v1.BackOfficeService.GetCustomer:output_type -> borderless.backoffice.v1.GetCustomerResponse
+	9,  // 54: borderless.backoffice.v1.BackOfficeService.ListCustomerTransfers:output_type -> borderless.backoffice.v1.ListCustomerTransfersResponse
+	11, // 55: borderless.backoffice.v1.BackOfficeService.GetTransfer:output_type -> borderless.backoffice.v1.GetTransferResponse
+	13, // 56: borderless.backoffice.v1.BackOfficeService.ListOpenHolds:output_type -> borderless.backoffice.v1.ListOpenHoldsResponse
+	15, // 57: borderless.backoffice.v1.BackOfficeService.ListReconciliationExceptions:output_type -> borderless.backoffice.v1.ListReconciliationExceptionsResponse
+	17, // 58: borderless.backoffice.v1.BackOfficeService.RunSafeguardingCheck:output_type -> borderless.backoffice.v1.RunSafeguardingCheckResponse
+	20, // 59: borderless.backoffice.v1.BackOfficeService.AddCustomerNote:output_type -> borderless.backoffice.v1.AddCustomerNoteResponse
+	22, // 60: borderless.backoffice.v1.BackOfficeService.ListCustomerNotes:output_type -> borderless.backoffice.v1.ListCustomerNotesResponse
+	24, // 61: borderless.backoffice.v1.BackOfficeService.FreezeAccount:output_type -> borderless.backoffice.v1.FreezeAccountResponse
+	33, // 62: borderless.backoffice.v1.BackOfficeService.CreateApproval:output_type -> borderless.backoffice.v1.CreateApprovalResponse
+	35, // 63: borderless.backoffice.v1.BackOfficeService.GetApproval:output_type -> borderless.backoffice.v1.GetApprovalResponse
+	37, // 64: borderless.backoffice.v1.BackOfficeService.ListApprovals:output_type -> borderless.backoffice.v1.ListApprovalsResponse
+	39, // 65: borderless.backoffice.v1.BackOfficeService.ApproveApproval:output_type -> borderless.backoffice.v1.ApproveApprovalResponse
+	41, // 66: borderless.backoffice.v1.BackOfficeService.RejectApproval:output_type -> borderless.backoffice.v1.RejectApprovalResponse
+	43, // 67: borderless.backoffice.v1.BackOfficeService.WithdrawApproval:output_type -> borderless.backoffice.v1.WithdrawApprovalResponse
+	45, // 68: borderless.backoffice.v1.BackOfficeService.RetryApprovalExecution:output_type -> borderless.backoffice.v1.RetryApprovalExecutionResponse
+	52, // [52:69] is the sub-list for method output_type
+	35, // [35:52] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_borderless_backoffice_v1_backoffice_proto_init() }
@@ -2841,11 +2920,12 @@ func file_borderless_backoffice_v1_backoffice_proto_init() {
 	if File_borderless_backoffice_v1_backoffice_proto != nil {
 		return
 	}
-	file_borderless_backoffice_v1_backoffice_proto_msgTypes[25].OneofWrappers = []any{
+	file_borderless_backoffice_v1_backoffice_proto_msgTypes[26].OneofWrappers = []any{
 		(*ApprovalAction_RefundTransfer)(nil),
 		(*ApprovalAction_ReleaseHold)(nil),
 		(*ApprovalAction_UnfreezeAccount)(nil),
 		(*ApprovalAction_LedgerAdjustment)(nil),
+		(*ApprovalAction_LimitTierChange)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2853,7 +2933,7 @@ func file_borderless_backoffice_v1_backoffice_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_backoffice_v1_backoffice_proto_rawDesc), len(file_borderless_backoffice_v1_backoffice_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   41,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
