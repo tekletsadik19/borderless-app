@@ -62,7 +62,7 @@ and launch a Debug build with:
 ```
 -AUTH_BASE_URL http://127.0.0.1:8081 -SAVINGS_BASE_URL http://127.0.0.1:8082 -WALLET_BASE_URL http://127.0.0.1:8083 \
 -QUOTES_BASE_URL http://127.0.0.1:8084 -TRANSFERS_BASE_URL http://127.0.0.1:8085 \
--RECIPIENTS_BASE_URL http://127.0.0.1:8086 -KYC_BASE_URL http://127.0.0.1:8088
+-RECIPIENTS_BASE_URL http://127.0.0.1:8086 -KYC_BASE_URL http://127.0.0.1:8089
 ```
 
 - Sign-in is real once `-AUTH_BASE_URL` is set; the one-time code is in the

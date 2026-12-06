@@ -20,8 +20,8 @@ func (s *Server) ResolveAccountName(ctx context.Context, req *partneradaptersv1.
 	if req.GetPartnerId() == "" || req.GetAccountReference() == "" {
 		return nil, status.Error(codes.InvalidArgument, "partner_id and account_reference are required")
 	}
-	if _, err := s.Registry.Mode(ctx, registry.CapabilityPayout, req.GetPartnerId()); err != nil {
-		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+	if err := s.simulatedOnly(ctx, registry.CapabilityPayout, req.GetPartnerId()); err != nil {
+		return nil, err
 	}
 	res, err := s.Names.ResolveAccountName(ctx, adapters.AccountNameRequest{
 		PartnerID:  req.GetPartnerId(),

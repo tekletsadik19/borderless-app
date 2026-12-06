@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -71,7 +72,21 @@ func run() error {
 	}
 
 	registryStore := postgres.NewRegistryStore(pool)
-	reg := registry.New(registryStore)
+	// Production sets PARTNER_SIMULATION_ALLOWED=false: a partner without a
+	// live registry row then fails closed instead of being simulated.
+	allowSimulation := !strings.EqualFold(strings.TrimSpace(os.Getenv("PARTNER_SIMULATION_ALLOWED")), "false")
+	reg := registry.NewWithPolicy(registryStore, allowSimulation)
+	if !allowSimulation {
+		live, err := registryStore.HasLiveModes(ctx)
+		switch {
+		case err != nil:
+			logger.Error("partner simulation is disabled and the registry could not be read", "error", err)
+		case !live:
+			logger.Error("partner simulation is disabled and no partner has a LIVE registry row: every partner call will fail until one is configured")
+		default:
+			logger.Info("partner simulation disabled: only partners with a LIVE registry row are served")
+		}
+	}
 	transactions := postgres.NewTransactionsStore(pool)
 	kycStore := postgres.NewKycStore(pool)
 

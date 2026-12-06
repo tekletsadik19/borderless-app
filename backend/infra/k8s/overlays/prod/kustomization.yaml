@@ -186,6 +186,11 @@ patches:
                     valueFrom: { secretKeyRef: { name: partner-adapters-db, key: url } }
                   - name: OPS_ADMIN_TOKEN
                     $patch: delete
+                  # Fail closed: no partner (payments, payouts, yield, KYC)
+                  # is ever simulated here. Each goes live only through an
+                  # explicit LIVE_PROD adapter_registry row (#85); until
+                  # then its calls fail with FAILED_PRECONDITION.
+                  - { name: PARTNER_SIMULATION_ALLOWED, value: "false" }
   # The wallet funds check is on and the demo user is refused.
   - target: { kind: Deployment, name: savings }
     patch: |-

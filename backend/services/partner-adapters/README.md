@@ -51,6 +51,26 @@ internal/server/        gRPC surface: resolves mode, calls the
                         it onto the wire types
 ```
 
+## Production never simulates (`PARTNER_SIMULATION_ALLOWED`)
+
+The registry defaults every partner to `SIMULATED`, which is right for
+local development and staging but would be dangerous in production: the
+KYC simulator approves almost anyone, and simulated payouts "succeed"
+without moving money. So production sets `PARTNER_SIMULATION_ALLOWED=false`
+(default `true`). Then:
+
+- `Registry.Mode` returns `registry.ErrSimulationNotAllowed` whenever a
+  (capability, partner) would be simulated, from the default or from an
+  explicit `SIMULATED` row.
+- Every RPC (pay-in, payout, yield, name lookup, statements, KYC) answers
+  `FAILED_PRECONDITION` instead of calling a simulator. That includes a
+  `LIVE_*` row for a capability that has no live adapter yet (today
+  everything but KYC/Sumsub), and KYC applicants the simulator created
+  earlier.
+- A partner goes live only through an explicit `LIVE_PROD`
+  `adapter_registry` row (#85). At startup the service logs an error if
+  simulation is off and no partner has a live row yet.
+
 ## KYC (identity verification, issue #67)
 
 Capability `KYC`, partner `sumsub`. The compliance service owns each

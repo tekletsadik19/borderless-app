@@ -44,8 +44,8 @@ func (s *Server) moveYield(
 	if amount.GetMinorUnits() <= 0 {
 		return adapters.YieldResult{}, "", status.Error(codes.InvalidArgument, "amount must be positive")
 	}
-	if _, err := s.Registry.Mode(ctx, registry.CapabilityYield, partnerID); err != nil {
-		return adapters.YieldResult{}, "", status.Errorf(codes.Internal, "resolve mode: %v", err)
+	if err := s.simulatedOnly(ctx, registry.CapabilityYield, partnerID); err != nil {
+		return adapters.YieldResult{}, "", err
 	}
 
 	res, callErr := move(ctx, adapters.YieldRequest{IdempotencyKey: key, PartnerID: partnerID, Amount: toDomainMoney(amount)})
@@ -59,6 +59,9 @@ func (s *Server) moveYield(
 func (s *Server) GetYieldBalance(ctx context.Context, req *partneradaptersv1.GetYieldBalanceRequest) (*partneradaptersv1.GetYieldBalanceResponse, error) {
 	if req.GetPartnerId() == "" || req.GetCurrencyCode() == "" {
 		return nil, status.Error(codes.InvalidArgument, "partner_id and currency_code are required")
+	}
+	if err := s.simulatedOnly(ctx, registry.CapabilityYield, req.GetPartnerId()); err != nil {
+		return nil, err
 	}
 	bal, err := s.Yield.GetBalance(ctx, req.GetPartnerId(), req.GetCurrencyCode())
 	if err != nil {
@@ -74,6 +77,9 @@ func (s *Server) GetYieldBalance(ctx context.Context, req *partneradaptersv1.Get
 func (s *Server) GetYieldRate(ctx context.Context, req *partneradaptersv1.GetYieldRateRequest) (*partneradaptersv1.GetYieldRateResponse, error) {
 	if req.GetPartnerId() == "" || req.GetCurrencyCode() == "" {
 		return nil, status.Error(codes.InvalidArgument, "partner_id and currency_code are required")
+	}
+	if err := s.simulatedOnly(ctx, registry.CapabilityYield, req.GetPartnerId()); err != nil {
+		return nil, err
 	}
 	rate, err := s.Yield.GetRate(ctx, req.GetPartnerId(), req.GetCurrencyCode())
 	if err != nil {

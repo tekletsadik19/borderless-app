@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/borderless/backend/libs/adapters"
@@ -109,5 +110,48 @@ func TestRegistry_Scenario_NoneActive(t *testing.T) {
 	}
 	if found {
 		t.Fatal("Scenario() found = true, want false when no override is configured")
+	}
+}
+
+func TestRegistry_SimulationAllowedByDefault(t *testing.T) {
+	store := newFakeStore()
+	store.modes[CapabilityKYC+"/sumsub"] = adapters.ModeSimulated
+	for _, r := range []*Registry{New(store), NewWithPolicy(store, true)} {
+		if !r.SimulationAllowed() {
+			t.Fatal("simulation should be allowed")
+		}
+		for _, partner := range []string{"sumsub", "unconfigured"} {
+			if mode, err := r.Mode(context.Background(), CapabilityKYC, partner); err != nil || mode != adapters.ModeSimulated {
+				t.Fatalf("%s: Mode() = %v, %v; want SIMULATED", partner, mode, err)
+			}
+		}
+	}
+}
+
+func TestRegistry_SimulationDisallowed_FailsClosed(t *testing.T) {
+	store := newFakeStore()
+	store.modes[CapabilityPayout+"/telebirr"] = adapters.ModeSimulated // explicit row
+	r := NewWithPolicy(store, false)
+	if r.SimulationAllowed() {
+		t.Fatal("SimulationAllowed() = true")
+	}
+	for _, partner := range []string{"telebirr", "unconfigured"} { // explicit row, then the default
+		mode, err := r.Mode(context.Background(), CapabilityPayout, partner)
+		if !errors.Is(err, ErrSimulationNotAllowed) || mode != "" {
+			t.Fatalf("%s: Mode() = %q, %v; want ErrSimulationNotAllowed", partner, mode, err)
+		}
+	}
+}
+
+func TestRegistry_SimulationDisallowed_LiveModesUnaffected(t *testing.T) {
+	store := newFakeStore()
+	store.modes[CapabilityKYC+"/sumsub"] = adapters.ModeLiveProd
+	store.modes[CapabilityPayout+"/mpesa"] = adapters.ModeLiveSandbox
+	r := NewWithPolicy(store, false)
+	if mode, err := r.Mode(context.Background(), CapabilityKYC, "sumsub"); err != nil || mode != adapters.ModeLiveProd {
+		t.Fatalf("LIVE_PROD: %v, %v", mode, err)
+	}
+	if mode, err := r.Mode(context.Background(), CapabilityPayout, "mpesa"); err != nil || mode != adapters.ModeLiveSandbox {
+		t.Fatalf("LIVE_SANDBOX: %v, %v", mode, err)
 	}
 }

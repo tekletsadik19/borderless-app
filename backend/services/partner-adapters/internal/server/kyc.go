@@ -66,7 +66,7 @@ func (s *Server) liveVendor(partnerID string, mode adapters.Mode) (LiveKycVendor
 func (s *Server) kycVendorForMode(ctx context.Context, partnerID string) (adapters.IdentityVerificationPort, error) {
 	mode, err := s.Registry.Mode(ctx, registry.CapabilityKYC, partnerID)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+		return nil, modeStatus(err)
 	}
 	if mode == adapters.ModeSimulated {
 		return s.KycSimulated(partnerID), nil
@@ -79,11 +79,14 @@ func (s *Server) kycVendorForMode(ctx context.Context, partnerID string) (adapte
 // live, and a real one is only ever sent to the real vendor.
 func (s *Server) kycVendorFor(ctx context.Context, a postgres.KycApplicant) (adapters.IdentityVerificationPort, error) {
 	if a.Simulated {
+		if !s.Registry.SimulationAllowed() {
+			return nil, status.Errorf(codes.FailedPrecondition, "applicant %s was created by the simulator, which is disabled here (PARTNER_SIMULATION_ALLOWED=false)", a.ApplicantID)
+		}
 		return s.KycSimulated(a.PartnerID), nil
 	}
 	mode, err := s.Registry.Mode(ctx, registry.CapabilityKYC, a.PartnerID)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+		return nil, modeStatus(err)
 	}
 	if mode == adapters.ModeSimulated {
 		return nil, status.Errorf(codes.FailedPrecondition, "applicant %s is with the live vendor but %s is now simulated", a.ApplicantID, a.PartnerID)
@@ -271,7 +274,7 @@ func (s *Server) SimulateKycReview(ctx context.Context, req *partneradaptersv1.S
 	}
 	mode, err := s.Registry.Mode(ctx, registry.CapabilityKYC, a.PartnerID)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+		return nil, modeStatus(err)
 	}
 	if mode != adapters.ModeLiveSandbox {
 		return nil, status.Errorf(codes.FailedPrecondition, "review simulation needs LIVE_SANDBOX; %s is %s", a.PartnerID, mode)

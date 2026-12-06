@@ -82,6 +82,17 @@ func TestKycStore_DocumentsSubmissionsAndWebhooks(t *testing.T) {
 	}
 }
 
+func TestRegistryStore_HasLiveModes(t *testing.T) {
+	store := NewRegistryStore(testPool(t))
+	ctx := context.Background()
+	if err := store.SetMode(ctx, "KYC", "live-"+uuid.NewString(), adapters.ModeLiveSandbox); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.HasLiveModes(ctx); err != nil || !ok {
+		t.Fatalf("HasLiveModes = %v, %v; want true", ok, err)
+	}
+}
+
 func TestKycTables_AreAppendOnly(t *testing.T) {
 	pool := testPool(t)
 	store := NewKycStore(pool)
