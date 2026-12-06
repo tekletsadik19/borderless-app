@@ -39,6 +39,7 @@ locals {
     "recipients",
     "reconciliation",
     "audit",
+    "back-office",
   ]
 
   # Deployed services without a database of their own.

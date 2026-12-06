@@ -1,0 +1,353 @@
+syntax = "proto3";
+
+package borderless.backoffice.v1;
+
+import "borderless/common/v1/locale.proto";
+import "borderless/common/v1/money.proto";
+import "borderless/common/v1/pagination.proto";
+import "borderless/compliance/v1/compliance.proto";
+import "borderless/identityadmin/v1/identityadmin.proto";
+import "borderless/ledger/v1/ledger.proto";
+import "borderless/reconciliation/v1/reconciliation.proto";
+import "borderless/transfers/v1/transfers.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/backoffice/v1;backofficev1";
+
+// BackOfficeService is the only way staff act on customers. It holds no
+// customer data of its own: it calls the services that own the data,
+// and owns only the staff side — maker-checker requests and decisions,
+// and case notes.
+//
+// Every call is made by an authenticated staff member (Google
+// Identity-Aware Proxy's signed header in production) and is allowed
+// only for the roles that RPC lists (deny by default). Every call that
+// touches customer data writes an audit record; a write is refused if
+// its audit record cannot be written first.
+//
+// Money-moving and risky actions need two people (maker-checker): one
+// staff member creates an approval with a reason, a different one with
+// a role allowed to approve that kind decides it, and approval carries
+// the action out exactly once.
+//
+// Internal only: never exposed to the apps.
+service BackOfficeService {
+  // WhoAmI returns the caller's staff identity and roles. Any
+  // authenticated staff member, with or without roles.
+  rpc WhoAmI(WhoAmIRequest) returns (WhoAmIResponse);
+
+  // GetCustomer returns a customer's account, balances and how many
+  // recipients they have saved.
+  rpc GetCustomer(GetCustomerRequest) returns (GetCustomerResponse);
+  // ListCustomerTransfers returns a customer's transfers, newest first.
+  rpc ListCustomerTransfers(ListCustomerTransfersRequest) returns (ListCustomerTransfersResponse);
+  // GetTransfer returns one of a customer's transfers as the saga sees it
+  // now.
+  rpc GetTransfer(GetTransferRequest) returns (GetTransferResponse);
+  // ListOpenHolds returns the compliance review queue.
+  rpc ListOpenHolds(ListOpenHoldsRequest) returns (ListOpenHoldsResponse);
+  // ListReconciliationExceptions returns unresolved reconciliation
+  // breaks.
+  rpc ListReconciliationExceptions(ListReconciliationExceptionsRequest) returns (ListReconciliationExceptionsResponse);
+  // RunSafeguardingCheck runs (and records) the customer-funds
+  // safeguarding check for a value date and currency, and returns it.
+  rpc RunSafeguardingCheck(RunSafeguardingCheckRequest) returns (RunSafeguardingCheckResponse);
+
+  // AddCustomerNote adds a case note to a customer. Notes are
+  // append-only.
+  rpc AddCustomerNote(AddCustomerNoteRequest) returns (AddCustomerNoteResponse);
+  // ListCustomerNotes returns a customer's case notes, newest first.
+  rpc ListCustomerNotes(ListCustomerNotesRequest) returns (ListCustomerNotesResponse);
+
+  // FreezeAccount freezes a customer's account at once. A safety action:
+  // one person may do it. Undoing it (unfreeze) needs maker-checker.
+  rpc FreezeAccount(FreezeAccountRequest) returns (FreezeAccountResponse);
+
+  // CreateApproval asks for a maker-checker action. Nothing happens until
+  // a different staff member approves it.
+  rpc CreateApproval(CreateApprovalRequest) returns (CreateApprovalResponse);
+  rpc GetApproval(GetApprovalRequest) returns (GetApprovalResponse);
+  // ListApprovals returns approvals, newest first.
+  rpc ListApprovals(ListApprovalsRequest) returns (ListApprovalsResponse);
+  // ApproveApproval decides a pending approval and carries its action
+  // out. The maker can never approve their own request.
+  rpc ApproveApproval(ApproveApprovalRequest) returns (ApproveApprovalResponse);
+  // RejectApproval decides a pending approval without acting.
+  rpc RejectApproval(RejectApprovalRequest) returns (RejectApprovalResponse);
+  // WithdrawApproval lets the maker take back their own pending request.
+  rpc WithdrawApproval(WithdrawApprovalRequest) returns (WithdrawApprovalResponse);
+  // RetryApprovalExecution carries out an approved action whose
+  // execution failed or was interrupted. Safe to repeat: the action takes
+  // effect at most once.
+  rpc RetryApprovalExecution(RetryApprovalExecutionRequest) returns (RetryApprovalExecutionResponse);
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_SUPPORT = 1;
+  ROLE_COMPLIANCE = 2;
+  ROLE_FINANCE = 3;
+  ROLE_ADMIN = 4;
+}
+
+message WhoAmIRequest {}
+
+message WhoAmIResponse {
+  string email = 1;
+  repeated Role roles = 2;
+}
+
+message GetCustomerRequest {
+  string user_id = 1;
+}
+
+message GetCustomerResponse {
+  string user_id = 1;
+  // The phone number or e-mail address the customer signed up with.
+  string identifier = 2;
+  borderless.identityadmin.v1.AccountStatus status = 3;
+  borderless.common.v1.Language preferred_language = 4;
+  int32 active_devices = 5;
+  string pin_locked_until = 6; // RFC 3339, when locked
+  repeated borderless.common.v1.Money balances = 7;
+  int32 saved_recipients = 8;
+  // Sections that could not be loaded right now ("balances",
+  // "recipients"); their fields are left empty.
+  repeated string unavailable = 9;
+}
+
+message ListCustomerTransfersRequest {
+  string user_id = 1;
+  borderless.common.v1.PageRequest page = 2;
+}
+
+message ListCustomerTransfersResponse {
+  repeated borderless.transfers.v1.Transfer transfers = 1;
+  borderless.common.v1.PageResponse page = 2;
+}
+
+message GetTransferRequest {
+  // The sender: transfer IDs are scoped to the sender who made them.
+  string user_id = 1;
+  string transfer_id = 2;
+}
+
+message GetTransferResponse {
+  borderless.transfers.v1.Transfer transfer = 1;
+}
+
+message ListOpenHoldsRequest {
+  // Optional: only this customer's holds.
+  string user_id = 1;
+  int32 limit = 2;
+}
+
+message ListOpenHoldsResponse {
+  repeated borderless.compliance.v1.Hold holds = 1;
+}
+
+message ListReconciliationExceptionsRequest {
+  string partner_id = 1; // optional filter
+}
+
+message ListReconciliationExceptionsResponse {
+  repeated borderless.reconciliation.v1.Item items = 1;
+}
+
+message RunSafeguardingCheckRequest {
+  string value_date = 1; // "YYYY-MM-DD" (UTC)
+  string currency = 2; // e.g. "EUR"
+}
+
+message RunSafeguardingCheckResponse {
+  borderless.reconciliation.v1.SafeguardingCheck check = 1;
+}
+
+message Note {
+  string note_id = 1;
+  string user_id = 2;
+  string author = 3;
+  string body = 4;
+  int64 created_at_unix = 5;
+}
+
+message AddCustomerNoteRequest {
+  string user_id = 1;
+  // Up to 4000 characters.
+  string body = 2;
+}
+
+message AddCustomerNoteResponse {
+  Note note = 1;
+}
+
+message ListCustomerNotesRequest {
+  string user_id = 1;
+}
+
+message ListCustomerNotesResponse {
+  repeated Note notes = 1;
+}
+
+message FreezeAccountRequest {
+  string user_id = 1;
+  // Why, required (up to 2000 characters).
+  string reason = 2;
+}
+
+message FreezeAccountResponse {
+  borderless.identityadmin.v1.AccountStatus status = 1;
+}
+
+enum ApprovalKind {
+  APPROVAL_KIND_UNSPECIFIED = 0;
+  // Refund a transfer through the saga's compensation path.
+  APPROVAL_KIND_REFUND_TRANSFER = 1;
+  // Release a compliance hold, letting the transfer continue.
+  APPROVAL_KIND_RELEASE_HOLD = 2;
+  // Let a frozen account sign in again.
+  APPROVAL_KIND_UNFREEZE_ACCOUNT = 3;
+  // A manual ledger adjustment. Recorded only for now: approval records
+  // the decision; the posting itself is made by finance outside this
+  // service until the ledger offers a reviewed adjustment API.
+  APPROVAL_KIND_LEDGER_ADJUSTMENT = 4;
+}
+
+enum ApprovalStatus {
+  APPROVAL_STATUS_UNSPECIFIED = 0;
+  APPROVAL_STATUS_PENDING = 1;
+  APPROVAL_STATUS_APPROVED = 2;
+  APPROVAL_STATUS_REJECTED = 3;
+  APPROVAL_STATUS_WITHDRAWN = 4;
+  // Nobody decided before expires_at.
+  APPROVAL_STATUS_EXPIRED = 5;
+}
+
+enum ExecutionStatus {
+  EXECUTION_STATUS_UNSPECIFIED = 0;
+  // Approved, but the action has not run (or its outcome was not
+  // recorded): RetryApprovalExecution.
+  EXECUTION_STATUS_NOT_STARTED = 1;
+  EXECUTION_STATUS_SUCCEEDED = 2;
+  // The last attempt failed: RetryApprovalExecution, or reject the cause.
+  EXECUTION_STATUS_FAILED = 3;
+  // Nothing to execute here (ledger adjustment): the approval is the
+  // record.
+  EXECUTION_STATUS_RECORDED_ONLY = 4;
+}
+
+message RefundTransferAction {
+  string user_id = 1; // the sender
+  string transfer_id = 2;
+}
+
+message ReleaseHoldAction {
+  string hold_id = 1;
+}
+
+message UnfreezeAccountAction {
+  string user_id = 1;
+}
+
+message LedgerAdjustmentAction {
+  // The ledger account, as ledger.v1 names it.
+  string owner_type = 1;
+  string owner_id = 2;
+  string account_type = 3;
+  borderless.common.v1.Money amount = 4;
+  borderless.ledger.v1.Direction direction = 5;
+}
+
+message ApprovalAction {
+  oneof action {
+    RefundTransferAction refund_transfer = 1;
+    ReleaseHoldAction release_hold = 2;
+    UnfreezeAccountAction unfreeze_account = 3;
+    LedgerAdjustmentAction ledger_adjustment = 4;
+  }
+}
+
+message Approval {
+  string approval_id = 1;
+  ApprovalKind kind = 2;
+  ApprovalAction action = 3;
+  // The maker's reason.
+  string reason = 4;
+  string maker = 5;
+  int64 created_at_unix = 6;
+  int64 expires_at_unix = 7;
+  ApprovalStatus status = 8;
+  // Set once decided.
+  string checker = 9;
+  string decision_reason = 10;
+  int64 decided_at_unix = 11;
+  ExecutionStatus execution_status = 12;
+  string execution_detail = 13;
+  int64 executed_at_unix = 14;
+}
+
+message CreateApprovalRequest {
+  ApprovalAction action = 1;
+  // Why, required (up to 2000 characters).
+  string reason = 2;
+}
+
+message CreateApprovalResponse {
+  Approval approval = 1;
+}
+
+message GetApprovalRequest {
+  string approval_id = 1;
+}
+
+message GetApprovalResponse {
+  Approval approval = 1;
+}
+
+message ListApprovalsRequest {
+  // Optional filters.
+  ApprovalStatus status = 1;
+  ApprovalKind kind = 2;
+  // Default 100, at most 500.
+  int32 limit = 3;
+}
+
+message ListApprovalsResponse {
+  repeated Approval approvals = 1;
+}
+
+message ApproveApprovalRequest {
+  string approval_id = 1;
+  // Optional (up to 2000 characters).
+  string reason = 2;
+}
+
+message ApproveApprovalResponse {
+  Approval approval = 1;
+}
+
+message RejectApprovalRequest {
+  string approval_id = 1;
+  // Required (up to 2000 characters).
+  string reason = 2;
+}
+
+message RejectApprovalResponse {
+  Approval approval = 1;
+}
+
+message WithdrawApprovalRequest {
+  string approval_id = 1;
+  string reason = 2;
+}
+
+message WithdrawApprovalResponse {
+  Approval approval = 1;
+}
+
+message RetryApprovalExecutionRequest {
+  string approval_id = 1;
+}
+
+message RetryApprovalExecutionResponse {
+  Approval approval = 1;
+}

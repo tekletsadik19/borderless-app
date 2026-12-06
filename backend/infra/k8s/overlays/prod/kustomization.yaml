@@ -9,6 +9,7 @@
 #                         running as their own <service>-migrate identity
 #   network-policies.yaml ingress only from inside the namespace
 #   limit-range.yaml      default requests and memory limits
+#   back-office-staff.yaml the staff directory: who holds which back-office role
 #   environment.yaml      project id, cluster, Temporal endpoint: the
 #                         only values that differ per installation
 #
@@ -31,6 +32,7 @@ resources:
   - network-policies.yaml
   - limit-range.yaml
   - environment.yaml
+  - back-office-staff.yaml
 
 components:
   # The apps' single public entry point (#51).
@@ -282,6 +284,36 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  # Staff are authenticated by Google IAP's signed header, never the
+  # development login, and their roles come from the reviewed staff
+  # directory (back-office-staff.yaml), not inline JSON.
+  - target: { kind: Deployment, name: back-office }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: back-office }
+      spec:
+        template:
+          spec:
+            serviceAccountName: back-office
+            containers:
+              - name: back-office
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: back-office-db, key: url } }
+                  - name: STAFF_DEV_IDENTITY
+                    $patch: delete
+                  - name: STAFF_ROLES
+                    $patch: delete
+                  - { name: IAP_AUDIENCE, value: IAP_AUDIENCE }
+                  - { name: IAP_HOSTED_DOMAIN, value: IAP_HOSTED_DOMAIN }
+                  - { name: STAFF_ROLES_FILE, value: /etc/back-office/staff-roles.json }
+                volumeMounts:
+                  - { name: staff-directory, mountPath: /etc/back-office, readOnly: true }
+            volumes:
+              - name: staff-directory
+                configMap: { name: back-office-staff }
   # AUTH_ENV=development is removed: production never runs with logged
   # OTPs, simulated attestation or an ephemeral key. identity-auth
   # therefore refuses to start until real SMS/attestation vendors exist
@@ -353,3 +385,13 @@ replacements:
       - select: { kind: Deployment, name: transfers }
         fieldPaths:
           - "spec.template.spec.containers.[name=transfers].env.[name=TEMPORAL_HOST_PORT].value"
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.iapAudience }
+    targets:
+      - select: { kind: Deployment, name: back-office }
+        fieldPaths:
+          - "spec.template.spec.containers.[name=back-office].env.[name=IAP_AUDIENCE].value"
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.staffDomain }
+    targets:
+      - select: { kind: Deployment, name: back-office }
+        fieldPaths:
+          - "spec.template.spec.containers.[name=back-office].env.[name=IAP_HOSTED_DOMAIN].value"

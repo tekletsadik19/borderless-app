@@ -863,6 +863,197 @@ func (x *GetHoldStatusResponse) GetPlainLanguageReason() string {
 	return ""
 }
 
+type ListOpenHoldsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional: only this sender's holds.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Default 100, at most 500.
+	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOpenHoldsRequest) Reset() {
+	*x = ListOpenHoldsRequest{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOpenHoldsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOpenHoldsRequest) ProtoMessage() {}
+
+func (x *ListOpenHoldsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOpenHoldsRequest.ProtoReflect.Descriptor instead.
+func (*ListOpenHoldsRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListOpenHoldsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ListOpenHoldsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// Hold is one held transfer, as the review queue shows it.
+type Hold struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	HoldId              string                 `protobuf:"bytes,1,opt,name=hold_id,json=holdId,proto3" json:"hold_id,omitempty"`
+	TransferId          string                 `protobuf:"bytes,2,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
+	UserId              string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Outcome             Outcome                `protobuf:"varint,4,opt,name=outcome,proto3,enum=borderless.compliance.v1.Outcome" json:"outcome,omitempty"`
+	PlainLanguageReason string                 `protobuf:"bytes,5,opt,name=plain_language_reason,json=plainLanguageReason,proto3" json:"plain_language_reason,omitempty"`
+	CreatedAt           string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`                        // RFC 3339
+	EstimatedClearBy    string                 `protobuf:"bytes,7,opt,name=estimated_clear_by,json=estimatedClearBy,proto3" json:"estimated_clear_by,omitempty"` // RFC 3339
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *Hold) Reset() {
+	*x = Hold{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Hold) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Hold) ProtoMessage() {}
+
+func (x *Hold) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Hold.ProtoReflect.Descriptor instead.
+func (*Hold) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Hold) GetHoldId() string {
+	if x != nil {
+		return x.HoldId
+	}
+	return ""
+}
+
+func (x *Hold) GetTransferId() string {
+	if x != nil {
+		return x.TransferId
+	}
+	return ""
+}
+
+func (x *Hold) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *Hold) GetOutcome() Outcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return Outcome_OUTCOME_UNSPECIFIED
+}
+
+func (x *Hold) GetPlainLanguageReason() string {
+	if x != nil {
+		return x.PlainLanguageReason
+	}
+	return ""
+}
+
+func (x *Hold) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *Hold) GetEstimatedClearBy() string {
+	if x != nil {
+		return x.EstimatedClearBy
+	}
+	return ""
+}
+
+type ListOpenHoldsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Holds         []*Hold                `protobuf:"bytes,1,rep,name=holds,proto3" json:"holds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOpenHoldsResponse) Reset() {
+	*x = ListOpenHoldsResponse{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOpenHoldsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOpenHoldsResponse) ProtoMessage() {}
+
+func (x *ListOpenHoldsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOpenHoldsResponse.ProtoReflect.Descriptor instead.
+func (*ListOpenHoldsResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListOpenHoldsResponse) GetHolds() []*Hold {
+	if x != nil {
+		return x.Holds
+	}
+	return nil
+}
+
 var File_borderless_compliance_v1_compliance_proto protoreflect.FileDescriptor
 
 const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
@@ -914,7 +1105,22 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\x15GetHoldStatusResponse\x12\x17\n" +
 	"\ahold_id\x18\x01 \x01(\tR\x06holdId\x12;\n" +
 	"\aoutcome\x18\x02 \x01(\x0e2!.borderless.compliance.v1.OutcomeR\aoutcome\x122\n" +
-	"\x15plain_language_reason\x18\x03 \x01(\tR\x13plainLanguageReason*\xeb\x01\n" +
+	"\x15plain_language_reason\x18\x03 \x01(\tR\x13plainLanguageReason\"E\n" +
+	"\x14ListOpenHoldsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\x97\x02\n" +
+	"\x04Hold\x12\x17\n" +
+	"\ahold_id\x18\x01 \x01(\tR\x06holdId\x12\x1f\n" +
+	"\vtransfer_id\x18\x02 \x01(\tR\n" +
+	"transferId\x12\x17\n" +
+	"\auser_id\x18\x03 \x01(\tR\x06userId\x12;\n" +
+	"\aoutcome\x18\x04 \x01(\x0e2!.borderless.compliance.v1.OutcomeR\aoutcome\x122\n" +
+	"\x15plain_language_reason\x18\x05 \x01(\tR\x13plainLanguageReason\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12,\n" +
+	"\x12estimated_clear_by\x18\a \x01(\tR\x10estimatedClearBy\"M\n" +
+	"\x15ListOpenHoldsResponse\x124\n" +
+	"\x05holds\x18\x01 \x03(\v2\x1e.borderless.compliance.v1.HoldR\x05holds*\xeb\x01\n" +
 	"\x0fKycReviewStatus\x12!\n" +
 	"\x1dKYC_REVIEW_STATUS_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16KYC_REVIEW_STATUS_INIT\x10\x01\x12\x1d\n" +
@@ -927,14 +1133,15 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\x13OUTCOME_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10OUTCOME_APPROVED\x10\x01\x12\x10\n" +
 	"\fOUTCOME_HELD\x10\x02\x12\x13\n" +
-	"\x0fOUTCOME_REFUSED\x10\x032\xcc\x05\n" +
+	"\x0fOUTCOME_REFUSED\x10\x032\xbe\x06\n" +
 	"\x11ComplianceService\x12p\n" +
 	"\rCheckTransfer\x12..borderless.compliance.v1.CheckTransferRequest\x1a/.borderless.compliance.v1.CheckTransferResponse\x12d\n" +
 	"\tClearHold\x12*.borderless.compliance.v1.ClearHoldRequest\x1a+.borderless.compliance.v1.ClearHoldResponse\x12p\n" +
 	"\rGetHoldStatus\x12..borderless.compliance.v1.GetHoldStatusRequest\x1a/.borderless.compliance.v1.GetHoldStatusResponse\x12v\n" +
 	"\x0fRecordKycReview\x120.borderless.compliance.v1.RecordKycReviewRequest\x1a1.borderless.compliance.v1.RecordKycReviewResponse\x12m\n" +
 	"\fGetKycStatus\x12-.borderless.compliance.v1.GetKycStatusRequest\x1a..borderless.compliance.v1.GetKycStatusResponse\x12\x85\x01\n" +
-	"\x14GetTravelInformation\x125.borderless.compliance.v1.GetTravelInformationRequest\x1a6.borderless.compliance.v1.GetTravelInformationResponseB\xf2\x01\n" +
+	"\x14GetTravelInformation\x125.borderless.compliance.v1.GetTravelInformationRequest\x1a6.borderless.compliance.v1.GetTravelInformationResponse\x12p\n" +
+	"\rListOpenHolds\x12..borderless.compliance.v1.ListOpenHoldsRequest\x1a/.borderless.compliance.v1.ListOpenHoldsResponseB\xf2\x01\n" +
 	"\x1ccom.borderless.compliance.v1B\x0fComplianceProtoP\x01Z?github.com/borderless/backend/gen/go/compliance/v1;compliancev1\xa2\x02\x03BCX\xaa\x02\x18Borderless.Compliance.V1\xca\x02\x18Borderless\\Compliance\\V1\xe2\x02$Borderless\\Compliance\\V1\\GPBMetadata\xea\x02\x1aBorderless::Compliance::V1b\x06proto3"
 
 var (
@@ -950,7 +1157,7 @@ func file_borderless_compliance_v1_compliance_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_compliance_v1_compliance_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_borderless_compliance_v1_compliance_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_borderless_compliance_v1_compliance_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_borderless_compliance_v1_compliance_proto_goTypes = []any{
 	(KycReviewStatus)(0),                 // 0: borderless.compliance.v1.KycReviewStatus
 	(Outcome)(0),                         // 1: borderless.compliance.v1.Outcome
@@ -966,36 +1173,43 @@ var file_borderless_compliance_v1_compliance_proto_goTypes = []any{
 	(*ClearHoldResponse)(nil),            // 11: borderless.compliance.v1.ClearHoldResponse
 	(*GetHoldStatusRequest)(nil),         // 12: borderless.compliance.v1.GetHoldStatusRequest
 	(*GetHoldStatusResponse)(nil),        // 13: borderless.compliance.v1.GetHoldStatusResponse
-	(v1.VerificationState)(0),            // 14: borderless.kyc.v1.VerificationState
-	(*v11.Money)(nil),                    // 15: borderless.common.v1.Money
-	(*v12.TravelInformation)(nil),        // 16: borderless.tfr.v1.TravelInformation
+	(*ListOpenHoldsRequest)(nil),         // 14: borderless.compliance.v1.ListOpenHoldsRequest
+	(*Hold)(nil),                         // 15: borderless.compliance.v1.Hold
+	(*ListOpenHoldsResponse)(nil),        // 16: borderless.compliance.v1.ListOpenHoldsResponse
+	(v1.VerificationState)(0),            // 17: borderless.kyc.v1.VerificationState
+	(*v11.Money)(nil),                    // 18: borderless.common.v1.Money
+	(*v12.TravelInformation)(nil),        // 19: borderless.tfr.v1.TravelInformation
 }
 var file_borderless_compliance_v1_compliance_proto_depIdxs = []int32{
 	0,  // 0: borderless.compliance.v1.RecordKycReviewRequest.review_status:type_name -> borderless.compliance.v1.KycReviewStatus
-	14, // 1: borderless.compliance.v1.RecordKycReviewResponse.state:type_name -> borderless.kyc.v1.VerificationState
-	14, // 2: borderless.compliance.v1.GetKycStatusResponse.state:type_name -> borderless.kyc.v1.VerificationState
-	15, // 3: borderless.compliance.v1.CheckTransferRequest.amount:type_name -> borderless.common.v1.Money
+	17, // 1: borderless.compliance.v1.RecordKycReviewResponse.state:type_name -> borderless.kyc.v1.VerificationState
+	17, // 2: borderless.compliance.v1.GetKycStatusResponse.state:type_name -> borderless.kyc.v1.VerificationState
+	18, // 3: borderless.compliance.v1.CheckTransferRequest.amount:type_name -> borderless.common.v1.Money
 	1,  // 4: borderless.compliance.v1.CheckTransferResponse.outcome:type_name -> borderless.compliance.v1.Outcome
-	16, // 5: borderless.compliance.v1.GetTravelInformationResponse.information:type_name -> borderless.tfr.v1.TravelInformation
+	19, // 5: borderless.compliance.v1.GetTravelInformationResponse.information:type_name -> borderless.tfr.v1.TravelInformation
 	1,  // 6: borderless.compliance.v1.ClearHoldResponse.outcome:type_name -> borderless.compliance.v1.Outcome
 	1,  // 7: borderless.compliance.v1.GetHoldStatusResponse.outcome:type_name -> borderless.compliance.v1.Outcome
-	6,  // 8: borderless.compliance.v1.ComplianceService.CheckTransfer:input_type -> borderless.compliance.v1.CheckTransferRequest
-	10, // 9: borderless.compliance.v1.ComplianceService.ClearHold:input_type -> borderless.compliance.v1.ClearHoldRequest
-	12, // 10: borderless.compliance.v1.ComplianceService.GetHoldStatus:input_type -> borderless.compliance.v1.GetHoldStatusRequest
-	2,  // 11: borderless.compliance.v1.ComplianceService.RecordKycReview:input_type -> borderless.compliance.v1.RecordKycReviewRequest
-	4,  // 12: borderless.compliance.v1.ComplianceService.GetKycStatus:input_type -> borderless.compliance.v1.GetKycStatusRequest
-	8,  // 13: borderless.compliance.v1.ComplianceService.GetTravelInformation:input_type -> borderless.compliance.v1.GetTravelInformationRequest
-	7,  // 14: borderless.compliance.v1.ComplianceService.CheckTransfer:output_type -> borderless.compliance.v1.CheckTransferResponse
-	11, // 15: borderless.compliance.v1.ComplianceService.ClearHold:output_type -> borderless.compliance.v1.ClearHoldResponse
-	13, // 16: borderless.compliance.v1.ComplianceService.GetHoldStatus:output_type -> borderless.compliance.v1.GetHoldStatusResponse
-	3,  // 17: borderless.compliance.v1.ComplianceService.RecordKycReview:output_type -> borderless.compliance.v1.RecordKycReviewResponse
-	5,  // 18: borderless.compliance.v1.ComplianceService.GetKycStatus:output_type -> borderless.compliance.v1.GetKycStatusResponse
-	9,  // 19: borderless.compliance.v1.ComplianceService.GetTravelInformation:output_type -> borderless.compliance.v1.GetTravelInformationResponse
-	14, // [14:20] is the sub-list for method output_type
-	8,  // [8:14] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	1,  // 8: borderless.compliance.v1.Hold.outcome:type_name -> borderless.compliance.v1.Outcome
+	15, // 9: borderless.compliance.v1.ListOpenHoldsResponse.holds:type_name -> borderless.compliance.v1.Hold
+	6,  // 10: borderless.compliance.v1.ComplianceService.CheckTransfer:input_type -> borderless.compliance.v1.CheckTransferRequest
+	10, // 11: borderless.compliance.v1.ComplianceService.ClearHold:input_type -> borderless.compliance.v1.ClearHoldRequest
+	12, // 12: borderless.compliance.v1.ComplianceService.GetHoldStatus:input_type -> borderless.compliance.v1.GetHoldStatusRequest
+	2,  // 13: borderless.compliance.v1.ComplianceService.RecordKycReview:input_type -> borderless.compliance.v1.RecordKycReviewRequest
+	4,  // 14: borderless.compliance.v1.ComplianceService.GetKycStatus:input_type -> borderless.compliance.v1.GetKycStatusRequest
+	8,  // 15: borderless.compliance.v1.ComplianceService.GetTravelInformation:input_type -> borderless.compliance.v1.GetTravelInformationRequest
+	14, // 16: borderless.compliance.v1.ComplianceService.ListOpenHolds:input_type -> borderless.compliance.v1.ListOpenHoldsRequest
+	7,  // 17: borderless.compliance.v1.ComplianceService.CheckTransfer:output_type -> borderless.compliance.v1.CheckTransferResponse
+	11, // 18: borderless.compliance.v1.ComplianceService.ClearHold:output_type -> borderless.compliance.v1.ClearHoldResponse
+	13, // 19: borderless.compliance.v1.ComplianceService.GetHoldStatus:output_type -> borderless.compliance.v1.GetHoldStatusResponse
+	3,  // 20: borderless.compliance.v1.ComplianceService.RecordKycReview:output_type -> borderless.compliance.v1.RecordKycReviewResponse
+	5,  // 21: borderless.compliance.v1.ComplianceService.GetKycStatus:output_type -> borderless.compliance.v1.GetKycStatusResponse
+	9,  // 22: borderless.compliance.v1.ComplianceService.GetTravelInformation:output_type -> borderless.compliance.v1.GetTravelInformationResponse
+	16, // 23: borderless.compliance.v1.ComplianceService.ListOpenHolds:output_type -> borderless.compliance.v1.ListOpenHoldsResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_borderless_compliance_v1_compliance_proto_init() }
@@ -1009,7 +1223,7 @@ func file_borderless_compliance_v1_compliance_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_compliance_v1_compliance_proto_rawDesc), len(file_borderless_compliance_v1_compliance_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   12,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

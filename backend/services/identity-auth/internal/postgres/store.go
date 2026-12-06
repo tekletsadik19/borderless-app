@@ -405,3 +405,12 @@ func (s *Store) FreezeUser(ctx context.Context, userID string, now time.Time) er
 		return nil
 	})
 }
+
+// UnfreezeUser sets a user ACTIVE again; sessions and devices stay revoked.
+func (s *Store) UnfreezeUser(ctx context.Context, userID string) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE users SET status = 'ACTIVE' WHERE id = $1`, userID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}

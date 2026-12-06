@@ -355,3 +355,15 @@ func (m *memStore) FreezeUser(_ context.Context, userID string, now time.Time) e
 	}
 	return nil
 }
+
+func (m *memStore) UnfreezeUser(_ context.Context, userID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.users[userID]
+	if !ok {
+		return false, nil
+	}
+	u.Status = StatusActive
+	m.users[userID] = u
+	return true, nil
+}

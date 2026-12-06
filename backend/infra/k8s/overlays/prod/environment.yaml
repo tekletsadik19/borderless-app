@@ -25,3 +25,10 @@ data:
   # The self-hosted OpenSanctions yente API compliance screens against
   # (#68), e.g. http://yente.<namespace>.svc:8000. Not provisioned yet.
   yenteURL: http://REPLACE_ME-yente:8000
+  # The back office's IAP audience: /projects/<project NUMBER>/global/
+  # backendServices/<id of the IAP-enabled backend service>, from
+  # `gcloud compute backend-services describe` once the staff load
+  # balancer exists (#65).
+  iapAudience: /projects/REPLACE_ME-project-number/global/backendServices/REPLACE_ME-backend-service-id
+  # The Google Workspace domain staff sign in with (the assertion's hd).
+  staffDomain: REPLACE_ME-workspace-domain

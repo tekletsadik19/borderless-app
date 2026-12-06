@@ -98,6 +98,10 @@ event ID as the record ID.
   that cannot be audited does not happen. In the rare case the audit
   record is stored but the resolution then fails to commit, a second
   record with outcome `failed` says so.
+- `back-office` — every staff action, `backoffice.<object>.<verb>` (actor:
+  the staff e-mail). Writes and maker-checker decisions fail closed the same
+  way; reads of customer data are recorded after the read, and a lost read
+  record is logged at error level. See backend/services/back-office/README.md.
 
 ## Running
 

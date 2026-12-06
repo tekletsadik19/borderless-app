@@ -154,6 +154,38 @@ services:
       - "127.0.0.1:8088:8080" # internal gRPC (grpcurl) for querying and verifying the audit log
     restart: unless-stopped
 
+  # The staff API. Local development login: every call is
+  # dev@borderless.local unless the x-dev-staff-email header names another
+  # (checker@borderless.local is the second admin, for maker-checker), e.g.
+  #   grpcurl -plaintext -H x-dev-staff-email:checker@borderless.local 127.0.0.1:8089 list
+  back-office:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/back-office/Dockerfile, args: {SERVICE: back-office}}
+    depends_on:
+      postgres: {condition: service_healthy}
+      audit: {condition: service_started}
+      identity-auth: {condition: service_started}
+      compliance: {condition: service_started}
+      wallet: {condition: service_started}
+      recipients: {condition: service_started}
+      reconciliation: {condition: service_started}
+      transfers: {condition: service_started}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/back_office?sslmode=disable
+      AUDIT_ADDR: audit:8080
+      IDENTITY_ADDR: identity-auth:8080
+      TRANSFERS_ADDR: transfers:8080
+      WALLET_ADDR: wallet:8080
+      RECIPIENTS_ADDR: recipients:8080
+      COMPLIANCE_ADDR: compliance:8080
+      RECONCILIATION_ADDR: reconciliation:8080
+      STAFF_DEV_IDENTITY: dev@borderless.local
+      STAFF_ROLES: '{"staff": {"dev@borderless.local": ["admin"], "checker@borderless.local": ["admin"]}}'
+    ports:
+      - "127.0.0.1:8089:8080" # internal gRPC (grpcurl)
+      - "127.0.0.1:8095:8081" # Connect over HTTP (the staff console, #65)
+    restart: unless-stopped
+
   savings:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/savings/Dockerfile, args: {SERVICE: savings}}

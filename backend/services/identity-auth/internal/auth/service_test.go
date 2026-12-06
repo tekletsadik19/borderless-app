@@ -495,6 +495,37 @@ func TestFreeze_KillsEverythingImmediately_NotAtTokenExpiry(t *testing.T) {
 	}
 }
 
+// Staff freeze by user ID, then unfreeze after maker-checker: the account
+// can sign in again with its PIN, but the old session stays dead.
+func TestAdminFreezeThenUnfreeze(t *testing.T) {
+	w := newWorld(t)
+	tk, _ := w.onboard()
+	ctx := context.Background()
+	if err := w.svc.AdminFreeze(ctx, tk.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if acc, err := w.svc.Account(ctx, tk.UserID); err != nil || acc.User.Status != StatusFrozen || acc.ActiveDevices != 0 {
+		t.Fatalf("%+v %v", acc, err)
+	}
+	if err := w.svc.Unfreeze(ctx, tk.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if w.active(tk.AccessToken) {
+		t.Fatal("unfreeze must not revive the revoked session")
+	}
+	if _, err := w.svc.LoginPIN(ctx, loginPre(w), goodPIN); err != nil {
+		t.Fatalf("PIN login after unfreeze: %v", err)
+	}
+	for _, err := range []error{w.svc.AdminFreeze(ctx, "nobody"), w.svc.Unfreeze(ctx, "nobody")} {
+		if !errors.Is(err, ErrNotFound) {
+			t.Fatalf("unknown user: %v", err)
+		}
+	}
+	if _, err := w.svc.Account(ctx, "nobody"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown user: %v", err)
+	}
+}
+
 func TestFreeze_OnlyAffectsThatUser(t *testing.T) {
 	w := newWorld(t)
 	a, _ := w.onboard()

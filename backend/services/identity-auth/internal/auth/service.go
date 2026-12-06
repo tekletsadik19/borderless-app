@@ -605,3 +605,55 @@ func (s *Service) RevokeDevice(ctx context.Context, userID, deviceID string) err
 func (s *Service) Freeze(ctx context.Context, userID string) error {
 	return s.Store.FreezeUser(ctx, userID, s.Now())
 }
+
+// AdminFreeze freezes an account on a staff member's behalf (the back
+// office has already authorised and audited it). ErrNotFound for an
+// unknown user; freezing a frozen account changes nothing.
+func (s *Service) AdminFreeze(ctx context.Context, userID string) error {
+	_, ok, err := s.Store.UserByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotFound
+	}
+	return s.Store.FreezeUser(ctx, userID, s.Now())
+}
+
+// Unfreeze lets a frozen account sign in again, on a staff member's
+// behalf after maker-checker approval in the back office. The sessions
+// and devices the freeze revoked stay revoked: the customer signs in
+// afresh. ErrNotFound for an unknown user; unfreezing an active account
+// changes nothing.
+func (s *Service) Unfreeze(ctx context.Context, userID string) error {
+	ok, err := s.Store.UnfreezeUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// AccountSummary is what staff see of an account.
+type AccountSummary struct {
+	User          User
+	ActiveDevices int
+}
+
+// Account returns an account's identity and security state for staff.
+func (s *Service) Account(ctx context.Context, userID string) (AccountSummary, error) {
+	u, ok, err := s.Store.UserByID(ctx, userID)
+	if err != nil {
+		return AccountSummary{}, err
+	}
+	if !ok {
+		return AccountSummary{}, ErrNotFound
+	}
+	devs, err := s.Store.ListDevices(ctx, userID)
+	if err != nil {
+		return AccountSummary{}, err
+	}
+	return AccountSummary{User: u, ActiveDevices: len(devs)}, nil
+}

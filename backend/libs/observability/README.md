@@ -28,6 +28,6 @@ bodies or SQL arguments. Every gRPC response carries its trace ID in the
 `x-trace-id` header so a support case can point at the exact trace.
 
 Every service that exists is wired (identity-auth, compliance, partner-adapters
-and recipients joined in #52 part 2). The back office adopts it when it lands (#64).
+and recipients joined in #52 part 2). The back office is wired too.
 No deployment sets `OTEL_EXPORTER_OTLP_ENDPOINT` yet: until the collector exists
 (#54) spans stay in-process and the trace ID still reaches logs and responses.

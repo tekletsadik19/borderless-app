@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
+	identityadminv1 "github.com/borderless/backend/gen/go/identityadmin/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
@@ -137,6 +138,9 @@ func run() error {
 	grpcServer := grpc.NewServer(append(observability.GRPCServerOptions(), grpc.UnaryInterceptor(srv.AuthInterceptor))...)
 	identityv1.RegisterIdentityServiceServer(grpcServer, srv)
 	identityv1.RegisterTokenIntrospectionServiceServer(grpcServer, srv)
+	// Staff actions for the back office: internal port only, like
+	// introspection; never added to the public Connect front below.
+	identityadminv1.RegisterAccountAdminServiceServer(grpcServer, &server.Admin{Auth: svc, Logger: logger})
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)

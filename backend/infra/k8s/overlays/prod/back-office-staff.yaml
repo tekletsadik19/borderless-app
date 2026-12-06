@@ -1,0 +1,19 @@
+# The back-office staff directory: who holds which role (support,
+# compliance, finance, admin). See backend/services/back-office/README.md.
+#
+# Every grant is a reviewed pull request to this file: that history is the
+# access-review record. The service reads it at startup (a change rolls
+# the Deployment via Argo CD) and refuses to start on anything doubtful
+# (unknown role, malformed address, someone listed twice).
+#
+# Empty until the first staff are named: with no entries, every staff
+# action is denied (fail closed). Reaching the service at all is gated
+# separately by IAP's access policy (a Google Group).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: back-office-staff
+  namespace: borderless
+data:
+  staff-roles.json: |
+    {"staff": {}}

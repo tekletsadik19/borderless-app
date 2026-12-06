@@ -215,4 +215,7 @@ type Store interface {
 	// FreezeUser sets the user FROZEN and revokes every session and
 	// device, in one transaction.
 	FreezeUser(ctx context.Context, userID string, now time.Time) error
+	// UnfreezeUser sets a FROZEN user ACTIVE again, reporting whether the
+	// user exists. Revoked sessions and devices stay revoked.
+	UnfreezeUser(ctx context.Context, userID string) (bool, error)
 }

@@ -40,12 +40,18 @@ for forbidden in \
   'privileged: true' 'emptyDir' 'postgres:postgres@' 'local-dev' \
   'sslmode=disable' 'temporal:7233' \
   'AUTH_ENV' 'ALLOW_DEMO_USER' 'WALLET_FUNDS_CHECK' 'OPS_ADMIN_TOKEN' \
-  'OTP_RESEND_COOLDOWN_SECONDS' 'ALLOW_RAW_RECIPIENTS' 'value: simulated' \
+  'OTP_RESEND_COOLDOWN_SECONDS' 'ALLOW_RAW_RECIPIENTS' 'value: simulated' 'STAFF_DEV_IDENTITY' \
   'PROJECT_ID' 'CLUSTER_NAME' 'CLUSTER_LOCATION'; do
   if grep -qF -- "$forbidden" <<<"$rendered"; then
     echo "local-only or unresolved content in prod: $forbidden"; fail=1
   fi
 done
+
+# The back office's staff roles come from the reviewed staff directory
+# file, never inline JSON (the development default).
+if grep -qE 'name: STAFF_ROLES$' <<<"$rendered"; then
+  echo "inline staff roles in prod (use the back-office-staff directory)"; fail=1
+fi
 
 # A DSN or other value written inline instead of read from a Secret.
 if grep -qE 'value: *"?postgres(ql)?://' <<<"$rendered"; then

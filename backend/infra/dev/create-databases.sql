@@ -9,3 +9,4 @@ CREATE DATABASE quotes_fx;
 CREATE DATABASE recipients;
 CREATE DATABASE reconciliation;
 CREATE DATABASE audit;
+CREATE DATABASE back_office;
