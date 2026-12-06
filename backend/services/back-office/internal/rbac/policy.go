@@ -9,6 +9,8 @@ var (
 	everyone   = []Role{Support, Compliance, Finance, Admin}
 	reviewers  = []Role{Compliance, Finance, Admin}
 	compliance = []Role{Compliance, Admin}
+	// operations are the people who chase a transfer that is not moving.
+	operations = []Role{Support, Finance, Admin}
 	finance    = []Role{Finance, Admin}
 	freezers   = []Role{Support, Compliance, Admin}
 )
@@ -28,6 +30,7 @@ var BackOffice = Policy{
 
 	// Queues owned by one function.
 	backofficev1.BackOfficeService_ListOpenHolds_FullMethodName:                {Roles: compliance},
+	backofficev1.BackOfficeService_ListStuckTransfers_FullMethodName:           {Roles: operations},
 	backofficev1.BackOfficeService_ListReconciliationExceptions_FullMethodName: {Roles: finance},
 	backofficev1.BackOfficeService_RunSafeguardingCheck_FullMethodName:         {Roles: finance},
 

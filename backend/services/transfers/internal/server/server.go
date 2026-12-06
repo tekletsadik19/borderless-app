@@ -26,6 +26,7 @@ import (
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	"github.com/borderless/backend/services/transfers/internal/saga"
+	"github.com/borderless/backend/services/transfers/internal/stuck"
 )
 
 // TaskQueue is the Temporal task queue this service's worker polls and
@@ -62,6 +63,14 @@ type Server struct {
 	// AllowRawRecipients accepts recipient_id as "<partner>:<account>"
 	// when Recipients is nil. Local development and old demos only.
 	AllowRawRecipients bool
+
+	// Stuck serves ListStuckTransfers (staff only); nil answers Unimplemented.
+	Stuck StuckLister
+}
+
+// StuckLister is the stuck-transfer watchdog (internal/stuck).
+type StuckLister interface {
+	Latest() []stuck.Stuck
 }
 
 // ResolvedRecipient is a saved recipient as the payout step needs it.
@@ -485,4 +494,21 @@ func recipientIDOf(state saga.State) string {
 		return state.SavedRecipientID
 	}
 	return state.RecipientID
+}
+
+// ListStuckTransfers implements transfersv1.TransfersServiceServer. It is
+// staff tooling: the apps never reach it (it is not generated for them), and
+// it reads the watchdog's latest scan rather than querying every workflow.
+func (s *Server) ListStuckTransfers(_ context.Context, _ *transfersv1.ListStuckTransfersRequest) (*transfersv1.ListStuckTransfersResponse, error) {
+	if s.Stuck == nil {
+		return nil, status.Error(codes.Unimplemented, "the stuck-transfer watchdog is not running")
+	}
+	out := &transfersv1.ListStuckTransfersResponse{}
+	for _, st := range s.Stuck.Latest() {
+		out.Transfers = append(out.Transfers, &transfersv1.StuckTransfer{
+			TransferId: st.TransferID, UserId: st.UserID, Status: toProtoStatus(st.Status),
+			StuckForSeconds: int64(st.StuckFor.Seconds()), LimitSeconds: int64(st.Limit.Seconds()),
+		})
+	}
+	return out, nil
 }

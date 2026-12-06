@@ -25,6 +25,7 @@ const (
 	TransfersService_ListTransfers_FullMethodName        = "/borderless.transfers.v1.TransfersService/ListTransfers"
 	TransfersService_CancelTransfer_FullMethodName       = "/borderless.transfers.v1.TransfersService/CancelTransfer"
 	TransfersService_RequestRefund_FullMethodName        = "/borderless.transfers.v1.TransfersService/RequestRefund"
+	TransfersService_ListStuckTransfers_FullMethodName   = "/borderless.transfers.v1.TransfersService/ListStuckTransfers"
 )
 
 // TransfersServiceClient is the client API for TransfersService service.
@@ -70,6 +71,10 @@ type TransfersServiceClient interface {
 	// already collected funds from the sender but not yet completed
 	// payout.
 	RequestRefund(ctx context.Context, in *RequestRefundRequest, opts ...grpc.CallOption) (*RequestRefundResponse, error)
+	// ListStuckTransfers returns the running transfers that have been in one
+	// saga step longer than it should take, longest first. Operator tooling
+	// only (the back office); never exposed to the apps.
+	ListStuckTransfers(ctx context.Context, in *ListStuckTransfersRequest, opts ...grpc.CallOption) (*ListStuckTransfersResponse, error)
 }
 
 type transfersServiceClient struct {
@@ -149,6 +154,16 @@ func (c *transfersServiceClient) RequestRefund(ctx context.Context, in *RequestR
 	return out, nil
 }
 
+func (c *transfersServiceClient) ListStuckTransfers(ctx context.Context, in *ListStuckTransfersRequest, opts ...grpc.CallOption) (*ListStuckTransfersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListStuckTransfersResponse)
+	err := c.cc.Invoke(ctx, TransfersService_ListStuckTransfers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TransfersServiceServer is the server API for TransfersService service.
 // All implementations must embed UnimplementedTransfersServiceServer
 // for forward compatibility.
@@ -192,6 +207,10 @@ type TransfersServiceServer interface {
 	// already collected funds from the sender but not yet completed
 	// payout.
 	RequestRefund(context.Context, *RequestRefundRequest) (*RequestRefundResponse, error)
+	// ListStuckTransfers returns the running transfers that have been in one
+	// saga step longer than it should take, longest first. Operator tooling
+	// only (the back office); never exposed to the apps.
+	ListStuckTransfers(context.Context, *ListStuckTransfersRequest) (*ListStuckTransfersResponse, error)
 	mustEmbedUnimplementedTransfersServiceServer()
 }
 
@@ -219,6 +238,9 @@ func (UnimplementedTransfersServiceServer) CancelTransfer(context.Context, *Canc
 }
 func (UnimplementedTransfersServiceServer) RequestRefund(context.Context, *RequestRefundRequest) (*RequestRefundResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RequestRefund not implemented")
+}
+func (UnimplementedTransfersServiceServer) ListStuckTransfers(context.Context, *ListStuckTransfersRequest) (*ListStuckTransfersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListStuckTransfers not implemented")
 }
 func (UnimplementedTransfersServiceServer) mustEmbedUnimplementedTransfersServiceServer() {}
 func (UnimplementedTransfersServiceServer) testEmbeddedByValue()                          {}
@@ -342,6 +364,24 @@ func _TransfersService_RequestRefund_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TransfersService_ListStuckTransfers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListStuckTransfersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransfersServiceServer).ListStuckTransfers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransfersService_ListStuckTransfers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransfersServiceServer).ListStuckTransfers(ctx, req.(*ListStuckTransfersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TransfersService_ServiceDesc is the grpc.ServiceDesc for TransfersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -368,6 +408,10 @@ var TransfersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RequestRefund",
 			Handler:    _TransfersService_RequestRefund_Handler,
+		},
+		{
+			MethodName: "ListStuckTransfers",
+			Handler:    _TransfersService_ListStuckTransfers_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -45,6 +45,10 @@ service BackOfficeService {
   rpc GetTransfer(GetTransferRequest) returns (GetTransferResponse);
   // ListOpenHolds returns the compliance review queue.
   rpc ListOpenHolds(ListOpenHoldsRequest) returns (ListOpenHoldsResponse);
+
+  // ListStuckTransfers returns running transfers that have been in one step
+  // longer than it should take, longest first.
+  rpc ListStuckTransfers(ListStuckTransfersRequest) returns (ListStuckTransfersResponse);
   // ListReconciliationExceptions returns unresolved reconciliation
   // breaks.
   rpc ListReconciliationExceptions(ListReconciliationExceptionsRequest) returns (ListReconciliationExceptionsResponse);
@@ -133,6 +137,12 @@ message GetTransferRequest {
 
 message GetTransferResponse {
   borderless.transfers.v1.Transfer transfer = 1;
+}
+
+message ListStuckTransfersRequest {}
+
+message ListStuckTransfersResponse {
+  repeated borderless.transfers.v1.StuckTransfer transfers = 1;
 }
 
 message ListOpenHoldsRequest {

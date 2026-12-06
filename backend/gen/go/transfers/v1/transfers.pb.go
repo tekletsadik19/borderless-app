@@ -804,6 +804,163 @@ func (x *RequestRefundResponse) GetTransfer() *Transfer {
 	return nil
 }
 
+type ListStuckTransfersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListStuckTransfersRequest) Reset() {
+	*x = ListStuckTransfersRequest{}
+	mi := &file_borderless_transfers_v1_transfers_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListStuckTransfersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListStuckTransfersRequest) ProtoMessage() {}
+
+func (x *ListStuckTransfersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_transfers_v1_transfers_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListStuckTransfersRequest.ProtoReflect.Descriptor instead.
+func (*ListStuckTransfersRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_transfers_v1_transfers_proto_rawDescGZIP(), []int{13}
+}
+
+type StuckTransfer struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	TransferId string                 `protobuf:"bytes,1,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
+	UserId     string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Status     Status                 `protobuf:"varint,3,opt,name=status,proto3,enum=borderless.transfers.v1.Status" json:"status,omitempty"`
+	// Seconds in the current step, and the most that step should take.
+	StuckForSeconds int64 `protobuf:"varint,4,opt,name=stuck_for_seconds,json=stuckForSeconds,proto3" json:"stuck_for_seconds,omitempty"`
+	LimitSeconds    int64 `protobuf:"varint,5,opt,name=limit_seconds,json=limitSeconds,proto3" json:"limit_seconds,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *StuckTransfer) Reset() {
+	*x = StuckTransfer{}
+	mi := &file_borderless_transfers_v1_transfers_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StuckTransfer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StuckTransfer) ProtoMessage() {}
+
+func (x *StuckTransfer) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_transfers_v1_transfers_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StuckTransfer.ProtoReflect.Descriptor instead.
+func (*StuckTransfer) Descriptor() ([]byte, []int) {
+	return file_borderless_transfers_v1_transfers_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *StuckTransfer) GetTransferId() string {
+	if x != nil {
+		return x.TransferId
+	}
+	return ""
+}
+
+func (x *StuckTransfer) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *StuckTransfer) GetStatus() Status {
+	if x != nil {
+		return x.Status
+	}
+	return Status_STATUS_UNSPECIFIED
+}
+
+func (x *StuckTransfer) GetStuckForSeconds() int64 {
+	if x != nil {
+		return x.StuckForSeconds
+	}
+	return 0
+}
+
+func (x *StuckTransfer) GetLimitSeconds() int64 {
+	if x != nil {
+		return x.LimitSeconds
+	}
+	return 0
+}
+
+type ListStuckTransfersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Transfers     []*StuckTransfer       `protobuf:"bytes,1,rep,name=transfers,proto3" json:"transfers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListStuckTransfersResponse) Reset() {
+	*x = ListStuckTransfersResponse{}
+	mi := &file_borderless_transfers_v1_transfers_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListStuckTransfersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListStuckTransfersResponse) ProtoMessage() {}
+
+func (x *ListStuckTransfersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_transfers_v1_transfers_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListStuckTransfersResponse.ProtoReflect.Descriptor instead.
+func (*ListStuckTransfersResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_transfers_v1_transfers_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListStuckTransfersResponse) GetTransfers() []*StuckTransfer {
+	if x != nil {
+		return x.Transfers
+	}
+	return nil
+}
+
 var File_borderless_transfers_v1_transfers_proto protoreflect.FileDescriptor
 
 const file_borderless_transfers_v1_transfers_proto_rawDesc = "" +
@@ -857,7 +1014,17 @@ const file_borderless_transfers_v1_transfers_proto_rawDesc = "" +
 	"transferId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"V\n" +
 	"\x15RequestRefundResponse\x12=\n" +
-	"\btransfer\x18\x01 \x01(\v2!.borderless.transfers.v1.TransferR\btransfer*\xfe\x01\n" +
+	"\btransfer\x18\x01 \x01(\v2!.borderless.transfers.v1.TransferR\btransfer\"\x1b\n" +
+	"\x19ListStuckTransfersRequest\"\xd3\x01\n" +
+	"\rStuckTransfer\x12\x1f\n" +
+	"\vtransfer_id\x18\x01 \x01(\tR\n" +
+	"transferId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x127\n" +
+	"\x06status\x18\x03 \x01(\x0e2\x1f.borderless.transfers.v1.StatusR\x06status\x12*\n" +
+	"\x11stuck_for_seconds\x18\x04 \x01(\x03R\x0fstuckForSeconds\x12#\n" +
+	"\rlimit_seconds\x18\x05 \x01(\x03R\flimitSeconds\"b\n" +
+	"\x1aListStuckTransfersResponse\x12D\n" +
+	"\ttransfers\x18\x01 \x03(\v2&.borderless.transfers.v1.StuckTransferR\ttransfers*\xfe\x01\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STATUS_QUOTE_RESERVED\x10\x01\x12\x1c\n" +
@@ -868,14 +1035,15 @@ const file_borderless_transfers_v1_transfers_proto_rawDesc = "" +
 	"\x10STATUS_COMPLETED\x10\x06\x12\x11\n" +
 	"\rSTATUS_FAILED\x10\a\x12\x14\n" +
 	"\x10STATUS_CANCELLED\x10\b\x12\x13\n" +
-	"\x0fSTATUS_REFUNDED\x10\t2\xca\x05\n" +
+	"\x0fSTATUS_REFUNDED\x10\t2\xc9\x06\n" +
 	"\x10TransfersService\x12q\n" +
 	"\x0eCreateTransfer\x12..borderless.transfers.v1.CreateTransferRequest\x1a/.borderless.transfers.v1.CreateTransferResponse\x12h\n" +
 	"\vGetTransfer\x12+.borderless.transfers.v1.GetTransferRequest\x1a,.borderless.transfers.v1.GetTransferResponse\x12\x85\x01\n" +
 	"\x14StreamTransferStatus\x124.borderless.transfers.v1.StreamTransferStatusRequest\x1a5.borderless.transfers.v1.StreamTransferStatusResponse0\x01\x12n\n" +
 	"\rListTransfers\x12-.borderless.transfers.v1.ListTransfersRequest\x1a..borderless.transfers.v1.ListTransfersResponse\x12q\n" +
 	"\x0eCancelTransfer\x12..borderless.transfers.v1.CancelTransferRequest\x1a/.borderless.transfers.v1.CancelTransferResponse\x12n\n" +
-	"\rRequestRefund\x12-.borderless.transfers.v1.RequestRefundRequest\x1a..borderless.transfers.v1.RequestRefundResponseB\xea\x01\n" +
+	"\rRequestRefund\x12-.borderless.transfers.v1.RequestRefundRequest\x1a..borderless.transfers.v1.RequestRefundResponse\x12}\n" +
+	"\x12ListStuckTransfers\x122.borderless.transfers.v1.ListStuckTransfersRequest\x1a3.borderless.transfers.v1.ListStuckTransfersResponseB\xea\x01\n" +
 	"\x1bcom.borderless.transfers.v1B\x0eTransfersProtoP\x01Z=github.com/borderless/backend/gen/go/transfers/v1;transfersv1\xa2\x02\x03BTX\xaa\x02\x17Borderless.Transfers.V1\xca\x02\x17Borderless\\Transfers\\V1\xe2\x02#Borderless\\Transfers\\V1\\GPBMetadata\xea\x02\x19Borderless::Transfers::V1b\x06proto3"
 
 var (
@@ -891,7 +1059,7 @@ func file_borderless_transfers_v1_transfers_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_transfers_v1_transfers_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_borderless_transfers_v1_transfers_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_borderless_transfers_v1_transfers_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_borderless_transfers_v1_transfers_proto_goTypes = []any{
 	(Status)(0),                          // 0: borderless.transfers.v1.Status
 	(*CreateTransferRequest)(nil),        // 1: borderless.transfers.v1.CreateTransferRequest
@@ -907,38 +1075,45 @@ var file_borderless_transfers_v1_transfers_proto_goTypes = []any{
 	(*CancelTransferResponse)(nil),       // 11: borderless.transfers.v1.CancelTransferResponse
 	(*RequestRefundRequest)(nil),         // 12: borderless.transfers.v1.RequestRefundRequest
 	(*RequestRefundResponse)(nil),        // 13: borderless.transfers.v1.RequestRefundResponse
-	(*v1.Money)(nil),                     // 14: borderless.common.v1.Money
-	(*v1.PageRequest)(nil),               // 15: borderless.common.v1.PageRequest
-	(*v1.PageResponse)(nil),              // 16: borderless.common.v1.PageResponse
+	(*ListStuckTransfersRequest)(nil),    // 14: borderless.transfers.v1.ListStuckTransfersRequest
+	(*StuckTransfer)(nil),                // 15: borderless.transfers.v1.StuckTransfer
+	(*ListStuckTransfersResponse)(nil),   // 16: borderless.transfers.v1.ListStuckTransfersResponse
+	(*v1.Money)(nil),                     // 17: borderless.common.v1.Money
+	(*v1.PageRequest)(nil),               // 18: borderless.common.v1.PageRequest
+	(*v1.PageResponse)(nil),              // 19: borderless.common.v1.PageResponse
 }
 var file_borderless_transfers_v1_transfers_proto_depIdxs = []int32{
 	7,  // 0: borderless.transfers.v1.CreateTransferResponse.transfer:type_name -> borderless.transfers.v1.Transfer
 	7,  // 1: borderless.transfers.v1.GetTransferResponse.transfer:type_name -> borderless.transfers.v1.Transfer
 	7,  // 2: borderless.transfers.v1.StreamTransferStatusResponse.transfer:type_name -> borderless.transfers.v1.Transfer
 	0,  // 3: borderless.transfers.v1.Transfer.status:type_name -> borderless.transfers.v1.Status
-	14, // 4: borderless.transfers.v1.Transfer.send_amount:type_name -> borderless.common.v1.Money
-	14, // 5: borderless.transfers.v1.Transfer.receive_amount:type_name -> borderless.common.v1.Money
-	15, // 6: borderless.transfers.v1.ListTransfersRequest.page:type_name -> borderless.common.v1.PageRequest
+	17, // 4: borderless.transfers.v1.Transfer.send_amount:type_name -> borderless.common.v1.Money
+	17, // 5: borderless.transfers.v1.Transfer.receive_amount:type_name -> borderless.common.v1.Money
+	18, // 6: borderless.transfers.v1.ListTransfersRequest.page:type_name -> borderless.common.v1.PageRequest
 	7,  // 7: borderless.transfers.v1.ListTransfersResponse.transfers:type_name -> borderless.transfers.v1.Transfer
-	16, // 8: borderless.transfers.v1.ListTransfersResponse.page:type_name -> borderless.common.v1.PageResponse
+	19, // 8: borderless.transfers.v1.ListTransfersResponse.page:type_name -> borderless.common.v1.PageResponse
 	7,  // 9: borderless.transfers.v1.RequestRefundResponse.transfer:type_name -> borderless.transfers.v1.Transfer
-	1,  // 10: borderless.transfers.v1.TransfersService.CreateTransfer:input_type -> borderless.transfers.v1.CreateTransferRequest
-	3,  // 11: borderless.transfers.v1.TransfersService.GetTransfer:input_type -> borderless.transfers.v1.GetTransferRequest
-	5,  // 12: borderless.transfers.v1.TransfersService.StreamTransferStatus:input_type -> borderless.transfers.v1.StreamTransferStatusRequest
-	8,  // 13: borderless.transfers.v1.TransfersService.ListTransfers:input_type -> borderless.transfers.v1.ListTransfersRequest
-	10, // 14: borderless.transfers.v1.TransfersService.CancelTransfer:input_type -> borderless.transfers.v1.CancelTransferRequest
-	12, // 15: borderless.transfers.v1.TransfersService.RequestRefund:input_type -> borderless.transfers.v1.RequestRefundRequest
-	2,  // 16: borderless.transfers.v1.TransfersService.CreateTransfer:output_type -> borderless.transfers.v1.CreateTransferResponse
-	4,  // 17: borderless.transfers.v1.TransfersService.GetTransfer:output_type -> borderless.transfers.v1.GetTransferResponse
-	6,  // 18: borderless.transfers.v1.TransfersService.StreamTransferStatus:output_type -> borderless.transfers.v1.StreamTransferStatusResponse
-	9,  // 19: borderless.transfers.v1.TransfersService.ListTransfers:output_type -> borderless.transfers.v1.ListTransfersResponse
-	11, // 20: borderless.transfers.v1.TransfersService.CancelTransfer:output_type -> borderless.transfers.v1.CancelTransferResponse
-	13, // 21: borderless.transfers.v1.TransfersService.RequestRefund:output_type -> borderless.transfers.v1.RequestRefundResponse
-	16, // [16:22] is the sub-list for method output_type
-	10, // [10:16] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	0,  // 10: borderless.transfers.v1.StuckTransfer.status:type_name -> borderless.transfers.v1.Status
+	15, // 11: borderless.transfers.v1.ListStuckTransfersResponse.transfers:type_name -> borderless.transfers.v1.StuckTransfer
+	1,  // 12: borderless.transfers.v1.TransfersService.CreateTransfer:input_type -> borderless.transfers.v1.CreateTransferRequest
+	3,  // 13: borderless.transfers.v1.TransfersService.GetTransfer:input_type -> borderless.transfers.v1.GetTransferRequest
+	5,  // 14: borderless.transfers.v1.TransfersService.StreamTransferStatus:input_type -> borderless.transfers.v1.StreamTransferStatusRequest
+	8,  // 15: borderless.transfers.v1.TransfersService.ListTransfers:input_type -> borderless.transfers.v1.ListTransfersRequest
+	10, // 16: borderless.transfers.v1.TransfersService.CancelTransfer:input_type -> borderless.transfers.v1.CancelTransferRequest
+	12, // 17: borderless.transfers.v1.TransfersService.RequestRefund:input_type -> borderless.transfers.v1.RequestRefundRequest
+	14, // 18: borderless.transfers.v1.TransfersService.ListStuckTransfers:input_type -> borderless.transfers.v1.ListStuckTransfersRequest
+	2,  // 19: borderless.transfers.v1.TransfersService.CreateTransfer:output_type -> borderless.transfers.v1.CreateTransferResponse
+	4,  // 20: borderless.transfers.v1.TransfersService.GetTransfer:output_type -> borderless.transfers.v1.GetTransferResponse
+	6,  // 21: borderless.transfers.v1.TransfersService.StreamTransferStatus:output_type -> borderless.transfers.v1.StreamTransferStatusResponse
+	9,  // 22: borderless.transfers.v1.TransfersService.ListTransfers:output_type -> borderless.transfers.v1.ListTransfersResponse
+	11, // 23: borderless.transfers.v1.TransfersService.CancelTransfer:output_type -> borderless.transfers.v1.CancelTransferResponse
+	13, // 24: borderless.transfers.v1.TransfersService.RequestRefund:output_type -> borderless.transfers.v1.RequestRefundResponse
+	16, // 25: borderless.transfers.v1.TransfersService.ListStuckTransfers:output_type -> borderless.transfers.v1.ListStuckTransfersResponse
+	19, // [19:26] is the sub-list for method output_type
+	12, // [12:19] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_borderless_transfers_v1_transfers_proto_init() }
@@ -952,7 +1127,7 @@ func file_borderless_transfers_v1_transfers_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_transfers_v1_transfers_proto_rawDesc), len(file_borderless_transfers_v1_transfers_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
