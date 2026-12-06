@@ -20,6 +20,7 @@ spec:
             # Turns on the bearer-authenticated mobile HTTP front (port 8081).
             - { name: IDENTITY_ADDR, value: "identity-auth:8080" }
             - { name: TEMPORAL_HOST_PORT, value: "temporal:7233" }
+            - { name: NOTIFICATIONS_ADDR, value: "notifications:8080" }
             # Transfers only pay the sender's saved recipients, resolved here.
             - { name: RECIPIENTS_ADDR, value: "recipients:8080" }
           ports:

@@ -19,6 +19,24 @@ type Activities struct {
 	Wallet     WalletClient
 	Partners   PartnersClient
 	Ledger     LedgerClient
+	// Notifier is optional (nil = no push). Notification is best-effort.
+	Notifier NotifierClient
+}
+
+// notify pushes the outcome to the sender. It is outside the money path, so
+// it has a short deadline and every error is swallowed: a down notifications
+// service must not fail, retry or delay a finished transfer. The event id is
+// derived from the transfer, so a retried activity sends nothing twice.
+func (a *Activities) notify(ctx context.Context, input Input, kind string) {
+	if a.Notifier == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	params := map[string]string{"recipient": input.RecipientName}
+	if err := a.Notifier.Notify(ctx, input.TransferID+":"+kind, input.UserID, kind, params); err != nil {
+		activity.GetLogger(ctx).Warn("notification not sent", "transfer_id", input.TransferID, "kind", kind, "error", err)
+	}
 }
 
 // Non-retryable error types the workflow can branch on. A business
@@ -137,6 +155,7 @@ func (a *Activities) PostLedgerEntryPayout(ctx context.Context, input Input, q Q
 func (a *Activities) EmitTransferCompletedEvent(ctx context.Context, input Input) error {
 	countFinished(ctx, railOf(input.RecipientID), outcomeCompleted)
 	activity.GetLogger(ctx).Info("stub: emit TransferCompleted event", "transfer_id", input.TransferID)
+	a.notify(ctx, input, "TRANSFER_COMPLETED")
 	return nil
 }
 
@@ -168,6 +187,7 @@ func (a *Activities) PostReversalLedgerEntry(ctx context.Context, input Input, q
 func (a *Activities) EmitTransferFailedEvent(ctx context.Context, input Input) error {
 	countFinished(ctx, railOf(input.RecipientID), outcomeFailed)
 	activity.GetLogger(ctx).Info("stub: emit TransferFailed event", "transfer_id", input.TransferID)
+	a.notify(ctx, input, "TRANSFER_FAILED")
 	return nil
 }
 

@@ -286,6 +286,24 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  - target: { kind: Deployment, name: notifications }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: notifications }
+      spec:
+        template:
+          spec:
+            serviceAccountName: notifications
+            containers:
+              - name: notifications
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: notifications-db, key: url } }
+                  # Fail closed: production never pretends to push. Until the
+                  # APNs key is mounted (APNS_KEY_FILE) the service refuses to start.
+                  - { name: NOTIFICATIONS_SIMULATION_ALLOWED, value: "false" }
   # Staff are authenticated by Google IAP's signed header, never the
   # development login, and their roles come from the reviewed staff
   # directory (back-office-staff.yaml), not inline JSON.

@@ -29,6 +29,7 @@ import (
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	ledgerv1 "github.com/borderless/backend/gen/go/ledger/v1"
+	notificationsv1 "github.com/borderless/backend/gen/go/notifications/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
 	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
@@ -115,6 +116,17 @@ func run() error {
 	}
 	defer func() { _ = ledgerConn.Close() }()
 
+	// Notifications are optional: with no address the saga simply sends none.
+	var notifier saga.NotifierClient
+	if addr := os.Getenv("NOTIFICATIONS_ADDR"); addr != "" {
+		notifyConn, err := dial("NOTIFICATIONS_ADDR", addr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = notifyConn.Close() }()
+		notifier = clients.Notifier{Client: notificationsv1.NewNotificationsServiceClient(notifyConn)}
+	}
+
 	// The worker executes the saga's workflow and activities; the gRPC
 	// server (below) only starts/queries/streams workflow executions.
 	// Both run in this one process for now — splitting worker and API
@@ -128,6 +140,7 @@ func run() error {
 		Wallet:     clients.Wallet{Client: walletv1.NewWalletServiceClient(walletConn)},
 		Partners:   clients.Partners{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
 		Ledger:     clients.Ledger{Client: ledgerv1.NewLedgerServiceClient(ledgerConn)},
+		Notifier:   notifier,
 	})
 
 	// Start (non-blocking) + defer Stop, not Run(interruptCh) — Run's

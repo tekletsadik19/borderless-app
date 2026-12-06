@@ -154,6 +154,17 @@ services:
       - "127.0.0.1:8088:8080" # internal gRPC (grpcurl) for querying and verifying the audit log
     restart: unless-stopped
 
+  notifications:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/notifications/Dockerfile, args: {SERVICE: notifications}}
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/notifications?sslmode=disable
+    ports:
+      - "127.0.0.1:8090:8080" # internal gRPC (grpcurl)
+    restart: unless-stopped
+
   # The staff API. Local development login: every call is
   # dev@borderless.local unless the x-dev-staff-email header names another
   # (checker@borderless.local is the second admin, for maker-checker), e.g.
