@@ -83,8 +83,12 @@ func TestPrivacy_ExportThenRetentionThenShred(t *testing.T) {
 	}
 
 	// 3. inside retention nothing is destroyed
-	if n, err := svc.ProcessDue(ctx, 100); err != nil || n != 0 {
-		t.Fatalf("processed %d, %v", n, err)
+	// (the database is shared with other tests, so look at this user's own request)
+	if _, err := svc.ProcessDue(ctx, 1000); err != nil {
+		t.Fatal(err)
+	}
+	if got, _, _ := svc.Store.GetRequest(ctx, user); !got.ShreddedAt.IsZero() {
+		t.Fatal("destroyed inside the retention period")
 	}
 	if ex, _ = svc.Export(ctx, user); ex.Identity == nil || ex.Erased {
 		t.Fatalf("data lost inside retention: %+v", ex)
@@ -92,12 +96,14 @@ func TestPrivacy_ExportThenRetentionThenShred(t *testing.T) {
 
 	// 4. retention over: shredded, unreadable, the audit skeleton stays
 	now = now.AddDate(6, 0, 0)
-	n, err := svc.ProcessDue(ctx, 1000)
-	if err != nil || n < 1 {
-		t.Fatalf("processed %d, %v", n, err)
+	if _, err := svc.ProcessDue(ctx, 1000); err != nil {
+		t.Fatal(err)
 	}
-	if n, _ := svc.ProcessDue(ctx, 1000); n != 0 {
-		t.Fatalf("shredded twice: %d", n)
+	if got, _, _ := svc.Store.GetRequest(ctx, user); got.ShreddedAt.IsZero() {
+		t.Fatal("not destroyed after the retention period")
+	}
+	if _, err := svc.ProcessDue(ctx, 1000); err != nil { // a second run is harmless
+		t.Fatal(err)
 	}
 	ex, err = svc.Export(ctx, user)
 	if err != nil {
