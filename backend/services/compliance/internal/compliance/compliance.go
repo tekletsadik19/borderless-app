@@ -179,6 +179,10 @@ type Store interface {
 	// a screening case not resolved as a false positive is
 	// ErrHoldUnderScreeningReview.
 	ClearHold(ctx context.Context, id, clearedBy string, clearedAt time.Time) (Hold, error)
+
+	// OpenHolds returns holds with no decision yet, oldest first,
+	// optionally for one sender only (userID "" for all).
+	OpenHolds(ctx context.Context, userID string, limit int) ([]Hold, error)
 }
 
 // IDGenerator produces a fresh hold ID.
@@ -358,4 +362,21 @@ func evaluate(amount Money, stats Stats) (Outcome, string) {
 		return OutcomeHeld, "Your total transfers today are higher than usual, so we're doing a quick review before this one goes through."
 	}
 	return OutcomeApproved, ""
+}
+
+// MaxOpenHolds bounds one page of the review queue.
+const MaxOpenHolds = 500
+
+// ListOpenHolds returns the review queue: holds still waiting for a
+// decision, oldest first. limit <= 0 means 100.
+func (s *Service) ListOpenHolds(ctx context.Context, userID string, limit int) ([]Hold, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	limit = min(limit, MaxOpenHolds)
+	holds, err := s.Store.OpenHolds(ctx, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("compliance: list open holds: %w", err)
+	}
+	return holds, nil
 }

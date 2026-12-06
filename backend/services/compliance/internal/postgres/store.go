@@ -148,3 +148,28 @@ func (s *Store) scanOne(ctx context.Context, sql string, args ...any) (complianc
 	}
 	return h, nil
 }
+
+// OpenHolds implements compliance.Store: holds with no decision row.
+func (s *Store) OpenHolds(ctx context.Context, userID string, limit int) ([]compliance.Hold, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT h.id, h.transfer_id, h.user_id, 'HELD', h.reason, h.created_at, h.estimated_clear_by, NULL::timestamptz, ''
+		FROM holds h
+		WHERE NOT EXISTS (SELECT 1 FROM hold_decisions d WHERE d.hold_id = h.id)
+		  AND ($1 = '' OR h.user_id = $1)
+		ORDER BY h.created_at, h.id
+		LIMIT $2
+	`, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: open holds: %w", err)
+	}
+	defer rows.Close()
+	var out []compliance.Hold
+	for rows.Next() {
+		var h compliance.Hold
+		if err := rows.Scan(&h.ID, &h.TransferID, &h.UserID, &h.Outcome, &h.Reason, &h.CreatedAt, &h.EstimatedClearBy, &h.ClearedAt, &h.ClearedBy); err != nil {
+			return nil, fmt.Errorf("postgres: scan hold: %w", err)
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}

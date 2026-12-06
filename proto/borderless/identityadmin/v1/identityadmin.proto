@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package borderless.identityadmin.v1;
+
+import "borderless/common/v1/locale.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/identityadmin/v1;identityadminv1";
+
+// AccountAdminService is served by identity-auth. It is how staff act on a customer's account by user
+// ID, without the customer's own token. Internal only: identity-auth
+// serves it on its internal gRPC port, never on the public (Connect)
+// front, and its one caller is the back-office service, which
+// authenticates the staff member, checks their role, applies
+// maker-checker where required and writes the audit record before
+// calling here. Never exposed to the apps.
+service AccountAdminService {
+  // GetAccount returns the account's identity and security state.
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+
+  // AdminFreezeAccount freezes the account exactly like identity.v1 FreezeAccount
+  // (every session and device revoked at once). Idempotent: freezing a
+  // frozen account succeeds and changes nothing.
+  rpc AdminFreezeAccount(AdminFreezeAccountRequest) returns (AdminFreezeAccountResponse);
+
+  // AdminUnfreezeAccount lets the account sign in again. Sessions and
+  // devices revoked by the freeze stay revoked: the customer signs in
+  // afresh and binds their device again. Idempotent: unfreezing an
+  // active account succeeds and changes nothing.
+  rpc AdminUnfreezeAccount(AdminUnfreezeAccountRequest) returns (AdminUnfreezeAccountResponse);
+}
+
+enum AccountStatus {
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  ACCOUNT_STATUS_ACTIVE = 1;
+  ACCOUNT_STATUS_FROZEN = 2;
+}
+
+message GetAccountRequest {
+  string user_id = 1;
+}
+
+message GetAccountResponse {
+  string user_id = 1;
+  // The phone number or e-mail address the customer signed up with.
+  string identifier = 2;
+  AccountStatus status = 3;
+  borderless.common.v1.Language preferred_language = 4;
+  // Devices currently bound (not revoked).
+  int32 active_devices = 5;
+  // RFC 3339; set while sign-in is locked after too many wrong PINs.
+  string pin_locked_until = 6;
+}
+
+message AdminFreezeAccountRequest {
+  string user_id = 1;
+  // Why, for the service log. The audit record is the back office's.
+  string reason = 2;
+  // The staff member acting, for the service log.
+  string actor = 3;
+  // The back-office request this call carries out, for tracing.
+  string request_id = 4;
+}
+
+message AdminFreezeAccountResponse {
+  AccountStatus status = 1;
+}
+
+message AdminUnfreezeAccountRequest {
+  string user_id = 1;
+  string reason = 2;
+  string actor = 3;
+  // The approved back-office maker-checker request this carries out.
+  string request_id = 4;
+}
+
+message AdminUnfreezeAccountResponse {
+  AccountStatus status = 1;
+}

@@ -25,6 +25,7 @@ const (
 	ComplianceService_RecordKycReview_FullMethodName      = "/borderless.compliance.v1.ComplianceService/RecordKycReview"
 	ComplianceService_GetKycStatus_FullMethodName         = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
 	ComplianceService_GetTravelInformation_FullMethodName = "/borderless.compliance.v1.ComplianceService/GetTravelInformation"
+	ComplianceService_ListOpenHolds_FullMethodName        = "/borderless.compliance.v1.ComplianceService/ListOpenHolds"
 )
 
 // ComplianceServiceClient is the client API for ComplianceService service.
@@ -65,6 +66,10 @@ type ComplianceServiceClient interface {
 	// step to pass to the partner. Internal: personal data, never routed to
 	// the apps. NOT_FOUND when no record exists for the transfer.
 	GetTravelInformation(ctx context.Context, in *GetTravelInformationRequest, opts ...grpc.CallOption) (*GetTravelInformationResponse, error)
+	// ListOpenHolds returns holds still waiting for a decision, oldest
+	// first: the compliance review queue. Operator tooling only (the back
+	// office); never exposed to the apps.
+	ListOpenHolds(ctx context.Context, in *ListOpenHoldsRequest, opts ...grpc.CallOption) (*ListOpenHoldsResponse, error)
 }
 
 type complianceServiceClient struct {
@@ -135,6 +140,16 @@ func (c *complianceServiceClient) GetTravelInformation(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *complianceServiceClient) ListOpenHolds(ctx context.Context, in *ListOpenHoldsRequest, opts ...grpc.CallOption) (*ListOpenHoldsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOpenHoldsResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_ListOpenHolds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ComplianceServiceServer is the server API for ComplianceService service.
 // All implementations must embed UnimplementedComplianceServiceServer
 // for forward compatibility.
@@ -173,6 +188,10 @@ type ComplianceServiceServer interface {
 	// step to pass to the partner. Internal: personal data, never routed to
 	// the apps. NOT_FOUND when no record exists for the transfer.
 	GetTravelInformation(context.Context, *GetTravelInformationRequest) (*GetTravelInformationResponse, error)
+	// ListOpenHolds returns holds still waiting for a decision, oldest
+	// first: the compliance review queue. Operator tooling only (the back
+	// office); never exposed to the apps.
+	ListOpenHolds(context.Context, *ListOpenHoldsRequest) (*ListOpenHoldsResponse, error)
 	mustEmbedUnimplementedComplianceServiceServer()
 }
 
@@ -200,6 +219,9 @@ func (UnimplementedComplianceServiceServer) GetKycStatus(context.Context, *GetKy
 }
 func (UnimplementedComplianceServiceServer) GetTravelInformation(context.Context, *GetTravelInformationRequest) (*GetTravelInformationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTravelInformation not implemented")
+}
+func (UnimplementedComplianceServiceServer) ListOpenHolds(context.Context, *ListOpenHoldsRequest) (*ListOpenHoldsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOpenHolds not implemented")
 }
 func (UnimplementedComplianceServiceServer) mustEmbedUnimplementedComplianceServiceServer() {}
 func (UnimplementedComplianceServiceServer) testEmbeddedByValue()                           {}
@@ -330,6 +352,24 @@ func _ComplianceService_GetTravelInformation_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ComplianceService_ListOpenHolds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOpenHoldsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).ListOpenHolds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_ListOpenHolds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).ListOpenHolds(ctx, req.(*ListOpenHoldsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ComplianceService_ServiceDesc is the grpc.ServiceDesc for ComplianceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -360,6 +400,10 @@ var ComplianceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTravelInformation",
 			Handler:    _ComplianceService_GetTravelInformation_Handler,
+		},
+		{
+			MethodName: "ListOpenHolds",
+			Handler:    _ComplianceService_ListOpenHolds_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

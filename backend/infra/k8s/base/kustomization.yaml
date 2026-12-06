@@ -20,3 +20,4 @@ resources:
   - recipients.yaml
   - reconciliation.yaml
   - audit.yaml
+  - back-office.yaml

@@ -47,6 +47,11 @@ service ComplianceService {
   // step to pass to the partner. Internal: personal data, never routed to
   // the apps. NOT_FOUND when no record exists for the transfer.
   rpc GetTravelInformation(GetTravelInformationRequest) returns (GetTravelInformationResponse);
+
+  // ListOpenHolds returns holds still waiting for a decision, oldest
+  // first: the compliance review queue. Operator tooling only (the back
+  // office); never exposed to the apps.
+  rpc ListOpenHolds(ListOpenHoldsRequest) returns (ListOpenHoldsResponse);
 }
 
 // KycReviewStatus is the vendor's review of an applicant, normalized.
@@ -170,4 +175,26 @@ message GetHoldStatusResponse {
   string hold_id = 1;
   Outcome outcome = 2;
   string plain_language_reason = 3;
+}
+
+message ListOpenHoldsRequest {
+  // Optional: only this sender's holds.
+  string user_id = 1;
+  // Default 100, at most 500.
+  int32 limit = 2;
+}
+
+// Hold is one held transfer, as the review queue shows it.
+message Hold {
+  string hold_id = 1;
+  string transfer_id = 2;
+  string user_id = 3;
+  Outcome outcome = 4;
+  string plain_language_reason = 5;
+  string created_at = 6; // RFC 3339
+  string estimated_clear_by = 7; // RFC 3339
+}
+
+message ListOpenHoldsResponse {
+  repeated Hold holds = 1;
 }

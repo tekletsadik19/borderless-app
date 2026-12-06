@@ -6,6 +6,7 @@ use (
 	./gen/go
 	./libs
 	./services/audit
+	./services/back-office
 	./services/compliance
 	./services/identity-auth
 	./services/ledger

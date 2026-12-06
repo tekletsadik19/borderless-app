@@ -176,3 +176,29 @@ func TestClearHold_UnknownID_Errors(t *testing.T) {
 		t.Fatal("ClearHold() error = nil, want an error for an unknown hold ID")
 	}
 }
+
+func (f *fakeStore) OpenHolds(_ context.Context, userID string, limit int) ([]Hold, error) {
+	var out []Hold
+	for _, h := range f.holds {
+		if h.Outcome == OutcomeHeld && (userID == "" || h.UserID == userID) && len(out) < limit {
+			out = append(out, h)
+		}
+	}
+	return out, nil
+}
+
+func TestListOpenHolds_OnlyHeld(t *testing.T) {
+	store := newFakeStore()
+	store.holds["a"] = Hold{ID: "a", UserID: "u1", Outcome: OutcomeHeld}
+	store.holds["b"] = Hold{ID: "b", UserID: "u1", Outcome: OutcomeApproved}
+	store.holds["c"] = Hold{ID: "c", UserID: "u2", Outcome: OutcomeHeld}
+	svc := New(store, func() string { return "x" }, time.Now)
+	all, err := svc.ListOpenHolds(context.Background(), "", 0)
+	if err != nil || len(all) != 2 {
+		t.Fatalf("all: %v %v", all, err)
+	}
+	mine, err := svc.ListOpenHolds(context.Background(), "u1", 0)
+	if err != nil || len(mine) != 1 || mine[0].ID != "a" {
+		t.Fatalf("u1: %v %v", mine, err)
+	}
+}

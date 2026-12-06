@@ -262,3 +262,23 @@ k8s_resource(
     resource_deps=["postgres"],
     port_forwards=["8094:8080"], # internal gRPC (grpcurl -plaintext localhost:8094 list)
 )
+
+docker_build(
+    "borderless/back-office",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/back-office/Dockerfile",
+    build_args = {"SERVICE": "back-office"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/back-office",
+    ],
+)
+k8s_resource(
+    "back-office",
+    labels=["services"],
+    resource_deps=["postgres", "audit"],
+    # gRPC (grpcurl -plaintext -H x-dev-staff-email:checker@borderless.local localhost:8095 list); 8096 = Connect front for the staff console
+    port_forwards=["8095:8080", "8096:8081"],
+)

@@ -14,7 +14,7 @@
 # from Secret Manager); none are stored in git:
 #   <service>-db            key `url`      runtime-login DSN, per service (ledger, quotes-fx,
 #                           compliance, partner-adapters, savings, identity-auth, wallet,
-#                           recipients, reconciliation, audit)
+#                           recipients, reconciliation, audit, back-office)
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
 #   compliance-pii          key `kek`      base64 32-byte key (openssl rand -base64 32) that wraps
@@ -220,6 +220,23 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  # Staging has no IAP in front of the back office yet and no real
+  # customers: it keeps the base's development login and staff. Prod
+  # replaces both (IAP_AUDIENCE, STAFF_ROLES_FILE).
+  - target: { kind: Deployment, name: back-office }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: back-office }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: back-office
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: back-office-db, key: url } }
   # AUTH_ENV stays "development" from the base: identity-auth refuses to
   # start otherwise until real SMS/attestation vendors are wired in. Its
   # keys still come from secrets rather than the dev literals.

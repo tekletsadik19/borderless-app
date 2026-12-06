@@ -227,3 +227,33 @@ func TestStore_ClearHold_UnknownHold_Rejected(t *testing.T) {
 		t.Fatalf("ClearHold() error = %v, want ErrHoldNotClearable", err)
 	}
 }
+
+func TestStore_OpenHolds_ExcludesDecided(t *testing.T) {
+	pool := testPool(t)
+	store := NewStore(pool)
+	ctx := context.Background()
+	user := "user-" + uuid.NewString()
+	base := time.Now().UTC().Truncate(time.Microsecond)
+	var ids []string
+	for i := range 3 {
+		h := compliance.Hold{ID: uuid.NewString(), TransferID: "t", UserID: user, Reason: "r",
+			CreatedAt: base.Add(time.Duration(i) * time.Second), EstimatedClearBy: base.Add(time.Hour)}
+		if err := store.CreateHold(ctx, h); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, h.ID)
+	}
+	if _, err := store.ClearHold(ctx, ids[1], "officer", base); err != nil {
+		t.Fatal(err)
+	}
+	open, err := store.OpenHolds(ctx, user, 10)
+	if err != nil || len(open) != 2 || open[0].ID != ids[0] || open[1].ID != ids[2] || open[0].Outcome != compliance.OutcomeHeld {
+		t.Fatalf("open holds, oldest first, without the cleared one: %+v %v", open, err)
+	}
+	if limited, _ := store.OpenHolds(ctx, user, 1); len(limited) != 1 {
+		t.Fatalf("limit: %d", len(limited))
+	}
+	if all, _ := store.OpenHolds(ctx, "", 500); len(all) < 2 {
+		t.Fatalf("unfiltered: %d", len(all))
+	}
+}

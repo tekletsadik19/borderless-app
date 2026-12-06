@@ -149,3 +149,23 @@ func (s *Server) GetTravelInformation(ctx context.Context, req *compliancev1.Get
 		PayeeName: i.PayeeName, PayeeAccount: i.PayeeAccount,
 	}}, nil
 }
+
+// ListOpenHolds implements compliancev1.ComplianceServiceServer.
+func (s *Server) ListOpenHolds(ctx context.Context, req *compliancev1.ListOpenHoldsRequest) (*compliancev1.ListOpenHoldsResponse, error) {
+	if req.GetLimit() < 0 || req.GetLimit() > compliance.MaxOpenHolds {
+		return nil, status.Errorf(codes.InvalidArgument, "limit must be between 0 and %d", compliance.MaxOpenHolds)
+	}
+	holds, err := s.Compliance.ListOpenHolds(ctx, req.GetUserId(), int(req.GetLimit()))
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list open holds: %v", err)
+	}
+	out := make([]*compliancev1.Hold, len(holds))
+	for i, h := range holds {
+		out[i] = &compliancev1.Hold{
+			HoldId: h.ID, TransferId: h.TransferID, UserId: h.UserID, Outcome: toProtoOutcome(h.Outcome),
+			PlainLanguageReason: h.Reason, CreatedAt: h.CreatedAt.UTC().Format(time.RFC3339),
+			EstimatedClearBy: h.EstimatedClearBy.UTC().Format(time.RFC3339),
+		}
+	}
+	return &compliancev1.ListOpenHoldsResponse{Holds: out}, nil
+}

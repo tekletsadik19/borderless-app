@@ -70,6 +70,19 @@ func TestAccountLifecycleAndFreeze(t *testing.T) {
 	if u.Status != auth.StatusFrozen || sess.RevokedAt == nil || len(devs) != 0 {
 		t.Fatalf("freeze incomplete: %+v %+v %d", u, sess, len(devs))
 	}
+	// Unfreeze reactivates the account but leaves what the freeze revoked
+	// revoked: the customer signs in afresh.
+	if ok, err := s.UnfreezeUser(ctx, a.User.ID); err != nil || !ok {
+		t.Fatalf("unfreeze: %v %v", ok, err)
+	}
+	u, _, _ = s.UserByID(ctx, a.User.ID)
+	sess, _, _ = s.GetSession(ctx, a.Session.ID)
+	if u.Status != auth.StatusActive || sess.RevokedAt == nil {
+		t.Fatalf("unfreeze: %+v %+v", u, sess)
+	}
+	if ok, err := s.UnfreezeUser(ctx, uuid.NewString()); err != nil || ok {
+		t.Fatalf("unknown user: %v %v", ok, err)
+	}
 }
 
 func TestRefreshRotationIsSingleUseUnderRace(t *testing.T) {
