@@ -286,6 +286,24 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  - target: { kind: Deployment, name: billpay }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: billpay }
+      spec:
+        template:
+          spec:
+            serviceAccountName: billpay
+            containers:
+              - name: billpay
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: billpay-db, key: url } }
+                  # Fail closed: no biller is simulated in production. The
+                  # service refuses to start until a real BillerAdapter is wired (#92).
+                  - { name: BILLER_SIMULATION_ALLOWED, value: "false" }
   - target: { kind: Deployment, name: scheduler }
     patch: |-
       apiVersion: apps/v1

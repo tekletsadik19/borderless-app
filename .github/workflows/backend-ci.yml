@@ -46,6 +46,7 @@ jobs:
       # libs/piivault creates and drops a database of its own per test.
       PIIVAULT_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/postgres?sslmode=disable"
       AUDIT_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/audit?sslmode=disable"
+      BILLPAY_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/billpay?sslmode=disable"
       SCHEDULER_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/scheduler?sslmode=disable"
       NOTIFICATIONS_TEST_DATABASE_URL: "postgres://postgres@localhost:5432/notifications?sslmode=disable"
       # back-office creates and drops a database of its own per test.
@@ -75,6 +76,7 @@ jobs:
           psql -h localhost -U postgres -c "CREATE DATABASE recipients;"
           psql -h localhost -U postgres -c "CREATE DATABASE reconciliation;"
           psql -h localhost -U postgres -c "CREATE DATABASE audit;"
+          psql -h localhost -U postgres -c "CREATE DATABASE billpay;"
           psql -h localhost -U postgres -c "CREATE DATABASE scheduler;"
           psql -h localhost -U postgres -c "CREATE DATABASE notifications;"
 
@@ -110,6 +112,7 @@ jobs:
           (cd services/audit && go test -race -count=1 ./internal/postgres/ ./internal/checks/ ./internal/server/)
           (cd services/notifications && go test -race -count=1 ./internal/...)
           (cd services/scheduler && go test -race -count=1 ./internal/...)
+          (cd services/billpay && go test -race -count=1 ./internal/...)
           (cd services/back-office && go test -race -count=1 ./internal/postgres/)
 
   # A migration that has merged may already have run against a real

@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billpay
+  namespace: borderless
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: billpay }
+  template:
+    metadata:
+      labels: { app: billpay }
+    spec:
+      enableServiceLinks: false # avoid k8s auto-injecting <SVC>_PORT env vars that collide with app config parsing (bit us on temporal-ui)
+      containers:
+        - name: billpay
+          image: borderless/billpay
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/billpay?sslmode=disable" }
+            - { name: WALLET_ADDR, value: "wallet:8080" }
+            - { name: LEDGER_ADDR, value: "ledger:8080" }
+            - { name: QUOTES_FX_ADDR, value: "quotes-fx:8080" }
+          ports:
+            - { containerPort: 8080, name: grpc }
+          readinessProbe:
+            grpc: { port: 8080 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: billpay
+  namespace: borderless
+spec:
+  selector: { app: billpay }
+  ports:
+    - { port: 8080, targetPort: 8080, name: grpc }

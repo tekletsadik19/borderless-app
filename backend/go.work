@@ -6,6 +6,7 @@ use (
 	./gen/go
 	./libs
 	./services/audit
+	./services/billpay
 	./services/scheduler
 	./services/notifications
 	./services/back-office
