@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/borderless/backend/services/billpay/internal/biller"
 )
 
@@ -92,6 +94,9 @@ func (l *fakeLedger) EnsureAccount(_ context.Context, t, id, cur, typ string) (s
 	return t + "/" + typ + "/" + id[:4], nil
 }
 func (l *fakeLedger) Post(_ context.Context, tx string, e []Entry) error {
+	if _, err := uuid.Parse(tx); err != nil {
+		return err // the real ledger insists on a UUID transaction id
+	}
 	l.posts[tx] = e
 	return nil
 }
@@ -135,7 +140,7 @@ func TestPay_HappyPath_BooksBalancedLedger(t *testing.T) {
 		t.Fatalf("balance %d", e.w.balance)
 	}
 	var debit, credit int64
-	for _, en := range e.l.posts["billpay:"+p.ID] {
+	for _, en := range e.l.posts[deterministicUUID("tx:billpay:"+p.ID)] {
 		if en.Debit {
 			debit += en.AmountMinor
 		} else {

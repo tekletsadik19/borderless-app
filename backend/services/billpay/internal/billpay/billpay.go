@@ -307,7 +307,7 @@ func (s *Service) book(ctx context.Context, p Payment) error {
 	if p.FeeEUR > 0 {
 		entries = append(entries, Entry{AccountID: fee, AmountMinor: p.FeeEUR, Key: p.ID + ":fee"})
 	}
-	if err := s.Ledger.Post(ctx, "billpay:"+p.ID, entries); err != nil {
+	if err := s.Ledger.Post(ctx, deterministicUUID("tx:billpay:"+p.ID), entries); err != nil {
 		return err
 	}
 	_, err = s.Store.Advance(ctx, p.ID, Billed, Paid, Update{})
