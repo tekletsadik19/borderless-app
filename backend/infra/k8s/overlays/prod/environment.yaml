@@ -22,3 +22,6 @@ data:
   clusterLocation: europe-west3
   # The prod Temporal Cloud namespace's gRPC endpoint (Frankfurt).
   temporalHostPort: REPLACE_ME-namespace.REPLACE_ME-account.tmprl.cloud:7233
+  # The self-hosted OpenSanctions yente API compliance screens against
+  # (#68), e.g. http://yente.<namespace>.svc:8000. Not provisioned yet.
+  yenteURL: http://REPLACE_ME-yente:8000

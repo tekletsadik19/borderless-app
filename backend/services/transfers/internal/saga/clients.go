@@ -17,7 +17,9 @@ type QuotesClient interface {
 
 // ComplianceClient runs and polls compliance checks.
 type ComplianceClient interface {
-	CheckTransfer(ctx context.Context, transferID, userID string, amount Money) (ComplianceCheck, error)
+	// recipientID and recipientName are the saved recipient a payout goes
+	// to (empty when there is none), so compliance can screen them.
+	CheckTransfer(ctx context.Context, transferID, userID string, amount Money, recipientID, recipientName string) (ComplianceCheck, error)
 	// HoldCleared reports whether a previously returned hold has been
 	// cleared by an operator.
 	HoldCleared(ctx context.Context, holdID string) (bool, error)

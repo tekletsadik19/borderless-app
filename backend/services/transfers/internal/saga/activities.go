@@ -44,7 +44,7 @@ func (a *Activities) ReserveQuote(ctx context.Context, input Input) (Quote, erro
 
 // RunComplianceCheck asks compliance whether this transfer may proceed.
 func (a *Activities) RunComplianceCheck(ctx context.Context, input Input, q Quote) (ComplianceCheck, error) {
-	return a.Compliance.CheckTransfer(ctx, input.TransferID, input.UserID, q.Send)
+	return a.Compliance.CheckTransfer(ctx, input.TransferID, input.UserID, q.Send, input.SavedRecipientID, input.RecipientName)
 }
 
 // CheckHoldCleared reports whether an operator has cleared the hold.

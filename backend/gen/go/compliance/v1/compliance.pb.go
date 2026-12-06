@@ -72,10 +72,19 @@ func (Outcome) EnumDescriptor() ([]byte, []int) {
 }
 
 type CheckTransferRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TransferId    string                 `protobuf:"bytes,1,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // the sender
-	Amount        *v1.Money              `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	TransferId string                 `protobuf:"bytes,1,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
+	UserId     string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // the sender
+	Amount     *v1.Money              `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	// The saved recipient (recipients-service ID) a payout goes to, and the
+	// name the payout partner has on record for them. Empty for moves
+	// without a third-party beneficiary (e.g. savings). When set, the
+	// transfer is held if the beneficiary has an unresolved sanctions
+	// screening case, if they have never been screened and screening is
+	// unavailable, or if the sanctions lists are stale. The sender is held
+	// whenever they have an unresolved case.
+	RecipientId   string `protobuf:"bytes,4,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	RecipientName string `protobuf:"bytes,5,opt,name=recipient_name,json=recipientName,proto3" json:"recipient_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -129,6 +138,20 @@ func (x *CheckTransferRequest) GetAmount() *v1.Money {
 		return x.Amount
 	}
 	return nil
+}
+
+func (x *CheckTransferRequest) GetRecipientId() string {
+	if x != nil {
+		return x.RecipientId
+	}
+	return ""
+}
+
+func (x *CheckTransferRequest) GetRecipientName() string {
+	if x != nil {
+		return x.RecipientName
+	}
+	return ""
 }
 
 type CheckTransferResponse struct {
@@ -421,12 +444,14 @@ var File_borderless_compliance_v1_compliance_proto protoreflect.FileDescriptor
 
 const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\n" +
-	")borderless/compliance/v1/compliance.proto\x12\x18borderless.compliance.v1\x1a borderless/common/v1/money.proto\"\x85\x01\n" +
+	")borderless/compliance/v1/compliance.proto\x12\x18borderless.compliance.v1\x1a borderless/common/v1/money.proto\"\xcf\x01\n" +
 	"\x14CheckTransferRequest\x12\x1f\n" +
 	"\vtransfer_id\x18\x01 \x01(\tR\n" +
 	"transferId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x123\n" +
-	"\x06amount\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\"\xcf\x01\n" +
+	"\x06amount\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\x12!\n" +
+	"\frecipient_id\x18\x04 \x01(\tR\vrecipientId\x12%\n" +
+	"\x0erecipient_name\x18\x05 \x01(\tR\rrecipientName\"\xcf\x01\n" +
 	"\x15CheckTransferResponse\x12;\n" +
 	"\aoutcome\x18\x01 \x01(\x0e2!.borderless.compliance.v1.OutcomeR\aoutcome\x12\x17\n" +
 	"\ahold_id\x18\x02 \x01(\tR\x06holdId\x122\n" +

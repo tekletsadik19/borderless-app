@@ -25,6 +25,15 @@ See [GitHub issue #58](https://github.com/tekletsadik19/borderless-app/issues/58
   account and confirmed name can never be changed, even by the schema
   owner (trigger). A removed account can be saved again.
 - At most 50 saved recipients per sender.
+- **Every new recipient is sanctions-screened** (#68). After the insert,
+  `AddRecipient` asks compliance (`COMPLIANCE_ADDR`,
+  `ScreeningService.ScreenBeneficiary`) about the confirmed name. A hit
+  removes the recipient again and refuses with
+  `FAILED_PRECONDITION recipient_not_allowed` (deliberately vague: the
+  sender must not learn why); compliance being unreachable removes it and
+  refuses with `UNAVAILABLE`. A possible match is saved; compliance holds
+  every transfer to it until a reviewer clears the case. The flag lives
+  in compliance, not here, so this service's schema is unchanged.
 
 ## Name checks
 
@@ -40,13 +49,15 @@ panel makes lookups return `UNAVAILABLE`.
   built by the app, and does not check that the account is one of the
   sender's saved recipients. Resolving the saved recipient server-side is
   a follow-up.
-- Beneficiary sanctions screening on add (#68) and payer/payee data for
-  the Transfer of Funds Regulation (#69) build on this service.
+- Payer/payee data for the Transfer of Funds Regulation (#69) builds on
+  this service.
+- Removing a recipient does not tell compliance, so it stays in the daily
+  sanctions re-screen.
 
 ## Running
 
 ```sh
-DATABASE_URL=postgres://… PARTNER_ADAPTERS_ADDR=localhost:8080 \
+DATABASE_URL=postgres://… PARTNER_ADAPTERS_ADDR=localhost:8080 COMPLIANCE_ADDR=localhost:8085 \
 IDENTITY_ADDR=localhost:8090 go run .
 ```
 

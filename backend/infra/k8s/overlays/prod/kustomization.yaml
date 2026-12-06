@@ -159,6 +159,12 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: compliance-db, key: url } }
+                  # Real sanctions lists only: the simulated list of
+                  # fictional people never screens production customers.
+                  # A self-hosted yente needs no API key; YENTE_URL comes
+                  # from environment.yaml (replacements below).
+                  - { name: SCREENING_PROVIDER, value: "yente" }
+                  - { name: YENTE_URL, value: "set-by-replacement" }
   # The ops control panel (simulated-partner scenarios) never runs in
   # production: no OPS_ADMIN_TOKEN, so it stays disabled.
   - target: { kind: Deployment, name: partner-adapters }
@@ -323,6 +329,11 @@ replacements:
         fieldPaths:
           - "metadata.annotations.[iam.gke.io/gcp-service-account]"
         options: { delimiter: "@", index: 1 }
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.yenteURL }
+    targets:
+      - select: { kind: Deployment, name: compliance }
+        fieldPaths:
+          - "spec.template.spec.containers.[name=compliance].env.[name=YENTE_URL].value"
   - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.temporalHostPort }
     targets:
       - select: { kind: Deployment, name: transfers }

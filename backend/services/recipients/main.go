@@ -25,6 +25,7 @@ import (
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
+	screeningv1 "github.com/borderless/backend/gen/go/screening/v1"
 	"github.com/borderless/backend/libs/bearerauth"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
@@ -73,11 +74,20 @@ func run() error {
 	}
 	defer func() { _ = partnersConn.Close() }()
 
+	// Sanctions screening of every new recipient (#68). Compliance being
+	// unreachable refuses the add: fail closed.
+	complianceConn, err := dial(config.GetEnvOrDefault("COMPLIANCE_ADDR", "compliance:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = complianceConn.Close() }()
+
 	svc := &recipients.Service{
-		Store: postgres.NewRepository(pool),
-		Names: clients.Names{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
-		NewID: uuid.NewString,
-		Now:   time.Now,
+		Store:     postgres.NewRepository(pool),
+		Names:     clients.Names{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
+		NewID:     uuid.NewString,
+		Now:       time.Now,
+		Screening: clients.Screening{Client: screeningv1.NewScreeningServiceClient(complianceConn)},
 	}
 
 	grpcServer := grpc.NewServer()

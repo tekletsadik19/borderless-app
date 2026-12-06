@@ -58,8 +58,10 @@ type Compliance struct {
 var _ saga.ComplianceClient = Compliance{}
 
 // CheckTransfer implements saga.ComplianceClient.
-func (c Compliance) CheckTransfer(ctx context.Context, transferID, userID string, amount saga.Money) (saga.ComplianceCheck, error) {
-	r, err := c.Client.CheckTransfer(ctx, &compliancev1.CheckTransferRequest{TransferId: transferID, UserId: userID, Amount: toProto(amount)})
+func (c Compliance) CheckTransfer(ctx context.Context, transferID, userID string, amount saga.Money, recipientID, recipientName string) (saga.ComplianceCheck, error) {
+	r, err := c.Client.CheckTransfer(ctx, &compliancev1.CheckTransferRequest{
+		TransferId: transferID, UserId: userID, Amount: toProto(amount), RecipientId: recipientID, RecipientName: recipientName,
+	})
 	if err != nil {
 		return saga.ComplianceCheck{}, err
 	}

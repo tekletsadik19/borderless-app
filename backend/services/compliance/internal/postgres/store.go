@@ -54,10 +54,22 @@ func (s *Store) RecentStats(ctx context.Context, userID string, since time.Time)
 // after this insert; h.Outcome is not stored — a hold is HELD until a
 // row in hold_decisions says otherwise.
 func (s *Store) CreateHold(ctx context.Context, h compliance.Hold) error {
-	_, err := s.pool.Exec(ctx, `
-		INSERT INTO holds (id, transfer_id, user_id, reason, created_at, estimated_clear_by)
-		VALUES ($1, $2, $3, $4, $5, $6)
-	`, h.ID, h.TransferID, h.UserID, h.Reason, h.CreatedAt, h.EstimatedClearBy)
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO holds (id, transfer_id, user_id, reason, created_at, estimated_clear_by)
+			VALUES ($1, $2, $3, $4, $5, $6)
+		`, h.ID, h.TransferID, h.UserID, h.Reason, h.CreatedAt, h.EstimatedClearBy); err != nil {
+			return err
+		}
+		for _, caseID := range h.ScreeningCaseIDs {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO hold_screening_cases (hold_id, case_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+			`, h.ID, caseID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("postgres: create hold: %w", err)
 	}
@@ -84,12 +96,25 @@ func (s *Store) GetHold(ctx context.Context, id string) (compliance.Hold, bool, 
 // ClearHold implements compliance.Store by appending the hold's one
 // decision row. hold_decisions' primary key makes it atomic: a hold
 // that is already cleared conflicts and inserts nothing, and a hold
-// that does not exist selects nothing — both are "not clearable".
+// that does not exist selects nothing — both are "not clearable". A
+// hold raised by a screening case selects nothing either while any of
+// its cases lacks a FALSE_POSITIVE decision (ErrHoldUnderScreeningReview).
 func (s *Store) ClearHold(ctx context.Context, id, clearedBy string, clearedAt time.Time) (compliance.Hold, error) {
+	if _, err := uuid.Parse(id); err != nil {
+		return compliance.Hold{}, compliance.ErrHoldNotClearable
+	}
+	var underReview bool
+	if err := s.pool.QueryRow(ctx, `SELECT `+unresolvedScreeningCond, id).Scan(&underReview); err != nil {
+		return compliance.Hold{}, fmt.Errorf("postgres: clear hold: %w", err)
+	}
+	if underReview {
+		return compliance.Hold{}, compliance.ErrHoldUnderScreeningReview
+	}
 	h, err := s.scanOne(ctx, `
 		WITH decided AS (
 			INSERT INTO hold_decisions (hold_id, outcome, decided_by, decided_at)
 			SELECT id, 'APPROVED', $3, $2 FROM holds WHERE id = $1
+			  AND NOT `+unresolvedScreeningCond+`
 			ON CONFLICT (hold_id) DO NOTHING
 			RETURNING hold_id, outcome, decided_by, decided_at
 		)
@@ -105,6 +130,13 @@ func (s *Store) ClearHold(ctx context.Context, id, clearedBy string, clearedAt t
 	}
 	return h, nil
 }
+
+// unresolvedScreeningCond is true when hold $1 is linked to a screening
+// case without a FALSE_POSITIVE decision.
+const unresolvedScreeningCond = `EXISTS (
+	SELECT 1 FROM hold_screening_cases l
+	LEFT JOIN screening_case_decisions d ON d.case_id = l.case_id
+	WHERE l.hold_id = $1 AND d.decision IS DISTINCT FROM 'FALSE_POSITIVE')`
 
 func (s *Store) scanOne(ctx context.Context, sql string, args ...any) (compliance.Hold, error) {
 	var h compliance.Hold

@@ -19,6 +19,8 @@ spec:
           env:
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/recipients?sslmode=disable" }
             - { name: PARTNER_ADAPTERS_ADDR, value: "partner-adapters:8080" }
+            # Sanctions screening of new recipients; unreachable refuses the add.
+            - { name: COMPLIANCE_ADDR, value: "compliance:8080" }
             # Turns on the bearer-authenticated mobile HTTP front (port 8081).
             - { name: IDENTITY_ADDR, value: "identity-auth:8080" }
             # Local dev only: lets grpcurl act as a user via x-user-id.

@@ -77,6 +77,17 @@ public nonisolated struct Borderless_Compliance_V1_CheckTransferRequest: Sendabl
   /// Clears the value of `amount`. Subsequent reads from it will return its default value.
   public mutating func clearAmount() {self._amount = nil}
 
+  /// The saved recipient (recipients-service ID) a payout goes to, and the
+  /// name the payout partner has on record for them. Empty for moves
+  /// without a third-party beneficiary (e.g. savings). When set, the
+  /// transfer is held if the beneficiary has an unresolved sanctions
+  /// screening case, if they have never been screened and screening is
+  /// unavailable, or if the sanctions lists are stale. The sender is held
+  /// whenever they have an unresolved case.
+  public var recipientID: String = String()
+
+  public var recipientName: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -179,7 +190,7 @@ nonisolated extension Borderless_Compliance_V1_Outcome: SwiftProtobuf._ProtoName
 
 nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CheckTransferRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}user_id\0\u{1}amount\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}user_id\0\u{1}amount\0\u{3}recipient_id\0\u{3}recipient_name\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -190,6 +201,8 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
       case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.userID) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._amount) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.recipientID) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.recipientName) }()
       default: break
       }
     }
@@ -209,6 +222,12 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
     try { if let v = self._amount {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
+    if !self.recipientID.isEmpty {
+      try visitor.visitSingularStringField(value: self.recipientID, fieldNumber: 4)
+    }
+    if !self.recipientName.isEmpty {
+      try visitor.visitSingularStringField(value: self.recipientName, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -216,6 +235,8 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
     if lhs.transferID != rhs.transferID {return false}
     if lhs.userID != rhs.userID {return false}
     if lhs._amount != rhs._amount {return false}
+    if lhs.recipientID != rhs.recipientID {return false}
+    if lhs.recipientName != rhs.recipientName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

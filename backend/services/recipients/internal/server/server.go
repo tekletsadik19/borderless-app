@@ -140,6 +140,11 @@ func (s *Server) toStatus(err error) error {
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, recipients.ErrLookupUnavailable):
 		return status.Error(codes.Unavailable, "the payout network could not be reached; try again")
+	case errors.Is(err, recipients.ErrNotAllowed):
+		// Deliberately unspecific: never tell the sender why.
+		return status.Error(codes.FailedPrecondition, "recipient_not_allowed")
+	case errors.Is(err, recipients.ErrScreeningUnavailable):
+		return status.Error(codes.Unavailable, "we couldn't complete our checks on this recipient; try again")
 	default:
 		if s.Logger != nil {
 			s.Logger.Error("recipients: internal error", "error", err)

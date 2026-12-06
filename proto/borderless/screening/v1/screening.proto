@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package borderless.screening.v1;
+
+import "borderless/common/v1/pagination.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/screening/v1;screeningv1";
+
+// ScreeningService checks people against sanctions lists (and, for
+// customers, politically exposed persons) and tracks the review cases a
+// possible match opens. Served by the compliance service; see
+// backend/services/compliance/README.md "Sanctions and PEP screening".
+//
+// Internal only: callers are other backend services (recipients on add,
+// identity-auth at onboarding) and the back office. Never exposed to the
+// apps — telling a person they matched a sanctions list is tipping off.
+//
+// Every screening is recorded (who was screened, which list version, the
+// top matches and scores, the outcome) and audited. A HIT or
+// POTENTIAL_MATCH never silently refuses: it opens a case, and until a
+// person resolves that case as a false positive, compliance holds every
+// transfer from or to the screened party.
+service ScreeningService {
+  // ScreenCustomer screens a customer at onboarding (and whenever their
+  // verified identity changes) against sanctions and PEP lists, and
+  // enrols them in the daily re-screen. UNAVAILABLE when the lists could
+  // not be checked: the caller must not treat that as clear.
+  rpc ScreenCustomer(ScreenCustomerRequest) returns (ScreenCustomerResponse);
+
+  // ScreenBeneficiary screens a payout recipient against sanctions lists
+  // when a sender saves them, and enrols them in the daily re-screen.
+  // UNAVAILABLE as for ScreenCustomer.
+  rpc ScreenBeneficiary(ScreenBeneficiaryRequest) returns (ScreenBeneficiaryResponse);
+
+  // ListScreeningCases returns cases, oldest first. Back office only.
+  rpc ListScreeningCases(ListScreeningCasesRequest) returns (ListScreeningCasesResponse);
+
+  // ResolveScreeningCase records a reviewer's decision on a case. A case
+  // has at most one decision; a second is FAILED_PRECONDITION. Nothing is
+  // decided unless the decision is first written to the audit log
+  // (UNAVAILABLE otherwise). Back office only.
+  rpc ResolveScreeningCase(ResolveScreeningCaseRequest) returns (ResolveScreeningCaseResponse);
+
+  // GetListStatus reports the list version in use for each dataset and
+  // whether it is older than the configured maximum age.
+  rpc GetListStatus(GetListStatusRequest) returns (GetListStatusResponse);
+}
+
+enum ScreeningOutcome {
+  SCREENING_OUTCOME_UNSPECIFIED = 0;
+  // No match scored at or above the review threshold.
+  SCREENING_OUTCOME_CLEAR = 1;
+  // The best match scored between the review and hit thresholds: a
+  // person must review it. Transfers involving the party are held.
+  SCREENING_OUTCOME_POTENTIAL_MATCH = 2;
+  // The best match scored at or above the hit threshold. A beneficiary
+  // is refused; a customer is blocked pending review.
+  SCREENING_OUTCOME_HIT = 3;
+}
+
+enum SubjectKind {
+  SUBJECT_KIND_UNSPECIFIED = 0;
+  // A Borderless customer (the sender); subject_id is their user ID.
+  SUBJECT_KIND_CUSTOMER = 1;
+  // A saved payout recipient; subject_id is the recipients-service ID.
+  SUBJECT_KIND_BENEFICIARY = 2;
+}
+
+enum CaseDecision {
+  CASE_DECISION_UNSPECIFIED = 0;
+  // The reviewer established the party is not the listed entity. Holds
+  // linked to the case can then be cleared.
+  CASE_DECISION_FALSE_POSITIVE = 1;
+  // The reviewer confirmed the match. The party stays blocked; reporting
+  // to the authorities happens outside this system.
+  CASE_DECISION_TRUE_MATCH = 2;
+}
+
+enum CaseStatus {
+  CASE_STATUS_UNSPECIFIED = 0;
+  CASE_STATUS_OPEN = 1;
+  CASE_STATUS_FALSE_POSITIVE = 2;
+  CASE_STATUS_TRUE_MATCH = 3;
+}
+
+message ScreenCustomerRequest {
+  string user_id = 1;
+  // The verified legal name, in any script. Ethiopic (Ge'ez) names are
+  // also transliterated to Latin and both forms are screened.
+  string full_name = 2;
+  // YYYY-MM-DD; optional but strongly improves matching.
+  string birth_date = 3;
+  // ISO 3166-1 alpha-2, e.g. "et"; optional.
+  string nationality = 4;
+}
+
+message ScreenBeneficiaryRequest {
+  // The recipients-service ID of the saved recipient.
+  string recipient_id = 1;
+  // The sender who saved them.
+  string owner_user_id = 2;
+  // The name the payout partner has on record (or the declared name for
+  // cash pickup).
+  string full_name = 3;
+}
+
+// Decision is the result of one screening.
+message Decision {
+  string screening_id = 1;
+  ScreeningOutcome outcome = 2;
+  // The case holding the party for review; empty when CLEAR.
+  string case_id = 3;
+}
+
+message ScreenCustomerResponse {
+  Decision decision = 1;
+}
+
+message ScreenBeneficiaryResponse {
+  Decision decision = 1;
+}
+
+message Match {
+  // The list entity's ID, e.g. an OpenSanctions entity ID.
+  string entity_id = 1;
+  // The entity's display name on the list (public data).
+  string caption = 2;
+  double score = 3;
+  repeated string datasets = 4;
+  repeated string topics = 5;
+}
+
+message ScreeningCase {
+  string case_id = 1;
+  SubjectKind subject_kind = 2;
+  string subject_id = 3;
+  string owner_user_id = 4;
+  // The outcome that opened the case: HIT or POTENTIAL_MATCH.
+  ScreeningOutcome severity = 5;
+  CaseStatus status = 6;
+  string opened_at = 7; // RFC 3339
+  string screening_id = 8;
+  repeated Match matches = 9;
+  string list_version = 10;
+  string decided_by = 11;
+  string decided_at = 12; // RFC 3339, empty while open
+  string note = 13;
+}
+
+message ListScreeningCasesRequest {
+  // UNSPECIFIED lists open cases.
+  CaseStatus status = 1;
+  borderless.common.v1.PageRequest page = 2;
+}
+
+message ListScreeningCasesResponse {
+  repeated ScreeningCase cases = 1;
+  borderless.common.v1.PageResponse page = 2;
+}
+
+message ResolveScreeningCaseRequest {
+  string case_id = 1;
+  CaseDecision decision = 2;
+  // The reviewer (staff identity) — not yet backed by real operator auth.
+  string decided_by = 3;
+  // Why, in the reviewer's words. Required.
+  string note = 4;
+}
+
+message ResolveScreeningCaseResponse {
+  ScreeningCase case = 1;
+}
+
+message GetListStatusRequest {}
+
+message ListStatus {
+  string dataset = 1;
+  string version = 2;
+  // When the list data was last updated, as the provider reports it.
+  string updated_at = 3; // RFC 3339
+  bool stale = 4;
+  string provider = 5;
+}
+
+message GetListStatusResponse {
+  repeated ListStatus lists = 1;
+  // Lists older than this are stale and new payouts are held.
+  string max_age = 2;
+}

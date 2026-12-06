@@ -137,7 +137,7 @@ docker_build(
 k8s_resource(
     "compliance",
     labels=["services"],
-    resource_deps=["postgres"],
+    resource_deps=["postgres", "audit"],
     port_forwards=["8085:8080"],
 )
 
@@ -220,7 +220,7 @@ docker_build(
 k8s_resource(
     "recipients",
     labels=["services"],
-    resource_deps=["postgres", "partner-adapters", "identity-auth"],
+    resource_deps=["postgres", "partner-adapters", "identity-auth", "compliance"],
     port_forwards=["8091:8080", "8092:8081"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8091 list); 8092 = bearer-authenticated mobile HTTP front
 )
 

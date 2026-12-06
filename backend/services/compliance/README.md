@@ -9,7 +9,144 @@ a hold with a plain-language reason and ETA the sender sees. See
 ## Status
 
 `CheckTransfer`, `ClearHold`, and `GetHoldStatus` are implemented and
-tested.
+tested. Since #68 this service also serves `ScreeningService`
+(`proto/borderless/screening/v1`, internal only): sanctions and PEP
+screening — see [below](#sanctions-and-pep-screening).
+
+## Sanctions and PEP screening
+
+Why: the EU Instant Payments Regulation requires PSPs offering instant
+credit transfers to check their customers against EU sanctions lists at
+least daily; AML rules require screening customers (including PEPs) at
+onboarding and beneficiaries before paying them.
+[GitHub issue #68](https://github.com/tekletsadik19/borderless-app/issues/68).
+
+### Where it runs
+
+| When | Who | List (yente collection) | Trigger |
+| --- | --- | --- | --- |
+| Onboarding | customer (name, birth date, nationality) | `default` (sanctions + PEPs) | `ScreenCustomer`, called by identity verification (#67, not wired yet) |
+| Recipient saved | beneficiary (partner's name on record) | `sanctions` | `recipients` calls `ScreenBeneficiary` on every add |
+| Every transfer | sender and beneficiary | — (reads cases) | `CheckTransfer` with `recipient_id` / `recipient_name` |
+| First payout to a recipient saved before #68 | beneficiary | `sanctions` | `CheckTransfer` screens it once |
+| Daily | every customer and beneficiary ever screened | as above | scheduler in this service |
+
+It lives in compliance rather than a new service because its output is a
+compliance decision (a case that holds transfers), `CheckTransfer` must
+read it on every transfer without another network hop, and its tables
+follow the same append-only discipline as holds.
+
+### Decisions
+
+- Scores come from the provider; `SCREENING_HIT_THRESHOLD` (default
+  0.90) and `SCREENING_REVIEW_THRESHOLD` (0.70) turn the best match into
+  `HIT`, `POTENTIAL_MATCH` or `CLEAR`. Tune them against real data
+  before go-live (see "Not yet").
+- `HIT` or `POTENTIAL_MATCH` opens a **case** (or joins the subject's
+  open case of the same or higher severity). Nothing is refused
+  silently:
+  - a beneficiary `HIT` is refused by `recipients`
+    (`FAILED_PRECONDITION recipient_not_allowed`, deliberately vague —
+    telling the sender would be tipping off) and a case is still opened;
+  - a beneficiary `POTENTIAL_MATCH` is saved, and every transfer to it
+    is held;
+  - any open (or `TRUE_MATCH`) case on the sender or beneficiary holds
+    the transfer. The hold is linked to the case and `ClearHold` refuses
+    it (`FAILED_PRECONDITION`) until the case is resolved
+    `FALSE_POSITIVE` with `ResolveScreeningCase`.
+- A reviewer's `FALSE_POSITIVE` discounts those list entities for that
+  subject: the daily re-screen does not reopen a case for the same
+  match unless it scores higher than when it was discounted.
+- Ge'ez-script names are transliterated to Latin
+  (`internal/screening/translit.go`, a deterministic table for the
+  Ethiopic syllabary) and every form is screened in one query.
+
+### Fail closed
+
+- The provider failing (transport, timeout, non-200, malformed answer,
+  a dataset whose version cannot be dated) is `UNAVAILABLE`, never clear.
+  `recipients` then refuses the add; `CheckTransfer` holds a payout to
+  a never-screened beneficiary.
+- **List freshness**: the scheduler records the version and date yente
+  reports for each dataset (`sanctions_list_versions`). If the payout
+  list is older than `SANCTIONS_LIST_MAX_AGE` (default 36h), or no
+  version was ever recorded, every new payout is held and
+  `"sanctions lists stale"` is logged at error level (alert on it).
+  Moves without a beneficiary (savings) are not gated on freshness.
+- **Audit**: every screening is appended to the audit service
+  (`AUDIT_ADDR`; action `compliance.screening.{clear,potential_match,hit}`,
+  references only, no names). A decision is stored before it is
+  audited, so a hit blocks whether or not the audit log is up; records
+  that did not make it are re-appended with the same record ID by the
+  scheduler (`screening_audits` tracks confirmation). A reviewer's
+  `ResolveScreeningCase` is the opposite — like reconciliation's staff
+  actions, nothing is decided unless its audit record is stored first.
+- `"sanctions screening case opened"` is logged at error level for
+  every new case.
+
+### Daily re-screen
+
+A ticker (`SCREENING_EVERY`, default 15m; every replica runs one, a
+Postgres advisory lock lets one work) refreshes list versions, flushes
+pending audit records, and re-screens in batches (`SCREENING_BATCH`,
+default 100 per provider call) every subject with no `DAILY` screening
+for today (UTC). A unique index makes it once per subject per day; a
+tick that stops halfway leaves the rest due for the next tick.
+`SCREENING_EVERY=0` disables it — and with it list freshness, so every
+payout is then held.
+
+### Providers
+
+`SCREENING_PROVIDER`:
+
+- `simulated` (default; local, CI, demos): `internal/screening/simulated`,
+  a built-in list of obviously fictional people, always fresh. Try:
+  `Ivan Testovich Sanctionov` (hit; with birth date other than
+  1970-01-01 it is a potential match), `ቡላቡላ ጎሎሞ ተሴቲ` /
+  `Bulabula Golomo Teseti` (hit in either script), `Pepita Examplova
+  Politika` (PEP: only in `default`, i.e. customers).
+- `yente`: [OpenSanctions yente](https://www.opensanctions.org/docs/yente/),
+  self-hosted so customer names stay in our cluster. `YENTE_URL`,
+  optional `YENTE_API_KEY` (sent as `Authorization: ApiKey …`, for the
+  hosted API), `YENTE_TIMEOUT` (10s), `YENTE_ALGORITHM` (`logic-v2`).
+  Collections: `SCREENING_CUSTOMER_DATASET` (`default`),
+  `SCREENING_BENEFICIARY_DATASET` (`sanctions`).
+
+```
+grpcurl -plaintext -d '{"recipient_id":"r1","owner_user_id":"u1","full_name":"ቡላቡላ ጎሎሞ ተሴቲ"}' \
+  localhost:8080 borderless.screening.v1.ScreeningService/ScreenBeneficiary
+grpcurl -plaintext localhost:8080 borderless.screening.v1.ScreeningService/GetListStatus
+```
+
+### Data
+
+All screening tables (migration 0003) are append-only (triggers reject
+UPDATE/DELETE/TRUNCATE for every role). `screening_subjects` holds the
+personal data matching needs (name as given, birth date, nationality);
+a changed detail is a new row and the newest is re-screened.
+
+### Not yet (needs a human)
+
+- **Hosting yente and its data**: deploying yente + its index, and the
+  OpenSanctions data licence (commercial use needs a licence), plus an
+  ADR on self-hosting vs. the hosted API.
+- **Thresholds and false-positive rate**: measure on a sample of real
+  Ethiopian names (both scripts) against real lists and tune; the
+  simulated list says nothing about real false-positive rates.
+- **Onboarding**: identity verification (#67) must call
+  `ScreenCustomer` with the verified name, birth date and nationality.
+  Until then customers are not screened at onboarding nor in the daily
+  run (they are not enrolled), but any case on them still holds.
+- **Removed recipients** stay in the daily re-screen (recipients does
+  not tell compliance about removals).
+- **Re-screen on list updates**: the re-screen is daily; screening on
+  every new list version (several a day) is a possible improvement.
+- **Operator auth** for `ResolveScreeningCase` and `ClearHold`
+  (`decided_by` is free text), and a back-office screen for cases.
+- Clearing a transfer hold after its case is resolved is still a
+  separate `ClearHold` call.
+- Retention/erasure policy for screening personal data (GDPR vs. AML
+  record keeping).
 
 ## This is not real AML/KYC
 
@@ -56,6 +193,13 @@ internal/postgres/
                         key (hold_id) means a hold can't be cleared
                         twice, and the hold row itself never changes.
 internal/server/         gRPC surface over internal/compliance.Service
+                        (server.go) and internal/screening.Service
+                        (screening.go)
+internal/screening/      sanctions/PEP screening: decision logic,
+                        Ge'ez transliteration, case rules, scheduler
+  simulated/              the fictional test list
+  yente/                  the OpenSanctions yente adapter
+internal/clients/        audit service client
 ```
 
 ## Operator access to ClearHold
