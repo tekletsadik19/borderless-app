@@ -66,6 +66,12 @@ spec:
         - path: { type: PathPrefix, value: /borderless.recipients.v1.RecipientsService/ }
       backendRefs:
         - { name: recipients, port: 8081 }
+    # Identity verification: compliance's front serves kyc.v1 only (its
+    # ComplianceService stays internal).
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.kyc.v1.KycService/ }
+      backendRefs:
+        - { name: compliance, port: 8081 }
 ---
 # Health-checks the HTTP front itself, not the gRPC port.
 apiVersion: networking.gke.io/v1
@@ -229,6 +235,33 @@ spec:
     logging: { enabled: true, sampleRate: 1000000 }
   targetRef: { group: "", kind: Service, name: recipients }
 ---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: compliance-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: compliance }
+---
+# Cloud Armor (patched per overlay) and a timeout just above the
+# service's 35s write timeout. KYC photo uploads are up to 10 MiB.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: compliance-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: compliance }
+---
 # Lets Google's front ends and health checkers reach the app-facing HTTP
 # fronts, and nothing else. Needed in prod, where ingress is default-deny.
 apiVersion: networking.k8s.io/v1
@@ -239,7 +272,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: app, operator: In, values: [identity-auth, wallet, savings, quotes-fx, transfers, recipients] }
+      - { key: app, operator: In, values: [identity-auth, wallet, savings, quotes-fx, transfers, recipients, compliance] }
   policyTypes: [Ingress]
   ingress:
     - from:
