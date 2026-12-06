@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/borderless/backend/services/compliance/internal/limits"
 	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
@@ -85,6 +86,53 @@ func TestCheckTransferTo_TravelFailureIsNotApproval(t *testing.T) {
 	res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 100, Currency: "EUR"},
 		Beneficiary{RecipientID: "r1", Name: "A", Account: "telebirr:9"})
 	if err == nil || res.Outcome == OutcomeApproved || len(store.calls) != 0 {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+}
+
+type fakeLimits struct {
+	v     limits.Verdict
+	err   error
+	calls int
+}
+
+func (f *fakeLimits) Check(context.Context, string, string, int64, string, string) (limits.Verdict, error) {
+	f.calls++
+	return f.v, f.err
+}
+
+func TestCheckTransferTo_OverLimitIsRefusedBeforeScreeningAndRecording(t *testing.T) {
+	store := newFakeStore()
+	svc := New(store, sequentialIDs(), fixedClock(time.Now()))
+	gate := &fakeGate{}
+	svc.Parties = gate
+	svc.Limits = &fakeLimits{v: limits.Verdict{Code: limits.CodeDaily, Reason: "over your daily limit"}}
+
+	res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 5_000, Currency: "EUR"}, Beneficiary{RecipientID: "r1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outcome != OutcomeRefused || res.RefusalCode != limits.CodeDaily || res.PlainLanguageReason != "over your daily limit" {
+		t.Fatalf("result = %+v", res)
+	}
+	if len(store.holds) != 0 || len(store.calls) != 0 || gate.got.RecipientID != "" {
+		t.Fatal("a limit refusal must hold, record and screen nothing")
+	}
+}
+
+func TestCheckTransferTo_LimitsThatCannotDecideFailTheCheck(t *testing.T) {
+	svc := New(newFakeStore(), sequentialIDs(), fixedClock(time.Now()))
+	svc.Limits = &fakeLimits{err: errors.New("db down")}
+	if res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 5_000, Currency: "EUR"}, Beneficiary{}); err == nil || res.Outcome == OutcomeApproved {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+}
+
+func TestCheckTransferTo_WithinLimitsGoesOn(t *testing.T) {
+	svc := New(newFakeStore(), sequentialIDs(), fixedClock(time.Now()))
+	svc.Limits = &fakeLimits{v: limits.Verdict{Allowed: true}}
+	res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 5_000, Currency: "EUR"}, Beneficiary{})
+	if err != nil || res.Outcome != OutcomeApproved {
 		t.Fatalf("result = %+v, %v", res, err)
 	}
 }

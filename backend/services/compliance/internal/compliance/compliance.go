@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/borderless/backend/services/compliance/internal/limits"
 	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
@@ -128,6 +129,13 @@ type TravelRecorder interface {
 	Make(ctx context.Context, transferID, userID string, amountMinor int64, currency string, payee travel.Payee) (travel.Record, error)
 }
 
+// LimitGate applies the sender's account-tier and payout-partner limits. It
+// returns an error when it cannot decide, which refuses nothing and approves
+// nothing: the check fails.
+type LimitGate interface {
+	Check(ctx context.Context, transferID, userID string, amountMinor int64, currency, payee string) (limits.Verdict, error)
+}
+
 // Stats summarizes a sender's recent transfer activity for velocity
 // checks.
 type Stats struct {
@@ -175,6 +183,10 @@ type Service struct {
 	// needs is refused, not reviewed. Nil disables the TFR gate (only for
 	// tests and deployments with no payouts); production wires it.
 	Travel TravelRecorder
+	// Limits refuses a transfer over the sender's tier limits or the payout
+	// partner's cap, before screening and before any money moves. Nil
+	// disables limits (tests only; production wires it).
+	Limits LimitGate
 }
 
 // New returns a Service.
@@ -202,6 +214,16 @@ func (s *Service) CheckTransferTo(ctx context.Context, transferID, userID string
 				return CheckResult{Outcome: OutcomeRefused, RefusalCode: refusal.Code, PlainLanguageReason: refusal.Reason}, nil
 			}
 			return CheckResult{}, fmt.Errorf("compliance: travel information: %w", err)
+		}
+	}
+
+	if s.Limits != nil {
+		v, err := s.Limits.Check(ctx, transferID, userID, amount.AmountMinorUnits, amount.Currency, b.Account)
+		if err != nil {
+			return CheckResult{}, fmt.Errorf("compliance: limits: %w", err)
+		}
+		if !v.Allowed {
+			return CheckResult{Outcome: OutcomeRefused, RefusalCode: v.Code, PlainLanguageReason: v.Reason}, nil
 		}
 	}
 

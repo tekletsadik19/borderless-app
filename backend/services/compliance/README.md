@@ -293,3 +293,30 @@ grpcurl -plaintext -d '{"transfer_id": "t1", "user_id": "user1", "amount": {"cur
 Same as the other Go-gRPC services in this repo — `govulncheck` flags
 `GO-2026-6443` (grpc-go server panic) with no stable fix released yet.
 See `backend/services/transfers/README.md` for the full note.
+
+## Limits (issue #73)
+
+`internal/limits` refuses a transfer that is over what the sender's account
+tier allows, or what the payout partner accepts, before screening and before
+any money moves. The sender gets a code (`LIMIT_PER_TRANSFER`, `LIMIT_DAILY`,
+`LIMIT_MONTHLY`, `LIMIT_PARTNER`, `LIMIT_CURRENCY`) and a plain-language reason
+that says what they can still send. A refusal records nothing and holds
+nothing, so it does not count toward later limits.
+
+- **Tiers:** `STANDARD` (every verified sender) and `ENHANCED`. A tier is the
+  latest row of the append-only `account_tier_changes`; `LimitsStore.SetTier`
+  writes one. The back office will call it through maker-checker (#64).
+- **Windows:** rolling 24 hours and 30 days, counting approved and held
+  transfers once each (a retried check does not count twice, and the transfer
+  being checked is excluded).
+- **Figures:** `limits.DefaultPolicy` (EUR). Replace the whole table with the
+  `LIMITS_POLICY` environment variable (JSON, see `limits.Policy`). An invalid
+  policy stops the service; a missing cap means "none allowed", never
+  "unlimited".
+- **Fail closed:** if the tier or the spend cannot be read, the check errors
+  and the transfer does not go ahead. A currency without a policy is refused.
+- **Still to do:** the partner cap is per transfer and a placeholder
+  (`telebirr` 1,500 EUR). Verify the real wallet caps against NBE Directive
+  NPS/10/2025 and the partner contract, and add per-recipient daily caps when
+  the payout side reports balances. The existing review hold above EUR 1,000
+  per transfer and the velocity rules still apply on top.
