@@ -30,6 +30,9 @@ const (
 	errTypePayout  = "PayoutFailed"
 	errTypeInvalid = "InvalidInput"
 	errTypeLedger  = "LedgerRefused"
+	// errTypeMissingInfo: the payout needs payer or payee information that
+	// is not there or that the partner refused.
+	errTypeMissingInfo = "MissingInformation"
 )
 
 // ReserveQuote loads the locked quote the sender confirmed. Every later
@@ -44,7 +47,7 @@ func (a *Activities) ReserveQuote(ctx context.Context, input Input) (Quote, erro
 
 // RunComplianceCheck asks compliance whether this transfer may proceed.
 func (a *Activities) RunComplianceCheck(ctx context.Context, input Input, q Quote) (ComplianceCheck, error) {
-	return a.Compliance.CheckTransfer(ctx, input.TransferID, input.UserID, q.Send, input.SavedRecipientID, input.RecipientName)
+	return a.Compliance.CheckTransfer(ctx, input.TransferID, input.UserID, q.Send, input.SavedRecipientID, input.RecipientName, input.RecipientID)
 }
 
 // CheckHoldCleared reports whether an operator has cleared the hold.
@@ -85,9 +88,23 @@ func (a *Activities) InitiatePayout(ctx context.Context, input Input, q Quote) (
 	if err != nil {
 		return PartnerResult{}, temporal.NewNonRetryableApplicationError(err.Error(), errTypeInvalid, err)
 	}
-	res, err := a.Partners.InitiatePayout(ctx, key(input.TransferID, "partner", "payout"), input.TransferID, partnerID, recipientRef, q.Receive)
+	// The payer and payee information is fetched here, at the moment it is
+	// used, and handed straight to the partner: it must not be an activity
+	// result or workflow input, or it would be written into Temporal's
+	// history in the clear.
+	travel, err := a.Compliance.GetTravelInformation(ctx, input.TransferID)
+	if errors.Is(err, ErrTravelUnavailable) {
+		return PartnerResult{}, temporal.NewNonRetryableApplicationError("no payer and payee information is recorded for this transfer", errTypeMissingInfo, err)
+	}
 	if err != nil {
 		return PartnerResult{}, err
+	}
+	res, err := a.Partners.InitiatePayout(ctx, key(input.TransferID, "partner", "payout"), input.TransferID, partnerID, recipientRef, q.Receive, travel)
+	if err != nil {
+		return PartnerResult{}, err
+	}
+	if !res.Succeeded && res.FailureCode == "MISSING_INFORMATION" {
+		return PartnerResult{}, temporal.NewNonRetryableApplicationError("the payout partner needs more payer or payee information", errTypeMissingInfo, nil)
 	}
 	if !res.Succeeded {
 		return PartnerResult{}, temporal.NewNonRetryableApplicationError("payout failed: "+res.FailureReason, errTypePayout, nil)

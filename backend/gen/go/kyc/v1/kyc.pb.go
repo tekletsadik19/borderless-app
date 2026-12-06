@@ -195,8 +195,10 @@ func (PhotoKind) EnumDescriptor() ([]byte, []int) {
 }
 
 // Applicant is what the user declared about themselves. It is passed to
-// the vendor (who checks it against the document) and not stored by
-// Borderless outside the vendor.
+// the vendor, who checks it against the document. Borderless keeps the
+// name, date of birth and country sealed per user (erasable by destroying
+// the user's key) because the EU Transfer of Funds Regulation requires the
+// payer's details to accompany every transfer; nothing else is kept.
 type Applicant struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	FirstName  string                 `protobuf:"bytes,1,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`

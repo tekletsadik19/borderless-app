@@ -67,6 +67,6 @@ func Migrate(pool *pgxpool.Pool) error {
 // everything else (see libs/pgaccess). Keep it exact: the integration tests
 // can run as that role, so a missing table fails CI rather than staging.
 //
-// Nothing: transfer_checks, holds, hold_decisions and every screening
+// Only pii_subject_keys (shredding a key, 0005): transfer_checks, holds, hold_decisions and every screening
 // table (0003) and every KYC table (0004) are audit records.
-var MutableTables []string
+var MutableTables = []string{"pii_subject_keys"}

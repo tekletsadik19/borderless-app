@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ComplianceService_CheckTransfer_FullMethodName   = "/borderless.compliance.v1.ComplianceService/CheckTransfer"
-	ComplianceService_ClearHold_FullMethodName       = "/borderless.compliance.v1.ComplianceService/ClearHold"
-	ComplianceService_GetHoldStatus_FullMethodName   = "/borderless.compliance.v1.ComplianceService/GetHoldStatus"
-	ComplianceService_RecordKycReview_FullMethodName = "/borderless.compliance.v1.ComplianceService/RecordKycReview"
-	ComplianceService_GetKycStatus_FullMethodName    = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
+	ComplianceService_CheckTransfer_FullMethodName        = "/borderless.compliance.v1.ComplianceService/CheckTransfer"
+	ComplianceService_ClearHold_FullMethodName            = "/borderless.compliance.v1.ComplianceService/ClearHold"
+	ComplianceService_GetHoldStatus_FullMethodName        = "/borderless.compliance.v1.ComplianceService/GetHoldStatus"
+	ComplianceService_RecordKycReview_FullMethodName      = "/borderless.compliance.v1.ComplianceService/RecordKycReview"
+	ComplianceService_GetKycStatus_FullMethodName         = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
+	ComplianceService_GetTravelInformation_FullMethodName = "/borderless.compliance.v1.ComplianceService/GetTravelInformation"
 )
 
 // ComplianceServiceClient is the client API for ComplianceService service.
@@ -59,6 +60,11 @@ type ComplianceServiceClient interface {
 	// GetKycStatus returns a user's verification state for internal callers
 	// (e.g. a transfer or limit check).
 	GetKycStatus(ctx context.Context, in *GetKycStatusRequest, opts ...grpc.CallOption) (*GetKycStatusResponse, error)
+	// GetTravelInformation returns the payer and payee information recorded
+	// for a transfer when it was checked (EU TFR 2023/1113), for the payout
+	// step to pass to the partner. Internal: personal data, never routed to
+	// the apps. NOT_FOUND when no record exists for the transfer.
+	GetTravelInformation(ctx context.Context, in *GetTravelInformationRequest, opts ...grpc.CallOption) (*GetTravelInformationResponse, error)
 }
 
 type complianceServiceClient struct {
@@ -119,6 +125,16 @@ func (c *complianceServiceClient) GetKycStatus(ctx context.Context, in *GetKycSt
 	return out, nil
 }
 
+func (c *complianceServiceClient) GetTravelInformation(ctx context.Context, in *GetTravelInformationRequest, opts ...grpc.CallOption) (*GetTravelInformationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTravelInformationResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_GetTravelInformation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ComplianceServiceServer is the server API for ComplianceService service.
 // All implementations must embed UnimplementedComplianceServiceServer
 // for forward compatibility.
@@ -152,6 +168,11 @@ type ComplianceServiceServer interface {
 	// GetKycStatus returns a user's verification state for internal callers
 	// (e.g. a transfer or limit check).
 	GetKycStatus(context.Context, *GetKycStatusRequest) (*GetKycStatusResponse, error)
+	// GetTravelInformation returns the payer and payee information recorded
+	// for a transfer when it was checked (EU TFR 2023/1113), for the payout
+	// step to pass to the partner. Internal: personal data, never routed to
+	// the apps. NOT_FOUND when no record exists for the transfer.
+	GetTravelInformation(context.Context, *GetTravelInformationRequest) (*GetTravelInformationResponse, error)
 	mustEmbedUnimplementedComplianceServiceServer()
 }
 
@@ -176,6 +197,9 @@ func (UnimplementedComplianceServiceServer) RecordKycReview(context.Context, *Re
 }
 func (UnimplementedComplianceServiceServer) GetKycStatus(context.Context, *GetKycStatusRequest) (*GetKycStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetKycStatus not implemented")
+}
+func (UnimplementedComplianceServiceServer) GetTravelInformation(context.Context, *GetTravelInformationRequest) (*GetTravelInformationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTravelInformation not implemented")
 }
 func (UnimplementedComplianceServiceServer) mustEmbedUnimplementedComplianceServiceServer() {}
 func (UnimplementedComplianceServiceServer) testEmbeddedByValue()                           {}
@@ -288,6 +312,24 @@ func _ComplianceService_GetKycStatus_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ComplianceService_GetTravelInformation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTravelInformationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).GetTravelInformation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_GetTravelInformation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).GetTravelInformation(ctx, req.(*GetTravelInformationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ComplianceService_ServiceDesc is the grpc.ServiceDesc for ComplianceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -314,6 +356,10 @@ var ComplianceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetKycStatus",
 			Handler:    _ComplianceService_GetKycStatus_Handler,
+		},
+		{
+			MethodName: "GetTravelInformation",
+			Handler:    _ComplianceService_GetTravelInformation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

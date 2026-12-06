@@ -158,3 +158,30 @@ func (s *KycStore) Append(ctx context.Context, t kyc.Transition) error {
 	}
 	return nil
 }
+
+// SaveIdentity implements kyc.Store.
+func (s *KycStore) SaveIdentity(ctx context.Context, id kyc.SealedIdentity) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO kyc_identities (session_id, user_id, sealed) VALUES ($1, $2, $3)
+	`, id.SessionID, id.UserID, id.Sealed)
+	if err != nil {
+		return fmt.Errorf("postgres: save kyc identity: %w", err)
+	}
+	return nil
+}
+
+// FirstIdentity implements kyc.Store: the oldest, declared when the applicant was created.
+func (s *KycStore) FirstIdentity(ctx context.Context, userID string) (kyc.SealedIdentity, error) {
+	var id kyc.SealedIdentity
+	err := s.pool.QueryRow(ctx, `
+		SELECT session_id::text, user_id, sealed, created_at FROM kyc_identities
+		WHERE user_id = $1 ORDER BY created_at, session_id LIMIT 1
+	`, userID).Scan(&id.SessionID, &id.UserID, &id.Sealed, &id.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return kyc.SealedIdentity{}, kyc.ErrNotFound
+	}
+	if err != nil {
+		return kyc.SealedIdentity{}, fmt.Errorf("postgres: first kyc identity: %w", err)
+	}
+	return id, nil
+}

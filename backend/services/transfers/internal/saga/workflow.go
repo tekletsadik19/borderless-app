@@ -2,6 +2,7 @@ package saga
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"go.temporal.io/sdk/temporal"
@@ -157,6 +158,11 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	if cancelRequested {
 		return cancelNow()
 	}
+	if check.Refused {
+		// Not a review: the sender has to fix something (for example finish
+		// verifying their identity). Nothing was taken.
+		return fail(fmt.Errorf("compliance refused the transfer: %s", check.RefusalCode), "We can't send this yet", check.Reason)
+	}
 	if check.Held {
 		state.PlainLanguageStatus = "Your transfer is being reviewed"
 		state.PlainLanguageDetail = check.Reason
@@ -199,6 +205,10 @@ func TransferWorkflow(ctx workflow.Context, input Input) (State, error) {
 	advance(StatusPayoutPending, "Sending to your recipient")
 	var payout PartnerResult
 	if err := workflow.ExecuteActivity(workflow.WithActivityOptions(ctx, payoutOptions), a.InitiatePayout, input, quote).Get(ctx, &payout); err != nil {
+		if isType(err, errTypeMissingInfo) {
+			// The recipient was not paid, so the sender gets their money back.
+			return fail(err, "We couldn't send this transfer", "The payout partner needs more details about you or your recipient. Your money is back in your balance.")
+		}
 		return fail(err, "", "")
 	}
 

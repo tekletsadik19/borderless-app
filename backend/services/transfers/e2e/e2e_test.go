@@ -30,6 +30,7 @@ import (
 
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
+	kycv1 "github.com/borderless/backend/gen/go/kyc/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
 	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
@@ -93,6 +94,7 @@ const (
 	transfersService  = "borderless.transfers.v1.TransfersService"
 	walletService     = "borderless.wallet.v1.WalletService"
 	recipientsService = "borderless.recipients.v1.RecipientsService"
+	kycService        = "borderless.kyc.v1.KycService"
 )
 
 var identityURL = env("IDENTITY_AUTH_URL", "http://127.0.0.1:8081")
@@ -100,6 +102,7 @@ var quotesURL = env("QUOTES_URL", "http://127.0.0.1:8084")
 var transfersURL = env("TRANSFERS_URL", "http://127.0.0.1:8085")
 var walletURL = env("WALLET_URL", "http://127.0.0.1:8083")
 var recipientsURL = env("RECIPIENTS_URL", "http://127.0.0.1:8086")
+var kycURL = env("KYC_URL", "http://127.0.0.1:8089")
 
 var otpLine = regexp.MustCompile(`"identifier":"([^"]+)","code":"(\d+)"`)
 
@@ -170,9 +173,34 @@ type sender struct {
 	auth  map[string]string
 }
 
+// newSender signs up and verifies the sender's identity (simulated vendor,
+// approved): a transfer to a third country carries the payer's verified
+// details (EU TFR), so nobody can send without it.
 func newSender(t *testing.T) *sender {
 	token, _ := signUp(t)
-	return &sender{t: t, token: token, auth: map[string]string{"Authorization": "Bearer " + token}}
+	s := &sender{t: t, token: token, auth: map[string]string{"Authorization": "Bearer " + token}}
+	s.verifyIdentity("Tesfaye")
+	return s
+}
+
+// verifyIdentity runs the app's KYC steps against the simulated vendor,
+// which decides from the last name ("Tesfaye" is approved).
+func (s *sender) verifyIdentity(lastName string) {
+	s.t.Helper()
+	var start kycv1.StartVerificationResponse
+	s.must(s.call(kycURL, kycService, "StartVerification", &kycv1.StartVerificationRequest{
+		DocumentType: kycv1.DocumentType_DOCUMENT_TYPE_PASSPORT,
+		Applicant:    &kycv1.Applicant{FirstName: "Selam", LastName: lastName, BirthYear: 1990, BirthMonth: 4, BirthDay: 2, CountryCode: "NL"},
+	}, &start))
+	jpeg := []byte{0xff, 0xd8, 0xff, 0xe0, 0x00}
+	for _, kind := range []kycv1.PhotoKind{kycv1.PhotoKind_PHOTO_KIND_DOCUMENT_FRONT, kycv1.PhotoKind_PHOTO_KIND_SELFIE} {
+		s.must(s.call(kycURL, kycService, "UploadDocument", &kycv1.UploadDocumentRequest{VerificationId: start.VerificationId, Photo: kind, Jpeg: jpeg}, &kycv1.UploadDocumentResponse{}))
+	}
+	var done kycv1.SubmitVerificationResponse
+	s.must(s.call(kycURL, kycService, "SubmitVerification", &kycv1.SubmitVerificationRequest{VerificationId: start.VerificationId}, &done))
+	if done.Status.GetState() != kycv1.VerificationState_VERIFICATION_STATE_VERIFIED {
+		s.t.Fatalf("identity not verified: %v", &done)
+	}
 }
 
 func (s *sender) call(base, service, method string, req, resp proto.Message) error {

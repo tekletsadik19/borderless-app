@@ -3,6 +3,7 @@ syntax = "proto3";
 package borderless.partneradapters.v1;
 
 import "borderless/common/v1/money.proto";
+import "borderless/tfr/v1/tfr.proto";
 
 option go_package = "github.com/borderless/backend/gen/go/partneradapters/v1;partneradaptersv1";
 
@@ -234,6 +235,10 @@ message InitiatePayoutRequest {
   string partner_id = 3;
   string recipient_ref = 4; // wallet phone number, or account number for "bank"
   borderless.common.v1.Money amount = 5;
+  // The payer and payee information that must accompany the transfer (EU
+  // TFR 2023/1113). Required: a payout without it is refused with
+  // failure_code MISSING_INFORMATION, as a partner would refuse it.
+  borderless.tfr.v1.TravelInformation travel = 6;
 }
 
 message InitiatePayoutResponse {
@@ -241,6 +246,9 @@ message InitiatePayoutResponse {
   PayoutStatus status = 2;
   bool simulated = 3;
   string failure_reason = 4;
+  // Set when status is FAILED: "MISSING_INFORMATION" (the partner needs
+  // more payer or payee information), or empty for any other failure.
+  string failure_code = 5;
 }
 
 message GetPayoutStatusRequest {

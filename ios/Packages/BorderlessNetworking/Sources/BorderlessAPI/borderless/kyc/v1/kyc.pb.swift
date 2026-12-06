@@ -177,8 +177,10 @@ public nonisolated enum Borderless_Kyc_V1_PhotoKind: SwiftProtobuf.Enum, Swift.C
 }
 
 /// Applicant is what the user declared about themselves. It is passed to
-/// the vendor (who checks it against the document) and not stored by
-/// Borderless outside the vendor.
+/// the vendor, who checks it against the document. Borderless keeps the
+/// name, date of birth and country sealed per user (erasable by destroying
+/// the user's key) because the EU Transfer of Funds Regulation requires the
+/// payer's details to accompany every transfer; nothing else is kept.
 public nonisolated struct Borderless_Kyc_V1_Applicant: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

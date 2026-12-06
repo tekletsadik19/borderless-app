@@ -10,6 +10,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -35,6 +36,7 @@ import (
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
+	"github.com/borderless/backend/libs/piivault"
 
 	auditv1 "github.com/borderless/backend/gen/go/audit/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
@@ -50,6 +52,7 @@ import (
 	"github.com/borderless/backend/services/compliance/internal/screening/simulated"
 	"github.com/borderless/backend/services/compliance/internal/screening/yente"
 	"github.com/borderless/backend/services/compliance/internal/server"
+	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
 // maxUploadBytes bounds a mobile request: one KYC photo plus framing.
@@ -126,19 +129,34 @@ func run() error {
 	}
 	defer func() { _ = partnersConn.Close() }()
 
+	// Personal data (the identity a sender declares, the payer and payee
+	// information of a transfer) is sealed per person with piivault, so an
+	// erasure request is a key destruction, not a rewrite of append-only rows.
+	wrapper, err := newKeyWrapper(logger)
+	if err != nil {
+		return err
+	}
+	vault := piivault.New(pool, wrapper, 5*time.Minute)
+
 	kycPartner := config.GetEnvOrDefault("KYC_PARTNER_ID", "sumsub")
 	svc := compliance.New(postgres.NewStore(pool), uuid.NewString, time.Now)
 	svc.Parties = screeningSvc
 	kycSvc := &kyc.Service{
 		Store:     postgres.NewKycStore(pool),
+		Sealer:    vault,
 		Vendor:    clients.KycVendor{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn), PartnerID: kycPartner},
 		PartnerID: kycPartner,
 		NewID:     uuid.NewString,
 		Now:       time.Now,
 	}
 
+	// Transfer of Funds Regulation: every payout carries the payer's and
+	// payee's information, recorded when the transfer is checked.
+	travelSvc := &travel.Service{Store: postgres.NewTravelStore(pool), Identities: kycSvc, Sealer: vault}
+	svc.Travel = travelSvc
+
 	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(maxUploadBytes))
-	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc})
+	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc})
 	screeningv1.RegisterScreeningServiceServer(grpcServer, &server.Screening{Svc: screeningSvc, Logger: logger})
 	kycServer := &server.KycServer{Svc: kycSvc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
 	kycv1.RegisterKycServiceServer(grpcServer, kycServer)
@@ -214,6 +232,32 @@ func run() error {
 	}
 	grpcServer.GracefulStop()
 	return nil
+}
+
+// devKEK is the key-encryption key used when ALLOW_DEV_PII_KEY=true and
+// PII_KEK is not set: local development only. It protects nothing.
+var devKEK = []byte("borderless-dev-only-pii-kek-0001")
+
+// newKeyWrapper builds the key-encryption key from the environment.
+// PII_KEK is a base64 32-byte key from the secret store, PII_KEK_NAME names
+// it (stored with each wrapped key, so a rotation can be told apart). With
+// neither, the service refuses to start unless ALLOW_DEV_PII_KEY=true.
+// Cloud KMS (piivault.KMSWrapper) replaces this once the GCP project has a
+// key ring; the stored format does not change.
+func newKeyWrapper(logger *slog.Logger) (piivault.KeyWrapper, error) {
+	name := config.GetEnvOrDefault("PII_KEK_NAME", "env-1")
+	if raw := os.Getenv("PII_KEK"); raw != "" {
+		key, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil {
+			return nil, fmt.Errorf("PII_KEK: not base64: %w", err)
+		}
+		return piivault.NewLocalWrapper(name, key)
+	}
+	if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+		return nil, errors.New("PII_KEK is required (a base64 32-byte key); set ALLOW_DEV_PII_KEY=true only for local development")
+	}
+	logger.Warn("personal data is sealed with a DEVELOPMENT key (ALLOW_DEV_PII_KEY): never use this outside local development")
+	return piivault.NewLocalWrapper("dev", devKEK)
 }
 
 // newScreeningService wires sanctions screening from the environment.

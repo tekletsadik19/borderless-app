@@ -60,10 +60,13 @@ type fakePartners struct {
 	gotPayoutRef  string
 	gotPayoutPart string
 	gotAmount     Money
+	gotTravel     TravelInformation
+	calls         int
 }
 
-func (f *fakePartners) InitiatePayout(_ context.Context, _, _, partnerID, ref string, amt Money) (PartnerResult, error) {
-	f.gotPayoutPart, f.gotPayoutRef, f.gotAmount = partnerID, ref, amt
+func (f *fakePartners) InitiatePayout(_ context.Context, _, _, partnerID, ref string, amt Money, travel TravelInformation) (PartnerResult, error) {
+	f.calls++
+	f.gotPayoutPart, f.gotPayoutRef, f.gotAmount, f.gotTravel = partnerID, ref, amt, travel
 	return f.payout, f.err
 }
 
@@ -147,7 +150,7 @@ func TestPostLedger_ARefusedPostingIsNotRetried(t *testing.T) {
 
 func TestInitiatePayout_SendsReceiveAmountToParsedPartner(t *testing.T) {
 	p := &fakePartners{payout: PartnerResult{Succeeded: true}}
-	a := &Activities{Partners: p}
+	a := &Activities{Partners: p, Compliance: &fakeCompliance{}}
 
 	if _, err := a.InitiatePayout(context.Background(), testInput, testQuote()); err != nil {
 		t.Fatalf("InitiatePayout() error = %v", err)
@@ -163,7 +166,7 @@ func TestInitiatePayout_SendsReceiveAmountToParsedPartner(t *testing.T) {
 func TestInitiatePayout_MalformedRecipient_IsNonRetryable(t *testing.T) {
 	in := testInput
 	in.RecipientID = "no-colon"
-	a := &Activities{Partners: &fakePartners{}}
+	a := &Activities{Partners: &fakePartners{}, Compliance: &fakeCompliance{}}
 	if _, err := a.InitiatePayout(context.Background(), in, testQuote()); !isNonRetryable(err) {
 		t.Fatalf("InitiatePayout() error = %v, want a non-retryable error for a malformed recipient", err)
 	}
@@ -220,5 +223,58 @@ func TestParseRecipient(t *testing.T) {
 	p, r, err := parseRecipient("mpesa:+254700000000")
 	if err != nil || p != "mpesa" || r != "+254700000000" {
 		t.Fatalf("parseRecipient() = (%q, %q, %v)", p, r, err)
+	}
+}
+
+func testTravel() TravelInformation {
+	return TravelInformation{
+		Band: "BAND_BELOW_THRESHOLD", Amount: Money{AmountMinorUnits: 5_000, Currency: "EUR"},
+		PayerName: "Selam Tesfaye", PayerCustomerID: "u1", PayerAccount: "wallet:u1", PayerIdentityVerified: true,
+		PayeeName: "Almaz Tadesse", PayeeAccount: "telebirr:+251911000000",
+	}
+}
+
+// The payer and payee information is read from compliance inside the payout
+// step and handed to the partner; it is not part of what the step returns.
+func TestInitiatePayout_CarriesTheTravelInformationToThePartner(t *testing.T) {
+	p := &fakePartners{payout: PartnerResult{ID: "po1", Succeeded: true}}
+	c := &fakeCompliance{travel: testTravel()}
+	res, err := (&Activities{Partners: p, Compliance: c}).InitiatePayout(context.Background(), testInput, testQuote())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.gotTravel != testTravel() {
+		t.Fatalf("partner got %+v", p.gotTravel)
+	}
+	if res != (PartnerResult{ID: "po1", Succeeded: true}) {
+		t.Fatalf("the activity result must carry no personal data: %+v", res)
+	}
+}
+
+func TestInitiatePayout_NoTravelInformation_NeverReachesThePartner(t *testing.T) {
+	p := &fakePartners{payout: PartnerResult{Succeeded: true}}
+	c := &fakeCompliance{travelErr: ErrTravelUnavailable}
+	_, err := (&Activities{Partners: p, Compliance: c}).InitiatePayout(context.Background(), testInput, testQuote())
+	if !isNonRetryable(err) || !isType(err, errTypeMissingInfo) {
+		t.Fatalf("error = %v, want a non-retryable MissingInformation error", err)
+	}
+	if p.calls != 0 {
+		t.Fatal("the partner must not be called without the information")
+	}
+}
+
+func TestInitiatePayout_ComplianceUnreachable_IsRetried(t *testing.T) {
+	c := &fakeCompliance{travelErr: errors.New("compliance down")}
+	_, err := (&Activities{Partners: &fakePartners{}, Compliance: c}).InitiatePayout(context.Background(), testInput, testQuote())
+	if err == nil || isNonRetryable(err) {
+		t.Fatalf("error = %v, want a retryable error", err)
+	}
+}
+
+func TestInitiatePayout_PartnerAsksForMoreInformation_IsTypedAndFinal(t *testing.T) {
+	p := &fakePartners{payout: PartnerResult{FailureCode: "MISSING_INFORMATION", FailureReason: "MISSING_INFORMATION"}}
+	_, err := (&Activities{Partners: p, Compliance: &fakeCompliance{travel: testTravel()}}).InitiatePayout(context.Background(), testInput, testQuote())
+	if !isNonRetryable(err) || !isType(err, errTypeMissingInfo) {
+		t.Fatalf("error = %v, want a non-retryable MissingInformation error", err)
 	}
 }

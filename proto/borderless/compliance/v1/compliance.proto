@@ -4,6 +4,7 @@ package borderless.compliance.v1;
 
 import "borderless/common/v1/money.proto";
 import "borderless/kyc/v1/kyc.proto";
+import "borderless/tfr/v1/tfr.proto";
 
 option go_package = "github.com/borderless/backend/gen/go/compliance/v1;compliancev1";
 
@@ -40,6 +41,12 @@ service ComplianceService {
   // GetKycStatus returns a user's verification state for internal callers
   // (e.g. a transfer or limit check).
   rpc GetKycStatus(GetKycStatusRequest) returns (GetKycStatusResponse);
+
+  // GetTravelInformation returns the payer and payee information recorded
+  // for a transfer when it was checked (EU TFR 2023/1113), for the payout
+  // step to pass to the partner. Internal: personal data, never routed to
+  // the apps. NOT_FOUND when no record exists for the transfer.
+  rpc GetTravelInformation(GetTravelInformationRequest) returns (GetTravelInformationResponse);
 }
 
 // KycReviewStatus is the vendor's review of an applicant, normalized.
@@ -93,6 +100,9 @@ enum Outcome {
   OUTCOME_UNSPECIFIED = 0;
   OUTCOME_APPROVED = 1;
   OUTCOME_HELD = 2;
+  // The transfer may not go ahead as it stands (see refusal_code). Nothing
+  // is held for review: the sender must fix the cause first.
+  OUTCOME_REFUSED = 3;
 }
 
 message CheckTransferRequest {
@@ -108,6 +118,9 @@ message CheckTransferRequest {
   // whenever they have an unresolved case.
   string recipient_id = 4;
   string recipient_name = 5;
+  // The payout account, "<partner>:<account_ref>". With the recipient's
+  // name it is the payee information the TFR requires.
+  string payee_account = 6;
 }
 
 message CheckTransferResponse {
@@ -123,6 +136,18 @@ message CheckTransferResponse {
   // clear, shown to the sender per the briefing's "expected timeline"
   // promise. Empty when outcome == OUTCOME_APPROVED.
   string estimated_clear_by = 4;
+  // Set only when outcome == OUTCOME_REFUSED. A stable code, e.g.
+  // "TFR_PAYER_NOT_VERIFIED", "TFR_PAYER_INFO_MISSING",
+  // "TFR_PAYEE_INFO_MISSING". plain_language_reason says it for the sender.
+  string refusal_code = 5;
+}
+
+message GetTravelInformationRequest {
+  string transfer_id = 1;
+}
+
+message GetTravelInformationResponse {
+  borderless.tfr.v1.TravelInformation information = 1;
 }
 
 message ClearHoldRequest {

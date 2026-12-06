@@ -17,6 +17,9 @@
 #                           recipients, reconciliation, audit)
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
+#   compliance-pii          key `kek`      base64 32-byte key (openssl rand -base64 32) that wraps
+#                           the per-person data keys for sealed personal data (payer and
+#                           payee information, #69). compliance will not start without it.
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
 #   partner-adapters-sumsub (optional) keys `app-token`, `secret-key`, `level-name`,
 #                           `webhook-secret`: Sumsub sandbox credentials for KYC
@@ -98,6 +101,13 @@ patches:
                     valueFrom: { secretKeyRef: { name: compliance-db, key: url } }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
+                  # Personal data is sealed per person under this key
+                  # (piivault); the development key is never allowed here.
+                  - name: ALLOW_DEV_PII_KEY
+                    $patch: delete
+                  - name: PII_KEK
+                    valueFrom: { secretKeyRef: { name: compliance-pii, key: kek } }
+                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
   # The ops control panel stays disabled (no OPS_ADMIN_TOKEN) until a
   # real secret is provisioned for it. Sumsub (KYC) credentials come from
   # the optional partner-adapters-sumsub secret: absent, KYC stays

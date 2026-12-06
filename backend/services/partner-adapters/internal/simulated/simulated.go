@@ -10,12 +10,15 @@ package simulated
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/borderless/backend/libs/adapters"
+	"github.com/borderless/backend/libs/tfr"
 	"github.com/borderless/backend/services/partner-adapters/internal/registry"
 )
 
@@ -185,6 +188,11 @@ var _ adapters.PayoutAdapter = (*PayoutAdapter)(nil)
 
 // InitiatePayout simulates delivering funds to the recipient.
 func (a *PayoutAdapter) InitiatePayout(ctx context.Context, req adapters.PayoutRequest) (adapters.PayoutResult, error) {
+	// A partner refuses a transfer that arrives without the information
+	// the regulation says must travel with it, before anything else.
+	if err := checkTravel(req); err != nil {
+		return adapters.PayoutResult{PayoutID: uuid.NewString(), Status: adapters.PayoutStatusFailed, Simulated: true, FailureCode: adapters.FailureMissingInformation}, err
+	}
 	err := resolveOutcomeRate(ctx, a.Registry, registry.CapabilityPayout, req.PartnerID, req.RecipientRef, a.Latency, baselineRate(a.NoBaselineFailures))
 
 	result := adapters.PayoutResult{PayoutID: uuid.NewString(), Simulated: true}
@@ -198,6 +206,20 @@ func (a *PayoutAdapter) InitiatePayout(ctx context.Context, req adapters.PayoutR
 	default:
 		return adapters.PayoutResult{}, err
 	}
+}
+
+// ErrMissingInformation means the payout lacks payer or payee information the
+// partner requires (EU TFR 2023/1113). The message names fields, never values.
+var ErrMissingInformation = errors.New("simulated: payer or payee information missing")
+
+func checkTravel(req adapters.PayoutRequest) error {
+	if req.Travel == nil || req.Band == 0 {
+		return ErrMissingInformation
+	}
+	if m := tfr.Missing(req.Band, *req.Travel); len(m) > 0 {
+		return fmt.Errorf("%w: %s", ErrMissingInformation, strings.Join(m, ", "))
+	}
+	return nil
 }
 
 // GetPayoutStatus is not meaningful on the simulated adapter itself —

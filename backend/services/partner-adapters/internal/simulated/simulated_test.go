@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/borderless/backend/libs/adapters"
+	"github.com/borderless/backend/libs/tfr"
 )
 
 type fakeStore struct {
@@ -110,7 +111,7 @@ func TestPayInAdapter_ContextCancelled_ReturnsContextError(t *testing.T) {
 func TestPayoutAdapter_NoScenario_Succeeds(t *testing.T) {
 	a := &PayoutAdapter{Registry: &fakeStore{}, Latency: fastLatency, NoBaselineFailures: true}
 
-	result, err := a.InitiatePayout(context.Background(), adapters.PayoutRequest{PartnerID: "telebirr", TransferID: "t7", RecipientRef: "+251900000000"})
+	result, err := a.InitiatePayout(context.Background(), payoutRequest("t7"))
 	if err != nil {
 		t.Fatalf("InitiatePayout() error = %v", err)
 	}
@@ -125,7 +126,7 @@ func TestPayoutAdapter_NoScenario_Succeeds(t *testing.T) {
 func TestPayoutAdapter_ScenarioDown_Fails(t *testing.T) {
 	a := &PayoutAdapter{Registry: &fakeStore{scenario: ScenarioDown, found: true}, Latency: fastLatency}
 
-	result, err := a.InitiatePayout(context.Background(), adapters.PayoutRequest{PartnerID: "telebirr", TransferID: "t8", RecipientRef: "+251900000000"})
+	result, err := a.InitiatePayout(context.Background(), payoutRequest("t8"))
 	if !errors.Is(err, ErrPartnerUnreachable) {
 		t.Fatalf("InitiatePayout() error = %v, want ErrPartnerUnreachable", err)
 	}
@@ -144,7 +145,7 @@ func TestPayoutAdapter_BaselineFailureRate_ProducesSomeFailures(t *testing.T) {
 	failures := 0
 	const iterations = 2000
 	for i := 0; i < iterations; i++ {
-		_, err := a.InitiatePayout(context.Background(), adapters.PayoutRequest{PartnerID: "telebirr", TransferID: "t9", RecipientRef: "+251900000000"})
+		_, err := a.InitiatePayout(context.Background(), payoutRequest("t9"))
 		if err != nil {
 			failures++
 		}
@@ -152,5 +153,46 @@ func TestPayoutAdapter_BaselineFailureRate_ProducesSomeFailures(t *testing.T) {
 
 	if failures == 0 {
 		t.Fatalf("0 failures in %d iterations at a %.0f%% baseline failure rate — statistically implausible, check the RNG wiring", iterations, BaselineFailureRate*100)
+	}
+}
+
+// payoutRequest is a payout with complete payer and payee information.
+func payoutRequest(transferID string) adapters.PayoutRequest {
+	return adapters.PayoutRequest{
+		PartnerID: "telebirr", TransferID: transferID, RecipientRef: "+251900000000", Band: tfr.BandBelowThreshold,
+		Travel: &tfr.Info{
+			PayerName: "Abebe Bekele", PayerCustomerID: "u1", PayerAccount: "wallet:u1", PayerIdentityVerified: true,
+			PayeeName: "Almaz Tadesse", PayeeAccount: "telebirr:+251900000000",
+		},
+	}
+}
+
+func TestPayoutAdapter_RefusesMissingInformation(t *testing.T) {
+	a := NewPayoutAdapter(&fakeStore{})
+	a.Latency = LatencyProfile{}
+	a.NoBaselineFailures = true
+
+	noTravel := payoutRequest("t20")
+	noTravel.Travel = nil
+
+	noBand := payoutRequest("t21")
+	noBand.Band = 0
+
+	highNoDOB := payoutRequest("t22") // at/above EUR 1,000 also needs DOB and country
+	highNoDOB.Band = tfr.BandAtOrAboveThreshold
+
+	for name, req := range map[string]adapters.PayoutRequest{"no information": noTravel, "no band": noBand, "dob missing": highNoDOB} {
+		res, err := a.InitiatePayout(context.Background(), req)
+		if !errors.Is(err, ErrMissingInformation) {
+			t.Errorf("%s: err = %v, want ErrMissingInformation", name, err)
+		}
+		if res.Status != adapters.PayoutStatusFailed || res.FailureCode != adapters.FailureMissingInformation {
+			t.Errorf("%s: result = %+v", name, res)
+		}
+	}
+
+	highNoDOB.Travel.PayerDateOfBirth, highNoDOB.Travel.PayerCountry = "1990-04-05", "DE"
+	if res, err := a.InitiatePayout(context.Background(), highNoDOB); err != nil || res.Status != adapters.PayoutStatusPaid {
+		t.Fatalf("complete high-band payout: %+v, %v", res, err)
 	}
 }

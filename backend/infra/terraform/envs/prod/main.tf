@@ -57,6 +57,9 @@ locals {
       "otp-hmac-secret"     = "HMAC key for OTP hashing, >= 32 random bytes."
       "jwt-private-key-pem" = "Interim Ed25519 PKCS#8 signing key until identity-auth signs through Cloud KMS (docs/runbooks/jwt-signing-key-rotation.md)."
     }
+    "compliance" = {
+      "pii-kek" = "Base64 32-byte key that wraps the per-person data keys (piivault). Generate: openssl rand -base64 32. Losing it makes all sealed personal data unreadable; replace it with a Cloud KMS key (piivault.KMSWrapper) before launch."
+    }
     "partner-adapters" = {
       for p in var.partners : "partner-${p}-credentials" => "API credentials for partner ${p}, as JSON."
     }
