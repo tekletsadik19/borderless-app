@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"strconv"
 	"time"
@@ -42,7 +43,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
-	"net/http"
 )
 
 // NewLogger returns the process-wide structured logger for a service.
@@ -153,5 +153,5 @@ func HTTPHandler(h http.Handler, operation string) http.Handler {
 // InstrumentPgx makes every query on pools built from cfg a child span of
 // the calling request. Arguments are not recorded.
 func InstrumentPgx(cfg *pgxpool.Config) {
-	cfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithDisableQuerySpanNamePrefix())
+	cfg.ConnConfig.Tracer = otelpgx.NewTracer()
 }
