@@ -63,6 +63,17 @@ func signingKey(dev bool, logger *slog.Logger) (ed25519.PrivateKey, error) {
 // execute before the process exits — os.Exit skips deferred calls.
 func run() error {
 	logger := observability.NewLogger("identity-auth")
+
+	otelShutdown, err := observability.Setup(context.Background(), "identity-auth")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	dev := os.Getenv("AUTH_ENV") == "development"
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -123,7 +134,7 @@ func run() error {
 	}
 	srv := server.New(svc, logger)
 
-	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(srv.AuthInterceptor))
+	grpcServer := grpc.NewServer(append(observability.GRPCServerOptions(), grpc.UnaryInterceptor(srv.AuthInterceptor))...)
 	identityv1.RegisterIdentityServiceServer(grpcServer, srv)
 	identityv1.RegisterTokenIntrospectionServiceServer(grpcServer, srv)
 
@@ -149,7 +160,7 @@ func run() error {
 	httpPort := config.GetEnvOrDefault("HTTP_PORT", "8081")
 	httpServer := &http.Server{
 		Addr:              ":" + httpPort,
-		Handler:           mux,
+		Handler:           observability.HTTPHandler(mux, "identity-auth-http"),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      35 * time.Second,

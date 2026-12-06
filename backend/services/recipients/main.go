@@ -49,6 +49,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("recipients")
 
+	otelShutdown, err := observability.Setup(context.Background(), "recipients")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -66,7 +76,7 @@ func run() error {
 	}
 
 	dial := func(addr string) (*grpc.ClientConn, error) {
-		return grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		return grpc.NewClient(addr, append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 	}
 	partnersConn, err := dial(config.GetEnvOrDefault("PARTNER_ADAPTERS_ADDR", "partner-adapters:8080"))
 	if err != nil {
@@ -90,7 +100,7 @@ func run() error {
 		Screening: clients.Screening{Client: screeningv1.NewScreeningServiceClient(complianceConn)},
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	srv := &server.Server{Svc: svc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
 	recipientsv1.RegisterRecipientsServiceServer(grpcServer, srv)
 
@@ -111,7 +121,7 @@ func run() error {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
-			Handler:           mux,
+			Handler:           observability.HTTPHandler(mux, "recipients-http"),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			WriteTimeout:      35 * time.Second,

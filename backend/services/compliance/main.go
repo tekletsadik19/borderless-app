@@ -75,6 +75,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("compliance")
 
+	otelShutdown, err := observability.Setup(context.Background(), "compliance")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -95,7 +105,7 @@ func run() error {
 	}
 
 	dial := func(addr string) (*grpc.ClientConn, error) {
-		return grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		return grpc.NewClient(addr, append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 	}
 	auditConn, err := dial(config.GetEnvOrDefault("AUDIT_ADDR", "audit:8080"))
 	if err != nil {
@@ -183,7 +193,7 @@ func run() error {
 		Corridor: map[string]monitoring.Risk{}, NewID: uuid.NewString, Now: time.Now,
 	}
 
-	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(maxUploadBytes))
+	grpcServer := grpc.NewServer(append(observability.GRPCServerOptions(), grpc.MaxRecvMsgSize(maxUploadBytes))...)
 	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc})
 	screeningv1.RegisterScreeningServiceServer(grpcServer, &server.Screening{Svc: screeningSvc, Logger: logger})
 	kycServer := &server.KycServer{Svc: kycSvc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
@@ -209,7 +219,7 @@ func run() error {
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("HTTP_PORT", "8081"),
-			Handler:           mux,
+			Handler:           observability.HTTPHandler(mux, "compliance-http"),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       60 * time.Second, // a photo over a slow mobile link
 			WriteTimeout:      35 * time.Second,

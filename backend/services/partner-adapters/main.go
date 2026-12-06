@@ -52,6 +52,16 @@ func main() {
 func run() error {
 	logger := observability.NewLogger("partner-adapters")
 
+	otelShutdown, err := observability.Setup(context.Background(), "partner-adapters")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = otelShutdown(flushCtx)
+	}()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -105,7 +115,7 @@ func run() error {
 	srv := server.New(reg, registryStore, transactions, kycStore, kycLive)
 
 	// KYC document uploads carry an image of up to server.MaxKycDocumentBytes.
-	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(server.MaxKycDocumentBytes + 1<<20))
+	grpcServer := grpc.NewServer(append(observability.GRPCServerOptions(), grpc.MaxRecvMsgSize(server.MaxKycDocumentBytes+1<<20))...)
 	partneradaptersv1.RegisterPartnerAdaptersServiceServer(grpcServer, srv)
 
 	webhookServer, closeWebhook, err := newWebhookServer(logger, srv, kycStore, sumsubClient)
@@ -145,7 +155,7 @@ func run() error {
 		}
 		opsServer = &http.Server{
 			Addr:              ":" + config.GetEnvOrDefault("OPS_PORT", "8090"),
-			Handler:           ops.New(registryStore, token),
+			Handler:           observability.HTTPHandler(ops.New(registryStore, token), "partner-adapters-ops"),
 			ReadHeaderTimeout: 5 * time.Second,
 		}
 		go func() {
@@ -223,7 +233,7 @@ func newWebhookServer(logger *slog.Logger, srv *server.Server, records *postgres
 	if len(secret) < 16 {
 		return nil, noop, errors.New("SUMSUB_WEBHOOK_SECRET must be at least 16 characters")
 	}
-	conn, err := grpc.NewClient(config.MustGetEnv("COMPLIANCE_ADDR"), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.MustGetEnv("COMPLIANCE_ADDR"), append(observability.GRPCDialOptions(), grpc.WithTransportCredentials(insecure.NewCredentials()))...)
 	if err != nil {
 		return nil, noop, err
 	}
@@ -240,7 +250,7 @@ func newWebhookServer(logger *slog.Logger, srv *server.Server, records *postgres
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	return &http.Server{
 		Addr:              ":" + config.GetEnvOrDefault("WEBHOOK_PORT", "8070"),
-		Handler:           mux,
+		Handler:           observability.HTTPHandler(mux, "partner-adapters-webhook"),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
