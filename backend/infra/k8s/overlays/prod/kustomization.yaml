@@ -165,6 +165,8 @@ patches:
                   # from environment.yaml (replacements below).
                   - { name: SCREENING_PROVIDER, value: "yente" }
                   - { name: YENTE_URL, value: "set-by-replacement" }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
   # The ops control panel (simulated-partner scenarios) never runs in
   # production: no OPS_ADMIN_TOKEN, so it stays disabled.
   - target: { kind: Deployment, name: partner-adapters }
@@ -184,6 +186,11 @@ patches:
                     valueFrom: { secretKeyRef: { name: partner-adapters-db, key: url } }
                   - name: OPS_ADMIN_TOKEN
                     $patch: delete
+                  # Fail closed: no partner (payments, payouts, yield, KYC)
+                  # is ever simulated here. Each goes live only through an
+                  # explicit LIVE_PROD adapter_registry row (#85); until
+                  # then its calls fail with FAILED_PRECONDITION.
+                  - { name: PARTNER_SIMULATION_ALLOWED, value: "false" }
   # The wallet funds check is on and the demo user is refused.
   - target: { kind: Deployment, name: savings }
     patch: |-

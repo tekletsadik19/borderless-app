@@ -48,7 +48,124 @@ service PartnerAdaptersService {
   rpc RedeemYield(RedeemYieldRequest) returns (RedeemYieldResponse);
   rpc GetYieldBalance(GetYieldBalanceRequest) returns (GetYieldBalanceResponse);
   rpc GetYieldRate(GetYieldRateRequest) returns (GetYieldRateResponse);
+
+  // Identity verification (KYC vendor: Sumsub, simulated by default).
+  // The compliance service owns each user's verification state and is the
+  // only caller. CreateKycApplicant is idempotent per (partner, user).
+  rpc CreateKycApplicant(CreateKycApplicantRequest) returns (CreateKycApplicantResponse);
+  // IssueKycSdkToken returns a short-lived access token for the vendor's
+  // mobile SDK, bound to the user.
+  rpc IssueKycSdkToken(IssueKycSdkTokenRequest) returns (IssueKycSdkTokenResponse);
+  rpc UploadKycDocument(UploadKycDocumentRequest) returns (UploadKycDocumentResponse);
+  // SubmitKycApplicant asks the vendor to review the uploaded documents.
+  rpc SubmitKycApplicant(SubmitKycApplicantRequest) returns (SubmitKycApplicantResponse);
+  // GetKycReview fetches the vendor's current review of an applicant.
+  rpc GetKycReview(GetKycReviewRequest) returns (GetKycReviewResponse);
+  // SimulateKycReview forces a review result in the vendor's sandbox, for
+  // end-to-end tests. FAILED_PRECONDITION unless the partner runs in
+  // LIVE_SANDBOX.
+  rpc SimulateKycReview(SimulateKycReviewRequest) returns (SimulateKycReviewResponse);
 }
+
+// KycReviewStatus is a KYC vendor's review of an applicant, normalized.
+enum KycReviewStatus {
+  KYC_REVIEW_STATUS_UNSPECIFIED = 0;
+  // Nothing submitted for review yet.
+  KYC_REVIEW_STATUS_INIT = 1;
+  // Submitted; the vendor has not decided.
+  KYC_REVIEW_STATUS_PENDING = 2;
+  // GREEN.
+  KYC_REVIEW_STATUS_APPROVED = 3;
+  // RED, RETRY: the user may resubmit.
+  KYC_REVIEW_STATUS_RETRY = 4;
+  // RED, FINAL.
+  KYC_REVIEW_STATUS_REJECTED = 5;
+  // On hold at the vendor: a person needs to look.
+  KYC_REVIEW_STATUS_ON_HOLD = 6;
+}
+
+// KycDocumentType is the kind of image uploaded for an applicant.
+enum KycDocumentType {
+  KYC_DOCUMENT_TYPE_UNSPECIFIED = 0;
+  KYC_DOCUMENT_TYPE_PASSPORT = 1;
+  KYC_DOCUMENT_TYPE_ID_CARD = 2;
+  KYC_DOCUMENT_TYPE_RESIDENCE_PERMIT = 3;
+  KYC_DOCUMENT_TYPE_SELFIE = 4;
+}
+
+message CreateKycApplicantRequest {
+  // KYC vendor, e.g. "sumsub".
+  string partner_id = 1;
+  // Our user ID; the vendor's external user ID.
+  string user_id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  // "YYYY-MM-DD".
+  string date_of_birth = 5;
+  // ISO 3166-1 alpha-2.
+  string country_code = 6;
+}
+
+message CreateKycApplicantResponse {
+  string applicant_id = 1;
+  bool simulated = 2;
+}
+
+message IssueKycSdkTokenRequest {
+  string partner_id = 1;
+  string user_id = 2;
+}
+
+message IssueKycSdkTokenResponse {
+  string token = 1;
+  int64 expires_at_unix = 2;
+  bool simulated = 3;
+}
+
+message UploadKycDocumentRequest {
+  string partner_id = 1;
+  string applicant_id = 2;
+  KycDocumentType document_type = 3;
+  // Issuing country, ISO 3166-1 alpha-2.
+  string country_code = 4;
+  // JPEG bytes, at most 10 MiB.
+  bytes content = 5;
+}
+
+message UploadKycDocumentResponse {
+  bool simulated = 1;
+}
+
+message SubmitKycApplicantRequest {
+  string partner_id = 1;
+  string applicant_id = 2;
+}
+
+message SubmitKycApplicantResponse {
+  bool simulated = 1;
+}
+
+message GetKycReviewRequest {
+  string partner_id = 1;
+  string applicant_id = 2;
+}
+
+message GetKycReviewResponse {
+  KycReviewStatus status = 1;
+  // The vendor's reject labels when status is RETRY or REJECTED.
+  repeated string reject_labels = 2;
+  bool simulated = 3;
+}
+
+message SimulateKycReviewRequest {
+  string partner_id = 1;
+  string applicant_id = 2;
+  // APPROVED, RETRY or REJECTED.
+  KycReviewStatus status = 3;
+  repeated string reject_labels = 4;
+}
+
+message SimulateKycReviewResponse {}
 
 // YieldStatus is the lifecycle state of a yield deposit or redemption.
 enum YieldStatus {

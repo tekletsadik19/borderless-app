@@ -3,6 +3,7 @@ syntax = "proto3";
 package borderless.compliance.v1;
 
 import "borderless/common/v1/money.proto";
+import "borderless/kyc/v1/kyc.proto";
 
 option go_package = "github.com/borderless/backend/gen/go/compliance/v1;compliancev1";
 
@@ -27,6 +28,65 @@ service ComplianceService {
   // GetHoldStatus lets the transfer saga poll whether a hold it's
   // waiting on has been cleared.
   rpc GetHoldStatus(GetHoldStatusRequest) returns (GetHoldStatusResponse);
+
+  // RecordKycReview applies the KYC vendor's latest review of an
+  // applicant to its user's verification state. partner-adapters calls it
+  // after verifying a vendor webhook and fetching the review from the
+  // vendor's API. Idempotent: a repeated event_key, or a review that does
+  // not change the state, records nothing. NOT_FOUND when the applicant
+  // does not belong to user_id.
+  rpc RecordKycReview(RecordKycReviewRequest) returns (RecordKycReviewResponse);
+
+  // GetKycStatus returns a user's verification state for internal callers
+  // (e.g. a transfer or limit check).
+  rpc GetKycStatus(GetKycStatusRequest) returns (GetKycStatusResponse);
+}
+
+// KycReviewStatus is the vendor's review of an applicant, normalized.
+enum KycReviewStatus {
+  KYC_REVIEW_STATUS_UNSPECIFIED = 0;
+  // Nothing submitted for review yet.
+  KYC_REVIEW_STATUS_INIT = 1;
+  // Submitted; the vendor has not decided.
+  KYC_REVIEW_STATUS_PENDING = 2;
+  // GREEN.
+  KYC_REVIEW_STATUS_APPROVED = 3;
+  // RED, RETRY: the user may resubmit.
+  KYC_REVIEW_STATUS_RETRY = 4;
+  // RED, FINAL.
+  KYC_REVIEW_STATUS_REJECTED = 5;
+  // On hold at the vendor: a person needs to look.
+  KYC_REVIEW_STATUS_ON_HOLD = 6;
+}
+
+message RecordKycReviewRequest {
+  string user_id = 1;
+  string applicant_id = 2;
+  KycReviewStatus review_status = 3;
+  // The vendor's reject labels (e.g. "UNSATISFACTORY_PHOTOS"), kept with
+  // the transition for operators. Never shown to the user verbatim.
+  repeated string reject_labels = 4;
+  // Identifies the event that produced this review (e.g. the webhook
+  // payload digest), so a redelivered event is recorded once.
+  string event_key = 5;
+  // True when the review came from the simulated vendor.
+  bool simulated = 6;
+}
+
+message RecordKycReviewResponse {
+  borderless.kyc.v1.VerificationState state = 1;
+  // False when the review left the state as it was (a duplicate, or a
+  // review the state machine does not accept from the current state).
+  bool changed = 2;
+}
+
+message GetKycStatusRequest {
+  string user_id = 1;
+}
+
+message GetKycStatusResponse {
+  borderless.kyc.v1.VerificationState state = 1;
+  int64 updated_at_unix = 2;
 }
 
 enum Outcome {

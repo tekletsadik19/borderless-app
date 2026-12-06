@@ -18,6 +18,8 @@
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
+#   partner-adapters-sumsub (optional) keys `app-token`, `secret-key`, `level-name`,
+#                           `webhook-secret`: Sumsub sandbox credentials for KYC
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -79,6 +81,7 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: quotes-fx-db, key: url } }
+  # Drops the demo-user switch; the bearer-authenticated KYC front stays on.
   - target: { kind: Deployment, name: compliance }
     patch: |-
       apiVersion: apps/v1
@@ -93,8 +96,12 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: compliance-db, key: url } }
+                  - name: ALLOW_DEMO_USER
+                    $patch: delete
   # The ops control panel stays disabled (no OPS_ADMIN_TOKEN) until a
-  # real secret is provisioned for it.
+  # real secret is provisioned for it. Sumsub (KYC) credentials come from
+  # the optional partner-adapters-sumsub secret: absent, KYC stays
+  # simulated and the webhook server stays off.
   - target: { kind: Deployment, name: partner-adapters }
     patch: |-
       apiVersion: apps/v1
@@ -111,6 +118,14 @@ patches:
                     valueFrom: { secretKeyRef: { name: partner-adapters-db, key: url } }
                   - name: OPS_ADMIN_TOKEN
                     $patch: delete
+                  - name: SUMSUB_APP_TOKEN
+                    valueFrom: { secretKeyRef: { name: partner-adapters-sumsub, key: app-token, optional: true } }
+                  - name: SUMSUB_SECRET_KEY
+                    valueFrom: { secretKeyRef: { name: partner-adapters-sumsub, key: secret-key, optional: true } }
+                  - name: SUMSUB_LEVEL_NAME
+                    valueFrom: { secretKeyRef: { name: partner-adapters-sumsub, key: level-name, optional: true } }
+                  - name: SUMSUB_WEBHOOK_SECRET
+                    valueFrom: { secretKeyRef: { name: partner-adapters-sumsub, key: webhook-secret, optional: true } }
   # Drops the two local-only switches: the wallet funds check is on and
   # the demo user is refused.
   - target: { kind: Deployment, name: savings }

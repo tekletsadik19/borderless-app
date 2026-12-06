@@ -68,6 +68,34 @@ public protocol Borderless_Partneradapters_V1_PartnerAdaptersServiceClientInterf
 
     @available(iOS 13, *)
     func `getYieldRate`(request: Borderless_Partneradapters_V1_GetYieldRateRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_GetYieldRateResponse>
+
+    /// Identity verification (KYC vendor: Sumsub, simulated by default).
+    /// The compliance service owns each user's verification state and is the
+    /// only caller. CreateKycApplicant is idempotent per (partner, user).
+    @available(iOS 13, *)
+    func `createKycApplicant`(request: Borderless_Partneradapters_V1_CreateKycApplicantRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_CreateKycApplicantResponse>
+
+    /// IssueKycSdkToken returns a short-lived access token for the vendor's
+    /// mobile SDK, bound to the user.
+    @available(iOS 13, *)
+    func `issueKycSdkToken`(request: Borderless_Partneradapters_V1_IssueKycSdkTokenRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_IssueKycSdkTokenResponse>
+
+    @available(iOS 13, *)
+    func `uploadKycDocument`(request: Borderless_Partneradapters_V1_UploadKycDocumentRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_UploadKycDocumentResponse>
+
+    /// SubmitKycApplicant asks the vendor to review the uploaded documents.
+    @available(iOS 13, *)
+    func `submitKycApplicant`(request: Borderless_Partneradapters_V1_SubmitKycApplicantRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_SubmitKycApplicantResponse>
+
+    /// GetKycReview fetches the vendor's current review of an applicant.
+    @available(iOS 13, *)
+    func `getKycReview`(request: Borderless_Partneradapters_V1_GetKycReviewRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_GetKycReviewResponse>
+
+    /// SimulateKycReview forces a review result in the vendor's sandbox, for
+    /// end-to-end tests. FAILED_PRECONDITION unless the partner runs in
+    /// LIVE_SANDBOX.
+    @available(iOS 13, *)
+    func `simulateKycReview`(request: Borderless_Partneradapters_V1_SimulateKycReviewRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Partneradapters_V1_SimulateKycReviewResponse>
 }
 
 /// Concrete implementation of `Borderless_Partneradapters_V1_PartnerAdaptersServiceClientInterface`.
@@ -133,6 +161,36 @@ public final class Borderless_Partneradapters_V1_PartnerAdaptersServiceClient: B
         return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/GetYieldRate", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `createKycApplicant`(request: Borderless_Partneradapters_V1_CreateKycApplicantRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_CreateKycApplicantResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/CreateKycApplicant", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `issueKycSdkToken`(request: Borderless_Partneradapters_V1_IssueKycSdkTokenRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_IssueKycSdkTokenResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/IssueKycSdkToken", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `uploadKycDocument`(request: Borderless_Partneradapters_V1_UploadKycDocumentRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_UploadKycDocumentResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/UploadKycDocument", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `submitKycApplicant`(request: Borderless_Partneradapters_V1_SubmitKycApplicantRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_SubmitKycApplicantResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/SubmitKycApplicant", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `getKycReview`(request: Borderless_Partneradapters_V1_GetKycReviewRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_GetKycReviewResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/GetKycReview", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `simulateKycReview`(request: Borderless_Partneradapters_V1_SimulateKycReviewRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Partneradapters_V1_SimulateKycReviewResponse> {
+        return await self.client.unary(path: "/borderless.partneradapters.v1.PartnerAdaptersService/SimulateKycReview", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let initiatePayIn = Connect.MethodSpec(name: "InitiatePayIn", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
@@ -146,6 +204,12 @@ public final class Borderless_Partneradapters_V1_PartnerAdaptersServiceClient: B
             public static let redeemYield = Connect.MethodSpec(name: "RedeemYield", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let getYieldBalance = Connect.MethodSpec(name: "GetYieldBalance", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
             public static let getYieldRate = Connect.MethodSpec(name: "GetYieldRate", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let createKycApplicant = Connect.MethodSpec(name: "CreateKycApplicant", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let issueKycSdkToken = Connect.MethodSpec(name: "IssueKycSdkToken", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let uploadKycDocument = Connect.MethodSpec(name: "UploadKycDocument", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let submitKycApplicant = Connect.MethodSpec(name: "SubmitKycApplicant", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let getKycReview = Connect.MethodSpec(name: "GetKycReview", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
+            public static let simulateKycReview = Connect.MethodSpec(name: "SimulateKycReview", service: "borderless.partneradapters.v1.PartnerAdaptersService", type: .unary)
         }
     }
 }

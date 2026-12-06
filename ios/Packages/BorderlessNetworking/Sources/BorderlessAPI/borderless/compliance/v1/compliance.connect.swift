@@ -34,6 +34,20 @@ public protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Senda
     /// waiting on has been cleared.
     @available(iOS 13, *)
     func `getHoldStatus`(request: Borderless_Compliance_V1_GetHoldStatusRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_GetHoldStatusResponse>
+
+    /// RecordKycReview applies the KYC vendor's latest review of an
+    /// applicant to its user's verification state. partner-adapters calls it
+    /// after verifying a vendor webhook and fetching the review from the
+    /// vendor's API. Idempotent: a repeated event_key, or a review that does
+    /// not change the state, records nothing. NOT_FOUND when the applicant
+    /// does not belong to user_id.
+    @available(iOS 13, *)
+    func `recordKycReview`(request: Borderless_Compliance_V1_RecordKycReviewRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_RecordKycReviewResponse>
+
+    /// GetKycStatus returns a user's verification state for internal callers
+    /// (e.g. a transfer or limit check).
+    @available(iOS 13, *)
+    func `getKycStatus`(request: Borderless_Compliance_V1_GetKycStatusRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_GetKycStatusResponse>
 }
 
 /// Concrete implementation of `Borderless_Compliance_V1_ComplianceServiceClientInterface`.
@@ -59,11 +73,23 @@ public final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_
         return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/GetHoldStatus", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `recordKycReview`(request: Borderless_Compliance_V1_RecordKycReviewRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_RecordKycReviewResponse> {
+        return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/RecordKycReview", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `getKycStatus`(request: Borderless_Compliance_V1_GetKycStatusRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_GetKycStatusResponse> {
+        return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/GetKycStatus", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let checkTransfer = Connect.MethodSpec(name: "CheckTransfer", service: "borderless.compliance.v1.ComplianceService", type: .unary)
             public static let clearHold = Connect.MethodSpec(name: "ClearHold", service: "borderless.compliance.v1.ComplianceService", type: .unary)
             public static let getHoldStatus = Connect.MethodSpec(name: "GetHoldStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+            public static let recordKycReview = Connect.MethodSpec(name: "RecordKycReview", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+            public static let getKycStatus = Connect.MethodSpec(name: "GetKycStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
         }
     }
 }

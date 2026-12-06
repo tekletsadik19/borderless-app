@@ -20,6 +20,73 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
+/// KycReviewStatus is the vendor's review of an applicant, normalized.
+public nonisolated enum Borderless_Compliance_V1_KycReviewStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+
+  /// Nothing submitted for review yet.
+  case init_ // = 1
+
+  /// Submitted; the vendor has not decided.
+  case pending // = 2
+
+  /// GREEN.
+  case approved // = 3
+
+  /// RED, RETRY: the user may resubmit.
+  case retry // = 4
+
+  /// RED, FINAL.
+  case rejected // = 5
+
+  /// On hold at the vendor: a person needs to look.
+  case onHold // = 6
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .init_
+    case 2: self = .pending
+    case 3: self = .approved
+    case 4: self = .retry
+    case 5: self = .rejected
+    case 6: self = .onHold
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .init_: return 1
+    case .pending: return 2
+    case .approved: return 3
+    case .retry: return 4
+    case .rejected: return 5
+    case .onHold: return 6
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Borderless_Compliance_V1_KycReviewStatus] = [
+    .unspecified,
+    .init_,
+    .pending,
+    .approved,
+    .retry,
+    .rejected,
+    .onHold,
+  ]
+
+}
+
 public nonisolated enum Borderless_Compliance_V1_Outcome: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -56,6 +123,75 @@ public nonisolated enum Borderless_Compliance_V1_Outcome: SwiftProtobuf.Enum, Sw
     .held,
   ]
 
+}
+
+public nonisolated struct Borderless_Compliance_V1_RecordKycReviewRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var userID: String = String()
+
+  public var applicantID: String = String()
+
+  public var reviewStatus: Borderless_Compliance_V1_KycReviewStatus = .unspecified
+
+  /// The vendor's reject labels (e.g. "UNSATISFACTORY_PHOTOS"), kept with
+  /// the transition for operators. Never shown to the user verbatim.
+  public var rejectLabels: [String] = []
+
+  /// Identifies the event that produced this review (e.g. the webhook
+  /// payload digest), so a redelivered event is recorded once.
+  public var eventKey: String = String()
+
+  /// True when the review came from the simulated vendor.
+  public var simulated: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Compliance_V1_RecordKycReviewResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var state: Borderless_Kyc_V1_VerificationState = .unspecified
+
+  /// False when the review left the state as it was (a duplicate, or a
+  /// review the state machine does not accept from the current state).
+  public var changed: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Compliance_V1_GetKycStatusRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var userID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Compliance_V1_GetKycStatusResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var state: Borderless_Kyc_V1_VerificationState = .unspecified
+
+  public var updatedAtUnix: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public nonisolated struct Borderless_Compliance_V1_CheckTransferRequest: Sendable {
@@ -184,8 +320,167 @@ public nonisolated struct Borderless_Compliance_V1_GetHoldStatusResponse: Sendab
 
 fileprivate nonisolated let _protobuf_package = "borderless.compliance.v1"
 
+nonisolated extension Borderless_Compliance_V1_KycReviewStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KYC_REVIEW_STATUS_UNSPECIFIED\0\u{1}KYC_REVIEW_STATUS_INIT\0\u{1}KYC_REVIEW_STATUS_PENDING\0\u{1}KYC_REVIEW_STATUS_APPROVED\0\u{1}KYC_REVIEW_STATUS_RETRY\0\u{1}KYC_REVIEW_STATUS_REJECTED\0\u{1}KYC_REVIEW_STATUS_ON_HOLD\0")
+}
+
 nonisolated extension Borderless_Compliance_V1_Outcome: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OUTCOME_UNSPECIFIED\0\u{1}OUTCOME_APPROVED\0\u{1}OUTCOME_HELD\0")
+}
+
+nonisolated extension Borderless_Compliance_V1_RecordKycReviewRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RecordKycReviewRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}user_id\0\u{3}applicant_id\0\u{3}review_status\0\u{3}reject_labels\0\u{3}event_key\0\u{1}simulated\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.userID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.applicantID) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.reviewStatus) }()
+      case 4: try { try decoder.decodeRepeatedStringField(value: &self.rejectLabels) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.eventKey) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.simulated) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.userID.isEmpty {
+      try visitor.visitSingularStringField(value: self.userID, fieldNumber: 1)
+    }
+    if !self.applicantID.isEmpty {
+      try visitor.visitSingularStringField(value: self.applicantID, fieldNumber: 2)
+    }
+    if self.reviewStatus != .unspecified {
+      try visitor.visitSingularEnumField(value: self.reviewStatus, fieldNumber: 3)
+    }
+    if !self.rejectLabels.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.rejectLabels, fieldNumber: 4)
+    }
+    if !self.eventKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.eventKey, fieldNumber: 5)
+    }
+    if self.simulated != false {
+      try visitor.visitSingularBoolField(value: self.simulated, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Compliance_V1_RecordKycReviewRequest, rhs: Borderless_Compliance_V1_RecordKycReviewRequest) -> Bool {
+    if lhs.userID != rhs.userID {return false}
+    if lhs.applicantID != rhs.applicantID {return false}
+    if lhs.reviewStatus != rhs.reviewStatus {return false}
+    if lhs.rejectLabels != rhs.rejectLabels {return false}
+    if lhs.eventKey != rhs.eventKey {return false}
+    if lhs.simulated != rhs.simulated {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Compliance_V1_RecordKycReviewResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RecordKycReviewResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}changed\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.changed) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 1)
+    }
+    if self.changed != false {
+      try visitor.visitSingularBoolField(value: self.changed, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Compliance_V1_RecordKycReviewResponse, rhs: Borderless_Compliance_V1_RecordKycReviewResponse) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs.changed != rhs.changed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Compliance_V1_GetKycStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetKycStatusRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}user_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.userID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.userID.isEmpty {
+      try visitor.visitSingularStringField(value: self.userID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Compliance_V1_GetKycStatusRequest, rhs: Borderless_Compliance_V1_GetKycStatusRequest) -> Bool {
+    if lhs.userID != rhs.userID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Compliance_V1_GetKycStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetKycStatusResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{3}updated_at_unix\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.updatedAtUnix) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 1)
+    }
+    if self.updatedAtUnix != 0 {
+      try visitor.visitSingularInt64Field(value: self.updatedAtUnix, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Compliance_V1_GetKycStatusResponse, rhs: Borderless_Compliance_V1_GetKycStatusResponse) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs.updatedAtUnix != rhs.updatedAtUnix {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
 }
 
 nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

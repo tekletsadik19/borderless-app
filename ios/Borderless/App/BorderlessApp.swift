@@ -100,6 +100,15 @@ struct BorderlessApp: App {
         return RealRecipientsClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
     }
 
+    /// The real identity verification (compliance's KYC front) when a URL is
+    /// configured (`BorderlessKycURL` / `-KYC_BASE_URL`) and sign-in is real:
+    /// every call acts on the signed-in user. Otherwise the stub vendor.
+    private static func makeKyc(identity: any IdentityClient) -> any KycClient {
+        guard let real = identity as? RealIdentityClient,
+              let url = backendURL(plistKey: "BorderlessKycURL", defaultsKey: "KYC_BASE_URL") else { return StubKycClient() }
+        return RealKycClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
+    }
+
     private static func makeApple() -> any AppleAuthorizer {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_FAKE_APPLE") { return FakeAppleAuthorizer() }
@@ -132,7 +141,7 @@ struct BorderlessApp: App {
             identity: identity,
             permissions: BorderlessApp.makePermissions(),
             profile: StubProfileClient(),
-            kyc: StubKycClient(),
+            kyc: BorderlessApp.makeKyc(identity: identity),
             apple: BorderlessApp.makeApple(),
             sendDependencies: sendDependencies,
             notifier: CompositeTransferNotifier(notifiers: [LocalTransferNotifier(), TransferLiveActivityNotifier()])

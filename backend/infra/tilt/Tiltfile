@@ -137,8 +137,9 @@ docker_build(
 k8s_resource(
     "compliance",
     labels=["services"],
-    resource_deps=["postgres", "audit"],
-    port_forwards=["8085:8080"],
+    # partner-adapters is the KYC vendor; identity-auth checks the KYC front's tokens.
+    resource_deps=["postgres", "audit", "partner-adapters", "identity-auth"],
+    port_forwards=["8085:8080", "8094:8081"], # gRPC (grpcurl -plaintext -H x-user-id:alice localhost:8085 list); 8094 = bearer-authenticated KYC front for the app
 )
 
 docker_build(

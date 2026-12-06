@@ -139,3 +139,17 @@ func TestRefusesWhatItDoesNotSupport(t *testing.T) {
 		t.Fatalf("GET: %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
 }
+
+func TestMaxBodyBytesRaisesTheLimit(t *testing.T) {
+	h := connectbridge.Handler(&identityv1.IdentityService_ServiceDesc, &fake{}, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), connectbridge.MaxBodyBytes(4<<20))
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	// A 2 MiB identifier: over the default limit, within the raised one.
+	body, _ := proto.Marshal(&identityv1.RequestOtpRequest{Identifier: string(bytes.Repeat([]byte("a"), 2<<20))})
+	if resp := post(t, srv.URL+otpPath, "application/proto", body, nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("2 MiB request: status %d", resp.StatusCode)
+	}
+	if resp := post(t, srv.URL+otpPath, "application/proto", make([]byte, (4<<20)+1), nil); resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("over the raised limit: status %d", resp.StatusCode)
+	}
+}

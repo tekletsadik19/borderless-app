@@ -65,6 +65,16 @@ func (s *RegistryStore) ActiveScenario(ctx context.Context, capability, partnerI
 	}
 }
 
+// HasLiveModes reports whether any (capability, partner) is configured
+// LIVE_SANDBOX or LIVE_PROD; logged at startup when simulation is disabled.
+func (s *RegistryStore) HasLiveModes(ctx context.Context) (bool, error) {
+	var ok bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM adapter_registry WHERE mode <> 'SIMULATED')`).Scan(&ok); err != nil {
+		return false, fmt.Errorf("postgres: live modes: %w", err)
+	}
+	return ok, nil
+}
+
 // SetMode upserts the mode for (capability, partnerID). Used by
 // operator tooling (see GitHub issue #10), not by request-serving
 // code paths.

@@ -30,6 +30,12 @@ const (
 	PartnerAdaptersService_RedeemYield_FullMethodName        = "/borderless.partneradapters.v1.PartnerAdaptersService/RedeemYield"
 	PartnerAdaptersService_GetYieldBalance_FullMethodName    = "/borderless.partneradapters.v1.PartnerAdaptersService/GetYieldBalance"
 	PartnerAdaptersService_GetYieldRate_FullMethodName       = "/borderless.partneradapters.v1.PartnerAdaptersService/GetYieldRate"
+	PartnerAdaptersService_CreateKycApplicant_FullMethodName = "/borderless.partneradapters.v1.PartnerAdaptersService/CreateKycApplicant"
+	PartnerAdaptersService_IssueKycSdkToken_FullMethodName   = "/borderless.partneradapters.v1.PartnerAdaptersService/IssueKycSdkToken"
+	PartnerAdaptersService_UploadKycDocument_FullMethodName  = "/borderless.partneradapters.v1.PartnerAdaptersService/UploadKycDocument"
+	PartnerAdaptersService_SubmitKycApplicant_FullMethodName = "/borderless.partneradapters.v1.PartnerAdaptersService/SubmitKycApplicant"
+	PartnerAdaptersService_GetKycReview_FullMethodName       = "/borderless.partneradapters.v1.PartnerAdaptersService/GetKycReview"
+	PartnerAdaptersService_SimulateKycReview_FullMethodName  = "/borderless.partneradapters.v1.PartnerAdaptersService/SimulateKycReview"
 )
 
 // PartnerAdaptersServiceClient is the client API for PartnerAdaptersService service.
@@ -73,6 +79,22 @@ type PartnerAdaptersServiceClient interface {
 	RedeemYield(ctx context.Context, in *RedeemYieldRequest, opts ...grpc.CallOption) (*RedeemYieldResponse, error)
 	GetYieldBalance(ctx context.Context, in *GetYieldBalanceRequest, opts ...grpc.CallOption) (*GetYieldBalanceResponse, error)
 	GetYieldRate(ctx context.Context, in *GetYieldRateRequest, opts ...grpc.CallOption) (*GetYieldRateResponse, error)
+	// Identity verification (KYC vendor: Sumsub, simulated by default).
+	// The compliance service owns each user's verification state and is the
+	// only caller. CreateKycApplicant is idempotent per (partner, user).
+	CreateKycApplicant(ctx context.Context, in *CreateKycApplicantRequest, opts ...grpc.CallOption) (*CreateKycApplicantResponse, error)
+	// IssueKycSdkToken returns a short-lived access token for the vendor's
+	// mobile SDK, bound to the user.
+	IssueKycSdkToken(ctx context.Context, in *IssueKycSdkTokenRequest, opts ...grpc.CallOption) (*IssueKycSdkTokenResponse, error)
+	UploadKycDocument(ctx context.Context, in *UploadKycDocumentRequest, opts ...grpc.CallOption) (*UploadKycDocumentResponse, error)
+	// SubmitKycApplicant asks the vendor to review the uploaded documents.
+	SubmitKycApplicant(ctx context.Context, in *SubmitKycApplicantRequest, opts ...grpc.CallOption) (*SubmitKycApplicantResponse, error)
+	// GetKycReview fetches the vendor's current review of an applicant.
+	GetKycReview(ctx context.Context, in *GetKycReviewRequest, opts ...grpc.CallOption) (*GetKycReviewResponse, error)
+	// SimulateKycReview forces a review result in the vendor's sandbox, for
+	// end-to-end tests. FAILED_PRECONDITION unless the partner runs in
+	// LIVE_SANDBOX.
+	SimulateKycReview(ctx context.Context, in *SimulateKycReviewRequest, opts ...grpc.CallOption) (*SimulateKycReviewResponse, error)
 }
 
 type partnerAdaptersServiceClient struct {
@@ -193,6 +215,66 @@ func (c *partnerAdaptersServiceClient) GetYieldRate(ctx context.Context, in *Get
 	return out, nil
 }
 
+func (c *partnerAdaptersServiceClient) CreateKycApplicant(ctx context.Context, in *CreateKycApplicantRequest, opts ...grpc.CallOption) (*CreateKycApplicantResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateKycApplicantResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_CreateKycApplicant_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) IssueKycSdkToken(ctx context.Context, in *IssueKycSdkTokenRequest, opts ...grpc.CallOption) (*IssueKycSdkTokenResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IssueKycSdkTokenResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_IssueKycSdkToken_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) UploadKycDocument(ctx context.Context, in *UploadKycDocumentRequest, opts ...grpc.CallOption) (*UploadKycDocumentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadKycDocumentResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_UploadKycDocument_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) SubmitKycApplicant(ctx context.Context, in *SubmitKycApplicantRequest, opts ...grpc.CallOption) (*SubmitKycApplicantResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SubmitKycApplicantResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_SubmitKycApplicant_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) GetKycReview(ctx context.Context, in *GetKycReviewRequest, opts ...grpc.CallOption) (*GetKycReviewResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetKycReviewResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_GetKycReview_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *partnerAdaptersServiceClient) SimulateKycReview(ctx context.Context, in *SimulateKycReviewRequest, opts ...grpc.CallOption) (*SimulateKycReviewResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SimulateKycReviewResponse)
+	err := c.cc.Invoke(ctx, PartnerAdaptersService_SimulateKycReview_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PartnerAdaptersServiceServer is the server API for PartnerAdaptersService service.
 // All implementations must embed UnimplementedPartnerAdaptersServiceServer
 // for forward compatibility.
@@ -234,6 +316,22 @@ type PartnerAdaptersServiceServer interface {
 	RedeemYield(context.Context, *RedeemYieldRequest) (*RedeemYieldResponse, error)
 	GetYieldBalance(context.Context, *GetYieldBalanceRequest) (*GetYieldBalanceResponse, error)
 	GetYieldRate(context.Context, *GetYieldRateRequest) (*GetYieldRateResponse, error)
+	// Identity verification (KYC vendor: Sumsub, simulated by default).
+	// The compliance service owns each user's verification state and is the
+	// only caller. CreateKycApplicant is idempotent per (partner, user).
+	CreateKycApplicant(context.Context, *CreateKycApplicantRequest) (*CreateKycApplicantResponse, error)
+	// IssueKycSdkToken returns a short-lived access token for the vendor's
+	// mobile SDK, bound to the user.
+	IssueKycSdkToken(context.Context, *IssueKycSdkTokenRequest) (*IssueKycSdkTokenResponse, error)
+	UploadKycDocument(context.Context, *UploadKycDocumentRequest) (*UploadKycDocumentResponse, error)
+	// SubmitKycApplicant asks the vendor to review the uploaded documents.
+	SubmitKycApplicant(context.Context, *SubmitKycApplicantRequest) (*SubmitKycApplicantResponse, error)
+	// GetKycReview fetches the vendor's current review of an applicant.
+	GetKycReview(context.Context, *GetKycReviewRequest) (*GetKycReviewResponse, error)
+	// SimulateKycReview forces a review result in the vendor's sandbox, for
+	// end-to-end tests. FAILED_PRECONDITION unless the partner runs in
+	// LIVE_SANDBOX.
+	SimulateKycReview(context.Context, *SimulateKycReviewRequest) (*SimulateKycReviewResponse, error)
 	mustEmbedUnimplementedPartnerAdaptersServiceServer()
 }
 
@@ -276,6 +374,24 @@ func (UnimplementedPartnerAdaptersServiceServer) GetYieldBalance(context.Context
 }
 func (UnimplementedPartnerAdaptersServiceServer) GetYieldRate(context.Context, *GetYieldRateRequest) (*GetYieldRateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetYieldRate not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) CreateKycApplicant(context.Context, *CreateKycApplicantRequest) (*CreateKycApplicantResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateKycApplicant not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) IssueKycSdkToken(context.Context, *IssueKycSdkTokenRequest) (*IssueKycSdkTokenResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IssueKycSdkToken not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) UploadKycDocument(context.Context, *UploadKycDocumentRequest) (*UploadKycDocumentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UploadKycDocument not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) SubmitKycApplicant(context.Context, *SubmitKycApplicantRequest) (*SubmitKycApplicantResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SubmitKycApplicant not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) GetKycReview(context.Context, *GetKycReviewRequest) (*GetKycReviewResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetKycReview not implemented")
+}
+func (UnimplementedPartnerAdaptersServiceServer) SimulateKycReview(context.Context, *SimulateKycReviewRequest) (*SimulateKycReviewResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SimulateKycReview not implemented")
 }
 func (UnimplementedPartnerAdaptersServiceServer) mustEmbedUnimplementedPartnerAdaptersServiceServer() {
 }
@@ -497,6 +613,114 @@ func _PartnerAdaptersService_GetYieldRate_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PartnerAdaptersService_CreateKycApplicant_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateKycApplicantRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).CreateKycApplicant(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_CreateKycApplicant_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).CreateKycApplicant(ctx, req.(*CreateKycApplicantRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_IssueKycSdkToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IssueKycSdkTokenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).IssueKycSdkToken(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_IssueKycSdkToken_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).IssueKycSdkToken(ctx, req.(*IssueKycSdkTokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_UploadKycDocument_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UploadKycDocumentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).UploadKycDocument(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_UploadKycDocument_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).UploadKycDocument(ctx, req.(*UploadKycDocumentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_SubmitKycApplicant_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SubmitKycApplicantRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).SubmitKycApplicant(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_SubmitKycApplicant_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).SubmitKycApplicant(ctx, req.(*SubmitKycApplicantRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_GetKycReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetKycReviewRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).GetKycReview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_GetKycReview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).GetKycReview(ctx, req.(*GetKycReviewRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PartnerAdaptersService_SimulateKycReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SimulateKycReviewRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PartnerAdaptersServiceServer).SimulateKycReview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PartnerAdaptersService_SimulateKycReview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PartnerAdaptersServiceServer).SimulateKycReview(ctx, req.(*SimulateKycReviewRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PartnerAdaptersService_ServiceDesc is the grpc.ServiceDesc for PartnerAdaptersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -547,6 +771,30 @@ var PartnerAdaptersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetYieldRate",
 			Handler:    _PartnerAdaptersService_GetYieldRate_Handler,
+		},
+		{
+			MethodName: "CreateKycApplicant",
+			Handler:    _PartnerAdaptersService_CreateKycApplicant_Handler,
+		},
+		{
+			MethodName: "IssueKycSdkToken",
+			Handler:    _PartnerAdaptersService_IssueKycSdkToken_Handler,
+		},
+		{
+			MethodName: "UploadKycDocument",
+			Handler:    _PartnerAdaptersService_UploadKycDocument_Handler,
+		},
+		{
+			MethodName: "SubmitKycApplicant",
+			Handler:    _PartnerAdaptersService_SubmitKycApplicant_Handler,
+		},
+		{
+			MethodName: "GetKycReview",
+			Handler:    _PartnerAdaptersService_GetKycReview_Handler,
+		},
+		{
+			MethodName: "SimulateKycReview",
+			Handler:    _PartnerAdaptersService_SimulateKycReview_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

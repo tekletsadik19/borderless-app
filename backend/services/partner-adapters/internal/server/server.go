@@ -49,12 +49,26 @@ type Server struct {
 
 	// Statements fetches partners' daily payout statements (reconciliation).
 	Statements adapters.PayoutStatementSource
+
+	// KycRecords keeps KYC vendor applicants, uploads and submissions.
+	KycRecords KycRecords
+	// KycSimulated returns the simulated KYC vendor for a partner ID.
+	KycSimulated func(partnerID string) adapters.IdentityVerificationPort
+	// KycLive is the real KYC vendor (Sumsub) for LIVE_SANDBOX/LIVE_PROD;
+	// nil when no credentials are configured, which keeps every KYC
+	// partner simulated.
+	KycLive LiveKycVendor
 }
 
-// New returns a Server wired to the given registry and transaction store.
-func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore) *Server {
-	return &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store),
-		Statements: &simulated.StatementSource{Registry: store, Payouts: transactions}}
+// New returns a Server wired to the given registry and stores. kycLive may
+// be nil.
+func New(reg *registry.Registry, store registry.Store, transactions *postgres.TransactionsStore, kyc *postgres.KycStore, kycLive LiveKycVendor) *Server {
+	s := &Server{Registry: reg, RegistryStore: store, Transactions: transactions, Yield: simulated.NewYieldAdapter(store), Names: simulated.NewNameResolver(store),
+		Statements: &simulated.StatementSource{Registry: store, Payouts: transactions}, KycRecords: kyc, KycLive: kycLive}
+	s.KycSimulated = func(partnerID string) adapters.IdentityVerificationPort {
+		return simulated.NewKycAdapter(partnerID, store, kyc)
+	}
+	return s
 }
 
 var _ partneradaptersv1.PartnerAdaptersServiceServer = (*Server)(nil)
@@ -68,8 +82,8 @@ func (s *Server) InitiatePayIn(ctx context.Context, req *partneradaptersv1.Initi
 
 	// Mode is resolved even though every mode maps to the same
 	// simulated adapter today — see the Server type doc.
-	if _, err := s.Registry.Mode(ctx, registry.CapabilityPayIn, req.GetPartnerId()); err != nil {
-		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+	if err := s.simulatedOnly(ctx, registry.CapabilityPayIn, req.GetPartnerId()); err != nil {
+		return nil, err
 	}
 
 	adapter := simulated.NewPayInAdapter(s.RegistryStore)
@@ -135,8 +149,8 @@ func (s *Server) InitiatePayout(ctx context.Context, req *partneradaptersv1.Init
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key and partner_id are required")
 	}
 
-	if _, err := s.Registry.Mode(ctx, registry.CapabilityPayout, req.GetPartnerId()); err != nil {
-		return nil, status.Errorf(codes.Internal, "resolve mode: %v", err)
+	if err := s.simulatedOnly(ctx, registry.CapabilityPayout, req.GetPartnerId()); err != nil {
+		return nil, err
 	}
 
 	adapter := simulated.NewPayoutAdapter(s.RegistryStore)
@@ -191,6 +205,33 @@ func (s *Server) GetPayoutStatus(ctx context.Context, req *partneradaptersv1.Get
 		Simulated:     rec.Simulated,
 		FailureReason: rec.FailureReason,
 	}, nil
+}
+
+// modeStatus maps a Registry.Mode error to a gRPC status. A partner that
+// would be simulated where simulation is disallowed (production) is
+// FAILED_PRECONDITION: it needs a LIVE_PROD registry row, never a
+// fall-through to the simulator.
+func modeStatus(err error) error {
+	if errors.Is(err, registry.ErrSimulationNotAllowed) {
+		return status.Errorf(codes.FailedPrecondition, "partner not live: %v (PARTNER_SIMULATION_ALLOWED=false: it needs a LIVE_PROD registry row)", err)
+	}
+	return status.Errorf(codes.Internal, "resolve mode: %v", err)
+}
+
+// simulatedOnly guards a capability whose only adapter today is the
+// simulator (pay-in, payout, yield, name lookup, statements). It resolves
+// the mode on every call; where simulation is disallowed it refuses both a
+// SIMULATED partner (via the registry) and a LIVE one, since no live adapter
+// exists to serve it and the simulator must not stand in.
+func (s *Server) simulatedOnly(ctx context.Context, capability, partnerID string) error {
+	mode, err := s.Registry.Mode(ctx, capability, partnerID)
+	if err != nil {
+		return modeStatus(err)
+	}
+	if mode != adapters.ModeSimulated && !s.Registry.SimulationAllowed() {
+		return status.Errorf(codes.FailedPrecondition, "%s/%s is %s but no live adapter exists for it yet; refusing to simulate", capability, partnerID, mode)
+	}
+	return nil
 }
 
 func toDomainMoney(m *commonv1.Money) adapters.Money {

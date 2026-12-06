@@ -9,6 +9,7 @@ import (
 
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	"github.com/borderless/backend/services/partner-adapters/internal/registry"
 )
 
 // ListPayouts returns the payouts we instructed a partner to make in a
@@ -40,6 +41,9 @@ func (s *Server) GetPayoutStatement(ctx context.Context, req *partneradaptersv1.
 	}
 	if s.Statements == nil {
 		return nil, status.Error(codes.Unimplemented, "no statement source configured")
+	}
+	if err := s.simulatedOnly(ctx, registry.CapabilityPayout, req.GetPartnerId()); err != nil {
+		return nil, err
 	}
 	st, err := s.Statements.GetPayoutStatement(ctx, req.GetPartnerId(), day)
 	if err != nil {

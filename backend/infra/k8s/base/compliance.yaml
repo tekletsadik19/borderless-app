@@ -27,8 +27,18 @@ spec:
             - { name: SCREENING_HIT_THRESHOLD, value: "0.90" }
             - { name: SCREENING_REVIEW_THRESHOLD, value: "0.70" }
             - { name: SANCTIONS_LIST_MAX_AGE, value: "36h" }
+            # The KYC vendor, reached through partner-adapters (simulated
+            # unless it has Sumsub credentials and the registry says LIVE_*).
+            - { name: PARTNER_ADAPTERS_ADDR, value: "partner-adapters:8080" }
+            # Turns on the bearer-authenticated mobile HTTP front (port
+            # 8081), which serves kyc.v1.KycService only.
+            - { name: IDENTITY_ADDR, value: "identity-auth:8080" }
+            # Local dev only: lets grpcurl act as a user via x-user-id.
+            # Never set this in staging or production.
+            - { name: ALLOW_DEMO_USER, value: "true" }
           ports:
-            - { containerPort: 8080 }
+            - { containerPort: 8080, name: grpc }
+            - { containerPort: 8081, name: http }
           # gRPC health protocol (see main.go), not HTTP /healthz —
           # same reasoning as transfers.yaml.
           readinessProbe:
@@ -44,5 +54,5 @@ metadata:
 spec:
   selector: { app: compliance }
   ports:
-    - port: 8080
-      targetPort: 8080
+    - { port: 8080, targetPort: 8080, name: grpc }
+    - { port: 8081, targetPort: 8081, name: http }

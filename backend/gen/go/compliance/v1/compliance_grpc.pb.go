@@ -19,9 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ComplianceService_CheckTransfer_FullMethodName = "/borderless.compliance.v1.ComplianceService/CheckTransfer"
-	ComplianceService_ClearHold_FullMethodName     = "/borderless.compliance.v1.ComplianceService/ClearHold"
-	ComplianceService_GetHoldStatus_FullMethodName = "/borderless.compliance.v1.ComplianceService/GetHoldStatus"
+	ComplianceService_CheckTransfer_FullMethodName   = "/borderless.compliance.v1.ComplianceService/CheckTransfer"
+	ComplianceService_ClearHold_FullMethodName       = "/borderless.compliance.v1.ComplianceService/ClearHold"
+	ComplianceService_GetHoldStatus_FullMethodName   = "/borderless.compliance.v1.ComplianceService/GetHoldStatus"
+	ComplianceService_RecordKycReview_FullMethodName = "/borderless.compliance.v1.ComplianceService/RecordKycReview"
+	ComplianceService_GetKycStatus_FullMethodName    = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
 )
 
 // ComplianceServiceClient is the client API for ComplianceService service.
@@ -47,6 +49,16 @@ type ComplianceServiceClient interface {
 	// GetHoldStatus lets the transfer saga poll whether a hold it's
 	// waiting on has been cleared.
 	GetHoldStatus(ctx context.Context, in *GetHoldStatusRequest, opts ...grpc.CallOption) (*GetHoldStatusResponse, error)
+	// RecordKycReview applies the KYC vendor's latest review of an
+	// applicant to its user's verification state. partner-adapters calls it
+	// after verifying a vendor webhook and fetching the review from the
+	// vendor's API. Idempotent: a repeated event_key, or a review that does
+	// not change the state, records nothing. NOT_FOUND when the applicant
+	// does not belong to user_id.
+	RecordKycReview(ctx context.Context, in *RecordKycReviewRequest, opts ...grpc.CallOption) (*RecordKycReviewResponse, error)
+	// GetKycStatus returns a user's verification state for internal callers
+	// (e.g. a transfer or limit check).
+	GetKycStatus(ctx context.Context, in *GetKycStatusRequest, opts ...grpc.CallOption) (*GetKycStatusResponse, error)
 }
 
 type complianceServiceClient struct {
@@ -87,6 +99,26 @@ func (c *complianceServiceClient) GetHoldStatus(ctx context.Context, in *GetHold
 	return out, nil
 }
 
+func (c *complianceServiceClient) RecordKycReview(ctx context.Context, in *RecordKycReviewRequest, opts ...grpc.CallOption) (*RecordKycReviewResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordKycReviewResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_RecordKycReview_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *complianceServiceClient) GetKycStatus(ctx context.Context, in *GetKycStatusRequest, opts ...grpc.CallOption) (*GetKycStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetKycStatusResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_GetKycStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ComplianceServiceServer is the server API for ComplianceService service.
 // All implementations must embed UnimplementedComplianceServiceServer
 // for forward compatibility.
@@ -110,6 +142,16 @@ type ComplianceServiceServer interface {
 	// GetHoldStatus lets the transfer saga poll whether a hold it's
 	// waiting on has been cleared.
 	GetHoldStatus(context.Context, *GetHoldStatusRequest) (*GetHoldStatusResponse, error)
+	// RecordKycReview applies the KYC vendor's latest review of an
+	// applicant to its user's verification state. partner-adapters calls it
+	// after verifying a vendor webhook and fetching the review from the
+	// vendor's API. Idempotent: a repeated event_key, or a review that does
+	// not change the state, records nothing. NOT_FOUND when the applicant
+	// does not belong to user_id.
+	RecordKycReview(context.Context, *RecordKycReviewRequest) (*RecordKycReviewResponse, error)
+	// GetKycStatus returns a user's verification state for internal callers
+	// (e.g. a transfer or limit check).
+	GetKycStatus(context.Context, *GetKycStatusRequest) (*GetKycStatusResponse, error)
 	mustEmbedUnimplementedComplianceServiceServer()
 }
 
@@ -128,6 +170,12 @@ func (UnimplementedComplianceServiceServer) ClearHold(context.Context, *ClearHol
 }
 func (UnimplementedComplianceServiceServer) GetHoldStatus(context.Context, *GetHoldStatusRequest) (*GetHoldStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetHoldStatus not implemented")
+}
+func (UnimplementedComplianceServiceServer) RecordKycReview(context.Context, *RecordKycReviewRequest) (*RecordKycReviewResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RecordKycReview not implemented")
+}
+func (UnimplementedComplianceServiceServer) GetKycStatus(context.Context, *GetKycStatusRequest) (*GetKycStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetKycStatus not implemented")
 }
 func (UnimplementedComplianceServiceServer) mustEmbedUnimplementedComplianceServiceServer() {}
 func (UnimplementedComplianceServiceServer) testEmbeddedByValue()                           {}
@@ -204,6 +252,42 @@ func _ComplianceService_GetHoldStatus_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ComplianceService_RecordKycReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordKycReviewRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).RecordKycReview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_RecordKycReview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).RecordKycReview(ctx, req.(*RecordKycReviewRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ComplianceService_GetKycStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetKycStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).GetKycStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_GetKycStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).GetKycStatus(ctx, req.(*GetKycStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ComplianceService_ServiceDesc is the grpc.ServiceDesc for ComplianceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -222,6 +306,14 @@ var ComplianceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetHoldStatus",
 			Handler:    _ComplianceService_GetHoldStatus_Handler,
+		},
+		{
+			MethodName: "RecordKycReview",
+			Handler:    _ComplianceService_RecordKycReview_Handler,
+		},
+		{
+			MethodName: "GetKycStatus",
+			Handler:    _ComplianceService_GetKycStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

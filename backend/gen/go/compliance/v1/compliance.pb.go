@@ -7,7 +7,8 @@
 package compliancev1
 
 import (
-	v1 "github.com/borderless/backend/gen/go/common/v1"
+	v11 "github.com/borderless/backend/gen/go/common/v1"
+	v1 "github.com/borderless/backend/gen/go/kyc/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -21,6 +22,74 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// KycReviewStatus is the vendor's review of an applicant, normalized.
+type KycReviewStatus int32
+
+const (
+	KycReviewStatus_KYC_REVIEW_STATUS_UNSPECIFIED KycReviewStatus = 0
+	// Nothing submitted for review yet.
+	KycReviewStatus_KYC_REVIEW_STATUS_INIT KycReviewStatus = 1
+	// Submitted; the vendor has not decided.
+	KycReviewStatus_KYC_REVIEW_STATUS_PENDING KycReviewStatus = 2
+	// GREEN.
+	KycReviewStatus_KYC_REVIEW_STATUS_APPROVED KycReviewStatus = 3
+	// RED, RETRY: the user may resubmit.
+	KycReviewStatus_KYC_REVIEW_STATUS_RETRY KycReviewStatus = 4
+	// RED, FINAL.
+	KycReviewStatus_KYC_REVIEW_STATUS_REJECTED KycReviewStatus = 5
+	// On hold at the vendor: a person needs to look.
+	KycReviewStatus_KYC_REVIEW_STATUS_ON_HOLD KycReviewStatus = 6
+)
+
+// Enum value maps for KycReviewStatus.
+var (
+	KycReviewStatus_name = map[int32]string{
+		0: "KYC_REVIEW_STATUS_UNSPECIFIED",
+		1: "KYC_REVIEW_STATUS_INIT",
+		2: "KYC_REVIEW_STATUS_PENDING",
+		3: "KYC_REVIEW_STATUS_APPROVED",
+		4: "KYC_REVIEW_STATUS_RETRY",
+		5: "KYC_REVIEW_STATUS_REJECTED",
+		6: "KYC_REVIEW_STATUS_ON_HOLD",
+	}
+	KycReviewStatus_value = map[string]int32{
+		"KYC_REVIEW_STATUS_UNSPECIFIED": 0,
+		"KYC_REVIEW_STATUS_INIT":        1,
+		"KYC_REVIEW_STATUS_PENDING":     2,
+		"KYC_REVIEW_STATUS_APPROVED":    3,
+		"KYC_REVIEW_STATUS_RETRY":       4,
+		"KYC_REVIEW_STATUS_REJECTED":    5,
+		"KYC_REVIEW_STATUS_ON_HOLD":     6,
+	}
+)
+
+func (x KycReviewStatus) Enum() *KycReviewStatus {
+	p := new(KycReviewStatus)
+	*p = x
+	return p
+}
+
+func (x KycReviewStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (KycReviewStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_borderless_compliance_v1_compliance_proto_enumTypes[0].Descriptor()
+}
+
+func (KycReviewStatus) Type() protoreflect.EnumType {
+	return &file_borderless_compliance_v1_compliance_proto_enumTypes[0]
+}
+
+func (x KycReviewStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use KycReviewStatus.Descriptor instead.
+func (KycReviewStatus) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{0}
+}
 
 type Outcome int32
 
@@ -55,11 +124,11 @@ func (x Outcome) String() string {
 }
 
 func (Outcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_borderless_compliance_v1_compliance_proto_enumTypes[0].Descriptor()
+	return file_borderless_compliance_v1_compliance_proto_enumTypes[1].Descriptor()
 }
 
 func (Outcome) Type() protoreflect.EnumType {
-	return &file_borderless_compliance_v1_compliance_proto_enumTypes[0]
+	return &file_borderless_compliance_v1_compliance_proto_enumTypes[1]
 }
 
 func (x Outcome) Number() protoreflect.EnumNumber {
@@ -68,14 +137,253 @@ func (x Outcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Outcome.Descriptor instead.
 func (Outcome) EnumDescriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{1}
+}
+
+type RecordKycReviewRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	UserId       string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ApplicantId  string                 `protobuf:"bytes,2,opt,name=applicant_id,json=applicantId,proto3" json:"applicant_id,omitempty"`
+	ReviewStatus KycReviewStatus        `protobuf:"varint,3,opt,name=review_status,json=reviewStatus,proto3,enum=borderless.compliance.v1.KycReviewStatus" json:"review_status,omitempty"`
+	// The vendor's reject labels (e.g. "UNSATISFACTORY_PHOTOS"), kept with
+	// the transition for operators. Never shown to the user verbatim.
+	RejectLabels []string `protobuf:"bytes,4,rep,name=reject_labels,json=rejectLabels,proto3" json:"reject_labels,omitempty"`
+	// Identifies the event that produced this review (e.g. the webhook
+	// payload digest), so a redelivered event is recorded once.
+	EventKey string `protobuf:"bytes,5,opt,name=event_key,json=eventKey,proto3" json:"event_key,omitempty"`
+	// True when the review came from the simulated vendor.
+	Simulated     bool `protobuf:"varint,6,opt,name=simulated,proto3" json:"simulated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordKycReviewRequest) Reset() {
+	*x = RecordKycReviewRequest{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordKycReviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordKycReviewRequest) ProtoMessage() {}
+
+func (x *RecordKycReviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordKycReviewRequest.ProtoReflect.Descriptor instead.
+func (*RecordKycReviewRequest) Descriptor() ([]byte, []int) {
 	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *RecordKycReviewRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RecordKycReviewRequest) GetApplicantId() string {
+	if x != nil {
+		return x.ApplicantId
+	}
+	return ""
+}
+
+func (x *RecordKycReviewRequest) GetReviewStatus() KycReviewStatus {
+	if x != nil {
+		return x.ReviewStatus
+	}
+	return KycReviewStatus_KYC_REVIEW_STATUS_UNSPECIFIED
+}
+
+func (x *RecordKycReviewRequest) GetRejectLabels() []string {
+	if x != nil {
+		return x.RejectLabels
+	}
+	return nil
+}
+
+func (x *RecordKycReviewRequest) GetEventKey() string {
+	if x != nil {
+		return x.EventKey
+	}
+	return ""
+}
+
+func (x *RecordKycReviewRequest) GetSimulated() bool {
+	if x != nil {
+		return x.Simulated
+	}
+	return false
+}
+
+type RecordKycReviewResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	State v1.VerificationState   `protobuf:"varint,1,opt,name=state,proto3,enum=borderless.kyc.v1.VerificationState" json:"state,omitempty"`
+	// False when the review left the state as it was (a duplicate, or a
+	// review the state machine does not accept from the current state).
+	Changed       bool `protobuf:"varint,2,opt,name=changed,proto3" json:"changed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordKycReviewResponse) Reset() {
+	*x = RecordKycReviewResponse{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordKycReviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordKycReviewResponse) ProtoMessage() {}
+
+func (x *RecordKycReviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordKycReviewResponse.ProtoReflect.Descriptor instead.
+func (*RecordKycReviewResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *RecordKycReviewResponse) GetState() v1.VerificationState {
+	if x != nil {
+		return x.State
+	}
+	return v1.VerificationState(0)
+}
+
+func (x *RecordKycReviewResponse) GetChanged() bool {
+	if x != nil {
+		return x.Changed
+	}
+	return false
+}
+
+type GetKycStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetKycStatusRequest) Reset() {
+	*x = GetKycStatusRequest{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetKycStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetKycStatusRequest) ProtoMessage() {}
+
+func (x *GetKycStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetKycStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetKycStatusRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetKycStatusRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetKycStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         v1.VerificationState   `protobuf:"varint,1,opt,name=state,proto3,enum=borderless.kyc.v1.VerificationState" json:"state,omitempty"`
+	UpdatedAtUnix int64                  `protobuf:"varint,2,opt,name=updated_at_unix,json=updatedAtUnix,proto3" json:"updated_at_unix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetKycStatusResponse) Reset() {
+	*x = GetKycStatusResponse{}
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetKycStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetKycStatusResponse) ProtoMessage() {}
+
+func (x *GetKycStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetKycStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetKycStatusResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetKycStatusResponse) GetState() v1.VerificationState {
+	if x != nil {
+		return x.State
+	}
+	return v1.VerificationState(0)
+}
+
+func (x *GetKycStatusResponse) GetUpdatedAtUnix() int64 {
+	if x != nil {
+		return x.UpdatedAtUnix
+	}
+	return 0
 }
 
 type CheckTransferRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	TransferId string                 `protobuf:"bytes,1,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
 	UserId     string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // the sender
-	Amount     *v1.Money              `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	Amount     *v11.Money             `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
 	// The saved recipient (recipients-service ID) a payout goes to, and the
 	// name the payout partner has on record for them. Empty for moves
 	// without a third-party beneficiary (e.g. savings). When set, the
@@ -91,7 +399,7 @@ type CheckTransferRequest struct {
 
 func (x *CheckTransferRequest) Reset() {
 	*x = CheckTransferRequest{}
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[0]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -103,7 +411,7 @@ func (x *CheckTransferRequest) String() string {
 func (*CheckTransferRequest) ProtoMessage() {}
 
 func (x *CheckTransferRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[0]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -116,7 +424,7 @@ func (x *CheckTransferRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckTransferRequest.ProtoReflect.Descriptor instead.
 func (*CheckTransferRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{0}
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CheckTransferRequest) GetTransferId() string {
@@ -133,7 +441,7 @@ func (x *CheckTransferRequest) GetUserId() string {
 	return ""
 }
 
-func (x *CheckTransferRequest) GetAmount() *v1.Money {
+func (x *CheckTransferRequest) GetAmount() *v11.Money {
 	if x != nil {
 		return x.Amount
 	}
@@ -174,7 +482,7 @@ type CheckTransferResponse struct {
 
 func (x *CheckTransferResponse) Reset() {
 	*x = CheckTransferResponse{}
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[1]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -186,7 +494,7 @@ func (x *CheckTransferResponse) String() string {
 func (*CheckTransferResponse) ProtoMessage() {}
 
 func (x *CheckTransferResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[1]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -199,7 +507,7 @@ func (x *CheckTransferResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckTransferResponse.ProtoReflect.Descriptor instead.
 func (*CheckTransferResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{1}
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CheckTransferResponse) GetOutcome() Outcome {
@@ -242,7 +550,7 @@ type ClearHoldRequest struct {
 
 func (x *ClearHoldRequest) Reset() {
 	*x = ClearHoldRequest{}
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[2]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -254,7 +562,7 @@ func (x *ClearHoldRequest) String() string {
 func (*ClearHoldRequest) ProtoMessage() {}
 
 func (x *ClearHoldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[2]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -267,7 +575,7 @@ func (x *ClearHoldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearHoldRequest.ProtoReflect.Descriptor instead.
 func (*ClearHoldRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{2}
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ClearHoldRequest) GetHoldId() string {
@@ -294,7 +602,7 @@ type ClearHoldResponse struct {
 
 func (x *ClearHoldResponse) Reset() {
 	*x = ClearHoldResponse{}
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[3]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -306,7 +614,7 @@ func (x *ClearHoldResponse) String() string {
 func (*ClearHoldResponse) ProtoMessage() {}
 
 func (x *ClearHoldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[3]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -319,7 +627,7 @@ func (x *ClearHoldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearHoldResponse.ProtoReflect.Descriptor instead.
 func (*ClearHoldResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{3}
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ClearHoldResponse) GetHoldId() string {
@@ -345,7 +653,7 @@ type GetHoldStatusRequest struct {
 
 func (x *GetHoldStatusRequest) Reset() {
 	*x = GetHoldStatusRequest{}
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[4]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -357,7 +665,7 @@ func (x *GetHoldStatusRequest) String() string {
 func (*GetHoldStatusRequest) ProtoMessage() {}
 
 func (x *GetHoldStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[4]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -370,7 +678,7 @@ func (x *GetHoldStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHoldStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetHoldStatusRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{4}
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetHoldStatusRequest) GetHoldId() string {
@@ -391,7 +699,7 @@ type GetHoldStatusResponse struct {
 
 func (x *GetHoldStatusResponse) Reset() {
 	*x = GetHoldStatusResponse{}
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[5]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -403,7 +711,7 @@ func (x *GetHoldStatusResponse) String() string {
 func (*GetHoldStatusResponse) ProtoMessage() {}
 
 func (x *GetHoldStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[5]
+	mi := &file_borderless_compliance_v1_compliance_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -416,7 +724,7 @@ func (x *GetHoldStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHoldStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetHoldStatusResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{5}
+	return file_borderless_compliance_v1_compliance_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetHoldStatusResponse) GetHoldId() string {
@@ -444,7 +752,22 @@ var File_borderless_compliance_v1_compliance_proto protoreflect.FileDescriptor
 
 const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\n" +
-	")borderless/compliance/v1/compliance.proto\x12\x18borderless.compliance.v1\x1a borderless/common/v1/money.proto\"\xcf\x01\n" +
+	")borderless/compliance/v1/compliance.proto\x12\x18borderless.compliance.v1\x1a borderless/common/v1/money.proto\x1a\x1bborderless/kyc/v1/kyc.proto\"\x84\x02\n" +
+	"\x16RecordKycReviewRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fapplicant_id\x18\x02 \x01(\tR\vapplicantId\x12N\n" +
+	"\rreview_status\x18\x03 \x01(\x0e2).borderless.compliance.v1.KycReviewStatusR\freviewStatus\x12#\n" +
+	"\rreject_labels\x18\x04 \x03(\tR\frejectLabels\x12\x1b\n" +
+	"\tevent_key\x18\x05 \x01(\tR\beventKey\x12\x1c\n" +
+	"\tsimulated\x18\x06 \x01(\bR\tsimulated\"o\n" +
+	"\x17RecordKycReviewResponse\x12:\n" +
+	"\x05state\x18\x01 \x01(\x0e2$.borderless.kyc.v1.VerificationStateR\x05state\x12\x18\n" +
+	"\achanged\x18\x02 \x01(\bR\achanged\".\n" +
+	"\x13GetKycStatusRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"z\n" +
+	"\x14GetKycStatusResponse\x12:\n" +
+	"\x05state\x18\x01 \x01(\x0e2$.borderless.kyc.v1.VerificationStateR\x05state\x12&\n" +
+	"\x0fupdated_at_unix\x18\x02 \x01(\x03R\rupdatedAtUnix\"\xcf\x01\n" +
 	"\x14CheckTransferRequest\x12\x1f\n" +
 	"\vtransfer_id\x18\x01 \x01(\tR\n" +
 	"transferId\x12\x17\n" +
@@ -469,15 +792,25 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\x15GetHoldStatusResponse\x12\x17\n" +
 	"\ahold_id\x18\x01 \x01(\tR\x06holdId\x12;\n" +
 	"\aoutcome\x18\x02 \x01(\x0e2!.borderless.compliance.v1.OutcomeR\aoutcome\x122\n" +
-	"\x15plain_language_reason\x18\x03 \x01(\tR\x13plainLanguageReason*J\n" +
+	"\x15plain_language_reason\x18\x03 \x01(\tR\x13plainLanguageReason*\xeb\x01\n" +
+	"\x0fKycReviewStatus\x12!\n" +
+	"\x1dKYC_REVIEW_STATUS_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16KYC_REVIEW_STATUS_INIT\x10\x01\x12\x1d\n" +
+	"\x19KYC_REVIEW_STATUS_PENDING\x10\x02\x12\x1e\n" +
+	"\x1aKYC_REVIEW_STATUS_APPROVED\x10\x03\x12\x1b\n" +
+	"\x17KYC_REVIEW_STATUS_RETRY\x10\x04\x12\x1e\n" +
+	"\x1aKYC_REVIEW_STATUS_REJECTED\x10\x05\x12\x1d\n" +
+	"\x19KYC_REVIEW_STATUS_ON_HOLD\x10\x06*J\n" +
 	"\aOutcome\x12\x17\n" +
 	"\x13OUTCOME_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10OUTCOME_APPROVED\x10\x01\x12\x10\n" +
-	"\fOUTCOME_HELD\x10\x022\xdd\x02\n" +
+	"\fOUTCOME_HELD\x10\x022\xc4\x04\n" +
 	"\x11ComplianceService\x12p\n" +
 	"\rCheckTransfer\x12..borderless.compliance.v1.CheckTransferRequest\x1a/.borderless.compliance.v1.CheckTransferResponse\x12d\n" +
 	"\tClearHold\x12*.borderless.compliance.v1.ClearHoldRequest\x1a+.borderless.compliance.v1.ClearHoldResponse\x12p\n" +
-	"\rGetHoldStatus\x12..borderless.compliance.v1.GetHoldStatusRequest\x1a/.borderless.compliance.v1.GetHoldStatusResponseB\xf2\x01\n" +
+	"\rGetHoldStatus\x12..borderless.compliance.v1.GetHoldStatusRequest\x1a/.borderless.compliance.v1.GetHoldStatusResponse\x12v\n" +
+	"\x0fRecordKycReview\x120.borderless.compliance.v1.RecordKycReviewRequest\x1a1.borderless.compliance.v1.RecordKycReviewResponse\x12m\n" +
+	"\fGetKycStatus\x12-.borderless.compliance.v1.GetKycStatusRequest\x1a..borderless.compliance.v1.GetKycStatusResponseB\xf2\x01\n" +
 	"\x1ccom.borderless.compliance.v1B\x0fComplianceProtoP\x01Z?github.com/borderless/backend/gen/go/compliance/v1;compliancev1\xa2\x02\x03BCX\xaa\x02\x18Borderless.Compliance.V1\xca\x02\x18Borderless\\Compliance\\V1\xe2\x02$Borderless\\Compliance\\V1\\GPBMetadata\xea\x02\x1aBorderless::Compliance::V1b\x06proto3"
 
 var (
@@ -492,34 +825,47 @@ func file_borderless_compliance_v1_compliance_proto_rawDescGZIP() []byte {
 	return file_borderless_compliance_v1_compliance_proto_rawDescData
 }
 
-var file_borderless_compliance_v1_compliance_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_borderless_compliance_v1_compliance_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_borderless_compliance_v1_compliance_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_borderless_compliance_v1_compliance_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_borderless_compliance_v1_compliance_proto_goTypes = []any{
-	(Outcome)(0),                  // 0: borderless.compliance.v1.Outcome
-	(*CheckTransferRequest)(nil),  // 1: borderless.compliance.v1.CheckTransferRequest
-	(*CheckTransferResponse)(nil), // 2: borderless.compliance.v1.CheckTransferResponse
-	(*ClearHoldRequest)(nil),      // 3: borderless.compliance.v1.ClearHoldRequest
-	(*ClearHoldResponse)(nil),     // 4: borderless.compliance.v1.ClearHoldResponse
-	(*GetHoldStatusRequest)(nil),  // 5: borderless.compliance.v1.GetHoldStatusRequest
-	(*GetHoldStatusResponse)(nil), // 6: borderless.compliance.v1.GetHoldStatusResponse
-	(*v1.Money)(nil),              // 7: borderless.common.v1.Money
+	(KycReviewStatus)(0),            // 0: borderless.compliance.v1.KycReviewStatus
+	(Outcome)(0),                    // 1: borderless.compliance.v1.Outcome
+	(*RecordKycReviewRequest)(nil),  // 2: borderless.compliance.v1.RecordKycReviewRequest
+	(*RecordKycReviewResponse)(nil), // 3: borderless.compliance.v1.RecordKycReviewResponse
+	(*GetKycStatusRequest)(nil),     // 4: borderless.compliance.v1.GetKycStatusRequest
+	(*GetKycStatusResponse)(nil),    // 5: borderless.compliance.v1.GetKycStatusResponse
+	(*CheckTransferRequest)(nil),    // 6: borderless.compliance.v1.CheckTransferRequest
+	(*CheckTransferResponse)(nil),   // 7: borderless.compliance.v1.CheckTransferResponse
+	(*ClearHoldRequest)(nil),        // 8: borderless.compliance.v1.ClearHoldRequest
+	(*ClearHoldResponse)(nil),       // 9: borderless.compliance.v1.ClearHoldResponse
+	(*GetHoldStatusRequest)(nil),    // 10: borderless.compliance.v1.GetHoldStatusRequest
+	(*GetHoldStatusResponse)(nil),   // 11: borderless.compliance.v1.GetHoldStatusResponse
+	(v1.VerificationState)(0),       // 12: borderless.kyc.v1.VerificationState
+	(*v11.Money)(nil),               // 13: borderless.common.v1.Money
 }
 var file_borderless_compliance_v1_compliance_proto_depIdxs = []int32{
-	7, // 0: borderless.compliance.v1.CheckTransferRequest.amount:type_name -> borderless.common.v1.Money
-	0, // 1: borderless.compliance.v1.CheckTransferResponse.outcome:type_name -> borderless.compliance.v1.Outcome
-	0, // 2: borderless.compliance.v1.ClearHoldResponse.outcome:type_name -> borderless.compliance.v1.Outcome
-	0, // 3: borderless.compliance.v1.GetHoldStatusResponse.outcome:type_name -> borderless.compliance.v1.Outcome
-	1, // 4: borderless.compliance.v1.ComplianceService.CheckTransfer:input_type -> borderless.compliance.v1.CheckTransferRequest
-	3, // 5: borderless.compliance.v1.ComplianceService.ClearHold:input_type -> borderless.compliance.v1.ClearHoldRequest
-	5, // 6: borderless.compliance.v1.ComplianceService.GetHoldStatus:input_type -> borderless.compliance.v1.GetHoldStatusRequest
-	2, // 7: borderless.compliance.v1.ComplianceService.CheckTransfer:output_type -> borderless.compliance.v1.CheckTransferResponse
-	4, // 8: borderless.compliance.v1.ComplianceService.ClearHold:output_type -> borderless.compliance.v1.ClearHoldResponse
-	6, // 9: borderless.compliance.v1.ComplianceService.GetHoldStatus:output_type -> borderless.compliance.v1.GetHoldStatusResponse
-	7, // [7:10] is the sub-list for method output_type
-	4, // [4:7] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	0,  // 0: borderless.compliance.v1.RecordKycReviewRequest.review_status:type_name -> borderless.compliance.v1.KycReviewStatus
+	12, // 1: borderless.compliance.v1.RecordKycReviewResponse.state:type_name -> borderless.kyc.v1.VerificationState
+	12, // 2: borderless.compliance.v1.GetKycStatusResponse.state:type_name -> borderless.kyc.v1.VerificationState
+	13, // 3: borderless.compliance.v1.CheckTransferRequest.amount:type_name -> borderless.common.v1.Money
+	1,  // 4: borderless.compliance.v1.CheckTransferResponse.outcome:type_name -> borderless.compliance.v1.Outcome
+	1,  // 5: borderless.compliance.v1.ClearHoldResponse.outcome:type_name -> borderless.compliance.v1.Outcome
+	1,  // 6: borderless.compliance.v1.GetHoldStatusResponse.outcome:type_name -> borderless.compliance.v1.Outcome
+	6,  // 7: borderless.compliance.v1.ComplianceService.CheckTransfer:input_type -> borderless.compliance.v1.CheckTransferRequest
+	8,  // 8: borderless.compliance.v1.ComplianceService.ClearHold:input_type -> borderless.compliance.v1.ClearHoldRequest
+	10, // 9: borderless.compliance.v1.ComplianceService.GetHoldStatus:input_type -> borderless.compliance.v1.GetHoldStatusRequest
+	2,  // 10: borderless.compliance.v1.ComplianceService.RecordKycReview:input_type -> borderless.compliance.v1.RecordKycReviewRequest
+	4,  // 11: borderless.compliance.v1.ComplianceService.GetKycStatus:input_type -> borderless.compliance.v1.GetKycStatusRequest
+	7,  // 12: borderless.compliance.v1.ComplianceService.CheckTransfer:output_type -> borderless.compliance.v1.CheckTransferResponse
+	9,  // 13: borderless.compliance.v1.ComplianceService.ClearHold:output_type -> borderless.compliance.v1.ClearHoldResponse
+	11, // 14: borderless.compliance.v1.ComplianceService.GetHoldStatus:output_type -> borderless.compliance.v1.GetHoldStatusResponse
+	3,  // 15: borderless.compliance.v1.ComplianceService.RecordKycReview:output_type -> borderless.compliance.v1.RecordKycReviewResponse
+	5,  // 16: borderless.compliance.v1.ComplianceService.GetKycStatus:output_type -> borderless.compliance.v1.GetKycStatusResponse
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_borderless_compliance_v1_compliance_proto_init() }
@@ -532,8 +878,8 @@ func file_borderless_compliance_v1_compliance_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_compliance_v1_compliance_proto_rawDesc), len(file_borderless_compliance_v1_compliance_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   6,
+			NumEnums:      2,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

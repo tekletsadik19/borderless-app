@@ -11,7 +11,8 @@ a hold with a plain-language reason and ETA the sender sees. See
 `CheckTransfer`, `ClearHold`, and `GetHoldStatus` are implemented and
 tested. Since #68 this service also serves `ScreeningService`
 (`proto/borderless/screening/v1`, internal only): sanctions and PEP
-screening — see [below](#sanctions-and-pep-screening).
+screening — see [below](#sanctions-and-pep-screening). Since #67 it also owns
+identity verification (KYC) — see [below](#identity-verification-kyc-issue-67).
 
 ## Sanctions and PEP screening
 
@@ -201,6 +202,40 @@ internal/screening/      sanctions/PEP screening: decision logic,
   yente/                  the OpenSanctions yente adapter
 internal/clients/        audit service client
 ```
+
+## Identity verification (KYC, issue #67)
+
+This service owns each user's verification state: it is a compliance
+decision about a user, it is what transfer and limit checks will read
+(`GetKycStatus`), and this service already keeps append-only audit
+records. identity-auth is about credentials and sessions, not about who
+the person is. The vendor (Sumsub, or its simulator) is reached only
+through partner-adapters.
+
+States (`internal/kyc`): `NOT_STARTED -> PENDING -> VERIFIED |
+RETRY_REQUIRED | REJECTED | MANUAL_REVIEW`. A user may restart from
+`RETRY_REQUIRED` and `VERIFIED` (re-verification after a profile change),
+and resume while `PENDING`. `REJECTED` is final (the schema refuses to
+leave it). Vendor reviews map: GREEN -> `VERIFIED`, RED/RETRY ->
+`RETRY_REQUIRED`, RED/FINAL -> `REJECTED`, on hold -> `MANUAL_REVIEW`.
+
+- **App** (`kyc.v1.KycService`, Connect front on `HTTP_PORT` when
+  `IDENTITY_ADDR` is set, bearer-authenticated, up to 11 MiB per request):
+  `StartVerification` (creates the vendor applicant once, returns a session
+  ID and the vendor SDK token), `UploadDocument` (document front, selfie),
+  `SubmitVerification`, `GetVerificationStatus`. A `PENDING` or
+  `MANUAL_REVIEW` state older than 30 s is re-checked with the vendor on
+  read, so a lost webhook cannot strand a user.
+- **Webhooks** arrive via partner-adapters, which verifies them and calls
+  `RecordKycReview` (internal) with the review it fetched from the vendor.
+  Each event key is recorded once per user, and a review that does not
+  move the state records nothing, so duplicates are harmless.
+- **Storage** (migration 0004, all append-only): `kyc_applicants`,
+  `kyc_sessions` (document type and country per attempt), and
+  `kyc_transitions`, the history: `(user_id, seq)` is the primary key, so
+  concurrent writers race and the loser retries, and a trigger requires
+  every row to start where the previous one ended. No names, birth dates
+  or images are stored here.
 
 ## Operator access to ClearHold
 

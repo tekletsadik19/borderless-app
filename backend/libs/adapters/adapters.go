@@ -145,34 +145,90 @@ type PayInAdapter interface {
 	GetPayInStatus(ctx context.Context, payInID string) (PayInStatus, error)
 }
 
-// VerificationOutcome is the result of a KYC identity verification check.
-type VerificationOutcome string
+// ReviewStatus is a KYC vendor's review of an applicant, normalized
+// across vendors.
+type ReviewStatus string
 
-// VerificationOutcome values an IdentityVerificationPort reports.
+// ReviewStatus values an IdentityVerificationPort reports.
 const (
-	VerificationApproved     VerificationOutcome = "APPROVED"
-	VerificationRejected     VerificationOutcome = "REJECTED"
-	VerificationManualReview VerificationOutcome = "MANUAL_REVIEW"
+	// ReviewInit: nothing submitted for review yet.
+	ReviewInit ReviewStatus = "INIT"
+	// ReviewPending: submitted, no decision yet.
+	ReviewPending ReviewStatus = "PENDING"
+	// ReviewApproved: identity confirmed (Sumsub GREEN).
+	ReviewApproved ReviewStatus = "APPROVED"
+	// ReviewRetry: not confirmed, the applicant may resubmit (RED, RETRY).
+	ReviewRetry ReviewStatus = "RETRY"
+	// ReviewRejected: not confirmed, final (RED, FINAL).
+	ReviewRejected ReviewStatus = "REJECTED"
+	// ReviewOnHold: a person at the vendor needs to look.
+	ReviewOnHold ReviewStatus = "ON_HOLD"
 )
 
-// VerificationRequest is submitted to an IdentityVerificationPort.
-type VerificationRequest struct {
-	UserID       string
-	DocumentRefs []string // opaque references to uploaded ID/selfie objects
+// DocumentType is the kind of image uploaded for an applicant.
+type DocumentType string
+
+// DocumentType values.
+const (
+	DocumentPassport        DocumentType = "PASSPORT"
+	DocumentIDCard          DocumentType = "ID_CARD"
+	DocumentResidencePermit DocumentType = "RESIDENCE_PERMIT"
+	DocumentSelfie          DocumentType = "SELFIE"
+)
+
+// ApplicantRequest creates the vendor-side record for one of our users.
+type ApplicantRequest struct {
+	UserID      string // our user ID; the vendor's external user ID
+	FirstName   string
+	LastName    string
+	DateOfBirth string // "YYYY-MM-DD"
+	CountryCode string // ISO 3166-1 alpha-2
 }
 
-// VerificationResult is what an IdentityVerificationPort returns for
-// SubmitVerification.
-type VerificationResult struct {
-	VerificationID string
-	Outcome        VerificationOutcome
-	Simulated      bool
+// Applicant is the vendor's record of a user under verification.
+type Applicant struct {
+	ApplicantID string
+	Simulated   bool
+}
+
+// SDKToken lets the vendor's mobile SDK act for one user, briefly.
+type SDKToken struct {
+	Token     string
+	ExpiresAt time.Time
+	Simulated bool
+}
+
+// DocumentUpload is one image for an applicant.
+type DocumentUpload struct {
+	ApplicantID string
+	Type        DocumentType
+	CountryCode string // issuing country, ISO 3166-1 alpha-2
+	Content     []byte // JPEG
+}
+
+// Review is the vendor's current review of an applicant.
+type Review struct {
+	Status       ReviewStatus
+	RejectLabels []string
+	Simulated    bool
 }
 
 // IdentityVerificationPort is the KYC vendor boundary (Sumsub, with
 // Onfido as a qualified backup — see ARCHITECTURE.md §KYC vendor).
+//
+// A vendor reviews asynchronously: SubmitForReview starts a review, and
+// GetReview reports it (the vendor's webhook only says "look again").
 type IdentityVerificationPort interface {
-	SubmitVerification(ctx context.Context, req VerificationRequest) (VerificationResult, error)
+	// CreateApplicant creates the vendor-side applicant for a user.
+	CreateApplicant(ctx context.Context, req ApplicantRequest) (Applicant, error)
+	// IssueSDKToken returns an access token for the vendor's mobile SDK.
+	IssueSDKToken(ctx context.Context, userID string) (SDKToken, error)
+	// AddDocument uploads one document image or selfie.
+	AddDocument(ctx context.Context, doc DocumentUpload) error
+	// SubmitForReview asks the vendor to review what was uploaded.
+	SubmitForReview(ctx context.Context, applicantID string) error
+	// GetReview reports the vendor's current review.
+	GetReview(ctx context.Context, applicantID string) (Review, error)
 }
 
 // BillPaymentRequest is submitted to a BillerAdapter.
