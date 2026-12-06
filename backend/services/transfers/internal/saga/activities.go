@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"go.temporal.io/sdk/activity"
 	"go.temporal.io/sdk/temporal"
@@ -99,9 +100,17 @@ func (a *Activities) InitiatePayout(ctx context.Context, input Input, q Quote) (
 	if err != nil {
 		return PartnerResult{}, err
 	}
+	began := time.Now()
 	res, err := a.Partners.InitiatePayout(ctx, key(input.TransferID, "partner", "payout"), input.TransferID, partnerID, recipientRef, q.Receive, travel)
 	if err != nil {
+		observePayout(ctx, partnerID, outcomeError, time.Since(began))
 		return PartnerResult{}, err
+	}
+	switch {
+	case res.Succeeded:
+		observePayout(ctx, partnerID, outcomeOK, time.Since(began))
+	default:
+		observePayout(ctx, partnerID, outcomeRefused, time.Since(began))
 	}
 	if !res.Succeeded && res.FailureCode == "MISSING_INFORMATION" {
 		return PartnerResult{}, temporal.NewNonRetryableApplicationError("the payout partner needs more payer or payee information", errTypeMissingInfo, nil)
@@ -126,6 +135,7 @@ func (a *Activities) PostLedgerEntryPayout(ctx context.Context, input Input, q Q
 // yet (the chat and notifications services don't exist), so a real
 // implementation would have nothing to deliver to.
 func (a *Activities) EmitTransferCompletedEvent(ctx context.Context, input Input) error {
+	countFinished(ctx, railOf(input.RecipientID), outcomeCompleted)
 	activity.GetLogger(ctx).Info("stub: emit TransferCompleted event", "transfer_id", input.TransferID)
 	return nil
 }
@@ -156,6 +166,7 @@ func (a *Activities) PostReversalLedgerEntry(ctx context.Context, input Input, q
 // EmitTransferFailedEvent is a logging stub for the same reason as
 // EmitTransferCompletedEvent.
 func (a *Activities) EmitTransferFailedEvent(ctx context.Context, input Input) error {
+	countFinished(ctx, railOf(input.RecipientID), outcomeFailed)
 	activity.GetLogger(ctx).Info("stub: emit TransferFailed event", "transfer_id", input.TransferID)
 	return nil
 }

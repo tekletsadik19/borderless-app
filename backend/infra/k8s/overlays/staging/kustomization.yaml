@@ -32,6 +32,8 @@ resources:
 components:
   # The apps' single public entry point (#51).
   - ../../components/api-gateway
+  # SLO error ratios and burn-rate alerts (#54).
+  - ../../components/monitoring
 
 patches:
   # The gateway uses this environment's Terraform-managed address,
