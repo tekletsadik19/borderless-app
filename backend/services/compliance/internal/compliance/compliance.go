@@ -144,6 +144,12 @@ type Monitor interface {
 	Assess(ctx context.Context, t monitoring.Transfer) (monitoring.Assessment, error)
 }
 
+// AccountGate says whether an account is closed or being erased, so it must
+// not send money.
+type AccountGate interface {
+	Restricted(ctx context.Context, userID string) (bool, error)
+}
+
 // Stats summarizes a sender's recent transfer activity for velocity
 // checks.
 type Stats struct {
@@ -198,6 +204,8 @@ type Service struct {
 	// Monitor holds a transfer for review when a monitoring rule fires or the
 	// customer risk score is high. Nil disables it (tests only).
 	Monitor Monitor
+	// Accounts refuses a transfer from a closed or being-erased account.
+	Accounts AccountGate
 }
 
 // New returns a Service.
@@ -217,6 +225,16 @@ func (s *Service) CheckTransfer(ctx context.Context, transferID, userID string, 
 // hold wins over the amount and velocity rules.
 func (s *Service) CheckTransferTo(ctx context.Context, transferID, userID string, amount Money, b Beneficiary) (CheckResult, error) {
 	now := s.Now()
+
+	if s.Accounts != nil {
+		closed, err := s.Accounts.Restricted(ctx, userID)
+		if err != nil {
+			return CheckResult{}, fmt.Errorf("compliance: account status: %w", err)
+		}
+		if closed {
+			return CheckResult{Outcome: OutcomeRefused, RefusalCode: "ACCOUNT_CLOSED", PlainLanguageReason: "This account is closed, so it can't send money."}, nil
+		}
+	}
 
 	if s.Travel != nil && b.Account != "" {
 		if _, err := s.Travel.Make(ctx, transferID, userID, amount.AmountMinorUnits, amount.Currency, travel.Payee{Name: b.Name, Account: b.Account}); err != nil {

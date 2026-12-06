@@ -123,7 +123,7 @@ func PayerAccountFor(userID string) string { return "wallet:" + userID }
 // idempotent: a transfer that has a record keeps it, unchanged.
 func (s *Service) Make(ctx context.Context, transferID, userID string, amountMinor int64, currency string, payee Payee) (Record, error) {
 	if existing, err := s.Store.Get(ctx, transferID); err == nil {
-		return s.open(ctx, existing)
+		return s.Open(ctx, existing)
 	} else if !errors.Is(err, ErrNotFound) {
 		return Record{}, err
 	}
@@ -171,7 +171,7 @@ func (s *Service) Make(ctx context.Context, transferID, userID string, amountMin
 	if err != nil {
 		return Record{}, err
 	}
-	return s.open(ctx, stored)
+	return s.Open(ctx, stored)
 }
 
 // Get returns a transfer's record, opening its personal data. ErrNotFound
@@ -181,10 +181,12 @@ func (s *Service) Get(ctx context.Context, transferID string) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	return s.open(ctx, row)
+	return s.Open(ctx, row)
 }
 
-func (s *Service) open(ctx context.Context, r Row) (Record, error) {
+// Open reads a stored row: the personal data is decrypted with the payer's
+// key, so it fails with ErrUnreadable once the payer was erased.
+func (s *Service) Open(ctx context.Context, r Row) (Record, error) {
 	plain, err := s.Sealer.Open(ctx, r.UserID, sealedField, r.Sealed)
 	if err != nil {
 		return Record{}, fmt.Errorf("%w: %v", ErrUnreadable, err)

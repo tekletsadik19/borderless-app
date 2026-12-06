@@ -28,12 +28,34 @@ backups; see the DR runbook).
 | Support | Problem reports, chat with support | support | 2 years | Legitimate interest |
 | Technical logs | Request logs, traces (no personal data by design) | Cloud Logging | 30 days (security logs 1 year) | Legitimate interest |
 
-After retention ends, the subject's key is shredded by a scheduled job (to be
-built with the first adoption of the vault).
+After retention ends, the subject's key is shredded by a scheduled job. This
+is built for what compliance holds (declared identity, TFR payer and payee
+records): `internal/privacy` records an erasure request, which also closes the
+account (it can no longer send money, refusal `ACCOUNT_CLOSED`), and an hourly
+job destroys the key once 5 years have passed since the person's last recorded
+activity. A request with no activity is due at once. Requests and completions
+are append-only. Identity-auth (phone, device) and recipients (names, wallet
+numbers) do not use the vault yet; see "Still open".
 
 ## Data subject requests
 
-Access/portability exports read each service's sealed fields through the
-vault (to be built per service as the vault is adopted, #74). Erasure requests
-inside an AML retention period are restricted rather than erased until the
-period ends, then shredded.
+`privacy.Service.Export` returns what compliance holds about a person: declared
+identity, verification history, and the payer and payee details recorded for each
+transfer, read through the vault. For an erased person it says so and marks each
+transfer's personal part unreadable. Screening results and monitoring cases are
+withheld on purpose (telling a person what they were screened or flagged for is
+tipping off, and access rights do not cover it): the export lists them as
+withheld. Erasure requests inside an AML retention period are restricted rather
+than erased until the period ends, then shredded.
+
+The export is a service method for now: back-office tooling (#64) exposes it to
+the person handling the request, and an identity check on the requester comes
+with it.
+
+## Still open (#74)
+
+- Adopt the vault in identity-auth (phone number needs a blind index for login
+  lookup) and recipients (name and account need one for the unique index). Both
+  change live lookups and need a data migration, so they are their own change.
+- Each other service's data class needs its own erasure request path (notifications device tokens, support).
+- DPO to confirm the retention figures and that key destruction satisfies Art. 17.
