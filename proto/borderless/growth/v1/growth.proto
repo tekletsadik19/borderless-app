@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package borderless.growth.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/growth/v1;growthv1";
+
+// GrowthService runs referrals and rewards. Mobile-facing via the
+// api-gateway (the caller is the x-user-id the gateway sets). Rate-alert
+// subscriptions live in the scheduler service, which evaluates them.
+service GrowthService {
+  // GetReferralCode returns the caller's code, creating it on first use.
+  // Only a verified (KYC) sender gets one.
+  rpc GetReferralCode(GetReferralCodeRequest) returns (GetReferralCodeResponse);
+
+  // RedeemReferralCode links the caller (the new user) to the code's owner.
+  // Once per user, never one's own code. No money moves yet.
+  rpc RedeemReferralCode(RedeemReferralCodeRequest) returns (RedeemReferralCodeResponse);
+
+  // GetReferralSummary lists the caller's referrals and what they earned,
+  // and the caller's own redemption if they were referred.
+  rpc GetReferralSummary(GetReferralSummaryRequest) returns (GetReferralSummaryResponse);
+}
+
+enum ReferralStatus {
+  REFERRAL_STATUS_UNSPECIFIED = 0;
+  // Redeemed; waiting for the new user to be verified and send money.
+  REFERRAL_STATUS_PENDING = 1;
+  // Both sides were paid, once.
+  REFERRAL_STATUS_REWARDED = 2;
+  // Will not be paid; reason says why (EXPIRED, CAP_REACHED, REFERRER_NOT_VERIFIED).
+  REFERRAL_STATUS_REJECTED = 3;
+}
+
+message GetReferralCodeRequest {}
+message GetReferralCodeResponse {
+  string code = 1;
+  // What each side gets, so the app can say it.
+  borderless.common.v1.Money reward_each = 2;
+  // What the new user must send first.
+  borderless.common.v1.Money qualifying_amount = 3;
+}
+
+message RedeemReferralCodeRequest { string code = 1; }
+message RedeemReferralCodeResponse { Referral referral = 1; }
+
+message Referral {
+  string referral_id = 1;
+  ReferralStatus status = 2;
+  string reason = 3;
+  int64 created_at_unix = 4;
+  borderless.common.v1.Money reward = 5; // set when REWARDED
+}
+
+message GetReferralSummaryRequest {}
+message GetReferralSummaryResponse {
+  repeated Referral referrals = 1;
+  borderless.common.v1.Money earned = 2;
+  // Set when the caller was referred.
+  Referral my_referral = 3;
+}

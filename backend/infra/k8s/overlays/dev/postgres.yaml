@@ -22,6 +22,7 @@ data:
     SELECT 'CREATE DATABASE recipients' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'recipients')\gexec
     SELECT 'CREATE DATABASE reconciliation' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'reconciliation')\gexec
     SELECT 'CREATE DATABASE audit' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'audit')\gexec
+    SELECT 'CREATE DATABASE growth' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'growth')\gexec
     SELECT 'CREATE DATABASE billpay' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'billpay')\gexec
     SELECT 'CREATE DATABASE scheduler' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'scheduler')\gexec
     SELECT 'CREATE DATABASE notifications' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'notifications')\gexec
