@@ -1,0 +1,168 @@
+apiVersion: monitoring.googleapis.com/v1
+kind: Rules
+metadata:
+  name: borderless-slos
+  namespace: borderless
+  annotations:
+    # The Rules CRD comes with Google Managed Prometheus; do not fail a sync
+    # on a cluster that does not have it yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  labels:
+    app.kubernetes.io/part-of: borderless
+# Generated from docs/slo/slos.md; keep the two in step.
+spec:
+  groups:
+    - name: slo-error-ratios
+      interval: 30s
+      rules:
+        - record: slo:transfer-api:error_ratio_rate5m
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[5m]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*"}[5m])))
+        - record: slo:transfer-api:error_ratio_rate30m
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[30m]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*"}[30m])))
+        - record: slo:transfer-api:error_ratio_rate1h
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[1h]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*"}[1h])))
+        - record: slo:transfer-api:error_ratio_rate6h
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[6h]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*"}[6h])))
+        - record: slo:transfer-api:error_ratio_rate3d
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[3d]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*(transfers|wallet|quotes-fx).*"}[3d])))
+        - record: slo:quote-availability:error_ratio_rate5m
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[5m]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*"}[5m])))
+        - record: slo:quote-availability:error_ratio_rate30m
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[30m]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*"}[30m])))
+        - record: slo:quote-availability:error_ratio_rate1h
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[1h]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*"}[1h])))
+        - record: slo:quote-availability:error_ratio_rate6h
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[6h]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*"}[6h])))
+        - record: slo:quote-availability:error_ratio_rate3d
+          expr: (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*",rpc_grpc_status_code=~"2|4|12|13|14|15"}[3d]))) / (sum(rate(rpc_server_duration_milliseconds_count{job=~".*quotes-fx.*"}[3d])))
+        - record: slo:payout-success:error_ratio_rate5m
+          expr: (sum(rate(borderless_payout_duration_seconds_count{outcome!="ok"}[5m]))) / (sum(rate(borderless_payout_duration_seconds_count[5m])))
+        - record: slo:payout-success:error_ratio_rate30m
+          expr: (sum(rate(borderless_payout_duration_seconds_count{outcome!="ok"}[30m]))) / (sum(rate(borderless_payout_duration_seconds_count[30m])))
+        - record: slo:payout-success:error_ratio_rate1h
+          expr: (sum(rate(borderless_payout_duration_seconds_count{outcome!="ok"}[1h]))) / (sum(rate(borderless_payout_duration_seconds_count[1h])))
+        - record: slo:payout-success:error_ratio_rate6h
+          expr: (sum(rate(borderless_payout_duration_seconds_count{outcome!="ok"}[6h]))) / (sum(rate(borderless_payout_duration_seconds_count[6h])))
+        - record: slo:payout-success:error_ratio_rate3d
+          expr: (sum(rate(borderless_payout_duration_seconds_count{outcome!="ok"}[3d]))) / (sum(rate(borderless_payout_duration_seconds_count[3d])))
+        - record: slo:payout-latency:error_ratio_rate5m
+          expr: (sum(rate(borderless_payout_duration_seconds_count[5m])) - sum(rate(borderless_payout_duration_seconds_bucket{le="10"}[5m]))) / (sum(rate(borderless_payout_duration_seconds_count[5m])))
+        - record: slo:payout-latency:error_ratio_rate30m
+          expr: (sum(rate(borderless_payout_duration_seconds_count[30m])) - sum(rate(borderless_payout_duration_seconds_bucket{le="10"}[30m]))) / (sum(rate(borderless_payout_duration_seconds_count[30m])))
+        - record: slo:payout-latency:error_ratio_rate1h
+          expr: (sum(rate(borderless_payout_duration_seconds_count[1h])) - sum(rate(borderless_payout_duration_seconds_bucket{le="10"}[1h]))) / (sum(rate(borderless_payout_duration_seconds_count[1h])))
+        - record: slo:payout-latency:error_ratio_rate6h
+          expr: (sum(rate(borderless_payout_duration_seconds_count[6h])) - sum(rate(borderless_payout_duration_seconds_bucket{le="10"}[6h]))) / (sum(rate(borderless_payout_duration_seconds_count[6h])))
+        - record: slo:payout-latency:error_ratio_rate3d
+          expr: (sum(rate(borderless_payout_duration_seconds_count[3d])) - sum(rate(borderless_payout_duration_seconds_bucket{le="10"}[3d]))) / (sum(rate(borderless_payout_duration_seconds_count[3d])))
+    - name: slo-burn-rate-alerts
+      interval: 30s
+      rules:
+        - alert: TransferApiPage1H
+          expr: slo:transfer-api:error_ratio_rate1h > (14.4 * 0.001) and slo:transfer-api:error_ratio_rate5m > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: page
+            slo: transfer-api
+          annotations:
+            summary: "Money API availability: fast burn: the whole 30-day budget would be gone in about 2 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/transfer-api.md"
+        - alert: TransferApiPage6H
+          expr: slo:transfer-api:error_ratio_rate6h > (6 * 0.001) and slo:transfer-api:error_ratio_rate30m > (6 * 0.001)
+          for: 2m
+          labels:
+            severity: page
+            slo: transfer-api
+          annotations:
+            summary: "Money API availability: slow burn: the budget would be gone in about 5 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/transfer-api.md"
+        - alert: TransferApiTicket3D
+          expr: slo:transfer-api:error_ratio_rate3d > (1 * 0.001) and slo:transfer-api:error_ratio_rate6h > (1 * 0.001)
+          for: 2m
+          labels:
+            severity: ticket
+            slo: transfer-api
+          annotations:
+            summary: "Money API availability: steady burn: the budget would be gone exactly at the end of the window"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/transfer-api.md"
+        - alert: QuoteAvailabilityPage1H
+          expr: slo:quote-availability:error_ratio_rate1h > (14.4 * 0.001) and slo:quote-availability:error_ratio_rate5m > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: page
+            slo: quote-availability
+          annotations:
+            summary: "Quote availability: fast burn: the whole 30-day budget would be gone in about 2 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/quote-availability.md"
+        - alert: QuoteAvailabilityPage6H
+          expr: slo:quote-availability:error_ratio_rate6h > (6 * 0.001) and slo:quote-availability:error_ratio_rate30m > (6 * 0.001)
+          for: 2m
+          labels:
+            severity: page
+            slo: quote-availability
+          annotations:
+            summary: "Quote availability: slow burn: the budget would be gone in about 5 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/quote-availability.md"
+        - alert: QuoteAvailabilityTicket3D
+          expr: slo:quote-availability:error_ratio_rate3d > (1 * 0.001) and slo:quote-availability:error_ratio_rate6h > (1 * 0.001)
+          for: 2m
+          labels:
+            severity: ticket
+            slo: quote-availability
+          annotations:
+            summary: "Quote availability: steady burn: the budget would be gone exactly at the end of the window"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/quote-availability.md"
+        - alert: PayoutSuccessPage1H
+          expr: slo:payout-success:error_ratio_rate1h > (14.4 * 0.01) and slo:payout-success:error_ratio_rate5m > (14.4 * 0.01)
+          for: 2m
+          labels:
+            severity: page
+            slo: payout-success
+          annotations:
+            summary: "Payout success, all rails: fast burn: the whole 30-day budget would be gone in about 2 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-success.md"
+        - alert: PayoutSuccessPage6H
+          expr: slo:payout-success:error_ratio_rate6h > (6 * 0.01) and slo:payout-success:error_ratio_rate30m > (6 * 0.01)
+          for: 2m
+          labels:
+            severity: page
+            slo: payout-success
+          annotations:
+            summary: "Payout success, all rails: slow burn: the budget would be gone in about 5 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-success.md"
+        - alert: PayoutSuccessTicket3D
+          expr: slo:payout-success:error_ratio_rate3d > (1 * 0.01) and slo:payout-success:error_ratio_rate6h > (1 * 0.01)
+          for: 2m
+          labels:
+            severity: ticket
+            slo: payout-success
+          annotations:
+            summary: "Payout success, all rails: steady burn: the budget would be gone exactly at the end of the window"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-success.md"
+        - alert: PayoutLatencyPage1H
+          expr: slo:payout-latency:error_ratio_rate1h > (14.4 * 0.05) and slo:payout-latency:error_ratio_rate5m > (14.4 * 0.05)
+          for: 2m
+          labels:
+            severity: page
+            slo: payout-latency
+          annotations:
+            summary: "Payout answered within 10 s: fast burn: the whole 30-day budget would be gone in about 2 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-latency.md"
+        - alert: PayoutLatencyPage6H
+          expr: slo:payout-latency:error_ratio_rate6h > (6 * 0.05) and slo:payout-latency:error_ratio_rate30m > (6 * 0.05)
+          for: 2m
+          labels:
+            severity: page
+            slo: payout-latency
+          annotations:
+            summary: "Payout answered within 10 s: slow burn: the budget would be gone in about 5 days"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-latency.md"
+        - alert: PayoutLatencyTicket3D
+          expr: slo:payout-latency:error_ratio_rate3d > (1 * 0.05) and slo:payout-latency:error_ratio_rate6h > (1 * 0.05)
+          for: 2m
+          labels:
+            severity: ticket
+            slo: payout-latency
+          annotations:
+            summary: "Payout answered within 10 s: steady burn: the budget would be gone exactly at the end of the window"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-latency.md"
