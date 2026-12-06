@@ -40,6 +40,7 @@ func TestBackOffice_PermissionMatrix(t *testing.T) {
 		"ListCustomerNotes":            {S, C, F, A},
 		"AddCustomerNote":              {S, C, F, A},
 		"ListOpenHolds":                {C, A},
+		"ListStuckTransfers":           {S, F, A},
 		"ListReconciliationExceptions": {F, A},
 		"RunSafeguardingCheck":         {F, A},
 		"FreezeAccount":                {S, C, A},

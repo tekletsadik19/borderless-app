@@ -134,6 +134,21 @@ func (s *Server) ListOpenHolds(ctx context.Context, req *backofficev1.ListOpenHo
 	return &backofficev1.ListOpenHoldsResponse{Holds: res.GetHolds()}, nil
 }
 
+// ListStuckTransfers implements backofficev1.BackOfficeServiceServer.
+func (s *Server) ListStuckTransfers(ctx context.Context, _ *backofficev1.ListStuckTransfersRequest) (*backofficev1.ListStuckTransfersResponse, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.Transfers.ListStuckTransfers(ctx, &transfersv1.ListStuckTransfersRequest{})
+	if err != nil {
+		return nil, downstream("transfers", err)
+	}
+	s.auditAfter(ctx, entry(c, "backoffice.stuck_transfers.viewed", "transfer_queue", "stuck", "", auditv1.Outcome_OUTCOME_SUCCEEDED,
+		map[string]string{"count": strconv.Itoa(len(res.GetTransfers()))}))
+	return &backofficev1.ListStuckTransfersResponse{Transfers: res.GetTransfers()}, nil
+}
+
 // ListReconciliationExceptions implements backofficev1.BackOfficeServiceServer.
 func (s *Server) ListReconciliationExceptions(ctx context.Context, req *backofficev1.ListReconciliationExceptionsRequest) (*backofficev1.ListReconciliationExceptionsResponse, error) {
 	c, err := callerFrom(ctx)

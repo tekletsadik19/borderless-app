@@ -37,6 +37,7 @@ import (
 	"github.com/borderless/backend/services/transfers/internal/clients"
 	"github.com/borderless/backend/services/transfers/internal/saga"
 	"github.com/borderless/backend/services/transfers/internal/server"
+	"github.com/borderless/backend/services/transfers/internal/stuck"
 )
 
 func main() {
@@ -141,6 +142,16 @@ func run() error {
 
 	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	transfersSrv := server.New(temporalClient)
+
+	// Watch for transfers that have sat in one step too long. Outside the
+	// workflow, so it can change without touching a running transfer.
+	watchdog := &stuck.Watchdog{
+		Source: stuck.TemporalSource{Client: temporalClient}, Now: time.Now, Logger: logger,
+		Escalate: stuck.CountEscalation,
+	}
+	transfersSrv.Stuck = watchdog
+	go watchdog.Run(ctx, time.Minute)
+	stuck.RegisterGauge(watchdog)
 	transfersSrv.AllowDemoUser = os.Getenv("ALLOW_DEMO_USER") != ""
 	// Transfers only pay saved recipients. Without RECIPIENTS_ADDR every
 	// transfer is refused, unless ALLOW_RAW_RECIPIENTS (local dev only)

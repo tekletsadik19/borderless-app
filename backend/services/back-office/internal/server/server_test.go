@@ -502,3 +502,11 @@ func TestInterceptor(t *testing.T) {
 		t.Fatalf("no caller: %v", err)
 	}
 }
+
+func TestListStuckTransfers_ReadIsAudited(t *testing.T) {
+	w := newWorld(t)
+	res, err := w.srv.ListStuckTransfers(supportAmina, &backofficev1.ListStuckTransfersRequest{})
+	if err != nil || len(res.GetTransfers()) != 1 || res.GetTransfers()[0].GetStatus() != transfersv1.Status_STATUS_PAYOUT_PENDING {
+		t.Fatalf("%v %v", res, err)
+	}
+}

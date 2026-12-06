@@ -36,6 +36,10 @@ plugins:
       - borderless.compliance.v1.ListOpenHoldsRequest
       - borderless.compliance.v1.ListOpenHoldsResponse
       - borderless.compliance.v1.Hold
+      - borderless.transfers.v1.TransfersService.ListStuckTransfers
+      - borderless.transfers.v1.ListStuckTransfersRequest
+      - borderless.transfers.v1.ListStuckTransfersResponse
+      - borderless.transfers.v1.StuckTransfer
       - borderless.compliance.v1.ComplianceService.GetAccountTier
       - borderless.compliance.v1.ComplianceService.SetAccountTier
       - borderless.compliance.v1.GetAccountTierRequest

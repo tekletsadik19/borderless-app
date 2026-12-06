@@ -166,3 +166,15 @@ spec:
           annotations:
             summary: "Payout answered within 10 s: steady burn: the budget would be gone exactly at the end of the window"
             runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/payout-latency.md"
+    - name: stuck-transfers
+      interval: 30s
+      rules:
+        - alert: TransfersStuck
+          expr: sum(borderless_transfers_stuck) > 0
+          for: 10m
+          labels:
+            severity: page
+            slo: stuck-transfers
+          annotations:
+            summary: "Transfers have been in one step longer than it should take"
+            runbook_url: "https://github.com/tekletsadik19/borderless-app/blob/main/docs/runbooks/stuck-transfers.md"

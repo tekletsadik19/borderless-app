@@ -24,6 +24,7 @@ const (
 	BackOfficeService_ListCustomerTransfers_FullMethodName        = "/borderless.backoffice.v1.BackOfficeService/ListCustomerTransfers"
 	BackOfficeService_GetTransfer_FullMethodName                  = "/borderless.backoffice.v1.BackOfficeService/GetTransfer"
 	BackOfficeService_ListOpenHolds_FullMethodName                = "/borderless.backoffice.v1.BackOfficeService/ListOpenHolds"
+	BackOfficeService_ListStuckTransfers_FullMethodName           = "/borderless.backoffice.v1.BackOfficeService/ListStuckTransfers"
 	BackOfficeService_ListReconciliationExceptions_FullMethodName = "/borderless.backoffice.v1.BackOfficeService/ListReconciliationExceptions"
 	BackOfficeService_RunSafeguardingCheck_FullMethodName         = "/borderless.backoffice.v1.BackOfficeService/RunSafeguardingCheck"
 	BackOfficeService_AddCustomerNote_FullMethodName              = "/borderless.backoffice.v1.BackOfficeService/AddCustomerNote"
@@ -73,6 +74,9 @@ type BackOfficeServiceClient interface {
 	GetTransfer(ctx context.Context, in *GetTransferRequest, opts ...grpc.CallOption) (*GetTransferResponse, error)
 	// ListOpenHolds returns the compliance review queue.
 	ListOpenHolds(ctx context.Context, in *ListOpenHoldsRequest, opts ...grpc.CallOption) (*ListOpenHoldsResponse, error)
+	// ListStuckTransfers returns running transfers that have been in one step
+	// longer than it should take, longest first.
+	ListStuckTransfers(ctx context.Context, in *ListStuckTransfersRequest, opts ...grpc.CallOption) (*ListStuckTransfersResponse, error)
 	// ListReconciliationExceptions returns unresolved reconciliation
 	// breaks.
 	ListReconciliationExceptions(ctx context.Context, in *ListReconciliationExceptionsRequest, opts ...grpc.CallOption) (*ListReconciliationExceptionsResponse, error)
@@ -158,6 +162,16 @@ func (c *backOfficeServiceClient) ListOpenHolds(ctx context.Context, in *ListOpe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListOpenHoldsResponse)
 	err := c.cc.Invoke(ctx, BackOfficeService_ListOpenHolds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *backOfficeServiceClient) ListStuckTransfers(ctx context.Context, in *ListStuckTransfersRequest, opts ...grpc.CallOption) (*ListStuckTransfersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListStuckTransfersResponse)
+	err := c.cc.Invoke(ctx, BackOfficeService_ListStuckTransfers_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -319,6 +333,9 @@ type BackOfficeServiceServer interface {
 	GetTransfer(context.Context, *GetTransferRequest) (*GetTransferResponse, error)
 	// ListOpenHolds returns the compliance review queue.
 	ListOpenHolds(context.Context, *ListOpenHoldsRequest) (*ListOpenHoldsResponse, error)
+	// ListStuckTransfers returns running transfers that have been in one step
+	// longer than it should take, longest first.
+	ListStuckTransfers(context.Context, *ListStuckTransfersRequest) (*ListStuckTransfersResponse, error)
 	// ListReconciliationExceptions returns unresolved reconciliation
 	// breaks.
 	ListReconciliationExceptions(context.Context, *ListReconciliationExceptionsRequest) (*ListReconciliationExceptionsResponse, error)
@@ -374,6 +391,9 @@ func (UnimplementedBackOfficeServiceServer) GetTransfer(context.Context, *GetTra
 }
 func (UnimplementedBackOfficeServiceServer) ListOpenHolds(context.Context, *ListOpenHoldsRequest) (*ListOpenHoldsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOpenHolds not implemented")
+}
+func (UnimplementedBackOfficeServiceServer) ListStuckTransfers(context.Context, *ListStuckTransfersRequest) (*ListStuckTransfersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListStuckTransfers not implemented")
 }
 func (UnimplementedBackOfficeServiceServer) ListReconciliationExceptions(context.Context, *ListReconciliationExceptionsRequest) (*ListReconciliationExceptionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListReconciliationExceptions not implemented")
@@ -518,6 +538,24 @@ func _BackOfficeService_ListOpenHolds_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(BackOfficeServiceServer).ListOpenHolds(ctx, req.(*ListOpenHoldsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BackOfficeService_ListStuckTransfers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListStuckTransfersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BackOfficeServiceServer).ListStuckTransfers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BackOfficeService_ListStuckTransfers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BackOfficeServiceServer).ListStuckTransfers(ctx, req.(*ListStuckTransfersRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -764,6 +802,10 @@ var BackOfficeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOpenHolds",
 			Handler:    _BackOfficeService_ListOpenHolds_Handler,
+		},
+		{
+			MethodName: "ListStuckTransfers",
+			Handler:    _BackOfficeService_ListStuckTransfers_Handler,
 		},
 		{
 			MethodName: "ListReconciliationExceptions",

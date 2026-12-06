@@ -196,6 +196,10 @@ type fakeTransfers struct {
 	refunds   []string // user:transfer
 }
 
+func (f *fakeTransfers) ListStuckTransfers(context.Context, *transfersv1.ListStuckTransfersRequest, ...grpc.CallOption) (*transfersv1.ListStuckTransfersResponse, error) {
+	return &transfersv1.ListStuckTransfersResponse{Transfers: []*transfersv1.StuckTransfer{{TransferId: "t1", UserId: "u1", Status: transfersv1.Status_STATUS_PAYOUT_PENDING, StuckForSeconds: 3600, LimitSeconds: 900}}}, nil
+}
+
 func (f *fakeTransfers) GetTransfer(ctx context.Context, in *transfersv1.GetTransferRequest, _ ...grpc.CallOption) (*transfersv1.GetTransferResponse, error) {
 	if userOf(ctx) != "u1" || in.GetTransferId() != "t1" {
 		return nil, status.Error(codes.NotFound, "transfer not found")

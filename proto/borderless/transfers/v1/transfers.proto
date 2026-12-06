@@ -51,6 +51,11 @@ service TransfersService {
   // already collected funds from the sender but not yet completed
   // payout.
   rpc RequestRefund(RequestRefundRequest) returns (RequestRefundResponse);
+
+  // ListStuckTransfers returns the running transfers that have been in one
+  // saga step longer than it should take, longest first. Operator tooling
+  // only (the back office); never exposed to the apps.
+  rpc ListStuckTransfers(ListStuckTransfersRequest) returns (ListStuckTransfersResponse);
 }
 
 // Status mirrors the transfer saga's steps one-to-one — see
@@ -156,4 +161,19 @@ message RequestRefundRequest {
 
 message RequestRefundResponse {
   Transfer transfer = 1;
+}
+
+message ListStuckTransfersRequest {}
+
+message StuckTransfer {
+  string transfer_id = 1;
+  string user_id = 2;
+  Status status = 3;
+  // Seconds in the current step, and the most that step should take.
+  int64 stuck_for_seconds = 4;
+  int64 limit_seconds = 5;
+}
+
+message ListStuckTransfersResponse {
+  repeated StuckTransfer transfers = 1;
 }
