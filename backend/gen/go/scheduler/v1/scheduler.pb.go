@@ -436,27 +436,27 @@ func (x *ListPlansResponse) GetPlans() []*Plan {
 	return nil
 }
 
-type PlanIdRequest struct {
+type PausePlanRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PlanId        string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PlanIdRequest) Reset() {
-	*x = PlanIdRequest{}
+func (x *PausePlanRequest) Reset() {
+	*x = PausePlanRequest{}
 	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PlanIdRequest) String() string {
+func (x *PausePlanRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PlanIdRequest) ProtoMessage() {}
+func (*PausePlanRequest) ProtoMessage() {}
 
-func (x *PlanIdRequest) ProtoReflect() protoreflect.Message {
+func (x *PausePlanRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -468,39 +468,39 @@ func (x *PlanIdRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PlanIdRequest.ProtoReflect.Descriptor instead.
-func (*PlanIdRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use PausePlanRequest.ProtoReflect.Descriptor instead.
+func (*PausePlanRequest) Descriptor() ([]byte, []int) {
 	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *PlanIdRequest) GetPlanId() string {
+func (x *PausePlanRequest) GetPlanId() string {
 	if x != nil {
 		return x.PlanId
 	}
 	return ""
 }
 
-type PlanResponse struct {
+type PausePlanResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PlanResponse) Reset() {
-	*x = PlanResponse{}
+func (x *PausePlanResponse) Reset() {
+	*x = PausePlanResponse{}
 	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PlanResponse) String() string {
+func (x *PausePlanResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PlanResponse) ProtoMessage() {}
+func (*PausePlanResponse) ProtoMessage() {}
 
-func (x *PlanResponse) ProtoReflect() protoreflect.Message {
+func (x *PausePlanResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -512,12 +512,188 @@ func (x *PlanResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PlanResponse.ProtoReflect.Descriptor instead.
-func (*PlanResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use PausePlanResponse.ProtoReflect.Descriptor instead.
+func (*PausePlanResponse) Descriptor() ([]byte, []int) {
 	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *PlanResponse) GetPlan() *Plan {
+func (x *PausePlanResponse) GetPlan() *Plan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
+type ResumePlanRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlanId        string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumePlanRequest) Reset() {
+	*x = ResumePlanRequest{}
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumePlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumePlanRequest) ProtoMessage() {}
+
+func (x *ResumePlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumePlanRequest.ProtoReflect.Descriptor instead.
+func (*ResumePlanRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ResumePlanRequest) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+type ResumePlanResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumePlanResponse) Reset() {
+	*x = ResumePlanResponse{}
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumePlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumePlanResponse) ProtoMessage() {}
+
+func (x *ResumePlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumePlanResponse.ProtoReflect.Descriptor instead.
+func (*ResumePlanResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ResumePlanResponse) GetPlan() *Plan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
+type CancelPlanRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlanId        string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPlanRequest) Reset() {
+	*x = CancelPlanRequest{}
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPlanRequest) ProtoMessage() {}
+
+func (x *CancelPlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPlanRequest.ProtoReflect.Descriptor instead.
+func (*CancelPlanRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CancelPlanRequest) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+type CancelPlanResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPlanResponse) Reset() {
+	*x = CancelPlanResponse{}
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPlanResponse) ProtoMessage() {}
+
+func (x *CancelPlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPlanResponse.ProtoReflect.Descriptor instead.
+func (*CancelPlanResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CancelPlanResponse) GetPlan() *Plan {
 	if x != nil {
 		return x.Plan
 	}
@@ -536,7 +712,7 @@ type RateAlert struct {
 
 func (x *RateAlert) Reset() {
 	*x = RateAlert{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[7]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -548,7 +724,7 @@ func (x *RateAlert) String() string {
 func (*RateAlert) ProtoMessage() {}
 
 func (x *RateAlert) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[7]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -561,7 +737,7 @@ func (x *RateAlert) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RateAlert.ProtoReflect.Descriptor instead.
 func (*RateAlert) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{7}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RateAlert) GetAlertId() string {
@@ -602,7 +778,7 @@ type CreateRateAlertRequest struct {
 
 func (x *CreateRateAlertRequest) Reset() {
 	*x = CreateRateAlertRequest{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[8]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +790,7 @@ func (x *CreateRateAlertRequest) String() string {
 func (*CreateRateAlertRequest) ProtoMessage() {}
 
 func (x *CreateRateAlertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[8]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +803,7 @@ func (x *CreateRateAlertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRateAlertRequest.ProtoReflect.Descriptor instead.
 func (*CreateRateAlertRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{8}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateRateAlertRequest) GetTargetRate() float64 {
@@ -653,7 +829,7 @@ type CreateRateAlertResponse struct {
 
 func (x *CreateRateAlertResponse) Reset() {
 	*x = CreateRateAlertResponse{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[9]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -665,7 +841,7 @@ func (x *CreateRateAlertResponse) String() string {
 func (*CreateRateAlertResponse) ProtoMessage() {}
 
 func (x *CreateRateAlertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[9]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -678,7 +854,7 @@ func (x *CreateRateAlertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRateAlertResponse.ProtoReflect.Descriptor instead.
 func (*CreateRateAlertResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{9}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateRateAlertResponse) GetAlert() *RateAlert {
@@ -696,7 +872,7 @@ type ListRateAlertsRequest struct {
 
 func (x *ListRateAlertsRequest) Reset() {
 	*x = ListRateAlertsRequest{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[10]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -708,7 +884,7 @@ func (x *ListRateAlertsRequest) String() string {
 func (*ListRateAlertsRequest) ProtoMessage() {}
 
 func (x *ListRateAlertsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[10]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -721,7 +897,7 @@ func (x *ListRateAlertsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRateAlertsRequest.ProtoReflect.Descriptor instead.
 func (*ListRateAlertsRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{10}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{14}
 }
 
 type ListRateAlertsResponse struct {
@@ -733,7 +909,7 @@ type ListRateAlertsResponse struct {
 
 func (x *ListRateAlertsResponse) Reset() {
 	*x = ListRateAlertsResponse{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[11]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -745,7 +921,7 @@ func (x *ListRateAlertsResponse) String() string {
 func (*ListRateAlertsResponse) ProtoMessage() {}
 
 func (x *ListRateAlertsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[11]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -758,7 +934,7 @@ func (x *ListRateAlertsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRateAlertsResponse.ProtoReflect.Descriptor instead.
 func (*ListRateAlertsResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{11}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListRateAlertsResponse) GetAlerts() []*RateAlert {
@@ -777,7 +953,7 @@ type DeleteRateAlertRequest struct {
 
 func (x *DeleteRateAlertRequest) Reset() {
 	*x = DeleteRateAlertRequest{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[12]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -789,7 +965,7 @@ func (x *DeleteRateAlertRequest) String() string {
 func (*DeleteRateAlertRequest) ProtoMessage() {}
 
 func (x *DeleteRateAlertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[12]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -802,7 +978,7 @@ func (x *DeleteRateAlertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRateAlertRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRateAlertRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{12}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteRateAlertRequest) GetAlertId() string {
@@ -820,7 +996,7 @@ type DeleteRateAlertResponse struct {
 
 func (x *DeleteRateAlertResponse) Reset() {
 	*x = DeleteRateAlertResponse{}
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[13]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -832,7 +1008,7 @@ func (x *DeleteRateAlertResponse) String() string {
 func (*DeleteRateAlertResponse) ProtoMessage() {}
 
 func (x *DeleteRateAlertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[13]
+	mi := &file_borderless_scheduler_v1_scheduler_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -845,7 +1021,7 @@ func (x *DeleteRateAlertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRateAlertResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRateAlertResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{13}
+	return file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP(), []int{17}
 }
 
 var File_borderless_scheduler_v1_scheduler_proto protoreflect.FileDescriptor
@@ -875,10 +1051,18 @@ const file_borderless_scheduler_v1_scheduler_proto_rawDesc = "" +
 	"\x04plan\x18\x01 \x01(\v2\x1d.borderless.scheduler.v1.PlanR\x04plan\"\x12\n" +
 	"\x10ListPlansRequest\"H\n" +
 	"\x11ListPlansResponse\x123\n" +
-	"\x05plans\x18\x01 \x03(\v2\x1d.borderless.scheduler.v1.PlanR\x05plans\"(\n" +
-	"\rPlanIdRequest\x12\x17\n" +
-	"\aplan_id\x18\x01 \x01(\tR\x06planId\"A\n" +
-	"\fPlanResponse\x121\n" +
+	"\x05plans\x18\x01 \x03(\v2\x1d.borderless.scheduler.v1.PlanR\x05plans\"+\n" +
+	"\x10PausePlanRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\"F\n" +
+	"\x11PausePlanResponse\x121\n" +
+	"\x04plan\x18\x01 \x01(\v2\x1d.borderless.scheduler.v1.PlanR\x04plan\",\n" +
+	"\x11ResumePlanRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\"G\n" +
+	"\x12ResumePlanResponse\x121\n" +
+	"\x04plan\x18\x01 \x01(\v2\x1d.borderless.scheduler.v1.PlanR\x04plan\",\n" +
+	"\x11CancelPlanRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\"G\n" +
+	"\x12CancelPlanResponse\x121\n" +
 	"\x04plan\x18\x01 \x01(\v2\x1d.borderless.scheduler.v1.PlanR\x04plan\"\x89\x01\n" +
 	"\tRateAlert\x12\x19\n" +
 	"\balert_id\x18\x01 \x01(\tR\aalertId\x12\x1f\n" +
@@ -908,16 +1092,16 @@ const file_borderless_scheduler_v1_scheduler_proto_rawDesc = "" +
 	"\x17PLAN_STATUS_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12PLAN_STATUS_ACTIVE\x10\x01\x12\x16\n" +
 	"\x12PLAN_STATUS_PAUSED\x10\x02\x12\x19\n" +
-	"\x15PLAN_STATUS_CANCELLED\x10\x032\xd2\x06\n" +
+	"\x15PLAN_STATUS_CANCELLED\x10\x032\xee\x06\n" +
 	"\x10SchedulerService\x12e\n" +
 	"\n" +
 	"CreatePlan\x12*.borderless.scheduler.v1.CreatePlanRequest\x1a+.borderless.scheduler.v1.CreatePlanResponse\x12b\n" +
-	"\tListPlans\x12).borderless.scheduler.v1.ListPlansRequest\x1a*.borderless.scheduler.v1.ListPlansResponse\x12Z\n" +
-	"\tPausePlan\x12&.borderless.scheduler.v1.PlanIdRequest\x1a%.borderless.scheduler.v1.PlanResponse\x12[\n" +
+	"\tListPlans\x12).borderless.scheduler.v1.ListPlansRequest\x1a*.borderless.scheduler.v1.ListPlansResponse\x12b\n" +
+	"\tPausePlan\x12).borderless.scheduler.v1.PausePlanRequest\x1a*.borderless.scheduler.v1.PausePlanResponse\x12e\n" +
 	"\n" +
-	"ResumePlan\x12&.borderless.scheduler.v1.PlanIdRequest\x1a%.borderless.scheduler.v1.PlanResponse\x12[\n" +
+	"ResumePlan\x12*.borderless.scheduler.v1.ResumePlanRequest\x1a+.borderless.scheduler.v1.ResumePlanResponse\x12e\n" +
 	"\n" +
-	"CancelPlan\x12&.borderless.scheduler.v1.PlanIdRequest\x1a%.borderless.scheduler.v1.PlanResponse\x12t\n" +
+	"CancelPlan\x12*.borderless.scheduler.v1.CancelPlanRequest\x1a+.borderless.scheduler.v1.CancelPlanResponse\x12t\n" +
 	"\x0fCreateRateAlert\x12/.borderless.scheduler.v1.CreateRateAlertRequest\x1a0.borderless.scheduler.v1.CreateRateAlertResponse\x12q\n" +
 	"\x0eListRateAlerts\x12..borderless.scheduler.v1.ListRateAlertsRequest\x1a/.borderless.scheduler.v1.ListRateAlertsResponse\x12t\n" +
 	"\x0fDeleteRateAlert\x12/.borderless.scheduler.v1.DeleteRateAlertRequest\x1a0.borderless.scheduler.v1.DeleteRateAlertResponseB\xea\x01\n" +
@@ -936,7 +1120,7 @@ func file_borderless_scheduler_v1_scheduler_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_scheduler_v1_scheduler_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_borderless_scheduler_v1_scheduler_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_borderless_scheduler_v1_scheduler_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_borderless_scheduler_v1_scheduler_proto_goTypes = []any{
 	(Frequency)(0),                  // 0: borderless.scheduler.v1.Frequency
 	(PlanStatus)(0),                 // 1: borderless.scheduler.v1.PlanStatus
@@ -945,49 +1129,55 @@ var file_borderless_scheduler_v1_scheduler_proto_goTypes = []any{
 	(*CreatePlanResponse)(nil),      // 4: borderless.scheduler.v1.CreatePlanResponse
 	(*ListPlansRequest)(nil),        // 5: borderless.scheduler.v1.ListPlansRequest
 	(*ListPlansResponse)(nil),       // 6: borderless.scheduler.v1.ListPlansResponse
-	(*PlanIdRequest)(nil),           // 7: borderless.scheduler.v1.PlanIdRequest
-	(*PlanResponse)(nil),            // 8: borderless.scheduler.v1.PlanResponse
-	(*RateAlert)(nil),               // 9: borderless.scheduler.v1.RateAlert
-	(*CreateRateAlertRequest)(nil),  // 10: borderless.scheduler.v1.CreateRateAlertRequest
-	(*CreateRateAlertResponse)(nil), // 11: borderless.scheduler.v1.CreateRateAlertResponse
-	(*ListRateAlertsRequest)(nil),   // 12: borderless.scheduler.v1.ListRateAlertsRequest
-	(*ListRateAlertsResponse)(nil),  // 13: borderless.scheduler.v1.ListRateAlertsResponse
-	(*DeleteRateAlertRequest)(nil),  // 14: borderless.scheduler.v1.DeleteRateAlertRequest
-	(*DeleteRateAlertResponse)(nil), // 15: borderless.scheduler.v1.DeleteRateAlertResponse
-	(*v1.Money)(nil),                // 16: borderless.common.v1.Money
+	(*PausePlanRequest)(nil),        // 7: borderless.scheduler.v1.PausePlanRequest
+	(*PausePlanResponse)(nil),       // 8: borderless.scheduler.v1.PausePlanResponse
+	(*ResumePlanRequest)(nil),       // 9: borderless.scheduler.v1.ResumePlanRequest
+	(*ResumePlanResponse)(nil),      // 10: borderless.scheduler.v1.ResumePlanResponse
+	(*CancelPlanRequest)(nil),       // 11: borderless.scheduler.v1.CancelPlanRequest
+	(*CancelPlanResponse)(nil),      // 12: borderless.scheduler.v1.CancelPlanResponse
+	(*RateAlert)(nil),               // 13: borderless.scheduler.v1.RateAlert
+	(*CreateRateAlertRequest)(nil),  // 14: borderless.scheduler.v1.CreateRateAlertRequest
+	(*CreateRateAlertResponse)(nil), // 15: borderless.scheduler.v1.CreateRateAlertResponse
+	(*ListRateAlertsRequest)(nil),   // 16: borderless.scheduler.v1.ListRateAlertsRequest
+	(*ListRateAlertsResponse)(nil),  // 17: borderless.scheduler.v1.ListRateAlertsResponse
+	(*DeleteRateAlertRequest)(nil),  // 18: borderless.scheduler.v1.DeleteRateAlertRequest
+	(*DeleteRateAlertResponse)(nil), // 19: borderless.scheduler.v1.DeleteRateAlertResponse
+	(*v1.Money)(nil),                // 20: borderless.common.v1.Money
 }
 var file_borderless_scheduler_v1_scheduler_proto_depIdxs = []int32{
-	16, // 0: borderless.scheduler.v1.Plan.send_amount:type_name -> borderless.common.v1.Money
+	20, // 0: borderless.scheduler.v1.Plan.send_amount:type_name -> borderless.common.v1.Money
 	0,  // 1: borderless.scheduler.v1.Plan.frequency:type_name -> borderless.scheduler.v1.Frequency
 	1,  // 2: borderless.scheduler.v1.Plan.status:type_name -> borderless.scheduler.v1.PlanStatus
-	16, // 3: borderless.scheduler.v1.CreatePlanRequest.send_amount:type_name -> borderless.common.v1.Money
+	20, // 3: borderless.scheduler.v1.CreatePlanRequest.send_amount:type_name -> borderless.common.v1.Money
 	0,  // 4: borderless.scheduler.v1.CreatePlanRequest.frequency:type_name -> borderless.scheduler.v1.Frequency
 	2,  // 5: borderless.scheduler.v1.CreatePlanResponse.plan:type_name -> borderless.scheduler.v1.Plan
 	2,  // 6: borderless.scheduler.v1.ListPlansResponse.plans:type_name -> borderless.scheduler.v1.Plan
-	2,  // 7: borderless.scheduler.v1.PlanResponse.plan:type_name -> borderless.scheduler.v1.Plan
-	9,  // 8: borderless.scheduler.v1.CreateRateAlertResponse.alert:type_name -> borderless.scheduler.v1.RateAlert
-	9,  // 9: borderless.scheduler.v1.ListRateAlertsResponse.alerts:type_name -> borderless.scheduler.v1.RateAlert
-	3,  // 10: borderless.scheduler.v1.SchedulerService.CreatePlan:input_type -> borderless.scheduler.v1.CreatePlanRequest
-	5,  // 11: borderless.scheduler.v1.SchedulerService.ListPlans:input_type -> borderless.scheduler.v1.ListPlansRequest
-	7,  // 12: borderless.scheduler.v1.SchedulerService.PausePlan:input_type -> borderless.scheduler.v1.PlanIdRequest
-	7,  // 13: borderless.scheduler.v1.SchedulerService.ResumePlan:input_type -> borderless.scheduler.v1.PlanIdRequest
-	7,  // 14: borderless.scheduler.v1.SchedulerService.CancelPlan:input_type -> borderless.scheduler.v1.PlanIdRequest
-	10, // 15: borderless.scheduler.v1.SchedulerService.CreateRateAlert:input_type -> borderless.scheduler.v1.CreateRateAlertRequest
-	12, // 16: borderless.scheduler.v1.SchedulerService.ListRateAlerts:input_type -> borderless.scheduler.v1.ListRateAlertsRequest
-	14, // 17: borderless.scheduler.v1.SchedulerService.DeleteRateAlert:input_type -> borderless.scheduler.v1.DeleteRateAlertRequest
-	4,  // 18: borderless.scheduler.v1.SchedulerService.CreatePlan:output_type -> borderless.scheduler.v1.CreatePlanResponse
-	6,  // 19: borderless.scheduler.v1.SchedulerService.ListPlans:output_type -> borderless.scheduler.v1.ListPlansResponse
-	8,  // 20: borderless.scheduler.v1.SchedulerService.PausePlan:output_type -> borderless.scheduler.v1.PlanResponse
-	8,  // 21: borderless.scheduler.v1.SchedulerService.ResumePlan:output_type -> borderless.scheduler.v1.PlanResponse
-	8,  // 22: borderless.scheduler.v1.SchedulerService.CancelPlan:output_type -> borderless.scheduler.v1.PlanResponse
-	11, // 23: borderless.scheduler.v1.SchedulerService.CreateRateAlert:output_type -> borderless.scheduler.v1.CreateRateAlertResponse
-	13, // 24: borderless.scheduler.v1.SchedulerService.ListRateAlerts:output_type -> borderless.scheduler.v1.ListRateAlertsResponse
-	15, // 25: borderless.scheduler.v1.SchedulerService.DeleteRateAlert:output_type -> borderless.scheduler.v1.DeleteRateAlertResponse
-	18, // [18:26] is the sub-list for method output_type
-	10, // [10:18] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	2,  // 7: borderless.scheduler.v1.PausePlanResponse.plan:type_name -> borderless.scheduler.v1.Plan
+	2,  // 8: borderless.scheduler.v1.ResumePlanResponse.plan:type_name -> borderless.scheduler.v1.Plan
+	2,  // 9: borderless.scheduler.v1.CancelPlanResponse.plan:type_name -> borderless.scheduler.v1.Plan
+	13, // 10: borderless.scheduler.v1.CreateRateAlertResponse.alert:type_name -> borderless.scheduler.v1.RateAlert
+	13, // 11: borderless.scheduler.v1.ListRateAlertsResponse.alerts:type_name -> borderless.scheduler.v1.RateAlert
+	3,  // 12: borderless.scheduler.v1.SchedulerService.CreatePlan:input_type -> borderless.scheduler.v1.CreatePlanRequest
+	5,  // 13: borderless.scheduler.v1.SchedulerService.ListPlans:input_type -> borderless.scheduler.v1.ListPlansRequest
+	7,  // 14: borderless.scheduler.v1.SchedulerService.PausePlan:input_type -> borderless.scheduler.v1.PausePlanRequest
+	9,  // 15: borderless.scheduler.v1.SchedulerService.ResumePlan:input_type -> borderless.scheduler.v1.ResumePlanRequest
+	11, // 16: borderless.scheduler.v1.SchedulerService.CancelPlan:input_type -> borderless.scheduler.v1.CancelPlanRequest
+	14, // 17: borderless.scheduler.v1.SchedulerService.CreateRateAlert:input_type -> borderless.scheduler.v1.CreateRateAlertRequest
+	16, // 18: borderless.scheduler.v1.SchedulerService.ListRateAlerts:input_type -> borderless.scheduler.v1.ListRateAlertsRequest
+	18, // 19: borderless.scheduler.v1.SchedulerService.DeleteRateAlert:input_type -> borderless.scheduler.v1.DeleteRateAlertRequest
+	4,  // 20: borderless.scheduler.v1.SchedulerService.CreatePlan:output_type -> borderless.scheduler.v1.CreatePlanResponse
+	6,  // 21: borderless.scheduler.v1.SchedulerService.ListPlans:output_type -> borderless.scheduler.v1.ListPlansResponse
+	8,  // 22: borderless.scheduler.v1.SchedulerService.PausePlan:output_type -> borderless.scheduler.v1.PausePlanResponse
+	10, // 23: borderless.scheduler.v1.SchedulerService.ResumePlan:output_type -> borderless.scheduler.v1.ResumePlanResponse
+	12, // 24: borderless.scheduler.v1.SchedulerService.CancelPlan:output_type -> borderless.scheduler.v1.CancelPlanResponse
+	15, // 25: borderless.scheduler.v1.SchedulerService.CreateRateAlert:output_type -> borderless.scheduler.v1.CreateRateAlertResponse
+	17, // 26: borderless.scheduler.v1.SchedulerService.ListRateAlerts:output_type -> borderless.scheduler.v1.ListRateAlertsResponse
+	19, // 27: borderless.scheduler.v1.SchedulerService.DeleteRateAlert:output_type -> borderless.scheduler.v1.DeleteRateAlertResponse
+	20, // [20:28] is the sub-list for method output_type
+	12, // [12:20] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_borderless_scheduler_v1_scheduler_proto_init() }
@@ -1001,7 +1191,7 @@ func file_borderless_scheduler_v1_scheduler_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_scheduler_v1_scheduler_proto_rawDesc), len(file_borderless_scheduler_v1_scheduler_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   14,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

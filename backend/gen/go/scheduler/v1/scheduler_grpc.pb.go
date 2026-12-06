@@ -44,9 +44,9 @@ type SchedulerServiceClient interface {
 	ListPlans(ctx context.Context, in *ListPlansRequest, opts ...grpc.CallOption) (*ListPlansResponse, error)
 	// PausePlan stops future occurrences; ResumePlan restarts them from the
 	// next period (missed periods are not back-filled).
-	PausePlan(ctx context.Context, in *PlanIdRequest, opts ...grpc.CallOption) (*PlanResponse, error)
-	ResumePlan(ctx context.Context, in *PlanIdRequest, opts ...grpc.CallOption) (*PlanResponse, error)
-	CancelPlan(ctx context.Context, in *PlanIdRequest, opts ...grpc.CallOption) (*PlanResponse, error)
+	PausePlan(ctx context.Context, in *PausePlanRequest, opts ...grpc.CallOption) (*PausePlanResponse, error)
+	ResumePlan(ctx context.Context, in *ResumePlanRequest, opts ...grpc.CallOption) (*ResumePlanResponse, error)
+	CancelPlan(ctx context.Context, in *CancelPlanRequest, opts ...grpc.CallOption) (*CancelPlanResponse, error)
 	// CreateRateAlert pushes a notification once, when the EUR->ETB rate
 	// crosses the target.
 	CreateRateAlert(ctx context.Context, in *CreateRateAlertRequest, opts ...grpc.CallOption) (*CreateRateAlertResponse, error)
@@ -82,9 +82,9 @@ func (c *schedulerServiceClient) ListPlans(ctx context.Context, in *ListPlansReq
 	return out, nil
 }
 
-func (c *schedulerServiceClient) PausePlan(ctx context.Context, in *PlanIdRequest, opts ...grpc.CallOption) (*PlanResponse, error) {
+func (c *schedulerServiceClient) PausePlan(ctx context.Context, in *PausePlanRequest, opts ...grpc.CallOption) (*PausePlanResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PlanResponse)
+	out := new(PausePlanResponse)
 	err := c.cc.Invoke(ctx, SchedulerService_PausePlan_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -92,9 +92,9 @@ func (c *schedulerServiceClient) PausePlan(ctx context.Context, in *PlanIdReques
 	return out, nil
 }
 
-func (c *schedulerServiceClient) ResumePlan(ctx context.Context, in *PlanIdRequest, opts ...grpc.CallOption) (*PlanResponse, error) {
+func (c *schedulerServiceClient) ResumePlan(ctx context.Context, in *ResumePlanRequest, opts ...grpc.CallOption) (*ResumePlanResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PlanResponse)
+	out := new(ResumePlanResponse)
 	err := c.cc.Invoke(ctx, SchedulerService_ResumePlan_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -102,9 +102,9 @@ func (c *schedulerServiceClient) ResumePlan(ctx context.Context, in *PlanIdReque
 	return out, nil
 }
 
-func (c *schedulerServiceClient) CancelPlan(ctx context.Context, in *PlanIdRequest, opts ...grpc.CallOption) (*PlanResponse, error) {
+func (c *schedulerServiceClient) CancelPlan(ctx context.Context, in *CancelPlanRequest, opts ...grpc.CallOption) (*CancelPlanResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PlanResponse)
+	out := new(CancelPlanResponse)
 	err := c.cc.Invoke(ctx, SchedulerService_CancelPlan_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -157,9 +157,9 @@ type SchedulerServiceServer interface {
 	ListPlans(context.Context, *ListPlansRequest) (*ListPlansResponse, error)
 	// PausePlan stops future occurrences; ResumePlan restarts them from the
 	// next period (missed periods are not back-filled).
-	PausePlan(context.Context, *PlanIdRequest) (*PlanResponse, error)
-	ResumePlan(context.Context, *PlanIdRequest) (*PlanResponse, error)
-	CancelPlan(context.Context, *PlanIdRequest) (*PlanResponse, error)
+	PausePlan(context.Context, *PausePlanRequest) (*PausePlanResponse, error)
+	ResumePlan(context.Context, *ResumePlanRequest) (*ResumePlanResponse, error)
+	CancelPlan(context.Context, *CancelPlanRequest) (*CancelPlanResponse, error)
 	// CreateRateAlert pushes a notification once, when the EUR->ETB rate
 	// crosses the target.
 	CreateRateAlert(context.Context, *CreateRateAlertRequest) (*CreateRateAlertResponse, error)
@@ -181,13 +181,13 @@ func (UnimplementedSchedulerServiceServer) CreatePlan(context.Context, *CreatePl
 func (UnimplementedSchedulerServiceServer) ListPlans(context.Context, *ListPlansRequest) (*ListPlansResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPlans not implemented")
 }
-func (UnimplementedSchedulerServiceServer) PausePlan(context.Context, *PlanIdRequest) (*PlanResponse, error) {
+func (UnimplementedSchedulerServiceServer) PausePlan(context.Context, *PausePlanRequest) (*PausePlanResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PausePlan not implemented")
 }
-func (UnimplementedSchedulerServiceServer) ResumePlan(context.Context, *PlanIdRequest) (*PlanResponse, error) {
+func (UnimplementedSchedulerServiceServer) ResumePlan(context.Context, *ResumePlanRequest) (*ResumePlanResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResumePlan not implemented")
 }
-func (UnimplementedSchedulerServiceServer) CancelPlan(context.Context, *PlanIdRequest) (*PlanResponse, error) {
+func (UnimplementedSchedulerServiceServer) CancelPlan(context.Context, *CancelPlanRequest) (*CancelPlanResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelPlan not implemented")
 }
 func (UnimplementedSchedulerServiceServer) CreateRateAlert(context.Context, *CreateRateAlertRequest) (*CreateRateAlertResponse, error) {
@@ -257,7 +257,7 @@ func _SchedulerService_ListPlans_Handler(srv interface{}, ctx context.Context, d
 }
 
 func _SchedulerService_PausePlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PlanIdRequest)
+	in := new(PausePlanRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -269,13 +269,13 @@ func _SchedulerService_PausePlan_Handler(srv interface{}, ctx context.Context, d
 		FullMethod: SchedulerService_PausePlan_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SchedulerServiceServer).PausePlan(ctx, req.(*PlanIdRequest))
+		return srv.(SchedulerServiceServer).PausePlan(ctx, req.(*PausePlanRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
 func _SchedulerService_ResumePlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PlanIdRequest)
+	in := new(ResumePlanRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -287,13 +287,13 @@ func _SchedulerService_ResumePlan_Handler(srv interface{}, ctx context.Context, 
 		FullMethod: SchedulerService_ResumePlan_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SchedulerServiceServer).ResumePlan(ctx, req.(*PlanIdRequest))
+		return srv.(SchedulerServiceServer).ResumePlan(ctx, req.(*ResumePlanRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
 func _SchedulerService_CancelPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PlanIdRequest)
+	in := new(CancelPlanRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -305,7 +305,7 @@ func _SchedulerService_CancelPlan_Handler(srv interface{}, ctx context.Context, 
 		FullMethod: SchedulerService_CancelPlan_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SchedulerServiceServer).CancelPlan(ctx, req.(*PlanIdRequest))
+		return srv.(SchedulerServiceServer).CancelPlan(ctx, req.(*CancelPlanRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }

@@ -17,9 +17,9 @@ service SchedulerService {
   rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
   // PausePlan stops future occurrences; ResumePlan restarts them from the
   // next period (missed periods are not back-filled).
-  rpc PausePlan(PlanIdRequest) returns (PlanResponse);
-  rpc ResumePlan(PlanIdRequest) returns (PlanResponse);
-  rpc CancelPlan(PlanIdRequest) returns (PlanResponse);
+  rpc PausePlan(PausePlanRequest) returns (PausePlanResponse);
+  rpc ResumePlan(ResumePlanRequest) returns (ResumePlanResponse);
+  rpc CancelPlan(CancelPlanRequest) returns (CancelPlanResponse);
 
   // CreateRateAlert pushes a notification once, when the EUR->ETB rate
   // crosses the target.
@@ -66,8 +66,12 @@ message CreatePlanRequest {
 message CreatePlanResponse { Plan plan = 1; }
 message ListPlansRequest {}
 message ListPlansResponse { repeated Plan plans = 1; }
-message PlanIdRequest { string plan_id = 1; }
-message PlanResponse { Plan plan = 1; }
+message PausePlanRequest { string plan_id = 1; }
+message PausePlanResponse { Plan plan = 1; }
+message ResumePlanRequest { string plan_id = 1; }
+message ResumePlanResponse { Plan plan = 1; }
+message CancelPlanRequest { string plan_id = 1; }
+message CancelPlanResponse { Plan plan = 1; }
 
 message RateAlert {
   string alert_id = 1;

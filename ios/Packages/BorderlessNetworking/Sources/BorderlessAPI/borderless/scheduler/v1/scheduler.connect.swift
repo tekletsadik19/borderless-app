@@ -26,13 +26,13 @@ public protocol Borderless_Scheduler_V1_SchedulerServiceClientInterface: Sendabl
     /// PausePlan stops future occurrences; ResumePlan restarts them from the
     /// next period (missed periods are not back-filled).
     @available(iOS 13, *)
-    func `pausePlan`(request: Borderless_Scheduler_V1_PlanIdRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Scheduler_V1_PlanResponse>
+    func `pausePlan`(request: Borderless_Scheduler_V1_PausePlanRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Scheduler_V1_PausePlanResponse>
 
     @available(iOS 13, *)
-    func `resumePlan`(request: Borderless_Scheduler_V1_PlanIdRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Scheduler_V1_PlanResponse>
+    func `resumePlan`(request: Borderless_Scheduler_V1_ResumePlanRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Scheduler_V1_ResumePlanResponse>
 
     @available(iOS 13, *)
-    func `cancelPlan`(request: Borderless_Scheduler_V1_PlanIdRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Scheduler_V1_PlanResponse>
+    func `cancelPlan`(request: Borderless_Scheduler_V1_CancelPlanRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Scheduler_V1_CancelPlanResponse>
 
     /// CreateRateAlert pushes a notification once, when the EUR->ETB rate
     /// crosses the target.
@@ -65,17 +65,17 @@ public final class Borderless_Scheduler_V1_SchedulerServiceClient: Borderless_Sc
     }
 
     @available(iOS 13, *)
-    public func `pausePlan`(request: Borderless_Scheduler_V1_PlanIdRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Scheduler_V1_PlanResponse> {
+    public func `pausePlan`(request: Borderless_Scheduler_V1_PausePlanRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Scheduler_V1_PausePlanResponse> {
         return await self.client.unary(path: "/borderless.scheduler.v1.SchedulerService/PausePlan", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    public func `resumePlan`(request: Borderless_Scheduler_V1_PlanIdRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Scheduler_V1_PlanResponse> {
+    public func `resumePlan`(request: Borderless_Scheduler_V1_ResumePlanRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Scheduler_V1_ResumePlanResponse> {
         return await self.client.unary(path: "/borderless.scheduler.v1.SchedulerService/ResumePlan", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
-    public func `cancelPlan`(request: Borderless_Scheduler_V1_PlanIdRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Scheduler_V1_PlanResponse> {
+    public func `cancelPlan`(request: Borderless_Scheduler_V1_CancelPlanRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Scheduler_V1_CancelPlanResponse> {
         return await self.client.unary(path: "/borderless.scheduler.v1.SchedulerService/CancelPlan", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 

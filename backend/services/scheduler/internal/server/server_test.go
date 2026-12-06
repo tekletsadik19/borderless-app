@@ -87,7 +87,7 @@ func TestCreatePlan_CapPerUser(t *testing.T) {
 
 func TestPlanActions_MadeUpIDIsNotFound(t *testing.T) {
 	s := &Server{Store: &memStore{}, Now: func() time.Time { return now }}
-	if _, err := s.PausePlan(asUser(), &schedulerv1.PlanIdRequest{PlanId: "not-a-uuid"}); code(err) != codes.NotFound {
+	if _, err := s.PausePlan(asUser(), &schedulerv1.PausePlanRequest{PlanId: "not-a-uuid"}); code(err) != codes.NotFound {
 		t.Fatalf("%v", err)
 	}
 	if _, err := s.DeleteRateAlert(asUser(), &schedulerv1.DeleteRateAlertRequest{AlertId: "x"}); code(err) != codes.NotFound {

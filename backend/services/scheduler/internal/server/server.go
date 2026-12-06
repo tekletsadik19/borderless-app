@@ -139,7 +139,7 @@ func (s *Server) ListPlans(ctx context.Context, _ *schedulerv1.ListPlansRequest)
 	return out, nil
 }
 
-func (s *Server) transition(ctx context.Context, id string, to plan.Status) (*schedulerv1.PlanResponse, error) {
+func (s *Server) transition(ctx context.Context, id string, to plan.Status) (*schedulerv1.Plan, error) {
 	u, err := user(ctx)
 	if err != nil {
 		return nil, err
@@ -165,22 +165,34 @@ func (s *Server) transition(ctx context.Context, id string, to plan.Status) (*sc
 	} else if err != nil {
 		return nil, status.Error(codes.Internal, "could not update plan")
 	}
-	return &schedulerv1.PlanResponse{Plan: planToProto(p)}, nil
+	return planToProto(p), nil
 }
 
 // PausePlan implements schedulerv1.SchedulerServiceServer.
-func (s *Server) PausePlan(ctx context.Context, r *schedulerv1.PlanIdRequest) (*schedulerv1.PlanResponse, error) {
-	return s.transition(ctx, r.GetPlanId(), plan.Paused)
+func (s *Server) PausePlan(ctx context.Context, r *schedulerv1.PausePlanRequest) (*schedulerv1.PausePlanResponse, error) {
+	p, err := s.transition(ctx, r.GetPlanId(), plan.Paused)
+	if err != nil {
+		return nil, err
+	}
+	return &schedulerv1.PausePlanResponse{Plan: p}, nil
 }
 
 // ResumePlan implements schedulerv1.SchedulerServiceServer.
-func (s *Server) ResumePlan(ctx context.Context, r *schedulerv1.PlanIdRequest) (*schedulerv1.PlanResponse, error) {
-	return s.transition(ctx, r.GetPlanId(), plan.Active)
+func (s *Server) ResumePlan(ctx context.Context, r *schedulerv1.ResumePlanRequest) (*schedulerv1.ResumePlanResponse, error) {
+	p, err := s.transition(ctx, r.GetPlanId(), plan.Active)
+	if err != nil {
+		return nil, err
+	}
+	return &schedulerv1.ResumePlanResponse{Plan: p}, nil
 }
 
 // CancelPlan implements schedulerv1.SchedulerServiceServer.
-func (s *Server) CancelPlan(ctx context.Context, r *schedulerv1.PlanIdRequest) (*schedulerv1.PlanResponse, error) {
-	return s.transition(ctx, r.GetPlanId(), plan.Cancelled)
+func (s *Server) CancelPlan(ctx context.Context, r *schedulerv1.CancelPlanRequest) (*schedulerv1.CancelPlanResponse, error) {
+	p, err := s.transition(ctx, r.GetPlanId(), plan.Cancelled)
+	if err != nil {
+		return nil, err
+	}
+	return &schedulerv1.CancelPlanResponse{Plan: p}, nil
 }
 
 func alertToProto(a postgres.Alert) *schedulerv1.RateAlert {
