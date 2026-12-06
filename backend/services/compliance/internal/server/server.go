@@ -10,9 +10,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	compliancev1 "github.com/borderless/backend/gen/go/compliance/v1"
+	tfrv1 "github.com/borderless/backend/gen/go/tfr/v1"
+	"github.com/borderless/backend/libs/tfr"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/kyc"
+	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
 // Server implements compliancev1.ComplianceServiceServer.
@@ -22,6 +26,8 @@ type Server struct {
 	Compliance *compliance.Service
 	// Kyc serves RecordKycReview and GetKycStatus.
 	Kyc *kyc.Service
+	// Travel serves GetTravelInformation.
+	Travel *travel.Service
 }
 
 // New returns a Server wrapping the given compliance.Service.
@@ -40,7 +46,7 @@ func (s *Server) CheckTransfer(ctx context.Context, req *compliancev1.CheckTrans
 	result, err := s.Compliance.CheckTransferTo(ctx, req.GetTransferId(), req.GetUserId(), compliance.Money{
 		AmountMinorUnits: req.GetAmount().GetMinorUnits(),
 		Currency:         req.GetAmount().GetCurrencyCode(),
-	}, compliance.Beneficiary{RecipientID: req.GetRecipientId(), Name: req.GetRecipientName()})
+	}, compliance.Beneficiary{RecipientID: req.GetRecipientId(), Name: req.GetRecipientName(), Account: req.GetPayeeAccount()})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "check transfer: %v", err)
 	}
@@ -49,6 +55,7 @@ func (s *Server) CheckTransfer(ctx context.Context, req *compliancev1.CheckTrans
 		Outcome:             toProtoOutcome(result.Outcome),
 		HoldId:              result.HoldID,
 		PlainLanguageReason: result.PlainLanguageReason,
+		RefusalCode:         result.RefusalCode,
 	}
 	if !result.EstimatedClearBy.IsZero() {
 		resp.EstimatedClearBy = result.EstimatedClearBy.Format(time.RFC3339)
@@ -103,7 +110,42 @@ func toProtoOutcome(o compliance.Outcome) compliancev1.Outcome {
 		return compliancev1.Outcome_OUTCOME_APPROVED
 	case compliance.OutcomeHeld:
 		return compliancev1.Outcome_OUTCOME_HELD
+	case compliance.OutcomeRefused:
+		return compliancev1.Outcome_OUTCOME_REFUSED
 	default:
 		return compliancev1.Outcome_OUTCOME_UNSPECIFIED
 	}
+}
+
+// GetTravelInformation implements compliancev1.ComplianceServiceServer.
+// The response is personal data: it is never logged, and the service is
+// not reachable from the apps.
+func (s *Server) GetTravelInformation(ctx context.Context, req *compliancev1.GetTravelInformationRequest) (*compliancev1.GetTravelInformationResponse, error) {
+	if req.GetTransferId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "transfer_id is required")
+	}
+	if s.Travel == nil {
+		return nil, status.Error(codes.Unimplemented, "travel information is not configured")
+	}
+	rec, err := s.Travel.Get(ctx, req.GetTransferId())
+	switch {
+	case errors.Is(err, travel.ErrNotFound):
+		return nil, status.Errorf(codes.NotFound, "no travel information for transfer %s", req.GetTransferId())
+	case errors.Is(err, travel.ErrUnreadable):
+		return nil, status.Error(codes.FailedPrecondition, "travel information for this transfer is no longer available")
+	case err != nil:
+		return nil, status.Error(codes.Internal, "get travel information")
+	}
+	band := tfrv1.Band_BAND_BELOW_THRESHOLD
+	if rec.Band == tfr.BandAtOrAboveThreshold {
+		band = tfrv1.Band_BAND_AT_OR_ABOVE_THRESHOLD
+	}
+	i := rec.Info
+	return &compliancev1.GetTravelInformationResponse{Information: &tfrv1.TravelInformation{
+		TransferId: rec.TransferID, Band: band,
+		Amount:    &commonv1.Money{MinorUnits: rec.AmountMinor, CurrencyCode: rec.Currency},
+		PayerName: i.PayerName, PayerCustomerId: i.PayerCustomerID, PayerAccount: i.PayerAccount,
+		PayerDateOfBirth: i.PayerDateOfBirth, PayerCountry: i.PayerCountry, PayerIdentityVerified: i.PayerIdentityVerified,
+		PayeeName: i.PayeeName, PayeeAccount: i.PayeeAccount,
+	}}, nil
 }

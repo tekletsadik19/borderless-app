@@ -167,6 +167,13 @@ patches:
                   - { name: YENTE_URL, value: "set-by-replacement" }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
+                  # Personal data is sealed per person under this key
+                  # (piivault); the development key is never allowed here.
+                  - name: ALLOW_DEV_PII_KEY
+                    $patch: delete
+                  - name: PII_KEK
+                    valueFrom: { secretKeyRef: { name: compliance-pii, key: kek } }
+                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
   # The ops control panel (simulated-partner scenarios) never runs in
   # production: no OPS_ADMIN_TOKEN, so it stays disabled.
   - target: { kind: Deployment, name: partner-adapters }

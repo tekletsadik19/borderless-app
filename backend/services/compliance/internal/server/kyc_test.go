@@ -203,3 +203,9 @@ func TestRecordKycReview(t *testing.T) {
 		t.Fatalf("restart after rejection: %v", err)
 	}
 }
+
+func (m *store) SaveIdentity(context.Context, kyc.SealedIdentity) error { return nil }
+
+func (m *store) FirstIdentity(context.Context, string) (kyc.SealedIdentity, error) {
+	return kyc.SealedIdentity{}, kyc.ErrNotFound
+}

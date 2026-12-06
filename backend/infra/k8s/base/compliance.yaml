@@ -36,6 +36,9 @@ spec:
             # Local dev only: lets grpcurl act as a user via x-user-id.
             # Never set this in staging or production.
             - { name: ALLOW_DEMO_USER, value: "true" }
+            # Local dev only: seals personal data with a built-in key. Staging
+            # and production set PII_KEK from a secret instead.
+            - { name: ALLOW_DEV_PII_KEY, value: "true" }
           ports:
             - { containerPort: 8080, name: grpc }
             - { containerPort: 8081, name: http }

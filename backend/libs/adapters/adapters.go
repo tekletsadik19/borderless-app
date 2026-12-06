@@ -11,6 +11,8 @@ package adapters
 import (
 	"context"
 	"time"
+
+	"github.com/borderless/backend/libs/tfr"
 )
 
 // Mode selects whether a capability's calls are simulated or hit a real
@@ -41,6 +43,11 @@ type PayoutRequest struct {
 	PartnerID      string
 	RecipientRef   string
 	Amount         Money
+	// Travel is the payer and payee information that must accompany the
+	// transfer (EU TFR 2023/1113), and Band the tier it was recorded for.
+	// A partner refuses a payout without the information its band needs.
+	Travel *tfr.Info
+	Band   tfr.Band
 }
 
 // PayoutStatus is the lifecycle state of a PayoutRequest.
@@ -58,7 +65,14 @@ type PayoutResult struct {
 	PayoutID  string
 	Status    PayoutStatus
 	Simulated bool
+	// FailureCode is set when Status is FAILED for a reason the caller
+	// acts on: FailureMissingInformation.
+	FailureCode string
 }
+
+// FailureMissingInformation is the FailureCode of a payout the partner
+// refused for want of payer or payee information.
+const FailureMissingInformation = "MISSING_INFORMATION"
 
 // PayoutAdapter delivers funds to a recipient on the receiving side of
 // the corridor. Implemented once per partner (telebirr, M-Pesa, Kacha,

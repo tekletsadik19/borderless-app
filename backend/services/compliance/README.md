@@ -234,8 +234,21 @@ leave it). Vendor reviews map: GREEN -> `VERIFIED`, RED/RETRY ->
   `kyc_sessions` (document type and country per attempt), and
   `kyc_transitions`, the history: `(user_id, seq)` is the primary key, so
   concurrent writers race and the loser retries, and a trigger requires
-  every row to start where the previous one ended. No names, birth dates
-  or images are stored here.
+  every row to start where the previous one ended. No images are stored
+  here. The name, date of birth and country the user declared are kept
+  sealed per user (`kyc_identities`, migration 0005, `libs/piivault`)
+  because the Transfer of Funds Regulation needs them.
+
+## Transfer of Funds Regulation (issue #69)
+
+Every payout carries the payer's and payee's information. When the saga
+checks a payout, `internal/travel` records it (`transfer_information`,
+append-only, personal data sealed under the payer's key), refuses the
+transfer (`OUTCOME_REFUSED`, nothing held) when what the band needs is
+missing, and serves it to the payout step through `GetTravelInformation`.
+The rules are in `libs/tfr`. See
+[docs/compliance/tfr.md](../../../docs/compliance/tfr.md). Needs `PII_KEK`
+(`ALLOW_DEV_PII_KEY=true` for local development only).
 
 ## Operator access to ClearHold
 

@@ -107,13 +107,21 @@ type Store interface {
 	Session(ctx context.Context, id string) (Session, error)
 	// Latest returns the user's last transition, or ErrNotFound.
 	Latest(ctx context.Context, userID string) (Transition, error)
+	// SaveIdentity records the sealed identity a user declared for a
+	// session. Append-only.
+	SaveIdentity(ctx context.Context, id SealedIdentity) error
+	// FirstIdentity returns the identity declared when the user's vendor
+	// applicant was created, or ErrNotFound. That is the one the vendor
+	// verifies: a restart does not change the applicant.
+	FirstIdentity(ctx context.Context, userID string) (SealedIdentity, error)
 	// Append adds a transition. ErrConflict when t.Seq is taken,
 	// ErrDuplicateEvent when t.EventKey was already recorded for the user.
 	Append(ctx context.Context, t Transition) error
 }
 
 // Details is what the user declares about themselves; passed to the
-// vendor, never stored here.
+// vendor, and kept sealed per user (see Sealer) for the Transfer of Funds
+// Regulation.
 type Details struct {
 	FirstName   string
 	LastName    string
@@ -133,7 +141,11 @@ type StartResult struct {
 
 // Service runs the verification flow.
 type Service struct {
-	Store     Store
+	Store Store
+	// Sealer protects the identity a user declares (name, date of birth,
+	// country) so it can be erased by crypto-shredding. Without one the
+	// identity is not kept, and a transfer needing it is refused.
+	Sealer    Sealer
 	Vendor    adapters.IdentityVerificationPort
 	PartnerID string // the KYC vendor partner-adapters routes to, e.g. "sumsub"
 	NewID     func() string
@@ -243,6 +255,9 @@ func (s *Service) Start(ctx context.Context, userID string, doc adapters.Documen
 	}
 	session := Session{ID: s.NewID(), UserID: userID, DocumentType: doc, CountryCode: strings.ToUpper(d.CountryCode)}
 	if err := s.Store.CreateSession(ctx, session); err != nil {
+		return StartResult{}, err
+	}
+	if err := s.saveIdentity(ctx, session.ID, userID, d); err != nil {
 		return StartResult{}, err
 	}
 

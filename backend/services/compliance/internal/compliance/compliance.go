@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
 // ErrHoldNotClearable is returned when the given hold ID doesn't
@@ -50,6 +52,9 @@ type Outcome string
 const (
 	OutcomeApproved Outcome = "APPROVED"
 	OutcomeHeld     Outcome = "HELD"
+	// OutcomeRefused: the transfer may not go ahead as it stands (see
+	// CheckResult.RefusalCode); nothing is held for review.
+	OutcomeRefused Outcome = "REFUSED"
 )
 
 // Money is an amount in minor units (e.g. cents), never a float.
@@ -64,6 +69,7 @@ type CheckResult struct {
 	HoldID              string // set only when Outcome == OutcomeHeld
 	PlainLanguageReason string
 	EstimatedClearBy    time.Time // zero when Outcome == OutcomeApproved
+	RefusalCode         string    // set only when Outcome == OutcomeRefused
 }
 
 // Hold is a persisted held transfer, from creation through clearing.
@@ -89,6 +95,10 @@ type Hold struct {
 type Beneficiary struct {
 	RecipientID string
 	Name        string
+	// Account is the payout account, "<partner>:<account_ref>". Set for a
+	// payout to a third party, which makes the transfer subject to the
+	// Transfer of Funds Regulation (see Travel).
+	Account string
 }
 
 // PartyCheck is the screening verdict on a transfer's parties.
@@ -108,6 +118,14 @@ type PartyCheck struct {
 // establish is a hold or an error, never a pass.
 type PartyGate interface {
 	CheckParties(ctx context.Context, transferID, senderID string, b Beneficiary) (PartyCheck, error)
+}
+
+// TravelRecorder records the payer and payee information a payout to a
+// third party must carry (EU TFR 2023/1113). It returns a *travel.Refusal
+// as the error when the information the transfer's band needs is not
+// complete.
+type TravelRecorder interface {
+	Make(ctx context.Context, transferID, userID string, amountMinor int64, currency string, payee travel.Payee) (travel.Record, error)
 }
 
 // Stats summarizes a sender's recent transfer activity for velocity
@@ -152,6 +170,11 @@ type Service struct {
 	// Parties screens the sender and beneficiary before the amount and
 	// velocity rules run. Optional: nil skips screening.
 	Parties PartyGate
+	// Travel records the payer and payee information of a payout before
+	// anything else runs: a transfer without the information its band
+	// needs is refused, not reviewed. Nil disables the TFR gate (only for
+	// tests and deployments with no payouts); production wires it.
+	Travel TravelRecorder
 }
 
 // New returns a Service.
@@ -171,6 +194,16 @@ func (s *Service) CheckTransfer(ctx context.Context, transferID, userID string, 
 // hold wins over the amount and velocity rules.
 func (s *Service) CheckTransferTo(ctx context.Context, transferID, userID string, amount Money, b Beneficiary) (CheckResult, error) {
 	now := s.Now()
+
+	if s.Travel != nil && b.Account != "" {
+		if _, err := s.Travel.Make(ctx, transferID, userID, amount.AmountMinorUnits, amount.Currency, travel.Payee{Name: b.Name, Account: b.Account}); err != nil {
+			var refusal *travel.Refusal
+			if errors.As(err, &refusal) {
+				return CheckResult{Outcome: OutcomeRefused, RefusalCode: refusal.Code, PlainLanguageReason: refusal.Reason}, nil
+			}
+			return CheckResult{}, fmt.Errorf("compliance: travel information: %w", err)
+		}
+	}
 
 	if s.Parties != nil {
 		pc, err := s.Parties.CheckParties(ctx, transferID, userID, b)

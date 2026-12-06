@@ -17,6 +17,7 @@ import (
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
 	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
+	tfrv1 "github.com/borderless/backend/gen/go/tfr/v1"
 	walletv1 "github.com/borderless/backend/gen/go/wallet/v1"
 	"github.com/borderless/backend/services/transfers/internal/saga"
 	"github.com/borderless/backend/services/transfers/internal/server"
@@ -58,18 +59,39 @@ type Compliance struct {
 var _ saga.ComplianceClient = Compliance{}
 
 // CheckTransfer implements saga.ComplianceClient.
-func (c Compliance) CheckTransfer(ctx context.Context, transferID, userID string, amount saga.Money, recipientID, recipientName string) (saga.ComplianceCheck, error) {
+func (c Compliance) CheckTransfer(ctx context.Context, transferID, userID string, amount saga.Money, recipientID, recipientName, payeeAccount string) (saga.ComplianceCheck, error) {
 	r, err := c.Client.CheckTransfer(ctx, &compliancev1.CheckTransferRequest{
-		TransferId: transferID, UserId: userID, Amount: toProto(amount), RecipientId: recipientID, RecipientName: recipientName,
+		TransferId: transferID, UserId: userID, Amount: toProto(amount), RecipientId: recipientID, RecipientName: recipientName, PayeeAccount: payeeAccount,
 	})
 	if err != nil {
 		return saga.ComplianceCheck{}, err
 	}
 	return saga.ComplianceCheck{
+		Refused:          r.GetOutcome() == compliancev1.Outcome_OUTCOME_REFUSED,
+		RefusalCode:      r.GetRefusalCode(),
 		Held:             r.GetOutcome() == compliancev1.Outcome_OUTCOME_HELD,
 		HoldID:           r.GetHoldId(),
 		Reason:           r.GetPlainLanguageReason(),
 		EstimatedClearBy: r.GetEstimatedClearBy(),
+	}, nil
+}
+
+// GetTravelInformation implements saga.ComplianceClient.
+func (c Compliance) GetTravelInformation(ctx context.Context, transferID string) (saga.TravelInformation, error) {
+	r, err := c.Client.GetTravelInformation(ctx, &compliancev1.GetTravelInformationRequest{TransferId: transferID})
+	if code := status.Code(err); code == codes.NotFound || code == codes.FailedPrecondition {
+		return saga.TravelInformation{}, saga.ErrTravelUnavailable
+	}
+	if err != nil {
+		return saga.TravelInformation{}, err
+	}
+	i := r.GetInformation()
+	return saga.TravelInformation{
+		Band:      i.GetBand().String(),
+		Amount:    saga.Money{AmountMinorUnits: i.GetAmount().GetMinorUnits(), Currency: i.GetAmount().GetCurrencyCode()},
+		PayerName: i.GetPayerName(), PayerCustomerID: i.GetPayerCustomerId(), PayerAccount: i.GetPayerAccount(),
+		PayerDateOfBirth: i.GetPayerDateOfBirth(), PayerCountry: i.GetPayerCountry(), PayerIdentityVerified: i.GetPayerIdentityVerified(),
+		PayeeName: i.GetPayeeName(), PayeeAccount: i.GetPayeeAccount(),
 	}, nil
 }
 
@@ -90,9 +112,15 @@ type Partners struct {
 var _ saga.PartnersClient = Partners{}
 
 // InitiatePayout implements saga.PartnersClient.
-func (c Partners) InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount saga.Money) (saga.PartnerResult, error) {
+func (c Partners) InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount saga.Money, t saga.TravelInformation) (saga.PartnerResult, error) {
 	r, err := c.Client.InitiatePayout(ctx, &partneradaptersv1.InitiatePayoutRequest{
 		IdempotencyKey: idempotencyKey, TransferId: transferID, PartnerId: partnerID, RecipientRef: recipientRef, Amount: toProto(amount),
+		Travel: &tfrv1.TravelInformation{
+			TransferId: transferID, Band: tfrv1.Band(tfrv1.Band_value[t.Band]), Amount: toProto(t.Amount),
+			PayerName: t.PayerName, PayerCustomerId: t.PayerCustomerID, PayerAccount: t.PayerAccount,
+			PayerDateOfBirth: t.PayerDateOfBirth, PayerCountry: t.PayerCountry, PayerIdentityVerified: t.PayerIdentityVerified,
+			PayeeName: t.PayeeName, PayeeAccount: t.PayeeAccount,
+		},
 	})
 	if err != nil {
 		return saga.PartnerResult{}, err
@@ -100,6 +128,7 @@ func (c Partners) InitiatePayout(ctx context.Context, idempotencyKey, transferID
 	return saga.PartnerResult{
 		ID:            r.GetPayoutId(),
 		Succeeded:     r.GetStatus() == partneradaptersv1.PayoutStatus_PAYOUT_STATUS_PAID,
+		FailureCode:   r.GetFailureCode(),
 		FailureReason: r.GetFailureReason(),
 		Simulated:     r.GetSimulated(),
 	}, nil

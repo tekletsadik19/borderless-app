@@ -92,6 +92,10 @@ public nonisolated enum Borderless_Compliance_V1_Outcome: SwiftProtobuf.Enum, Sw
   case unspecified // = 0
   case approved // = 1
   case held // = 2
+
+  /// The transfer may not go ahead as it stands (see refusal_code). Nothing
+  /// is held for review: the sender must fix the cause first.
+  case refused // = 3
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -103,6 +107,7 @@ public nonisolated enum Borderless_Compliance_V1_Outcome: SwiftProtobuf.Enum, Sw
     case 0: self = .unspecified
     case 1: self = .approved
     case 2: self = .held
+    case 3: self = .refused
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -112,6 +117,7 @@ public nonisolated enum Borderless_Compliance_V1_Outcome: SwiftProtobuf.Enum, Sw
     case .unspecified: return 0
     case .approved: return 1
     case .held: return 2
+    case .refused: return 3
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -121,6 +127,7 @@ public nonisolated enum Borderless_Compliance_V1_Outcome: SwiftProtobuf.Enum, Sw
     .unspecified,
     .approved,
     .held,
+    .refused,
   ]
 
 }
@@ -224,6 +231,10 @@ public nonisolated struct Borderless_Compliance_V1_CheckTransferRequest: Sendabl
 
   public var recipientName: String = String()
 
+  /// The payout account, "<partner>:<account_ref>". With the recipient's
+  /// name it is the payee information the TFR requires.
+  public var payeeAccount: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -252,9 +263,47 @@ public nonisolated struct Borderless_Compliance_V1_CheckTransferResponse: Sendab
   /// promise. Empty when outcome == OUTCOME_APPROVED.
   public var estimatedClearBy: String = String()
 
+  /// Set only when outcome == OUTCOME_REFUSED. A stable code, e.g.
+  /// "TFR_PAYER_NOT_VERIFIED", "TFR_PAYER_INFO_MISSING",
+  /// "TFR_PAYEE_INFO_MISSING". plain_language_reason says it for the sender.
+  public var refusalCode: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+public nonisolated struct Borderless_Compliance_V1_GetTravelInformationRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var transferID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Borderless_Compliance_V1_GetTravelInformationResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var information: Borderless_Tfr_V1_TravelInformation {
+    get {_information ?? Borderless_Tfr_V1_TravelInformation()}
+    set {_information = newValue}
+  }
+  /// Returns true if `information` has been explicitly set.
+  public var hasInformation: Bool {self._information != nil}
+  /// Clears the value of `information`. Subsequent reads from it will return its default value.
+  public mutating func clearInformation() {self._information = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _information: Borderless_Tfr_V1_TravelInformation? = nil
 }
 
 public nonisolated struct Borderless_Compliance_V1_ClearHoldRequest: Sendable {
@@ -325,7 +374,7 @@ nonisolated extension Borderless_Compliance_V1_KycReviewStatus: SwiftProtobuf._P
 }
 
 nonisolated extension Borderless_Compliance_V1_Outcome: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OUTCOME_UNSPECIFIED\0\u{1}OUTCOME_APPROVED\0\u{1}OUTCOME_HELD\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OUTCOME_UNSPECIFIED\0\u{1}OUTCOME_APPROVED\0\u{1}OUTCOME_HELD\0\u{1}OUTCOME_REFUSED\0")
 }
 
 nonisolated extension Borderless_Compliance_V1_RecordKycReviewRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -485,7 +534,7 @@ nonisolated extension Borderless_Compliance_V1_GetKycStatusResponse: SwiftProtob
 
 nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CheckTransferRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}user_id\0\u{1}amount\0\u{3}recipient_id\0\u{3}recipient_name\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}user_id\0\u{1}amount\0\u{3}recipient_id\0\u{3}recipient_name\0\u{3}payee_account\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -498,6 +547,7 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
       case 3: try { try decoder.decodeSingularMessageField(value: &self._amount) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.recipientID) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.recipientName) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.payeeAccount) }()
       default: break
       }
     }
@@ -523,6 +573,9 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
     if !self.recipientName.isEmpty {
       try visitor.visitSingularStringField(value: self.recipientName, fieldNumber: 5)
     }
+    if !self.payeeAccount.isEmpty {
+      try visitor.visitSingularStringField(value: self.payeeAccount, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -532,6 +585,7 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
     if lhs._amount != rhs._amount {return false}
     if lhs.recipientID != rhs.recipientID {return false}
     if lhs.recipientName != rhs.recipientName {return false}
+    if lhs.payeeAccount != rhs.payeeAccount {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -539,7 +593,7 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
 
 nonisolated extension Borderless_Compliance_V1_CheckTransferResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CheckTransferResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}outcome\0\u{3}hold_id\0\u{3}plain_language_reason\0\u{3}estimated_clear_by\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}outcome\0\u{3}hold_id\0\u{3}plain_language_reason\0\u{3}estimated_clear_by\0\u{3}refusal_code\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -551,6 +605,7 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferResponse: SwiftProto
       case 2: try { try decoder.decodeSingularStringField(value: &self.holdID) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.plainLanguageReason) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.estimatedClearBy) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.refusalCode) }()
       default: break
       }
     }
@@ -569,6 +624,9 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferResponse: SwiftProto
     if !self.estimatedClearBy.isEmpty {
       try visitor.visitSingularStringField(value: self.estimatedClearBy, fieldNumber: 4)
     }
+    if !self.refusalCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.refusalCode, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -577,6 +635,71 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferResponse: SwiftProto
     if lhs.holdID != rhs.holdID {return false}
     if lhs.plainLanguageReason != rhs.plainLanguageReason {return false}
     if lhs.estimatedClearBy != rhs.estimatedClearBy {return false}
+    if lhs.refusalCode != rhs.refusalCode {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Compliance_V1_GetTravelInformationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetTravelInformationRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Compliance_V1_GetTravelInformationRequest, rhs: Borderless_Compliance_V1_GetTravelInformationRequest) -> Bool {
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Borderless_Compliance_V1_GetTravelInformationResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetTravelInformationResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}information\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._information) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._information {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Borderless_Compliance_V1_GetTravelInformationResponse, rhs: Borderless_Compliance_V1_GetTravelInformationResponse) -> Bool {
+    if lhs._information != rhs._information {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

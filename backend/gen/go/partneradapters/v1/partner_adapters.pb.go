@@ -8,6 +8,7 @@ package partneradaptersv1
 
 import (
 	v1 "github.com/borderless/backend/gen/go/common/v1"
+	v11 "github.com/borderless/backend/gen/go/tfr/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -1257,9 +1258,13 @@ type InitiatePayoutRequest struct {
 	TransferId     string                 `protobuf:"bytes,2,opt,name=transfer_id,json=transferId,proto3" json:"transfer_id,omitempty"`
 	// Which payout partner to use: "telebirr", "mpesa", "kacha", "yaya",
 	// or "bank".
-	PartnerId     string    `protobuf:"bytes,3,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
-	RecipientRef  string    `protobuf:"bytes,4,opt,name=recipient_ref,json=recipientRef,proto3" json:"recipient_ref,omitempty"` // wallet phone number, or account number for "bank"
-	Amount        *v1.Money `protobuf:"bytes,5,opt,name=amount,proto3" json:"amount,omitempty"`
+	PartnerId    string    `protobuf:"bytes,3,opt,name=partner_id,json=partnerId,proto3" json:"partner_id,omitempty"`
+	RecipientRef string    `protobuf:"bytes,4,opt,name=recipient_ref,json=recipientRef,proto3" json:"recipient_ref,omitempty"` // wallet phone number, or account number for "bank"
+	Amount       *v1.Money `protobuf:"bytes,5,opt,name=amount,proto3" json:"amount,omitempty"`
+	// The payer and payee information that must accompany the transfer (EU
+	// TFR 2023/1113). Required: a payout without it is refused with
+	// failure_code MISSING_INFORMATION, as a partner would refuse it.
+	Travel        *v11.TravelInformation `protobuf:"bytes,6,opt,name=travel,proto3" json:"travel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1329,12 +1334,22 @@ func (x *InitiatePayoutRequest) GetAmount() *v1.Money {
 	return nil
 }
 
+func (x *InitiatePayoutRequest) GetTravel() *v11.TravelInformation {
+	if x != nil {
+		return x.Travel
+	}
+	return nil
+}
+
 type InitiatePayoutResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PayoutId      string                 `protobuf:"bytes,1,opt,name=payout_id,json=payoutId,proto3" json:"payout_id,omitempty"`
 	Status        PayoutStatus           `protobuf:"varint,2,opt,name=status,proto3,enum=borderless.partneradapters.v1.PayoutStatus" json:"status,omitempty"`
 	Simulated     bool                   `protobuf:"varint,3,opt,name=simulated,proto3" json:"simulated,omitempty"`
 	FailureReason string                 `protobuf:"bytes,4,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
+	// Set when status is FAILED: "MISSING_INFORMATION" (the partner needs
+	// more payer or payee information), or empty for any other failure.
+	FailureCode   string `protobuf:"bytes,5,opt,name=failure_code,json=failureCode,proto3" json:"failure_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1393,6 +1408,13 @@ func (x *InitiatePayoutResponse) GetSimulated() bool {
 func (x *InitiatePayoutResponse) GetFailureReason() string {
 	if x != nil {
 		return x.FailureReason
+	}
+	return ""
+}
+
+func (x *InitiatePayoutResponse) GetFailureCode() string {
+	if x != nil {
+		return x.FailureCode
 	}
 	return ""
 }
@@ -2513,7 +2535,7 @@ var File_borderless_partneradapters_v1_partner_adapters_proto protoreflect.FileD
 
 const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\n" +
-	"4borderless/partneradapters/v1/partner_adapters.proto\x12\x1dborderless.partneradapters.v1\x1a borderless/common/v1/money.proto\"\xd6\x01\n" +
+	"4borderless/partneradapters/v1/partner_adapters.proto\x12\x1dborderless.partneradapters.v1\x1a borderless/common/v1/money.proto\x1a\x1bborderless/tfr/v1/tfr.proto\"\xd6\x01\n" +
 	"\x19CreateKycApplicantRequest\x12\x1d\n" +
 	"\n" +
 	"partner_id\x18\x01 \x01(\tR\tpartnerId\x12\x17\n" +
@@ -2582,7 +2604,7 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\tpay_in_id\x18\x01 \x01(\tR\apayInId\x12B\n" +
 	"\x06status\x18\x02 \x01(\x0e2*.borderless.partneradapters.v1.PayInStatusR\x06status\x12\x1c\n" +
 	"\tsimulated\x18\x03 \x01(\bR\tsimulated\x12%\n" +
-	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\"\xda\x01\n" +
+	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\"\x98\x02\n" +
 	"\x15InitiatePayoutRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\vtransfer_id\x18\x02 \x01(\tR\n" +
@@ -2590,12 +2612,14 @@ const file_borderless_partneradapters_v1_partner_adapters_proto_rawDesc = "" +
 	"\n" +
 	"partner_id\x18\x03 \x01(\tR\tpartnerId\x12#\n" +
 	"\rrecipient_ref\x18\x04 \x01(\tR\frecipientRef\x123\n" +
-	"\x06amount\x18\x05 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\"\xbf\x01\n" +
+	"\x06amount\x18\x05 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\x12<\n" +
+	"\x06travel\x18\x06 \x01(\v2$.borderless.tfr.v1.TravelInformationR\x06travel\"\xe2\x01\n" +
 	"\x16InitiatePayoutResponse\x12\x1b\n" +
 	"\tpayout_id\x18\x01 \x01(\tR\bpayoutId\x12C\n" +
 	"\x06status\x18\x02 \x01(\x0e2+.borderless.partneradapters.v1.PayoutStatusR\x06status\x12\x1c\n" +
 	"\tsimulated\x18\x03 \x01(\bR\tsimulated\x12%\n" +
-	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\"5\n" +
+	"\x0efailure_reason\x18\x04 \x01(\tR\rfailureReason\x12!\n" +
+	"\ffailure_code\x18\x05 \x01(\tR\vfailureCode\"5\n" +
 	"\x16GetPayoutStatusRequest\x12\x1b\n" +
 	"\tpayout_id\x18\x01 \x01(\tR\bpayoutId\"\xc0\x01\n" +
 	"\x17GetPayoutStatusResponse\x12\x1b\n" +
@@ -2787,6 +2811,7 @@ var file_borderless_partneradapters_v1_partner_adapters_proto_goTypes = []any{
 	(*StatementLine)(nil),              // 39: borderless.partneradapters.v1.StatementLine
 	(*GetPayoutStatementResponse)(nil), // 40: borderless.partneradapters.v1.GetPayoutStatementResponse
 	(*v1.Money)(nil),                   // 41: borderless.common.v1.Money
+	(*v11.TravelInformation)(nil),      // 42: borderless.tfr.v1.TravelInformation
 }
 var file_borderless_partneradapters_v1_partner_adapters_proto_depIdxs = []int32{
 	1,  // 0: borderless.partneradapters.v1.UploadKycDocumentRequest.document_type:type_name -> borderless.partneradapters.v1.KycDocumentType
@@ -2796,57 +2821,58 @@ var file_borderless_partneradapters_v1_partner_adapters_proto_depIdxs = []int32{
 	3,  // 4: borderless.partneradapters.v1.InitiatePayInResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
 	3,  // 5: borderless.partneradapters.v1.GetPayInStatusResponse.status:type_name -> borderless.partneradapters.v1.PayInStatus
 	41, // 6: borderless.partneradapters.v1.InitiatePayoutRequest.amount:type_name -> borderless.common.v1.Money
-	4,  // 7: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	4,  // 8: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	41, // 9: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
-	2,  // 10: borderless.partneradapters.v1.DepositYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
-	41, // 11: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
-	2,  // 12: borderless.partneradapters.v1.RedeemYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
-	41, // 13: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
-	41, // 14: borderless.partneradapters.v1.PayoutRecord.amount:type_name -> borderless.common.v1.Money
-	4,  // 15: borderless.partneradapters.v1.PayoutRecord.status:type_name -> borderless.partneradapters.v1.PayoutStatus
-	36, // 16: borderless.partneradapters.v1.ListPayoutsResponse.payouts:type_name -> borderless.partneradapters.v1.PayoutRecord
-	41, // 17: borderless.partneradapters.v1.StatementLine.amount:type_name -> borderless.common.v1.Money
-	39, // 18: borderless.partneradapters.v1.GetPayoutStatementResponse.lines:type_name -> borderless.partneradapters.v1.StatementLine
-	17, // 19: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
-	19, // 20: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
-	21, // 21: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
-	23, // 22: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
-	33, // 23: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:input_type -> borderless.partneradapters.v1.ResolveAccountNameRequest
-	35, // 24: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:input_type -> borderless.partneradapters.v1.ListPayoutsRequest
-	38, // 25: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:input_type -> borderless.partneradapters.v1.GetPayoutStatementRequest
-	25, // 26: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
-	27, // 27: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
-	29, // 28: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
-	31, // 29: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
-	5,  // 30: borderless.partneradapters.v1.PartnerAdaptersService.CreateKycApplicant:input_type -> borderless.partneradapters.v1.CreateKycApplicantRequest
-	7,  // 31: borderless.partneradapters.v1.PartnerAdaptersService.IssueKycSdkToken:input_type -> borderless.partneradapters.v1.IssueKycSdkTokenRequest
-	9,  // 32: borderless.partneradapters.v1.PartnerAdaptersService.UploadKycDocument:input_type -> borderless.partneradapters.v1.UploadKycDocumentRequest
-	11, // 33: borderless.partneradapters.v1.PartnerAdaptersService.SubmitKycApplicant:input_type -> borderless.partneradapters.v1.SubmitKycApplicantRequest
-	13, // 34: borderless.partneradapters.v1.PartnerAdaptersService.GetKycReview:input_type -> borderless.partneradapters.v1.GetKycReviewRequest
-	15, // 35: borderless.partneradapters.v1.PartnerAdaptersService.SimulateKycReview:input_type -> borderless.partneradapters.v1.SimulateKycReviewRequest
-	18, // 36: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
-	20, // 37: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
-	22, // 38: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
-	24, // 39: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
-	34, // 40: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:output_type -> borderless.partneradapters.v1.ResolveAccountNameResponse
-	37, // 41: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:output_type -> borderless.partneradapters.v1.ListPayoutsResponse
-	40, // 42: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:output_type -> borderless.partneradapters.v1.GetPayoutStatementResponse
-	26, // 43: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
-	28, // 44: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
-	30, // 45: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
-	32, // 46: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
-	6,  // 47: borderless.partneradapters.v1.PartnerAdaptersService.CreateKycApplicant:output_type -> borderless.partneradapters.v1.CreateKycApplicantResponse
-	8,  // 48: borderless.partneradapters.v1.PartnerAdaptersService.IssueKycSdkToken:output_type -> borderless.partneradapters.v1.IssueKycSdkTokenResponse
-	10, // 49: borderless.partneradapters.v1.PartnerAdaptersService.UploadKycDocument:output_type -> borderless.partneradapters.v1.UploadKycDocumentResponse
-	12, // 50: borderless.partneradapters.v1.PartnerAdaptersService.SubmitKycApplicant:output_type -> borderless.partneradapters.v1.SubmitKycApplicantResponse
-	14, // 51: borderless.partneradapters.v1.PartnerAdaptersService.GetKycReview:output_type -> borderless.partneradapters.v1.GetKycReviewResponse
-	16, // 52: borderless.partneradapters.v1.PartnerAdaptersService.SimulateKycReview:output_type -> borderless.partneradapters.v1.SimulateKycReviewResponse
-	36, // [36:53] is the sub-list for method output_type
-	19, // [19:36] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	42, // 7: borderless.partneradapters.v1.InitiatePayoutRequest.travel:type_name -> borderless.tfr.v1.TravelInformation
+	4,  // 8: borderless.partneradapters.v1.InitiatePayoutResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	4,  // 9: borderless.partneradapters.v1.GetPayoutStatusResponse.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	41, // 10: borderless.partneradapters.v1.DepositYieldRequest.amount:type_name -> borderless.common.v1.Money
+	2,  // 11: borderless.partneradapters.v1.DepositYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
+	41, // 12: borderless.partneradapters.v1.RedeemYieldRequest.amount:type_name -> borderless.common.v1.Money
+	2,  // 13: borderless.partneradapters.v1.RedeemYieldResponse.status:type_name -> borderless.partneradapters.v1.YieldStatus
+	41, // 14: borderless.partneradapters.v1.GetYieldBalanceResponse.balance:type_name -> borderless.common.v1.Money
+	41, // 15: borderless.partneradapters.v1.PayoutRecord.amount:type_name -> borderless.common.v1.Money
+	4,  // 16: borderless.partneradapters.v1.PayoutRecord.status:type_name -> borderless.partneradapters.v1.PayoutStatus
+	36, // 17: borderless.partneradapters.v1.ListPayoutsResponse.payouts:type_name -> borderless.partneradapters.v1.PayoutRecord
+	41, // 18: borderless.partneradapters.v1.StatementLine.amount:type_name -> borderless.common.v1.Money
+	39, // 19: borderless.partneradapters.v1.GetPayoutStatementResponse.lines:type_name -> borderless.partneradapters.v1.StatementLine
+	17, // 20: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:input_type -> borderless.partneradapters.v1.InitiatePayInRequest
+	19, // 21: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:input_type -> borderless.partneradapters.v1.GetPayInStatusRequest
+	21, // 22: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:input_type -> borderless.partneradapters.v1.InitiatePayoutRequest
+	23, // 23: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:input_type -> borderless.partneradapters.v1.GetPayoutStatusRequest
+	33, // 24: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:input_type -> borderless.partneradapters.v1.ResolveAccountNameRequest
+	35, // 25: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:input_type -> borderless.partneradapters.v1.ListPayoutsRequest
+	38, // 26: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:input_type -> borderless.partneradapters.v1.GetPayoutStatementRequest
+	25, // 27: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:input_type -> borderless.partneradapters.v1.DepositYieldRequest
+	27, // 28: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:input_type -> borderless.partneradapters.v1.RedeemYieldRequest
+	29, // 29: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:input_type -> borderless.partneradapters.v1.GetYieldBalanceRequest
+	31, // 30: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:input_type -> borderless.partneradapters.v1.GetYieldRateRequest
+	5,  // 31: borderless.partneradapters.v1.PartnerAdaptersService.CreateKycApplicant:input_type -> borderless.partneradapters.v1.CreateKycApplicantRequest
+	7,  // 32: borderless.partneradapters.v1.PartnerAdaptersService.IssueKycSdkToken:input_type -> borderless.partneradapters.v1.IssueKycSdkTokenRequest
+	9,  // 33: borderless.partneradapters.v1.PartnerAdaptersService.UploadKycDocument:input_type -> borderless.partneradapters.v1.UploadKycDocumentRequest
+	11, // 34: borderless.partneradapters.v1.PartnerAdaptersService.SubmitKycApplicant:input_type -> borderless.partneradapters.v1.SubmitKycApplicantRequest
+	13, // 35: borderless.partneradapters.v1.PartnerAdaptersService.GetKycReview:input_type -> borderless.partneradapters.v1.GetKycReviewRequest
+	15, // 36: borderless.partneradapters.v1.PartnerAdaptersService.SimulateKycReview:input_type -> borderless.partneradapters.v1.SimulateKycReviewRequest
+	18, // 37: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayIn:output_type -> borderless.partneradapters.v1.InitiatePayInResponse
+	20, // 38: borderless.partneradapters.v1.PartnerAdaptersService.GetPayInStatus:output_type -> borderless.partneradapters.v1.GetPayInStatusResponse
+	22, // 39: borderless.partneradapters.v1.PartnerAdaptersService.InitiatePayout:output_type -> borderless.partneradapters.v1.InitiatePayoutResponse
+	24, // 40: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatus:output_type -> borderless.partneradapters.v1.GetPayoutStatusResponse
+	34, // 41: borderless.partneradapters.v1.PartnerAdaptersService.ResolveAccountName:output_type -> borderless.partneradapters.v1.ResolveAccountNameResponse
+	37, // 42: borderless.partneradapters.v1.PartnerAdaptersService.ListPayouts:output_type -> borderless.partneradapters.v1.ListPayoutsResponse
+	40, // 43: borderless.partneradapters.v1.PartnerAdaptersService.GetPayoutStatement:output_type -> borderless.partneradapters.v1.GetPayoutStatementResponse
+	26, // 44: borderless.partneradapters.v1.PartnerAdaptersService.DepositYield:output_type -> borderless.partneradapters.v1.DepositYieldResponse
+	28, // 45: borderless.partneradapters.v1.PartnerAdaptersService.RedeemYield:output_type -> borderless.partneradapters.v1.RedeemYieldResponse
+	30, // 46: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldBalance:output_type -> borderless.partneradapters.v1.GetYieldBalanceResponse
+	32, // 47: borderless.partneradapters.v1.PartnerAdaptersService.GetYieldRate:output_type -> borderless.partneradapters.v1.GetYieldRateResponse
+	6,  // 48: borderless.partneradapters.v1.PartnerAdaptersService.CreateKycApplicant:output_type -> borderless.partneradapters.v1.CreateKycApplicantResponse
+	8,  // 49: borderless.partneradapters.v1.PartnerAdaptersService.IssueKycSdkToken:output_type -> borderless.partneradapters.v1.IssueKycSdkTokenResponse
+	10, // 50: borderless.partneradapters.v1.PartnerAdaptersService.UploadKycDocument:output_type -> borderless.partneradapters.v1.UploadKycDocumentResponse
+	12, // 51: borderless.partneradapters.v1.PartnerAdaptersService.SubmitKycApplicant:output_type -> borderless.partneradapters.v1.SubmitKycApplicantResponse
+	14, // 52: borderless.partneradapters.v1.PartnerAdaptersService.GetKycReview:output_type -> borderless.partneradapters.v1.GetKycReviewResponse
+	16, // 53: borderless.partneradapters.v1.PartnerAdaptersService.SimulateKycReview:output_type -> borderless.partneradapters.v1.SimulateKycReviewResponse
+	37, // [37:54] is the sub-list for method output_type
+	20, // [20:37] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_borderless_partneradapters_v1_partner_adapters_proto_init() }

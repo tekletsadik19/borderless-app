@@ -33,13 +33,17 @@ type recordCompliance struct {
 	cleared bool
 }
 
-func (c *recordCompliance) CheckTransfer(context.Context, string, string, Money) (ComplianceCheck, error) {
+func (c *recordCompliance) CheckTransfer(context.Context, string, string, Money, string, string, string) (ComplianceCheck, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.held {
 		return ComplianceCheck{Held: true, HoldID: "hold-1", Reason: "a quick review"}, nil
 	}
 	return ComplianceCheck{}, nil
+}
+
+func (c *recordCompliance) GetTravelInformation(context.Context, string) (TravelInformation, error) {
+	return TravelInformation{Band: "BAND_BELOW_THRESHOLD", PayerName: "Payer", PayeeName: "Payee"}, nil
 }
 
 func (c *recordCompliance) HoldCleared(context.Context, string) (bool, error) {

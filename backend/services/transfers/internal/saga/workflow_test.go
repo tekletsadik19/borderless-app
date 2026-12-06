@@ -339,3 +339,35 @@ func (s *workflowTestSuite) TestAskingTwiceToCancelIsFine() {
 	s.True(second.Accepted)
 	s.Equal(StatusRefunded, st.Status)
 }
+
+func (s *workflowTestSuite) TestComplianceRefuses_FailsBeforeAnyMoneyMoves() {
+	s.okQuote()
+	s.env.OnActivity(s.a.RunComplianceCheck, mock.Anything, mock.Anything, mock.Anything).
+		Return(ComplianceCheck{Refused: true, RefusalCode: "TFR_PAYER_NOT_VERIFIED", Reason: "Please finish verifying your identity before you send money."}, nil)
+	// No pay-in mocks: taking money for a refused transfer fails the test.
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Equal("We can't send this yet", st.PlainLanguageStatus)
+	s.Equal("Please finish verifying your identity before you send money.", st.PlainLanguageDetail)
+	s.False(st.HumanEscalationAvailable)
+}
+
+func (s *workflowTestSuite) TestPayoutNeedsMoreInformation_GivesTheMoneyBack() {
+	s.okQuote()
+	s.approved()
+	s.payInOK()
+	s.env.OnActivity(s.a.InitiatePayout, mock.Anything, mock.Anything, mock.Anything).
+		Return(PartnerResult{}, temporal.NewNonRetryableApplicationError("needs more information", errTypeMissingInfo, nil))
+	s.env.OnActivity(s.a.PostReversalLedgerEntry, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.ReleaseFunds, mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	s.env.OnActivity(s.a.EmitTransferFailedEvent, mock.Anything, mock.Anything).Return(nil).Once()
+
+	st := s.run()
+
+	s.Error(s.env.GetWorkflowError())
+	s.Equal(StatusFailed, st.Status)
+	s.Equal("Your money is back in your balance.", st.PlainLanguageDetail)
+}

@@ -76,6 +76,7 @@ services:
       IDENTITY_ADDR: identity-auth:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
       HTTP_PORT: "8081"
+      ALLOW_DEV_PII_KEY: "true" # seals personal data with a built-in key; local development only
     ports:
       - "127.0.0.1:8089:8081" # Connect over HTTP (the mobile app's KYC calls)
     restart: unless-stopped

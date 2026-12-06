@@ -543,36 +543,60 @@ public nonisolated struct Borderless_Partneradapters_V1_GetPayInStatusResponse: 
   public init() {}
 }
 
-public nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutRequest: Sendable {
+public nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var idempotencyKey: String = String()
+  public var idempotencyKey: String {
+    get {_storage._idempotencyKey}
+    set {_uniqueStorage()._idempotencyKey = newValue}
+  }
 
-  public var transferID: String = String()
+  public var transferID: String {
+    get {_storage._transferID}
+    set {_uniqueStorage()._transferID = newValue}
+  }
 
   /// Which payout partner to use: "telebirr", "mpesa", "kacha", "yaya",
   /// or "bank".
-  public var partnerID: String = String()
+  public var partnerID: String {
+    get {_storage._partnerID}
+    set {_uniqueStorage()._partnerID = newValue}
+  }
 
   /// wallet phone number, or account number for "bank"
-  public var recipientRef: String = String()
+  public var recipientRef: String {
+    get {_storage._recipientRef}
+    set {_uniqueStorage()._recipientRef = newValue}
+  }
 
   public var amount: Borderless_Common_V1_Money {
-    get {_amount ?? Borderless_Common_V1_Money()}
-    set {_amount = newValue}
+    get {_storage._amount ?? Borderless_Common_V1_Money()}
+    set {_uniqueStorage()._amount = newValue}
   }
   /// Returns true if `amount` has been explicitly set.
-  public var hasAmount: Bool {self._amount != nil}
+  public var hasAmount: Bool {_storage._amount != nil}
   /// Clears the value of `amount`. Subsequent reads from it will return its default value.
-  public mutating func clearAmount() {self._amount = nil}
+  public mutating func clearAmount() {_uniqueStorage()._amount = nil}
+
+  /// The payer and payee information that must accompany the transfer (EU
+  /// TFR 2023/1113). Required: a payout without it is refused with
+  /// failure_code MISSING_INFORMATION, as a partner would refuse it.
+  public var travel: Borderless_Tfr_V1_TravelInformation {
+    get {_storage._travel ?? Borderless_Tfr_V1_TravelInformation()}
+    set {_uniqueStorage()._travel = newValue}
+  }
+  /// Returns true if `travel` has been explicitly set.
+  public var hasTravel: Bool {_storage._travel != nil}
+  /// Clears the value of `travel`. Subsequent reads from it will return its default value.
+  public mutating func clearTravel() {_uniqueStorage()._travel = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _amount: Borderless_Common_V1_Money? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutResponse: Sendable {
@@ -587,6 +611,10 @@ public nonisolated struct Borderless_Partneradapters_V1_InitiatePayoutResponse: 
   public var simulated: Bool = false
 
   public var failureReason: String = String()
+
+  /// Set when status is FAILED: "MISSING_INFORMATION" (the partner needs
+  /// more payer or payee information), or empty for any other failure.
+  public var failureCode: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1590,53 +1618,104 @@ nonisolated extension Borderless_Partneradapters_V1_GetPayInStatusResponse: Swif
 
 nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".InitiatePayoutRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}transfer_id\0\u{3}partner_id\0\u{3}recipient_ref\0\u{1}amount\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}transfer_id\0\u{3}partner_id\0\u{3}recipient_ref\0\u{1}amount\0\u{1}travel\0")
+
+  fileprivate class _StorageClass {
+    var _idempotencyKey: String = String()
+    var _transferID: String = String()
+    var _partnerID: String = String()
+    var _recipientRef: String = String()
+    var _amount: Borderless_Common_V1_Money? = nil
+    var _travel: Borderless_Tfr_V1_TravelInformation? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _idempotencyKey = source._idempotencyKey
+      _transferID = source._transferID
+      _partnerID = source._partnerID
+      _recipientRef = source._recipientRef
+      _amount = source._amount
+      _travel = source._travel
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.idempotencyKey) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.partnerID) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.recipientRef) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._amount) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._idempotencyKey) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._transferID) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._partnerID) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._recipientRef) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._amount) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._travel) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.idempotencyKey.isEmpty {
-      try visitor.visitSingularStringField(value: self.idempotencyKey, fieldNumber: 1)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._idempotencyKey.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._idempotencyKey, fieldNumber: 1)
+      }
+      if !_storage._transferID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._transferID, fieldNumber: 2)
+      }
+      if !_storage._partnerID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._partnerID, fieldNumber: 3)
+      }
+      if !_storage._recipientRef.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._recipientRef, fieldNumber: 4)
+      }
+      try { if let v = _storage._amount {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._travel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
     }
-    if !self.transferID.isEmpty {
-      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 2)
-    }
-    if !self.partnerID.isEmpty {
-      try visitor.visitSingularStringField(value: self.partnerID, fieldNumber: 3)
-    }
-    if !self.recipientRef.isEmpty {
-      try visitor.visitSingularStringField(value: self.recipientRef, fieldNumber: 4)
-    }
-    try { if let v = self._amount {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Borderless_Partneradapters_V1_InitiatePayoutRequest, rhs: Borderless_Partneradapters_V1_InitiatePayoutRequest) -> Bool {
-    if lhs.idempotencyKey != rhs.idempotencyKey {return false}
-    if lhs.transferID != rhs.transferID {return false}
-    if lhs.partnerID != rhs.partnerID {return false}
-    if lhs.recipientRef != rhs.recipientRef {return false}
-    if lhs._amount != rhs._amount {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._idempotencyKey != rhs_storage._idempotencyKey {return false}
+        if _storage._transferID != rhs_storage._transferID {return false}
+        if _storage._partnerID != rhs_storage._partnerID {return false}
+        if _storage._recipientRef != rhs_storage._recipientRef {return false}
+        if _storage._amount != rhs_storage._amount {return false}
+        if _storage._travel != rhs_storage._travel {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1644,7 +1723,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutRequest: Swift
 
 nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".InitiatePayoutResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payout_id\0\u{1}status\0\u{1}simulated\0\u{3}failure_reason\0\u{3}failure_code\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1656,6 +1735,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: Swif
       case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.simulated) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.failureReason) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.failureCode) }()
       default: break
       }
     }
@@ -1674,6 +1754,9 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: Swif
     if !self.failureReason.isEmpty {
       try visitor.visitSingularStringField(value: self.failureReason, fieldNumber: 4)
     }
+    if !self.failureCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.failureCode, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1682,6 +1765,7 @@ nonisolated extension Borderless_Partneradapters_V1_InitiatePayoutResponse: Swif
     if lhs.status != rhs.status {return false}
     if lhs.simulated != rhs.simulated {return false}
     if lhs.failureReason != rhs.failureReason {return false}
+    if lhs.failureCode != rhs.failureCode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -48,6 +48,13 @@ public protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Senda
     /// (e.g. a transfer or limit check).
     @available(iOS 13, *)
     func `getKycStatus`(request: Borderless_Compliance_V1_GetKycStatusRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_GetKycStatusResponse>
+
+    /// GetTravelInformation returns the payer and payee information recorded
+    /// for a transfer when it was checked (EU TFR 2023/1113), for the payout
+    /// step to pass to the partner. Internal: personal data, never routed to
+    /// the apps. NOT_FOUND when no record exists for the transfer.
+    @available(iOS 13, *)
+    func `getTravelInformation`(request: Borderless_Compliance_V1_GetTravelInformationRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_GetTravelInformationResponse>
 }
 
 /// Concrete implementation of `Borderless_Compliance_V1_ComplianceServiceClientInterface`.
@@ -83,6 +90,11 @@ public final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_
         return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/GetKycStatus", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `getTravelInformation`(request: Borderless_Compliance_V1_GetTravelInformationRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_GetTravelInformationResponse> {
+        return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/GetTravelInformation", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let checkTransfer = Connect.MethodSpec(name: "CheckTransfer", service: "borderless.compliance.v1.ComplianceService", type: .unary)
@@ -90,6 +102,7 @@ public final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_
             public static let getHoldStatus = Connect.MethodSpec(name: "GetHoldStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
             public static let recordKycReview = Connect.MethodSpec(name: "RecordKycReview", service: "borderless.compliance.v1.ComplianceService", type: .unary)
             public static let getKycStatus = Connect.MethodSpec(name: "GetKycStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+            public static let getTravelInformation = Connect.MethodSpec(name: "GetTravelInformation", service: "borderless.compliance.v1.ComplianceService", type: .unary)
         }
     }
 }

@@ -19,6 +19,7 @@ type memStore struct {
 	sessions   map[string]Session
 	history    map[string][]Transition
 	conflictsN int // fail the next N appends with ErrConflict
+	identities []SealedIdentity
 }
 
 func newMemStore() *memStore {
@@ -408,4 +409,22 @@ func TestService_VendorErrorsPropagate(t *testing.T) {
 	if got, _ := svc.Status(ctx, "u1"); got.State != NotStarted {
 		t.Fatalf("a failed start changed the state: %+v", got)
 	}
+}
+
+func (m *memStore) SaveIdentity(_ context.Context, id SealedIdentity) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.identities = append(m.identities, id)
+	return nil
+}
+
+func (m *memStore) FirstIdentity(_ context.Context, userID string) (SealedIdentity, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, id := range m.identities {
+		if id.UserID == userID {
+			return id, nil
+		}
+	}
+	return SealedIdentity{}, ErrNotFound
 }

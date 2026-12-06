@@ -53,16 +53,43 @@ type Quote struct {
 
 // ComplianceCheck is the outcome of the compliance step.
 type ComplianceCheck struct {
+	// Refused: the transfer may not go ahead as it stands (for example the
+	// payer is not verified); Reason says why in plain language and
+	// RefusalCode is the stable code. Nothing is held for review.
+	Refused          bool
+	RefusalCode      string
 	Held             bool
 	HoldID           string
 	Reason           string
 	EstimatedClearBy string
 }
 
+// TravelInformation is the payer and payee information that must
+// accompany a payout (EU TFR 2023/1113). It is personal data: it exists
+// only inside the payout activity, between compliance and the partner. It
+// is never an activity result or workflow input, so it never enters
+// Temporal's history, and it is never logged.
+type TravelInformation struct {
+	// Band is "BELOW_THRESHOLD" or "AT_OR_ABOVE_THRESHOLD".
+	Band                  string
+	Amount                Money
+	PayerName             string
+	PayerCustomerID       string
+	PayerAccount          string
+	PayerDateOfBirth      string
+	PayerCountry          string
+	PayerIdentityVerified bool
+	PayeeName             string
+	PayeeAccount          string
+}
+
 // PartnerResult is the outcome of a pay-in or payout attempt.
 type PartnerResult struct {
-	ID            string
-	Succeeded     bool
+	ID        string
+	Succeeded bool
+	// FailureCode is "MISSING_INFORMATION" when the partner refused the
+	// payout for want of payer or payee information.
+	FailureCode   string
 	FailureReason string
 	Simulated     bool
 }

@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package borderless.tfr.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/tfr/v1;tfrv1";
+
+// Band is the information tier a transfer falls in under the EU Transfer
+// of Funds Regulation (2023/1113). The threshold lives in one place,
+// compliance's internal/tfr package.
+enum Band {
+  BAND_UNSPECIFIED = 0;
+  // Below EUR 1,000.
+  BAND_BELOW_THRESHOLD = 1;
+  // EUR 1,000 or more: the payer's date of birth and country of residence
+  // travel too, and the payer's identity must be verified.
+  BAND_AT_OR_ABOVE_THRESHOLD = 2;
+}
+
+// TravelInformation is the payer and payee information that accompanies a
+// transfer to the payout partner (TFR Art. 4). It is personal data: it
+// is fetched by the payout step from compliance at the moment it is used
+// and is never kept in a workflow history or logged. compliance keeps it
+// sealed per payer, so erasing the payer (crypto-shredding) makes it
+// unreadable while the transfer's record of amounts, band and IDs stays.
+message TravelInformation {
+  string transfer_id = 1;
+  Band band = 2;
+  // The amount the band was decided on, as sent.
+  borderless.common.v1.Money amount = 3;
+
+  // Payer (the sender).
+  string payer_name = 4;
+  string payer_customer_id = 5;
+  // The payer's payment account number, or, with no such account, a
+  // unique transaction identifier (Art. 4(3)). Wallet identifier until a
+  // bank issues IBANs.
+  string payer_account = 6;
+  // "YYYY-MM-DD". Present from BAND_AT_OR_ABOVE_THRESHOLD.
+  string payer_date_of_birth = 7;
+  // ISO 3166-1 alpha-2. Present from BAND_AT_OR_ABOVE_THRESHOLD.
+  string payer_country = 8;
+  bool payer_identity_verified = 9;
+
+  // Payee (the recipient), as the payout partner has it on record.
+  string payee_name = 10;
+  string payee_account = 11;
+}

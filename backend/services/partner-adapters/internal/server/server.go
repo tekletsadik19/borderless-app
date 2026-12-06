@@ -16,7 +16,9 @@ import (
 
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	tfrv1 "github.com/borderless/backend/gen/go/tfr/v1"
 	"github.com/borderless/backend/libs/adapters"
+	"github.com/borderless/backend/libs/tfr"
 	"github.com/borderless/backend/services/partner-adapters/internal/postgres"
 	"github.com/borderless/backend/services/partner-adapters/internal/registry"
 	"github.com/borderless/backend/services/partner-adapters/internal/simulated"
@@ -160,6 +162,8 @@ func (s *Server) InitiatePayout(ctx context.Context, req *partneradaptersv1.Init
 		PartnerID:      req.GetPartnerId(),
 		RecipientRef:   req.GetRecipientRef(),
 		Amount:         toDomainMoney(req.GetAmount()),
+		Travel:         travelInfo(req.GetTravel()),
+		Band:           travelBand(req.GetTravel()),
 	})
 	if callErr != nil && result.PayoutID == "" {
 		return nil, status.Errorf(codes.Internal, "initiate payout: %v", callErr)
@@ -186,7 +190,38 @@ func (s *Server) InitiatePayout(ctx context.Context, req *partneradaptersv1.Init
 		Status:        toProtoPayoutStatus(rec.Status),
 		Simulated:     rec.Simulated,
 		FailureReason: rec.FailureReason,
+		FailureCode:   failureCode(rec.FailureReason),
 	}, nil
+}
+
+// travelInfo maps the request's TravelInformation; nil when absent.
+func travelInfo(t *tfrv1.TravelInformation) *tfr.Info {
+	if t == nil {
+		return nil
+	}
+	return &tfr.Info{
+		PayerName: t.GetPayerName(), PayerCustomerID: t.GetPayerCustomerId(), PayerAccount: t.GetPayerAccount(),
+		PayerDateOfBirth: t.GetPayerDateOfBirth(), PayerCountry: t.GetPayerCountry(), PayerIdentityVerified: t.GetPayerIdentityVerified(),
+		PayeeName: t.GetPayeeName(), PayeeAccount: t.GetPayeeAccount(),
+	}
+}
+
+func travelBand(t *tfrv1.TravelInformation) tfr.Band {
+	switch t.GetBand() {
+	case tfrv1.Band_BAND_BELOW_THRESHOLD:
+		return tfr.BandBelowThreshold
+	case tfrv1.Band_BAND_AT_OR_ABOVE_THRESHOLD:
+		return tfr.BandAtOrAboveThreshold
+	}
+	return 0
+}
+
+// failureCode is the actionable code for a stored failure reason.
+func failureCode(reason string) string {
+	if reason == adapters.FailureMissingInformation {
+		return adapters.FailureMissingInformation
+	}
+	return ""
 }
 
 // GetPayoutStatus reads back a previously persisted payout record.
@@ -242,6 +277,8 @@ func failureReason(err error) string {
 	switch {
 	case err == nil:
 		return ""
+	case errors.Is(err, simulated.ErrMissingInformation):
+		return adapters.FailureMissingInformation
 	case errors.Is(err, simulated.ErrPartnerUnreachable):
 		return "PARTNER_UNREACHABLE"
 	case errors.Is(err, simulated.ErrDeclined):

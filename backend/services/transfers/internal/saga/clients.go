@@ -10,6 +10,10 @@ import (
 // not change on retry.
 var ErrLedgerRefused = errors.New("ledger refused the posting")
 
+// ErrTravelUnavailable is returned by ComplianceClient.GetTravelInformation
+// when the transfer has no readable record. It will not change on retry.
+var ErrTravelUnavailable = errors.New("travel information unavailable")
+
 // QuotesClient reads locked quotes from quotes-fx.
 type QuotesClient interface {
 	GetLockedQuote(ctx context.Context, quoteID string) (Quote, error)
@@ -18,8 +22,14 @@ type QuotesClient interface {
 // ComplianceClient runs and polls compliance checks.
 type ComplianceClient interface {
 	// recipientID and recipientName are the saved recipient a payout goes
-	// to (empty when there is none), so compliance can screen them.
-	CheckTransfer(ctx context.Context, transferID, userID string, amount Money, recipientID, recipientName string) (ComplianceCheck, error)
+	// to (empty when there is none), so compliance can screen them, and
+	// payeeAccount is the payout account ("<partner>:<account_ref>"), so it
+	// can record the payer and payee information the payout must carry.
+	CheckTransfer(ctx context.Context, transferID, userID string, amount Money, recipientID, recipientName, payeeAccount string) (ComplianceCheck, error)
+	// GetTravelInformation returns the record compliance made when it
+	// checked the transfer. ErrTravelUnavailable when there is none or it
+	// can no longer be read.
+	GetTravelInformation(ctx context.Context, transferID string) (TravelInformation, error)
 	// HoldCleared reports whether a previously returned hold has been
 	// cleared by an operator.
 	HoldCleared(ctx context.Context, holdID string) (bool, error)
@@ -49,7 +59,7 @@ type WalletClient interface {
 // means the call itself failed and is safe to retry (the idempotency
 // key makes retries return the original result).
 type PartnersClient interface {
-	InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount Money) (PartnerResult, error)
+	InitiatePayout(ctx context.Context, idempotencyKey, transferID, partnerID, recipientRef string, amount Money, travel TravelInformation) (PartnerResult, error)
 }
 
 // LedgerClient posts to the ledger service.
