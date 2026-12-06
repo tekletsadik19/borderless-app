@@ -320,3 +320,39 @@ nothing, so it does not count toward later limits.
   NPS/10/2025 and the partner contract, and add per-recipient daily caps when
   the payout side reports balances. The existing review hold above EUR 1,000
   per transfer and the velocity rules still apply on top.
+
+## Transaction monitoring (issue #70)
+
+`internal/monitoring` runs versioned rules inside every payout check, after
+limits and screening. A hit that asks for review (or a customer risk score of
+60 or more) holds the transfer with the neutral review message (never "flagged":
+that would be tipping off) and opens a **case** holding the rules that fired,
+their version and evidence, the score, and a 24-hour SLA.
+
+| Rule (v1) | Fires when | Weight | Holds |
+|---|---|---|---|
+| `STRUCTURING` | 3+ transfers of EUR 700-1,000 in 72 hours | 40 | yes |
+| `RECIPIENT_SPREAD` | 4+ distinct recipients in 24 hours | 30 | yes |
+| `MULE_FAN_IN` | 4+ distinct senders to one recipient in 7 days | 50 | yes |
+| `NEW_PAYEE_HIGH_AMOUNT` | first payment to a recipient, EUR 750+ | 20 | no, scored |
+| `CORRIDOR_RISK` | partner is MEDIUM (10) or HIGH (30) risk | 10/30 | no, scored |
+
+The score is the weights plus 15 per case opened on the sender in the last 90
+days (max 45). Change a rule by raising its version, never by editing one that
+has decided transfers; the case keeps the version it fired at.
+
+- **Cases** are append-only (`aml_cases`, `aml_case_events`): opened, assigned,
+  notes, closed with a disposition (`FALSE_POSITIVE`, `ESCALATED`,
+  `REPORT_FILED`, `CUSTOMER_EXITED`) and a note; a case closes once. The engine
+  has `Assign`, `AddNote`, `Close`; the back office (#64) will call them, and
+  clearing the matching hold stays a separate maker-checker action.
+- **Backtest:** `monitoring.Backtest` replays scenarios on fresh state and
+  reports mismatches. `Typologies()` has one scenario per rule plus ordinary
+  traffic that must stay quiet; run it (it is a test) before shipping any rule
+  change, and add recorded traffic as scenarios.
+- **Fail closed:** if the rules cannot read their facts, the check errors.
+- **Not yet:** the issue's event-driven engine needs the event backbone (#49,
+  parked), so rules run synchronously in the check. A "new device" signal needs
+  the app to report devices; a new recipient stands in. Corridor risk classes
+  are empty (all LOW) until compliance sets them. Case SLA breaches need the
+  scheduler (#63) to alert.

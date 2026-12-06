@@ -48,6 +48,7 @@ import (
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/kyc"
 	"github.com/borderless/backend/services/compliance/internal/limits"
+	"github.com/borderless/backend/services/compliance/internal/monitoring"
 	"github.com/borderless/backend/services/compliance/internal/postgres"
 	"github.com/borderless/backend/services/compliance/internal/screening"
 	"github.com/borderless/backend/services/compliance/internal/screening/simulated"
@@ -166,6 +167,12 @@ func run() error {
 	}
 	limitsStore := postgres.NewLimitsStore(pool)
 	svc.Limits = &limits.Engine{Policy: policy, Spends: limitsStore, Tiers: limitsStore, Now: time.Now}
+
+	// Transaction monitoring: versioned rules, risk score, cases.
+	svc.Monitor = &monitoring.Engine{
+		Store: postgres.NewMonitoringStore(pool), Rules: monitoring.DefaultRules(),
+		Corridor: map[string]monitoring.Risk{}, NewID: uuid.NewString, Now: time.Now,
+	}
 
 	grpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(maxUploadBytes))
 	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc})

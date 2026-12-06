@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/borderless/backend/services/compliance/internal/limits"
+	"github.com/borderless/backend/services/compliance/internal/monitoring"
 	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
@@ -133,6 +134,39 @@ func TestCheckTransferTo_WithinLimitsGoesOn(t *testing.T) {
 	svc.Limits = &fakeLimits{v: limits.Verdict{Allowed: true}}
 	res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 5_000, Currency: "EUR"}, Beneficiary{})
 	if err != nil || res.Outcome != OutcomeApproved {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+}
+
+type fakeMonitor struct {
+	a   monitoring.Assessment
+	err error
+	got monitoring.Transfer
+}
+
+func (f *fakeMonitor) Assess(_ context.Context, t monitoring.Transfer) (monitoring.Assessment, error) {
+	f.got = t
+	return f.a, f.err
+}
+
+func TestCheckTransferTo_MonitoringHitHoldsWithANeutralReason(t *testing.T) {
+	store := newFakeStore()
+	svc := New(store, sequentialIDs(), fixedClock(time.Now()))
+	m := &fakeMonitor{a: monitoring.Assessment{Hold: true, CaseID: "c1", Hits: []monitoring.Hit{{Rule: monitoring.RuleFanIn}}}}
+	svc.Monitor = m
+	res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 5_000, Currency: "EUR"}, Beneficiary{Account: "telebirr:9"})
+	if err != nil || res.Outcome != OutcomeHeld || res.HoldID == "" || res.PlainLanguageReason != monitoring.Reason {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+	if m.got.Payee != "telebirr:9" || m.got.UserID != "u1" || m.got.ID != "t1" {
+		t.Fatalf("monitor saw %+v", m.got)
+	}
+}
+
+func TestCheckTransferTo_MonitoringThatCannotDecideFailsTheCheck(t *testing.T) {
+	svc := New(newFakeStore(), sequentialIDs(), fixedClock(time.Now()))
+	svc.Monitor = &fakeMonitor{err: errors.New("db down")}
+	if res, err := svc.CheckTransferTo(context.Background(), "t1", "u1", Money{AmountMinorUnits: 5_000, Currency: "EUR"}, Beneficiary{}); err == nil || res.Outcome == OutcomeApproved {
 		t.Fatalf("result = %+v, %v", res, err)
 	}
 }

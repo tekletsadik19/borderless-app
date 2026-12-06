@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/borderless/backend/services/compliance/internal/limits"
+	"github.com/borderless/backend/services/compliance/internal/monitoring"
 	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
@@ -136,6 +137,13 @@ type LimitGate interface {
 	Check(ctx context.Context, transferID, userID string, amountMinor int64, currency, payee string) (limits.Verdict, error)
 }
 
+// Monitor is transaction monitoring: it records the transfer, runs the rules
+// and opens a case when one asks for review. An error means it could not
+// decide; the check then fails rather than approving.
+type Monitor interface {
+	Assess(ctx context.Context, t monitoring.Transfer) (monitoring.Assessment, error)
+}
+
 // Stats summarizes a sender's recent transfer activity for velocity
 // checks.
 type Stats struct {
@@ -187,6 +195,9 @@ type Service struct {
 	// partner's cap, before screening and before any money moves. Nil
 	// disables limits (tests only; production wires it).
 	Limits LimitGate
+	// Monitor holds a transfer for review when a monitoring rule fires or the
+	// customer risk score is high. Nil disables it (tests only).
+	Monitor Monitor
 }
 
 // New returns a Service.
@@ -238,6 +249,16 @@ func (s *Service) CheckTransferTo(ctx context.Context, transferID, userID string
 				window = ReviewWindow
 			}
 			return s.hold(ctx, now, transferID, userID, amount, pc.Reason, window, pc.CaseIDs)
+		}
+	}
+
+	if s.Monitor != nil {
+		a, err := s.Monitor.Assess(ctx, monitoring.Transfer{ID: transferID, UserID: userID, AmountMinor: amount.AmountMinorUnits, Currency: amount.Currency, Payee: b.Account})
+		if err != nil {
+			return CheckResult{}, fmt.Errorf("compliance: monitoring: %w", err)
+		}
+		if a.Hold {
+			return s.hold(ctx, now, transferID, userID, amount, monitoring.Reason, ReviewWindow, nil)
 		}
 	}
 
