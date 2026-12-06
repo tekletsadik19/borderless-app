@@ -20,5 +20,6 @@ resources:
   - recipients.yaml
   - reconciliation.yaml
   - audit.yaml
+  - scheduler.yaml
   - notifications.yaml
   - back-office.yaml

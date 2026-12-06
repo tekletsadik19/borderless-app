@@ -38,6 +38,8 @@ enum Kind {
   KIND_SECURITY_NEW_DEVICE = 4;
   // Params: pair, rate.
   KIND_RATE_ALERT = 5;
+  // A recurring transfer was skipped. Params: recipient, reason.
+  KIND_RECURRING_SKIPPED = 6;
 }
 
 enum Platform {

@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS rate_alerts;
+DROP TABLE IF EXISTS occurrences;
+DROP TABLE IF EXISTS plans;

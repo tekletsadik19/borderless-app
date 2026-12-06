@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package borderless.scheduler.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/scheduler/v1;schedulerv1";
+
+// SchedulerService holds the things that happen later: recurring transfers
+// and rate alerts. Mobile-facing via the api-gateway (the caller is the
+// x-user-id the gateway sets).
+service SchedulerService {
+  // CreatePlan starts a recurring transfer to a saved recipient. The first
+  // transfer happens at first_run_at; each occurrence creates exactly one
+  // transfer, however often the scheduler restarts.
+  rpc CreatePlan(CreatePlanRequest) returns (CreatePlanResponse);
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+  // PausePlan stops future occurrences; ResumePlan restarts them from the
+  // next period (missed periods are not back-filled).
+  rpc PausePlan(PlanIdRequest) returns (PlanResponse);
+  rpc ResumePlan(PlanIdRequest) returns (PlanResponse);
+  rpc CancelPlan(PlanIdRequest) returns (PlanResponse);
+
+  // CreateRateAlert pushes a notification once, when the EUR->ETB rate
+  // crosses the target.
+  rpc CreateRateAlert(CreateRateAlertRequest) returns (CreateRateAlertResponse);
+  rpc ListRateAlerts(ListRateAlertsRequest) returns (ListRateAlertsResponse);
+  rpc DeleteRateAlert(DeleteRateAlertRequest) returns (DeleteRateAlertResponse);
+}
+
+enum Frequency {
+  FREQUENCY_UNSPECIFIED = 0;
+  FREQUENCY_WEEKLY = 1;
+  FREQUENCY_BIWEEKLY = 2;
+  FREQUENCY_MONTHLY = 3;
+}
+
+enum PlanStatus {
+  PLAN_STATUS_UNSPECIFIED = 0;
+  PLAN_STATUS_ACTIVE = 1;
+  PLAN_STATUS_PAUSED = 2;
+  PLAN_STATUS_CANCELLED = 3;
+}
+
+message Plan {
+  string plan_id = 1;
+  string recipient_id = 2;
+  borderless.common.v1.Money send_amount = 3; // EUR
+  Frequency frequency = 4;
+  string purpose = 5;
+  PlanStatus status = 6;
+  int64 next_run_unix = 7;
+  // Why the plan stopped by itself, if it did (e.g. repeated skips).
+  string paused_reason = 8;
+}
+
+message CreatePlanRequest {
+  string recipient_id = 1;
+  borderless.common.v1.Money send_amount = 2;
+  Frequency frequency = 3;
+  string purpose = 4;
+  int64 first_run_unix = 5;
+  // A retried create with the same key returns the same plan.
+  string idempotency_key = 6;
+}
+message CreatePlanResponse { Plan plan = 1; }
+message ListPlansRequest {}
+message ListPlansResponse { repeated Plan plans = 1; }
+message PlanIdRequest { string plan_id = 1; }
+message PlanResponse { Plan plan = 1; }
+
+message RateAlert {
+  string alert_id = 1;
+  double target_rate = 2;
+  bool notify_when_above = 3; // false: when it falls to or below the target
+  bool fired = 4;
+}
+message CreateRateAlertRequest {
+  double target_rate = 1;
+  bool notify_when_above = 2;
+}
+message CreateRateAlertResponse { RateAlert alert = 1; }
+message ListRateAlertsRequest {}
+message ListRateAlertsResponse { repeated RateAlert alerts = 1; }
+message DeleteRateAlertRequest { string alert_id = 1; }
+message DeleteRateAlertResponse {}

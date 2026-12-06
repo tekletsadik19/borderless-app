@@ -9,7 +9,7 @@ import (
 // Every kind has copy in every supported language, and no placeholder is left
 // unfilled once its parameters are given.
 func TestTemplates_EveryKindEveryLanguage(t *testing.T) {
-	params := map[string]string{"recipient": "Tigist", "pair": "EUR/ETB", "rate": "152.40"}
+	params := map[string]string{"recipient": "Tigist", "pair": "EUR/ETB", "rate": "152.40", "reason": "not enough money"}
 	for kind := range required {
 		for _, l := range Locales {
 			c, ok := Render(kind, l, params)

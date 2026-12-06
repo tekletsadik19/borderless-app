@@ -264,6 +264,25 @@ k8s_resource(
 )
 
 docker_build(
+    "borderless/scheduler",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/scheduler/Dockerfile",
+    build_args = {"SERVICE": "scheduler"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/scheduler",
+    ],
+)
+k8s_resource(
+    "scheduler",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8099:8080"], # internal gRPC (grpcurl -plaintext localhost:8099 list)
+)
+
+docker_build(
     "borderless/notifications",
     repo_root,
     dockerfile = repo_root + "/backend/services/notifications/Dockerfile",
@@ -279,7 +298,7 @@ k8s_resource(
     "notifications",
     labels=["services"],
     resource_deps=["postgres"],
-    port_forwards=["8095:8080"], # internal gRPC (grpcurl -plaintext localhost:8095 list)
+    port_forwards=["8098:8080"], # internal gRPC (grpcurl -plaintext localhost:8098 list)
 )
 
 docker_build(

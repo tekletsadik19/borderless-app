@@ -35,6 +35,8 @@ const (
 	Kind_KIND_SECURITY_NEW_DEVICE Kind = 4
 	// Params: pair, rate.
 	Kind_KIND_RATE_ALERT Kind = 5
+	// A recurring transfer was skipped. Params: recipient, reason.
+	Kind_KIND_RECURRING_SKIPPED Kind = 6
 )
 
 // Enum value maps for Kind.
@@ -46,6 +48,7 @@ var (
 		3: "KIND_TRANSFER_HELD",
 		4: "KIND_SECURITY_NEW_DEVICE",
 		5: "KIND_RATE_ALERT",
+		6: "KIND_RECURRING_SKIPPED",
 	}
 	Kind_value = map[string]int32{
 		"KIND_UNSPECIFIED":         0,
@@ -54,6 +57,7 @@ var (
 		"KIND_TRANSFER_HELD":       3,
 		"KIND_SECURITY_NEW_DEVICE": 4,
 		"KIND_RATE_ALERT":          5,
+		"KIND_RECURRING_SKIPPED":   6,
 	}
 )
 
@@ -804,14 +808,15 @@ const file_borderless_notifications_v1_notifications_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12J\n" +
 	"\vpreferences\x18\x02 \x01(\v2(.borderless.notifications.v1.PreferencesR\vpreferences\"g\n" +
 	"\x19UpdatePreferencesResponse\x12J\n" +
-	"\vpreferences\x18\x01 \x01(\v2(.borderless.notifications.v1.PreferencesR\vpreferences*\x9e\x01\n" +
+	"\vpreferences\x18\x01 \x01(\v2(.borderless.notifications.v1.PreferencesR\vpreferences*\xba\x01\n" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17KIND_TRANSFER_COMPLETED\x10\x01\x12\x18\n" +
 	"\x14KIND_TRANSFER_FAILED\x10\x02\x12\x16\n" +
 	"\x12KIND_TRANSFER_HELD\x10\x03\x12\x1c\n" +
 	"\x18KIND_SECURITY_NEW_DEVICE\x10\x04\x12\x13\n" +
-	"\x0fKIND_RATE_ALERT\x10\x05*L\n" +
+	"\x0fKIND_RATE_ALERT\x10\x05\x12\x1a\n" +
+	"\x16KIND_RECURRING_SKIPPED\x10\x06*L\n" +
 	"\bPlatform\x12\x18\n" +
 	"\x14PLATFORM_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fPLATFORM_IOS\x10\x01\x12\x14\n" +

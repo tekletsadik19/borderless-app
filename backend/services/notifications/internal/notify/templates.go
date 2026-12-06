@@ -42,6 +42,7 @@ const (
 	TransferHeld      Kind = "TRANSFER_HELD"
 	SecurityNewDevice Kind = "SECURITY_NEW_DEVICE"
 	RateAlert         Kind = "RATE_ALERT"
+	RecurringSkipped  Kind = "RECURRING_SKIPPED"
 )
 
 // Security says whether a kind is a security alert: it is sent during quiet
@@ -79,6 +80,12 @@ var templates = map[Kind]map[Locale]Copy{
 		Oromo:    {"Seensa haaraa", "Akkaawuntiin kee amma meeshaa haaraa irratti seenameera. Si osoo hin taane yoo ta'e, appii keessatti akkaawuntii kee dhaabi."},
 		Tigrinya: {"ሓድሽ መእተዊ", "ሕሳብካ ሕጂ ኣብ ሓዲሽ መሳርሒ ኣቲዩ። ንስኻ እንተዘይኮንካ ኣብ መተግበሪ ሕሳብካ ኣቋርጽ።"},
 	},
+	RecurringSkipped: {
+		English:  {"Recurring transfer skipped", "Your scheduled transfer to {recipient} was skipped: {reason}."},
+		Amharic:  {"የታቀደው ዝውውር ተዘሏል", "ወደ {recipient} የታቀደው ዝውውር ተዘሏል፦ {reason}።"},
+		Oromo:    {"Ergaan yeroo murtaa'e darbameera", "Ergaan yeroo murtaa'e gara {recipient} darbameera: {reason}."},
+		Tigrinya: {"ዝተወጠነ ምልኣኽ ተሓሊፉ", "ናብ {recipient} ዝተወጠነ ምልኣኽ ተሓሊፉ፦ {reason}።"},
+	},
 	RateAlert: {
 		English:  {"Your rate is here", "{pair} reached {rate}."},
 		Amharic:  {"የፈለጉት ተመን ደርሷል", "{pair} ወደ {rate} ደርሷል።"},
@@ -90,7 +97,7 @@ var templates = map[Kind]map[Locale]Copy{
 // Params each kind needs.
 var required = map[Kind][]string{
 	TransferCompleted: {"recipient"}, TransferFailed: {"recipient"}, TransferHeld: {"recipient"},
-	SecurityNewDevice: nil, RateAlert: {"pair", "rate"},
+	SecurityNewDevice: nil, RateAlert: {"pair", "rate"}, RecurringSkipped: {"recipient", "reason"},
 }
 
 // Known says whether k has a template.

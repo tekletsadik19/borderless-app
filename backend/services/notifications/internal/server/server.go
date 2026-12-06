@@ -28,6 +28,7 @@ var kinds = map[notificationsv1.Kind]notify.Kind{
 	notificationsv1.Kind_KIND_TRANSFER_HELD:       notify.TransferHeld,
 	notificationsv1.Kind_KIND_SECURITY_NEW_DEVICE: notify.SecurityNewDevice,
 	notificationsv1.Kind_KIND_RATE_ALERT:          notify.RateAlert,
+	notificationsv1.Kind_KIND_RECURRING_SKIPPED:   notify.RecurringSkipped,
 }
 
 var results = map[notify.Status]notificationsv1.Result{

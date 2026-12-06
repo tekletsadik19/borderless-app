@@ -220,6 +220,20 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  - target: { kind: Deployment, name: scheduler }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: scheduler }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: scheduler
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: scheduler-db, key: url } }
   - target: { kind: Deployment, name: notifications }
     patch: |-
       apiVersion: apps/v1
