@@ -356,3 +356,12 @@ has decided transfers; the case keeps the version it fired at.
   the app to report devices; a new recipient stands in. Corridor risk classes
   are empty (all LOW) until compliance sets them. Case SLA breaches need the
   scheduler (#63) to alert.
+
+## Retention, erasure and access requests (issue #74)
+
+`internal/privacy`: `RequestErasure` records the request (append-only) and
+closes the account; an hourly job (`compliance:erasure` advisory lock) calls
+`piivault.Shred` once the retention period has passed (`RetentionYears`, 5,
+after the last recorded activity). `Export` is the data-subject access copy.
+See `docs/compliance/data-retention.md` for what is withheld and what is still
+open.

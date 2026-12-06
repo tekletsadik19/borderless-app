@@ -50,6 +50,7 @@ import (
 	"github.com/borderless/backend/services/compliance/internal/limits"
 	"github.com/borderless/backend/services/compliance/internal/monitoring"
 	"github.com/borderless/backend/services/compliance/internal/postgres"
+	"github.com/borderless/backend/services/compliance/internal/privacy"
 	"github.com/borderless/backend/services/compliance/internal/screening"
 	"github.com/borderless/backend/services/compliance/internal/screening/simulated"
 	"github.com/borderless/backend/services/compliance/internal/screening/yente"
@@ -167,6 +168,14 @@ func run() error {
 	}
 	limitsStore := postgres.NewLimitsStore(pool)
 	svc.Limits = &limits.Engine{Policy: policy, Spends: limitsStore, Tiers: limitsStore, Now: time.Now}
+
+	// Privacy: a closed or erasure-requested account stops sending money, and
+	// its key is destroyed when the AML retention period has passed.
+	privacySvc := &privacy.Service{
+		Store: postgres.NewPrivacyStore(pool), Shredder: vault, Travel: travelSvc, Identity: kycSvc, Now: time.Now,
+	}
+	svc.Accounts = privacySvc
+	go runErasures(ctx, logger, privacySvc, postgres.Locker{Pool: pool})
 
 	// Transaction monitoring: versioned rules, risk score, cases.
 	svc.Monitor = &monitoring.Engine{
@@ -354,4 +363,30 @@ func envFloat(key string, fallback float64) float64 {
 		return -1
 	}
 	return f
+}
+
+// runErasures destroys the keys of people whose retention has ended, hourly,
+// one replica at a time.
+func runErasures(ctx context.Context, logger *slog.Logger, svc *privacy.Service, locker screening.Locker) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		unlock, ok, err := locker.TryLock(ctx, "compliance:erasure")
+		if err == nil && ok {
+			n, perr := svc.ProcessDue(ctx, 100)
+			unlock()
+			if perr != nil {
+				logger.Error("erasure run failed", "error", perr)
+			} else if n > 0 {
+				logger.Info("erased subjects whose retention ended", "count", n)
+			}
+		} else if err != nil {
+			logger.Error("erasure lock failed", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
