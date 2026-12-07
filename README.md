@@ -18,7 +18,11 @@ docs/        architecture, product specs, compliance docs
 
 ## Status
 
-Greenfield — scaffolding stage. No services are implemented yet; see `docs/architecture/ARCHITECTURE.md` → "Phased Build Sequence" for what's next.
+Backend services (Go, `backend/services`): ledger, transfers (Temporal saga), quotes-fx, wallet, savings, recipients,
+compliance (KYC, screening, limits, monitoring, TFR, privacy), identity-auth, partner-adapters (simulated partners until
+contracts exist), reconciliation, audit, back-office, notifications, scheduler, billpay, growth, chat and
+realtime-gateway. Edge: the GKE Gateway routes to each service's bearer-authenticated HTTP front. See
+`docs/architecture/ARCHITECTURE.md` for the design and each service's README for what is and is not done.
 
 ## Prerequisites (not yet installed on this machine)
 

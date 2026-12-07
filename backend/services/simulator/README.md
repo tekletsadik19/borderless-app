@@ -1,21 +1,8 @@
 # simulator
 
-**Status: not yet implemented.** Scaffolding only.
+**Status: superseded, no separate service.**
 
-## Purpose
-
-Configurable latency/failure-rate engine and scenario forcing used by partner-adapters' simulated implementations and the ops control panel.
-
-## Owns
-
-simulated_scenarios
-
-## Building this service
-
-Copy `backend/services/service-template` (see its README) as the
-starting point: structured logging, config, `/healthz`, graceful
-shutdown, idempotency and outbox usage are all expected from day one,
-not bolted on later.
-
-See `docs/architecture/ARCHITECTURE.md` for this service's role in the
-full platform and the phased build order it lands in.
+The latency / failure-rate engine and scenario forcing live in `partner-adapters` (`internal/simulated`) and are
+driven from its ops control panel (`internal/ops`, port 8090 locally). A standalone service would only duplicate
+that. Load and chaos testing of the money path (#83) should drive those scenarios from a test harness, not a new
+service. Remove this directory if nothing needs it.
