@@ -159,10 +159,14 @@ services:
     build: {context: .., dockerfile: backend/services/chat/Dockerfile, args: {SERVICE: chat}}
     depends_on:
       postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
     environment:
+      IDENTITY_ADDR: identity-auth:8080
+      HTTP_PORT: "8081"
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/chat?sslmode=disable
     ports:
       - "127.0.0.1:8103:8080" # internal gRPC (grpcurl)
+      - "127.0.0.1:8109:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
   growth:
@@ -170,10 +174,14 @@ services:
     build: {context: .., dockerfile: backend/services/growth/Dockerfile, args: {SERVICE: growth}}
     depends_on:
       postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
     environment:
+      IDENTITY_ADDR: identity-auth:8080
+      HTTP_PORT: "8081"
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/growth?sslmode=disable
     ports:
       - "127.0.0.1:8102:8080" # internal gRPC (grpcurl)
+      - "127.0.0.1:8108:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
   billpay:
@@ -181,10 +189,14 @@ services:
     build: {context: .., dockerfile: backend/services/billpay/Dockerfile, args: {SERVICE: billpay}}
     depends_on:
       postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
     environment:
+      IDENTITY_ADDR: identity-auth:8080
+      HTTP_PORT: "8081"
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/billpay?sslmode=disable
     ports:
       - "127.0.0.1:8101:8080" # internal gRPC (grpcurl)
+      - "127.0.0.1:8107:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
   scheduler:
@@ -192,10 +204,14 @@ services:
     build: {context: .., dockerfile: backend/services/scheduler/Dockerfile, args: {SERVICE: scheduler}}
     depends_on:
       postgres: {condition: service_healthy}
+      identity-auth: {condition: service_started}
     environment:
+      IDENTITY_ADDR: identity-auth:8080
+      HTTP_PORT: "8081"
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/scheduler?sslmode=disable
     ports:
       - "127.0.0.1:8097:8080" # internal gRPC (grpcurl)
+      - "127.0.0.1:8106:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
   notifications:

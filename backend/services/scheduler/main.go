@@ -6,6 +6,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -22,6 +23,7 @@ import (
 	schedulerv1 "github.com/borderless/backend/gen/go/scheduler/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	"github.com/borderless/backend/libs/config"
+	"github.com/borderless/backend/libs/mobilefront"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
 	"github.com/borderless/backend/services/scheduler/internal/clients"
@@ -97,28 +99,55 @@ func run() error {
 	go loop(ctx, logger, "rate alerts", time.Minute, alerts.Evaluate)
 
 	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
-	schedulerv1.RegisterSchedulerServiceServer(grpcServer, &server.Server{Store: store})
+	impl := &server.Server{Store: store}
+	schedulerv1.RegisterSchedulerServiceServer(grpcServer, impl)
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
 	reflection.Register(grpcServer)
+
+	// The mobile-facing front: Connect over HTTP, authenticated by the user's
+	// bearer token (identity-auth checks it on every request). Off unless
+	// IDENTITY_ADDR is set, so it can never run unauthenticated.
+	var front *http.Server
+	if identityAddr := os.Getenv("IDENTITY_ADDR"); identityAddr != "" {
+		identityConn, err := dial("IDENTITY_ADDR", identityAddr)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = identityConn.Close() }()
+		front = mobilefront.Server(":"+config.GetEnvOrDefault("HTTP_PORT", "8081"), "scheduler", identityConn, &schedulerv1.SchedulerService_ServiceDesc, impl, logger)
+	} else {
+		logger.Info("mobile HTTP front disabled (IDENTITY_ADDR not set)")
+	}
 
 	var lc net.ListenConfig
 	lis, err := lc.Listen(ctx, "tcp", ":"+config.GetEnvOrDefault("PORT", "8080"))
 	if err != nil {
 		return err
 	}
-	runErr := make(chan error, 1)
+	runErr := make(chan error, 2)
 	go func() {
 		logger.Info("starting grpc server", "addr", lis.Addr().String())
 		runErr <- grpcServer.Serve(lis)
 	}()
+	if front != nil {
+		go func() {
+			logger.Info("starting mobile http front", "addr", front.Addr)
+			runErr <- front.ListenAndServe()
+		}()
+	}
 	select {
 	case err := <-runErr:
 		return err
 	case <-ctx.Done():
 	}
 	logger.Info("shutting down")
+	if front != nil {
+		shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = front.Shutdown(shutCtx)
+	}
 	grpcServer.GracefulStop()
 	return nil
 }
