@@ -72,6 +72,27 @@ spec:
         - path: { type: PathPrefix, value: /borderless.kyc.v1.KycService/ }
       backendRefs:
         - { name: compliance, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.scheduler.v1.SchedulerService/ }
+      backendRefs:
+        - { name: scheduler, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.billpay.v1.BillPayService/ }
+      backendRefs:
+        - { name: billpay, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.growth.v1.GrowthService/ }
+      backendRefs:
+        - { name: growth, port: 8081 }
+    - matches:
+        - path: { type: PathPrefix, value: /borderless.chat.v1.ChatService/ }
+      backendRefs:
+        - { name: chat, port: 8081 }
+    # Chat Pay live delivery: the WebSocket upgrade goes to the realtime-gateway.
+    - matches:
+        - path: { type: Exact, value: /ws }
+      backendRefs:
+        - { name: realtime-gateway, port: 8081 }
 ---
 # Health-checks the HTTP front itself, not the gRPC port.
 apiVersion: networking.gke.io/v1
@@ -262,6 +283,136 @@ spec:
     logging: { enabled: true, sampleRate: 1000000 }
   targetRef: { group: "", kind: Service, name: compliance }
 ---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: scheduler-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: scheduler }
+---
+# Cloud Armor (patched per overlay). A timeout just above the services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: scheduler-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: scheduler }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: billpay-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: billpay }
+---
+# Cloud Armor (patched per overlay). A timeout just above the services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: billpay-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: billpay }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: growth-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: growth }
+---
+# Cloud Armor (patched per overlay). A timeout just above the services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: growth-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: growth }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: chat-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: chat }
+---
+# Cloud Armor (patched per overlay). A timeout just above the services' 35s write timeout.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: chat-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 40
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: chat }
+---
+# Health-checks the HTTP front itself, not the gRPC port.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: realtime-gateway-http
+  namespace: borderless
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: 8081, requestPath: /healthz }
+  targetRef: { group: "", kind: Service, name: realtime-gateway }
+---
+# Cloud Armor (patched per overlay). A WebSocket stays open: the timeout is an hour, the app reconnects.
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: realtime-gateway-edge
+  namespace: borderless
+spec:
+  default:
+    timeoutSec: 3600
+    securityPolicy: ENV-edge
+    logging: { enabled: true, sampleRate: 1000000 }
+  targetRef: { group: "", kind: Service, name: realtime-gateway }
+---
 # Lets Google's front ends and health checkers reach the app-facing HTTP
 # fronts, and nothing else. Needed in prod, where ingress is default-deny.
 apiVersion: networking.k8s.io/v1
@@ -272,7 +423,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: app, operator: In, values: [identity-auth, wallet, savings, quotes-fx, transfers, recipients, compliance] }
+      - { key: app, operator: In, values: [identity-auth, wallet, savings, quotes-fx, transfers, recipients, compliance, scheduler, billpay, growth, chat, realtime-gateway] }
   policyTypes: [Ingress]
   ingress:
     - from:
