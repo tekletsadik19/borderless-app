@@ -286,6 +286,24 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: audit-db, key: url } }
+  - target: { kind: Deployment, name: chat }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: chat }
+      spec:
+        template:
+          spec:
+            serviceAccountName: chat
+            containers:
+              - name: chat
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom: { secretKeyRef: { name: chat-db, key: url } }
+                  # Fail closed: uploads are never accepted on the stand-in scanner.
+                  # The service refuses to start until a real scanner is wired (#97).
+                  - { name: CHAT_SCANNER_SIMULATION_ALLOWED, value: "false" }
   - target: { kind: Deployment, name: growth }
     patch: |-
       apiVersion: apps/v1

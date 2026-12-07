@@ -363,6 +363,39 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: chat-migrate
+  namespace: borderless
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: chat-migrate }
+    spec:
+      serviceAccountName: chat-migrate
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: borderless/chat
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: chat-db-owner, key: url } }
+            - { name: RUNTIME_DB_ROLE, value: "chat_app" }
+            - name: RUNTIME_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: chat-db-runtime-password, key: password } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
   name: growth-migrate
   namespace: borderless
   annotations:

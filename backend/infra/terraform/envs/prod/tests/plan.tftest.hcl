@@ -23,12 +23,12 @@ run "plans" {
   command = plan
 
   assert {
-    condition     = length(module.postgres) == 15
+    condition     = length(module.postgres) == 16
     error_message = "One database per service with Postgres."
   }
 
   assert {
-    condition     = length(module.identity) == 16 && length(module.migrate_identity) == 15
+    condition     = length(module.identity) == 17 && length(module.migrate_identity) == 16
     error_message = "A runtime identity per service and a migration identity per database."
   }
 
