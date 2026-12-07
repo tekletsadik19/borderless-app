@@ -23,8 +23,8 @@ thread membership, and a non-member gets NOT_FOUND (existence is not revealed).
 
 ## Delivery
 
-Messages are persisted first. Live delivery is a best-effort `Publisher` hook (the realtime-gateway,
-#40); a client that misses it catches up with `ListMessages`. No publisher is wired in this service yet.
+Messages are persisted first. Live delivery is a best-effort publish to the realtime-gateway (`REALTIME_ADDR`,
+#40; event `chat.message`, the same JSON a client gets from `ListMessages`); a client that misses it catches up with `ListMessages`.
 
 ## Not done
 

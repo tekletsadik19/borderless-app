@@ -18,6 +18,7 @@ import (
 
 	chatv1 "github.com/borderless/backend/gen/go/chat/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	realtimev1 "github.com/borderless/backend/gen/go/realtime/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
@@ -93,10 +94,19 @@ func run() error {
 	if os.Getenv("CHAT_SCANNER_SIMULATION_ALLOWED") == "false" {
 		return errors.New("no malware scanner is configured and simulation is not allowed here")
 	}
+	// Live delivery is optional: without a gateway, clients just poll ListMessages.
+	var publisher chat.Publisher
+	if addr := os.Getenv("REALTIME_ADDR"); addr != "" {
+		realtimeConn, err := connect("REALTIME_ADDR", addr)
+		if err != nil {
+			return err
+		}
+		publisher = clients.Realtime{Client: realtimev1.NewRealtimeServiceClient(realtimeConn)}
+	}
 	svc := &chat.Service{
 		Store:     &postgres.Store{Pool: pool},
 		Transfers: clients.Transfers{Quotes: quotesv1.NewQuotesServiceClient(quotesConn), Transfers: transfersv1.NewTransfersServiceClient(transfersConn)},
-		Scanner:   chat.SimulatedScanner{}, Logger: logger,
+		Scanner:   chat.SimulatedScanner{}, Publisher: publisher, Logger: logger,
 	}
 
 	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)

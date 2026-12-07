@@ -13,8 +13,10 @@ import (
 
 	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	quotesv1 "github.com/borderless/backend/gen/go/quotes/v1"
+	realtimev1 "github.com/borderless/backend/gen/go/realtime/v1"
 	transfersv1 "github.com/borderless/backend/gen/go/transfers/v1"
 	"github.com/borderless/backend/services/chat/internal/chat"
+	"github.com/borderless/backend/services/chat/internal/wire"
 )
 
 // Transfers creates the transfer for an approved money request.
@@ -61,4 +63,27 @@ func classify(err error) error {
 		return chat.Refused{Reason: reason}
 	}
 	return fmt.Errorf("transfer attempt: %w", err)
+}
+
+// Realtime delivers a stored message to online members through the realtime-gateway.
+type Realtime struct {
+	Client realtimev1.RealtimeServiceClient
+}
+
+var _ chat.Publisher = Realtime{}
+
+// Publish implements chat.Publisher. It is best effort and bounded: a slow
+// gateway must never hold up sending a message.
+func (r Realtime) Publish(ctx context.Context, recipients []string, m chat.Message) error {
+	if len(recipients) == 0 {
+		return nil
+	}
+	payload, err := wire.JSON(m)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	_, err = r.Client.Publish(ctx, &realtimev1.PublishRequest{UserIds: recipients, EventType: "chat.message", Payload: payload})
+	return err
 }

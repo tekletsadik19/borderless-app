@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package borderless.realtime.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/realtime/v1;realtimev1";
+
+// RealtimeService is how other services push an event to people who are online.
+// Internal only: the apps connect to the realtime-gateway's WebSocket, never to
+// this. Delivery is best effort and at most once per open connection: a client
+// that was offline or too slow catches up from the owning service (for chat,
+// ListMessages after its last seq).
+service RealtimeService {
+  rpc Publish(PublishRequest) returns (PublishResponse);
+}
+
+message PublishRequest {
+  repeated string user_ids = 1;
+  // A short event name the app switches on, e.g. "chat.message".
+  string event_type = 2;
+  // The event body, JSON.
+  bytes payload = 3;
+}
+
+message PublishResponse {
+  // How many open connections the event was queued to.
+  int32 delivered = 1;
+}
