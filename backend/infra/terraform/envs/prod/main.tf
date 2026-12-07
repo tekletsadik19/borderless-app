@@ -50,6 +50,7 @@ locals {
   # Deployed services without a database of their own.
   services_without_postgres = [
     "transfers",
+    "realtime-gateway",
   ]
 
   services = concat(local.services_with_postgres, local.services_without_postgres)

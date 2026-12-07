@@ -21,6 +21,7 @@ resources:
   - reconciliation.yaml
   - audit.yaml
   - chat.yaml
+  - realtime-gateway.yaml
   - growth.yaml
   - billpay.yaml
   - scheduler.yaml

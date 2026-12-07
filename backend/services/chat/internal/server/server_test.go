@@ -10,6 +10,7 @@ import (
 
 	chatv1 "github.com/borderless/backend/gen/go/chat/v1"
 	"github.com/borderless/backend/services/chat/internal/chat"
+	"github.com/borderless/backend/services/chat/internal/wire"
 )
 
 func TestRequiresUser(t *testing.T) {
@@ -43,7 +44,7 @@ func TestUploadNeedsAKind(t *testing.T) {
 }
 
 func TestToProtoHidesTextOfNonText(t *testing.T) {
-	m := ToProto(chat.Message{Kind: chat.BillPhoto, Body: "sha-of-file"})
+	m := wire.ToProto(chat.Message{Kind: chat.BillPhoto, Body: "sha-of-file"})
 	if m.GetText() != "" {
 		t.Fatal("the file hash leaked into the text field")
 	}

@@ -12,8 +12,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	chatv1 "github.com/borderless/backend/gen/go/chat/v1"
-	commonv1 "github.com/borderless/backend/gen/go/common/v1"
 	"github.com/borderless/backend/services/chat/internal/chat"
+	"github.com/borderless/backend/services/chat/internal/wire"
 )
 
 // Server implements chatv1.ChatServiceServer.
@@ -52,32 +52,6 @@ func mapErr(err error) error {
 
 func threadToProto(t chat.Thread) *chatv1.Thread {
 	return &chatv1.Thread{ThreadId: t.ID, MemberIds: t.Members, LastSeq: t.LastSeq, ReadSeq: t.ReadSeq, CreatedAtUnix: t.CreatedAt.Unix()}
-}
-
-var kinds = map[chat.Kind]chatv1.MessageKind{
-	chat.Text: chatv1.MessageKind_MESSAGE_KIND_TEXT, chat.TransferCard: chatv1.MessageKind_MESSAGE_KIND_TRANSFER_CARD,
-	chat.MoneyRequest: chatv1.MessageKind_MESSAGE_KIND_MONEY_REQUEST, chat.BillPhoto: chatv1.MessageKind_MESSAGE_KIND_BILL_PHOTO,
-	chat.VoiceNote: chatv1.MessageKind_MESSAGE_KIND_VOICE_NOTE,
-}
-var statuses = map[chat.RequestStatus]chatv1.RequestStatus{
-	chat.Pending: chatv1.RequestStatus_REQUEST_STATUS_PENDING, chat.Approved: chatv1.RequestStatus_REQUEST_STATUS_APPROVED,
-	chat.Declined: chatv1.RequestStatus_REQUEST_STATUS_DECLINED,
-}
-
-// ToProto converts a stored message (the realtime path uses it too).
-func ToProto(m chat.Message) *chatv1.Message {
-	out := &chatv1.Message{
-		MessageId: m.ID, ThreadId: m.ThreadID, Seq: m.Seq, SenderId: m.SenderID, Kind: kinds[m.Kind], CreatedAtUnix: m.CreatedAt.Unix(),
-		RequestStatus: statuses[m.Status], DeclineReason: m.DeclineReason, TransferId: m.TransferID, MediaId: m.MediaID, Filename: m.Filename,
-	}
-	if m.Kind == chat.Text {
-		out.Text = m.Body
-	}
-	if m.Kind == chat.MoneyRequest {
-		out.Amount = &commonv1.Money{CurrencyCode: m.Currency, MinorUnits: m.AmountMinor}
-		out.Purpose = m.Purpose
-	}
-	return out
 }
 
 // CreateThread implements chatv1.ChatServiceServer.
@@ -120,7 +94,7 @@ func (s *Server) SendMessage(ctx context.Context, r *chatv1.SendMessageRequest) 
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &chatv1.SendMessageResponse{Message: ToProto(m)}, nil
+	return &chatv1.SendMessageResponse{Message: wire.ToProto(m)}, nil
 }
 
 // ListMessages implements chatv1.ChatServiceServer.
@@ -135,7 +109,7 @@ func (s *Server) ListMessages(ctx context.Context, r *chatv1.ListMessagesRequest
 	}
 	out := &chatv1.ListMessagesResponse{ReadSeqs: reads}
 	for _, m := range ms {
-		out.Messages = append(out.Messages, ToProto(m))
+		out.Messages = append(out.Messages, wire.ToProto(m))
 	}
 	return out, nil
 }
@@ -162,7 +136,7 @@ func (s *Server) RequestMoney(ctx context.Context, r *chatv1.RequestMoneyRequest
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &chatv1.RequestMoneyResponse{Message: ToProto(m)}, nil
+	return &chatv1.RequestMoneyResponse{Message: wire.ToProto(m)}, nil
 }
 
 // RespondMoneyRequest implements chatv1.ChatServiceServer.
@@ -175,7 +149,7 @@ func (s *Server) RespondMoneyRequest(ctx context.Context, r *chatv1.RespondMoney
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &chatv1.RespondMoneyRequestResponse{Message: ToProto(m)}, nil
+	return &chatv1.RespondMoneyRequestResponse{Message: wire.ToProto(m)}, nil
 }
 
 // UploadMedia implements chatv1.ChatServiceServer.
@@ -196,7 +170,7 @@ func (s *Server) UploadMedia(ctx context.Context, r *chatv1.UploadMediaRequest) 
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &chatv1.UploadMediaResponse{Message: ToProto(m)}, nil
+	return &chatv1.UploadMediaResponse{Message: wire.ToProto(m)}, nil
 }
 
 // GetMedia implements chatv1.ChatServiceServer.

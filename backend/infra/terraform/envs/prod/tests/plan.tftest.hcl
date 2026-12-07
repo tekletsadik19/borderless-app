@@ -28,7 +28,7 @@ run "plans" {
   }
 
   assert {
-    condition     = length(module.identity) == 17 && length(module.migrate_identity) == 16
+    condition     = length(module.identity) == 18 && length(module.migrate_identity) == 16
     error_message = "A runtime identity per service and a migration identity per database."
   }
 

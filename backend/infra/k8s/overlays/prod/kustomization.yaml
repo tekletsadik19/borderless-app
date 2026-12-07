@@ -439,6 +439,15 @@ patches:
         template:
           spec:
             serviceAccountName: transfers
+  - target: { kind: Deployment, name: realtime-gateway }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: realtime-gateway }
+      spec:
+        template:
+          spec:
+            serviceAccountName: realtime-gateway
 
 replacements:
   - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.projectID }

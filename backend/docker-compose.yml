@@ -320,5 +320,18 @@ services:
       - "127.0.0.1:8085:8081" # Connect over HTTP (the mobile app)
     restart: unless-stopped
 
+  realtime-gateway:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/realtime-gateway/Dockerfile, args: {SERVICE: realtime-gateway}}
+    depends_on:
+      identity-auth: {condition: service_started}
+    environment:
+      IDENTITY_ADDR: identity-auth:8080
+      HTTP_PORT: "8081"
+    ports:
+      - "127.0.0.1:8104:8081" # WebSocket (ws://127.0.0.1:8104/ws, bearer token)
+      - "127.0.0.1:8105:8080" # internal gRPC Publish
+    restart: unless-stopped
+
 volumes:
   pgdata:

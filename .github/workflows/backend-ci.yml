@@ -119,6 +119,7 @@ jobs:
           (cd services/billpay && go test -race -count=1 ./internal/...)
           (cd services/growth && go test -race -count=1 ./internal/...)
           (cd services/chat && go test -race -count=1 ./internal/...)
+          (cd services/realtime-gateway && go test -race -count=1 ./internal/...)
           (cd services/back-office && go test -race -count=1 ./internal/postgres/)
 
   # A migration that has merged may already have run against a real
