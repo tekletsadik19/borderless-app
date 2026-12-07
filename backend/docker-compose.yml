@@ -154,6 +154,17 @@ services:
       - "127.0.0.1:8088:8080" # internal gRPC (grpcurl) for querying and verifying the audit log
     restart: unless-stopped
 
+  chat:
+    profiles: [savings]
+    build: {context: .., dockerfile: backend/services/chat/Dockerfile, args: {SERVICE: chat}}
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/chat?sslmode=disable
+    ports:
+      - "127.0.0.1:8103:8080" # internal gRPC (grpcurl)
+    restart: unless-stopped
+
   growth:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/growth/Dockerfile, args: {SERVICE: growth}}

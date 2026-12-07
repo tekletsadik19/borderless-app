@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package borderless.chat.v1;
+
+import "borderless/common/v1/money.proto";
+
+option go_package = "github.com/borderless/backend/gen/go/chat/v1;chatv1";
+
+// ChatService is Chat Pay: conversations between family members that can also
+// carry money. Mobile-facing via the api-gateway (the caller is the
+// x-user-id the gateway sets); live delivery is the realtime-gateway's job.
+// Every call requires the caller to be a member of the thread.
+service ChatService {
+  // CreateThread opens a conversation. A direct thread between the same two
+  // people is created once; a retry returns it.
+  rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
+  rpc ListThreads(ListThreadsRequest) returns (ListThreadsResponse);
+
+  // SendMessage adds text once per idempotency_key.
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  // ListMessages returns messages with seq > after_seq, oldest first. It is
+  // also how a reconnecting client catches up on what it missed.
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  // MarkRead records how far the caller has read; other members see it as a
+  // read receipt.
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+
+  // RequestMoney asks the other member(s) to send money.
+  rpc RequestMoney(RequestMoneyRequest) returns (RequestMoneyResponse);
+  // RespondMoneyRequest approves (creating the transfer, once) or declines.
+  rpc RespondMoneyRequest(RespondMoneyRequestRequest) returns (RespondMoneyRequestResponse);
+
+  // UploadMedia stores a bill photo or voice note after a malware scan.
+  rpc UploadMedia(UploadMediaRequest) returns (UploadMediaResponse);
+  rpc GetMedia(GetMediaRequest) returns (GetMediaResponse);
+}
+
+enum MessageKind {
+  MESSAGE_KIND_UNSPECIFIED = 0;
+  MESSAGE_KIND_TEXT = 1;
+  MESSAGE_KIND_TRANSFER_CARD = 2;
+  MESSAGE_KIND_MONEY_REQUEST = 3;
+  MESSAGE_KIND_BILL_PHOTO = 4;
+  MESSAGE_KIND_VOICE_NOTE = 5;
+}
+
+enum RequestStatus {
+  REQUEST_STATUS_UNSPECIFIED = 0;
+  REQUEST_STATUS_PENDING = 1;
+  REQUEST_STATUS_APPROVED = 2;
+  REQUEST_STATUS_DECLINED = 3;
+}
+
+enum MediaKind {
+  MEDIA_KIND_UNSPECIFIED = 0;
+  MEDIA_KIND_BILL_PHOTO = 1;
+  MEDIA_KIND_VOICE_NOTE = 2;
+}
+
+message Thread {
+  string thread_id = 1;
+  repeated string member_ids = 2;
+  int64 last_seq = 3;
+  // How far the caller has read.
+  int64 read_seq = 4;
+  int64 created_at_unix = 5;
+}
+
+message Message {
+  string message_id = 1;
+  string thread_id = 2;
+  int64 seq = 3;
+  string sender_id = 4;
+  MessageKind kind = 5;
+  string text = 6;
+  int64 created_at_unix = 7;
+  // MONEY_REQUEST
+  borderless.common.v1.Money amount = 8;
+  string purpose = 9;
+  RequestStatus request_status = 10;
+  string decline_reason = 11;
+  // TRANSFER_CARD, and an approved MONEY_REQUEST.
+  string transfer_id = 12;
+  // BILL_PHOTO, VOICE_NOTE
+  string media_id = 13;
+  string filename = 14;
+}
+
+message CreateThreadRequest {
+  // Everyone but the caller. One member makes a direct thread, more a group (up to 9).
+  repeated string member_ids = 1;
+}
+message CreateThreadResponse { Thread thread = 1; }
+message ListThreadsRequest {}
+message ListThreadsResponse { repeated Thread threads = 1; }
+
+message SendMessageRequest {
+  string thread_id = 1;
+  string idempotency_key = 2;
+  string text = 3;
+}
+message SendMessageResponse { Message message = 1; }
+
+message ListMessagesRequest {
+  string thread_id = 1;
+  int64 after_seq = 2;
+  int32 limit = 3; // default 50, max 200
+}
+message ListMessagesResponse {
+  repeated Message messages = 1;
+  // How far each other member has read, for read receipts.
+  map<string, int64> read_seqs = 2;
+}
+
+message MarkReadRequest {
+  string thread_id = 1;
+  int64 up_to_seq = 2;
+}
+message MarkReadResponse {}
+
+message RequestMoneyRequest {
+  string thread_id = 1;
+  string idempotency_key = 2;
+  borderless.common.v1.Money amount = 3; // EUR
+  string purpose = 4;
+}
+message RequestMoneyResponse { Message message = 1; }
+
+message RespondMoneyRequestRequest {
+  string message_id = 1;
+  bool approve = 2;
+  // Approve: the approver's saved recipient for the requester.
+  string recipient_id = 3;
+  string decline_reason = 4;
+}
+message RespondMoneyRequestResponse { Message message = 1; }
+
+message UploadMediaRequest {
+  string thread_id = 1;
+  string idempotency_key = 2;
+  MediaKind kind = 3;
+  string content_type = 4;
+  string filename = 5;
+  bytes data = 6; // up to 5 MiB
+}
+message UploadMediaResponse { Message message = 1; }
+
+message GetMediaRequest { string media_id = 1; }
+message GetMediaResponse {
+  string content_type = 1;
+  bytes data = 2;
+}

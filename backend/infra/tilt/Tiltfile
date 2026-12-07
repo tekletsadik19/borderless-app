@@ -264,6 +264,25 @@ k8s_resource(
 )
 
 docker_build(
+    "borderless/chat",
+    repo_root,
+    dockerfile = repo_root + "/backend/services/chat/Dockerfile",
+    build_args = {"SERVICE": "chat"},
+    only = [
+        "backend/go.work",
+        "backend/libs",
+        "backend/gen/go",
+        "backend/services/chat",
+    ],
+)
+k8s_resource(
+    "chat",
+    labels=["services"],
+    resource_deps=["postgres"],
+    port_forwards=["8102:8080"], # internal gRPC (grpcurl -plaintext localhost:8102 list)
+)
+
+docker_build(
     "borderless/growth",
     repo_root,
     dockerfile = repo_root + "/backend/services/growth/Dockerfile",
