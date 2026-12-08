@@ -37,6 +37,93 @@ func NewSecureStore(pool *pgxpool.Pool, vault *piivault.Vault, blindKey []byte) 
 	return &Store{pool: pool, vault: vault, blindKey: append([]byte(nil), blindKey...)}, nil
 }
 
+// BackfillPII seals legacy identifier columns in place. It is intentionally
+// explicit: operators run the service once with PII_BACKFILL=true using the
+// migration/owner credentials, then verify zero legacy rows before removing
+// the compatibility columns in a later migration. It is idempotent.
+func (s *Store) BackfillPII(ctx context.Context) error {
+	if s.vault == nil {
+		return errors.New("postgres: PII backfill requires secure storage")
+	}
+	if err := s.backfillUsers(ctx); err != nil {
+		return err
+	}
+	if err := s.backfillOTPs(ctx); err != nil {
+		return err
+	}
+	return s.backfillPreAuth(ctx)
+}
+
+func (s *Store) backfillUsers(ctx context.Context) error {
+	rows, err := s.pool.Query(ctx, `SELECT id::text, identifier FROM users WHERE identifier IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("postgres: list legacy users: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, identifier string
+		if err := rows.Scan(&id, &identifier); err != nil {
+			return err
+		}
+		sealed, err := s.vault.Seal(ctx, id, "identifier", []byte(identifier))
+		if err != nil {
+			return fmt.Errorf("postgres: seal legacy user %s: %w", id, err)
+		}
+		index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", identifier)
+		if _, err := s.pool.Exec(ctx, `UPDATE users SET identifier = NULL, identifier_ciphertext = $2, identifier_index = $3 WHERE id = $1 AND identifier IS NOT NULL`, id, sealed, index); err != nil {
+			return fmt.Errorf("postgres: backfill user %s: %w", id, err)
+		}
+	}
+	return rows.Err()
+}
+
+func (s *Store) backfillOTPs(ctx context.Context) error {
+	rows, err := s.pool.Query(ctx, `SELECT id::text, identifier FROM otp_requests WHERE identifier IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("postgres: list legacy OTPs: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, identifier string
+		if err := rows.Scan(&id, &identifier); err != nil {
+			return err
+		}
+		sealed, err := s.vault.Seal(ctx, id, "identifier", []byte(identifier))
+		if err != nil {
+			return fmt.Errorf("postgres: seal legacy OTP %s: %w", id, err)
+		}
+		index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", identifier)
+		if _, err := s.pool.Exec(ctx, `UPDATE otp_requests SET identifier = NULL, identifier_ciphertext = $2, identifier_index = $3 WHERE id = $1 AND identifier IS NOT NULL`, id, sealed, index); err != nil {
+			return fmt.Errorf("postgres: backfill OTP %s: %w", id, err)
+		}
+	}
+	return rows.Err()
+}
+
+func (s *Store) backfillPreAuth(ctx context.Context) error {
+	rows, err := s.pool.Query(ctx, `SELECT encode(token_hash, 'hex'), token_hash, identifier FROM pre_auth_tokens WHERE identifier IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("postgres: list legacy pre-auth tokens: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var subject string
+		var tokenHash []byte
+		var identifier string
+		if err := rows.Scan(&subject, &tokenHash, &identifier); err != nil {
+			return err
+		}
+		sealed, err := s.vault.Seal(ctx, subject, "identifier", []byte(identifier))
+		if err != nil {
+			return fmt.Errorf("postgres: seal legacy pre-auth %s: %w", subject, err)
+		}
+		if _, err := s.pool.Exec(ctx, `UPDATE pre_auth_tokens SET identifier = NULL, identifier_ciphertext = $2 WHERE token_hash = $1 AND identifier IS NOT NULL`, tokenHash, sealed); err != nil {
+			return fmt.Errorf("postgres: backfill pre-auth %s: %w", subject, err)
+		}
+	}
+	return rows.Err()
+}
+
 func (s *Store) withTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

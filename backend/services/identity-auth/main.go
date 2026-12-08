@@ -126,6 +126,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if strings.EqualFold(os.Getenv("PII_BACKFILL"), "true") {
+		logger.Warn("PII_BACKFILL enabled: sealing legacy identifier rows")
+		if err := store.BackfillPII(ctx); err != nil {
+			return err
+		}
+		logger.Info("PII_BACKFILL complete")
+		return nil
+	}
 	svc := auth.New(store, token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
 	// Sign in with Apple is optional: it needs the app's bundle ID as the
 	// expected audience. Without it the RPC answers Unimplemented.
