@@ -105,6 +105,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if strings.EqualFold(os.Getenv("PII_BACKFILL"), "true") {
+		logger.Warn("PII_BACKFILL enabled: sealing legacy recipient rows")
+		if err := store.BackfillPII(ctx); err != nil {
+			return err
+		}
+		logger.Info("PII_BACKFILL complete")
+		return nil
+	}
 	svc := &recipients.Service{
 		Store:     store,
 		Names:     clients.Names{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},

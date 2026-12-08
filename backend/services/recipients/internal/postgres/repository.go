@@ -37,6 +37,40 @@ func NewSecureRepository(pool *pgxpool.Pool, vault *piivault.Vault, blindKey []b
 	return &Repository{pool: pool, now: time.Now, vault: vault, blindKey: append([]byte(nil), blindKey...)}, nil
 }
 
+// BackfillPII seals legacy plaintext recipient fields. It is explicit and
+// idempotent so operators can run it with migration credentials, verify that
+// no legacy rows remain, and only then remove compatibility columns.
+func (r *Repository) BackfillPII(ctx context.Context) error {
+	if r.vault == nil {
+		return errors.New("postgres: PII backfill requires secure storage")
+	}
+	rows, err := r.pool.Query(ctx, `SELECT id::text, account_reference, bank_code, display_name, resolved_name FROM recipients WHERE account_reference IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("postgres: list legacy recipients: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, account, bank, display, resolved string
+		if err := rows.Scan(&id, &account, &bank, &display, &resolved); err != nil {
+			return err
+		}
+		values := []struct{ name, value string }{{"account_reference", account}, {"bank_code", bank}, {"display_name", display}, {"resolved_name", resolved}}
+		sealed := make([][]byte, len(values))
+		for i, field := range values {
+			sealed[i], err = r.vault.Seal(ctx, id, field.name, []byte(field.value))
+			if err != nil {
+				return fmt.Errorf("postgres: seal legacy recipient %s: %w", id, err)
+			}
+		}
+		accountIndex := piivault.BlindIndex(r.blindKey, "recipients.account_reference", account)
+		bankIndex := piivault.BlindIndex(r.blindKey, "recipients.bank_code", bank)
+		if _, err := r.pool.Exec(ctx, `UPDATE recipients SET account_reference = NULL, bank_code = NULL, display_name = NULL, resolved_name = NULL, account_reference_ciphertext = $2, bank_code_ciphertext = $3, display_name_ciphertext = $4, resolved_name_ciphertext = $5, account_index = $6, bank_index = $7 WHERE id = $1 AND account_reference IS NOT NULL`, id, sealed[0], sealed[1], sealed[2], sealed[3], accountIndex, bankIndex); err != nil {
+			return fmt.Errorf("postgres: backfill recipient %s: %w", id, err)
+		}
+	}
+	return rows.Err()
+}
+
 var _ recipients.Store = (*Repository)(nil)
 
 const columns = `id::text, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at,
