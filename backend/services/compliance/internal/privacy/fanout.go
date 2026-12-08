@@ -16,6 +16,7 @@ type RemoteShredder struct {
 	Remotes []RemoteTarget
 }
 
+// RemoteTarget identifies one service-local privacy endpoint and its bearer token.
 type RemoteTarget struct {
 	Client privacyv1.PrivacyServiceClient
 	Token  string
@@ -29,6 +30,7 @@ func NewRemoteShredder(local Shredder, remotes ...RemoteTarget) *RemoteShredder 
 	return &RemoteShredder{Local: local, Remotes: remotes}
 }
 
+// Shred destroys the local key and then each remote service's subject keys.
 func (s *RemoteShredder) Shred(ctx context.Context, subjectID, reason string) error {
 	if err := s.Local.Shred(ctx, subjectID, reason); err != nil {
 		return fmt.Errorf("local compliance PII: %w", err)

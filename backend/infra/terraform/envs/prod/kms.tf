@@ -75,6 +75,12 @@ module "kms_primary" {
         recipients = "serviceAccount:${local.environment}-recipients@${module.project.project_id}.iam.gserviceaccount.com"
       }
     }
+    pii-notifications = {
+      rotation_period = local.rotation
+      encrypters = {
+        notifications = "serviceAccount:${local.environment}-notifications@${module.project.project_id}.iam.gserviceaccount.com"
+      }
+    }
   }
 }
 

@@ -5,24 +5,29 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
 	notificationsv1 "github.com/borderless/backend/gen/go/notifications/v1"
+	privacyv1 "github.com/borderless/backend/gen/go/privacy/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/notifications/internal/notify"
 	"github.com/borderless/backend/services/notifications/internal/postgres"
 	"github.com/borderless/backend/services/notifications/internal/provider"
@@ -64,12 +69,42 @@ func run() error {
 	if !serve {
 		return nil // MIGRATE_ONLY: the migration Job's work is done
 	}
+	pii, err := newPIIConfig(ctx, pool, logger)
+	if err != nil {
+		return err
+	}
+	defer closePIIWrapper(pii.wrapper)
+	store, err := postgres.NewSecureStore(pool, pii.vault, pii.blindKey)
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(os.Getenv("PII_BACKFILL"), "true") {
+		logger.Warn("PII_BACKFILL enabled: sealing legacy device tokens")
+		if err := store.BackfillPII(ctx); err != nil {
+			return err
+		}
+		if err := store.VerifyPII(ctx); err != nil {
+			return fmt.Errorf("notifications PII backfill did not complete: %w", err)
+		}
+		logger.Info("PII_BACKFILL complete")
+		return nil
+	}
+	if err := store.VerifyPII(ctx); err != nil {
+		return fmt.Errorf("notifications PII migration incomplete; run PII_BACKFILL=true: %w", err)
+	}
+	if strings.EqualFold(os.Getenv("PII_VERIFY"), "true") {
+		logger.Warn("PII_VERIFY enabled: checking for legacy device tokens")
+		if err := store.VerifyPII(ctx); err != nil {
+			return err
+		}
+		logger.Info("PII_VERIFY complete: no legacy plaintext device tokens remain")
+		return nil
+	}
 
 	prov, err := newProvider(logger)
 	if err != nil {
 		return err
 	}
-	store := &postgres.Store{Pool: pool}
 	svc := &notify.Service{Store: store, Provider: prov, Now: time.Now}
 
 	// Notifications held back by quiet hours go out when they end.
@@ -91,7 +126,12 @@ func run() error {
 	}()
 
 	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
+	shredToken, err := piiShredToken()
+	if err != nil {
+		return err
+	}
 	notificationsv1.RegisterNotificationsServiceServer(grpcServer, &server.Server{Svc: svc, Store: store})
+	privacyv1.RegisterPrivacyServiceServer(grpcServer, &server.Privacy{Shredder: store, Token: shredToken})
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
@@ -115,6 +155,71 @@ func run() error {
 	logger.Info("shutting down")
 	grpcServer.GracefulStop()
 	return nil
+}
+
+type piiConfig struct {
+	vault    *piivault.Vault
+	blindKey []byte
+	wrapper  piivault.KeyWrapper
+}
+
+func closePIIWrapper(wrapper piivault.KeyWrapper) {
+	if closer, ok := wrapper.(interface{ Close() error }); ok {
+		_ = closer.Close()
+	}
+}
+
+func newPIIConfig(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
+	decode := func(name string) ([]byte, error) {
+		raw := os.Getenv(name)
+		if raw == "" {
+			return nil, fmt.Errorf("%s is required (base64 32-byte key)", name)
+		}
+		key, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil || len(key) < 32 {
+			return nil, fmt.Errorf("%s must decode to at least 32 bytes", name)
+		}
+		return key, nil
+	}
+	var kek []byte
+	var err error
+	if os.Getenv("PII_KMS_KEY_NAME") == "" {
+		kek, err = decode("PII_KEK")
+		if err != nil {
+			if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+				return nil, err
+			}
+			logger.Warn("DEVELOPMENT MODE: notifications PII uses a local development key")
+			kek = []byte("borderless-dev-only-pii-kek-0001")
+		}
+	}
+	blind, err := decode("PII_BLIND_INDEX_KEY")
+	if err != nil {
+		if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+			return nil, err
+		}
+		blind = []byte("borderless-dev-only-blind-index-01")
+	}
+	var wrapper piivault.KeyWrapper
+	if kmsName := os.Getenv("PII_KMS_KEY_NAME"); kmsName != "" {
+		wrapper, err = piivault.NewKMSWrapper(ctx, kmsName)
+	} else {
+		wrapper, err = piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "notifications-env-1"), kek)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind, wrapper: wrapper}, nil
+}
+
+func piiShredToken() (string, error) {
+	if token := os.Getenv("PII_SHRED_TOKEN"); token != "" {
+		return token, nil
+	}
+	if strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+		return "borderless-dev-notifications-pii-shred-token", nil
+	}
+	return "", errors.New("PII_SHRED_TOKEN is required outside local development")
 }
 
 // newProvider picks APNs when its credentials are configured, otherwise the

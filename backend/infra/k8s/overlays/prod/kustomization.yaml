@@ -180,6 +180,8 @@ patches:
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: identity-pii-shred-token } }
                   - name: RECIPIENTS_PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: recipients-pii-shred-token } }
+                  - name: NOTIFICATIONS_PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: compliance-pii, key: notifications-pii-shred-token } }
   # The ops control panel (simulated-partner scenarios) never runs in
   # production: no OPS_ADMIN_TOKEN, so it stays disabled.
   - target: { kind: Deployment, name: partner-adapters }
@@ -377,6 +379,11 @@ patches:
                   # Fail closed: production never pretends to push. Until the
                   # APNs key is mounted (APNS_KEY_FILE) the service refuses to start.
                   - { name: NOTIFICATIONS_SIMULATION_ALLOWED, value: "false" }
+                  - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
+                  - name: PII_BLIND_INDEX_KEY
+                    valueFrom: { secretKeyRef: { name: notifications-pii, key: pii-blind-index-key } }
+                  - name: PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: notifications-pii, key: pii-shred-token } }
   # Staff are authenticated by Google IAP's signed header, never the
   # development login, and their roles come from the reviewed staff
   # directory (back-office-staff.yaml), not inline JSON.
@@ -480,6 +487,10 @@ replacements:
     targets:
       - select: { kind: Deployment, name: recipients }
         fieldPaths: ["spec.template.spec.containers.[name=recipients].env.[name=PII_KMS_KEY_NAME].value"]
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.piiNotificationsKMSKey }
+    targets:
+      - select: { kind: Deployment, name: notifications }
+        fieldPaths: ["spec.template.spec.containers.[name=notifications].env.[name=PII_KMS_KEY_NAME].value"]
   - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.clusterName }
     targets:
       - select: { kind: SecretStore }

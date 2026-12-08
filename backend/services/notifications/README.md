@@ -15,6 +15,8 @@ app never calls it directly.
   a 30-second dispatcher (`FOR UPDATE SKIP LOCKED`, so replicas never double-send).
 - Dead device tokens are dropped on first failure. A token that moves to another
   user leaves the first.
+- Device tokens are encrypted per user with `piivault` and looked up through a
+  keyed blind index; retention shredding destroys their service-local keys.
 - The transfers saga calls `Notify` best-effort when a transfer completes or
   fails (3 s timeout, errors swallowed, event id = transfer id + kind). A down
   notifications service never affects money.
@@ -31,6 +33,14 @@ app never calls it directly.
 - Native-speaker review of the am / om / ti copy.
 - Android (FCM) provider and email: not built.
 - No event backbone yet, so callers invoke `Notify` synchronously.
+
+## Privacy configuration
+
+Production requires `PII_KMS_KEY_NAME`, `PII_BLIND_INDEX_KEY`, and
+`PII_SHRED_TOKEN`; the production KMS key is dedicated to this service. Staging
+compatibility uses `PII_KEK` and `PII_KEK_NAME`. Set `PII_BACKFILL=true` for a
+one-shot migration of legacy plaintext device tokens; normal startup fails
+closed until `PII_VERIFY` or the normal verification path finds none.
 
 ## Tests
 

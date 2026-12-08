@@ -18,13 +18,15 @@
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
 #   compliance-pii          keys `kek`, `identity-pii-shred-token`,
-#                           `recipients-pii-shred-token`; `kek` is a base64 32-byte key (openssl rand -base64 32) that wraps
+#                           `recipients-pii-shred-token`, `notifications-pii-shred-token`; `kek` is a base64 32-byte key (openssl rand -base64 32) that wraps
 #                           the per-person data keys for sealed personal data (payer and
 #                           payee information, #69). compliance will not start without it.
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`,
 #                           `pii-kek`, `pii-blind-index-key`, `pii-shred-token`
 #   recipients-pii          keys `pii-kek`, `pii-blind-index-key`,
 #                           `pii-shred-token` (distinct from identity-auth's PII keys)
+#   notifications-pii       keys `pii-kek`, `pii-blind-index-key`,
+#                           `pii-shred-token` (distinct from other services)
 #   partner-adapters-sumsub (optional) keys `app-token`, `secret-key`, `level-name`,
 #                           `webhook-secret`: Sumsub sandbox credentials for KYC
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -117,6 +119,8 @@ patches:
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: identity-pii-shred-token } }
                   - name: RECIPIENTS_PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: recipients-pii-shred-token } }
+                  - name: NOTIFICATIONS_PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: compliance-pii, key: notifications-pii-shred-token } }
                   - { name: PII_KEK_NAME, value: "secret-manager-1" }
   # The ops control panel stays disabled (no OPS_ADMIN_TOKEN) until a
   # real secret is provisioned for it. Sumsub (KYC) credentials come from
@@ -305,6 +309,13 @@ patches:
                   - name: DATABASE_URL
                     value: null
                     valueFrom: { secretKeyRef: { name: notifications-db, key: url } }
+                  - name: PII_KEK
+                    valueFrom: { secretKeyRef: { name: notifications-pii, key: pii-kek } }
+                  - name: PII_BLIND_INDEX_KEY
+                    valueFrom: { secretKeyRef: { name: notifications-pii, key: pii-blind-index-key } }
+                  - name: PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: notifications-pii, key: pii-shred-token } }
+                  - { name: PII_KEK_NAME, value: "notifications-pii-1" }
   # Staging has no IAP in front of the back office yet and no real
   # customers: it keeps the base's development login and staff. Prod
   # replaces both (IAP_AUDIENCE, STAFF_ROLES_FILE).

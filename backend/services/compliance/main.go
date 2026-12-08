@@ -152,7 +152,12 @@ func run() error {
 		return err
 	}
 	defer func() { _ = recipientsPrivacyConn.Close() }()
-	identityShredToken, recipientsShredToken, err := piiShredTokens()
+	notificationsPrivacyConn, err := dial(config.GetEnvOrDefault("NOTIFICATIONS_ADDR", "notifications:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = notificationsPrivacyConn.Close() }()
+	identityShredToken, recipientsShredToken, notificationsShredToken, err := piiShredTokens()
 	if err != nil {
 		return err
 	}
@@ -201,7 +206,8 @@ func run() error {
 		Store: postgres.NewPrivacyStore(pool),
 		Shredder: privacy.NewRemoteShredder(vault,
 			privacy.RemoteTarget{Client: privacyv1.NewPrivacyServiceClient(identityPrivacyConn), Token: identityShredToken},
-			privacy.RemoteTarget{Client: privacyv1.NewPrivacyServiceClient(recipientsPrivacyConn), Token: recipientsShredToken}),
+			privacy.RemoteTarget{Client: privacyv1.NewPrivacyServiceClient(recipientsPrivacyConn), Token: recipientsShredToken},
+			privacy.RemoteTarget{Client: privacyv1.NewPrivacyServiceClient(notificationsPrivacyConn), Token: notificationsShredToken}),
 		Travel: travelSvc, Identity: kycSvc, Now: time.Now,
 	}
 	svc.Accounts = privacySvc
@@ -327,11 +333,12 @@ func newKeyWrapper(ctx context.Context, logger *slog.Logger) (piivault.KeyWrappe
 	return piivault.NewLocalWrapper("dev", devKEK)
 }
 
-func piiShredTokens() (identity, recipients string, err error) {
+func piiShredTokens() (identity, recipients, notifications string, err error) {
 	identity = os.Getenv("IDENTITY_PII_SHRED_TOKEN")
 	recipients = os.Getenv("RECIPIENTS_PII_SHRED_TOKEN")
-	if identity != "" && recipients != "" {
-		return identity, recipients, nil
+	notifications = os.Getenv("NOTIFICATIONS_PII_SHRED_TOKEN")
+	if identity != "" && recipients != "" && notifications != "" {
+		return identity, recipients, notifications, nil
 	}
 	if strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
 		if identity == "" {
@@ -340,9 +347,12 @@ func piiShredTokens() (identity, recipients string, err error) {
 		if recipients == "" {
 			recipients = "borderless-dev-recipients-pii-shred-token"
 		}
-		return identity, recipients, nil
+		if notifications == "" {
+			notifications = "borderless-dev-notifications-pii-shred-token"
+		}
+		return identity, recipients, notifications, nil
 	}
-	return "", "", errors.New("IDENTITY_PII_SHRED_TOKEN and RECIPIENTS_PII_SHRED_TOKEN are required outside local development")
+	return "", "", "", errors.New("IDENTITY_PII_SHRED_TOKEN, RECIPIENTS_PII_SHRED_TOKEN and NOTIFICATIONS_PII_SHRED_TOKEN are required outside local development")
 }
 
 // newScreeningService wires sanctions screening from the environment.

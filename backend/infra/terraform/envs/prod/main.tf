@@ -77,6 +77,10 @@ locals {
       "identity-pii-shred-token"   = "Secret token compliance presents to identity-auth's internal PII shred endpoint."
       "recipients-pii-shred-token" = "Secret token compliance presents to recipients' internal PII shred endpoint."
     }
+    "notifications" = {
+      "pii-blind-index-key" = "Base64 32-byte notifications device-token blind-index key; keep distinct from other services."
+      "pii-shred-token"     = "Secret token accepted only by notifications' internal PII shred endpoint."
+    }
     "partner-adapters" = {
       for p in var.partners : "partner-${p}-credentials" => "API credentials for partner ${p}, as JSON."
     }

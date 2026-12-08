@@ -1,7 +1,9 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/notifications/internal/notify"
 	"github.com/borderless/backend/services/notifications/internal/provider"
 )
@@ -31,11 +34,25 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	return pgaccesstest.AsRuntimeRole(t, pool, dsn, MutableTables)
 }
 
+func testStore(t *testing.T) *Store {
+	t.Helper()
+	pool := testPool(t)
+	wrapper, err := piivault.NewLocalWrapper("test", bytes.Repeat([]byte{9}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewSecureStore(pool, piivault.New(pool, wrapper, 0), bytes.Repeat([]byte{8}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
+}
+
 // The whole path against Postgres as the restricted runtime role: a device,
 // a language, a send, a repeat that sends nothing, quiet hours, a dead token.
 func TestService_EndToEndOnPostgres(t *testing.T) {
 	ctx := context.Background()
-	store := &Store{Pool: testPool(t)}
+	store := testStore(t)
 	now := time.Now().UTC()
 	svc := &notify.Service{Store: store, Provider: provider.Simulated{}, Now: func() time.Time { return now }}
 	user := "user-" + uuid.NewString()
@@ -105,12 +122,63 @@ func TestService_EndToEndOnPostgres(t *testing.T) {
 
 func TestSecurityAlertGoesDuringQuietHoursAndWithPushOff(t *testing.T) {
 	ctx := context.Background()
-	store := &Store{Pool: testPool(t)}
+	store := testStore(t)
 	svc := &notify.Service{Store: store, Provider: provider.Simulated{}, Now: time.Now}
 	user := "user-" + uuid.NewString()
 	_ = store.AddDevice(ctx, notify.Device{UserID: user, Platform: notify.IOS, Token: "tok-" + user})
 	_ = store.SetPreferences(ctx, user, notify.Preferences{Locale: notify.Oromo, PushEnabled: false, QuietStart: -1, QuietEnd: -1})
 	if st, _, _ := svc.Notify(ctx, "sec-"+user, user, notify.SecurityNewDevice, nil); st != notify.Sent {
 		t.Fatalf("security with push off: %s", st)
+	}
+}
+
+func TestDeviceTokensAreEncryptedAndShredded(t *testing.T) {
+	ctx := context.Background()
+	store := testStore(t)
+	user := "privacy-" + uuid.NewString()
+	token := "secret-token-" + user
+	if err := store.AddDevice(ctx, notify.Device{UserID: user, Platform: notify.IOS, Token: token}); err != nil {
+		t.Fatal(err)
+	}
+	var plaintext *string
+	var ciphertext []byte
+	if err := store.Pool.QueryRow(ctx, `SELECT token, token_ciphertext FROM devices WHERE user_id = $1`, user).Scan(&plaintext, &ciphertext); err != nil {
+		t.Fatal(err)
+	}
+	if plaintext != nil || len(ciphertext) == 0 {
+		t.Fatalf("token storage plaintext=%v ciphertext=%d", plaintext, len(ciphertext))
+	}
+	if err := store.ShredPII(ctx, user, "retention test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ShredPII(ctx, user, "retention retry"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Devices(ctx, user); !errors.Is(err, piivault.ErrShredded) {
+		t.Fatalf("shredded token remained readable: %v", err)
+	}
+}
+
+func TestBackfillDeviceTokensIsExplicitAndIdempotent(t *testing.T) {
+	ctx := context.Background()
+	store := testStore(t)
+	user := "backfill-" + uuid.NewString()
+	token := "legacy-token-" + user
+	id := uuid.NewString()
+	if _, err := store.Pool.Exec(ctx, `INSERT INTO devices (id, user_id, platform, token) VALUES ($1, $2, 'IOS', $3)`, id, user, token); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.BackfillPII(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.BackfillPII(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.VerifyPII(ctx); err != nil {
+		t.Fatal(err)
+	}
+	devices, err := store.Devices(ctx, user)
+	if err != nil || len(devices) != 1 || devices[0].Token != token {
+		t.Fatalf("backfilled device = %#v, err=%v", devices, err)
 	}
 }

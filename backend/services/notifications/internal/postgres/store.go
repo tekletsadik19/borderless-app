@@ -11,13 +11,34 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/notifications/internal/notify"
 )
 
 // Store is the Postgres implementation of notify.Store.
-type Store struct{ Pool *pgxpool.Pool }
+type Store struct {
+	Pool     *pgxpool.Pool
+	vault    *piivault.Vault
+	blindKey []byte
+}
 
 var _ notify.Store = (*Store)(nil)
+
+// NewSecureStore enables encrypted device-token storage and keyed equality
+// lookups. A nil/legacy store is intentionally not usable for serving.
+func NewSecureStore(pool *pgxpool.Pool, vault *piivault.Vault, blindKey []byte) (*Store, error) {
+	if vault == nil || len(blindKey) < 32 {
+		return nil, errors.New("postgres: pii vault and a 32-byte blind-index key are required")
+	}
+	return &Store{Pool: pool, vault: vault, blindKey: append([]byte(nil), blindKey...)}, nil
+}
+
+func (s *Store) secure() error {
+	if s.vault == nil || len(s.blindKey) < 32 {
+		return errors.New("postgres: secure device-token storage is not configured")
+	}
+	return nil
+}
 
 // staleClaim is how long a delivery may stay claimed before a repeat of the
 // event is allowed to take it over (the process that claimed it died).
@@ -56,8 +77,11 @@ func (s *Store) SetPreferences(ctx context.Context, userID string, p notify.Pref
 
 // Devices implements notify.Store.
 func (s *Store) Devices(ctx context.Context, userID string) ([]notify.Device, error) {
+	if err := s.secure(); err != nil {
+		return nil, err
+	}
 	rows, err := s.Pool.Query(ctx, `
-		SELECT id, user_id, platform, token FROM devices WHERE user_id = $1 AND removed_at IS NULL ORDER BY created_at
+		SELECT id, user_id, platform, token, token_ciphertext FROM devices WHERE user_id = $1 AND removed_at IS NULL ORDER BY created_at
 	`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: devices: %w", err)
@@ -65,35 +89,71 @@ func (s *Store) Devices(ctx context.Context, userID string) ([]notify.Device, er
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (notify.Device, error) {
 		var d notify.Device
 		var platform string
-		err := row.Scan(&d.ID, &d.UserID, &platform, &d.Token)
+		var legacy *string
+		var ciphertext []byte
+		err := row.Scan(&d.ID, &d.UserID, &platform, &legacy, &ciphertext)
 		d.Platform = notify.Platform(platform)
+		if err == nil && len(ciphertext) > 0 {
+			plain, openErr := s.vault.Open(ctx, d.ID, "device_token", ciphertext)
+			if openErr != nil {
+				return d, fmt.Errorf("postgres: open device token %s: %w", d.ID, openErr)
+			}
+			d.Token = string(plain)
+		} else if err == nil && legacy != nil {
+			return d, errors.New("postgres: legacy plaintext device token remains")
+		}
 		return d, err
 	})
 }
 
 // AddDevice implements notify.Store: the token moves to this person.
 func (s *Store) AddDevice(ctx context.Context, d notify.Device) error {
-	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+	if err := s.secure(); err != nil {
+		return err
+	}
+	id := uuid.NewString()
+	sealed, err := s.vault.Seal(ctx, id, "device_token", []byte(d.Token))
+	if err != nil {
+		return fmt.Errorf("postgres: seal device token: %w", err)
+	}
+	index := piivault.BlindIndex(s.blindKey, "notifications.device_token", d.Token)
+	inserted := false
+	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
-			UPDATE devices SET removed_at = now() WHERE token = $1 AND user_id <> $2 AND removed_at IS NULL
-		`, d.Token, d.UserID); err != nil {
+			UPDATE devices SET removed_at = now()
+			WHERE token_index = $1 AND user_id <> $2 AND removed_at IS NULL
+		`, index, d.UserID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `
-			INSERT INTO devices (id, user_id, platform, token) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (token) WHERE removed_at IS NULL DO NOTHING
-		`, uuid.NewString(), d.UserID, string(d.Platform), d.Token)
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO devices (id, user_id, platform, token, token_ciphertext, token_index)
+			VALUES ($1, $2, $3, NULL, $4, $5)
+			ON CONFLICT (token_index) WHERE removed_at IS NULL AND token_index IS NOT NULL DO NOTHING
+		`, id, d.UserID, string(d.Platform), sealed, index)
+		inserted = tag.RowsAffected() == 1
 		return err
 	})
 	if err != nil {
+		// Seal created a subject key before the row transaction. Preserve the
+		// one-way vault invariant while preventing an orphaned live key.
+		_ = s.vault.Shred(ctx, id, "device registration transaction failed")
 		return fmt.Errorf("postgres: add device: %w", err)
+	}
+	if !inserted {
+		if err := s.vault.Shred(ctx, id, "duplicate device registration"); err != nil {
+			return fmt.Errorf("postgres: discard duplicate device key: %w", err)
+		}
 	}
 	return nil
 }
 
 // RemoveDevice implements notify.Store.
 func (s *Store) RemoveDevice(ctx context.Context, userID, token string) error {
-	if _, err := s.Pool.Exec(ctx, `UPDATE devices SET removed_at = now() WHERE user_id = $1 AND token = $2 AND removed_at IS NULL`, userID, token); err != nil {
+	if err := s.secure(); err != nil {
+		return err
+	}
+	index := piivault.BlindIndex(s.blindKey, "notifications.device_token", token)
+	if _, err := s.Pool.Exec(ctx, `UPDATE devices SET removed_at = now() WHERE user_id = $1 AND token_index = $2 AND removed_at IS NULL`, userID, index); err != nil {
 		return fmt.Errorf("postgres: remove device: %w", err)
 	}
 	return nil
@@ -101,8 +161,82 @@ func (s *Store) RemoveDevice(ctx context.Context, userID, token string) error {
 
 // RemoveToken implements notify.Store.
 func (s *Store) RemoveToken(ctx context.Context, token string) error {
-	if _, err := s.Pool.Exec(ctx, `UPDATE devices SET removed_at = now() WHERE token = $1 AND removed_at IS NULL`, token); err != nil {
+	if err := s.secure(); err != nil {
+		return err
+	}
+	index := piivault.BlindIndex(s.blindKey, "notifications.device_token", token)
+	if _, err := s.Pool.Exec(ctx, `UPDATE devices SET removed_at = now() WHERE token_index = $1 AND removed_at IS NULL`, index); err != nil {
 		return fmt.Errorf("postgres: remove token: %w", err)
+	}
+	return nil
+}
+
+// BackfillPII seals legacy plaintext device tokens. It is explicit and
+// idempotent; normal startup refuses to serve until VerifyPII passes.
+func (s *Store) BackfillPII(ctx context.Context) error {
+	if err := s.secure(); err != nil {
+		return err
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT id::text, token FROM devices WHERE token IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("postgres: list legacy device tokens: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, token string
+		if err := rows.Scan(&id, &token); err != nil {
+			return err
+		}
+		sealed, err := s.vault.Seal(ctx, id, "device_token", []byte(token))
+		if err != nil {
+			return fmt.Errorf("postgres: seal legacy device %s: %w", id, err)
+		}
+		index := piivault.BlindIndex(s.blindKey, "notifications.device_token", token)
+		if _, err := s.Pool.Exec(ctx, `
+			UPDATE devices SET token = NULL, token_ciphertext = $2, token_index = $3
+			WHERE id = $1 AND token IS NOT NULL`, id, sealed, index); err != nil {
+			return fmt.Errorf("postgres: backfill device %s: %w", id, err)
+		}
+	}
+	return rows.Err()
+}
+
+// VerifyPII fails while any plaintext token remains.
+func (s *Store) VerifyPII(ctx context.Context) error {
+	var count int
+	if err := s.Pool.QueryRow(ctx, `SELECT count(*) FROM devices WHERE token IS NOT NULL`).Scan(&count); err != nil {
+		return fmt.Errorf("postgres: verify legacy device tokens: %w", err)
+	}
+	if count != 0 {
+		return fmt.Errorf("postgres: legacy plaintext device tokens remain: %d", count)
+	}
+	return nil
+}
+
+// ShredPII destroys every device-token key belonging to a user. Device rows
+// remain for delivery history and are permanently unreadable after shredding.
+func (s *Store) ShredPII(ctx context.Context, userID, reason string) error {
+	if err := s.secure(); err != nil {
+		return err
+	}
+	if userID == "" || reason == "" {
+		return errors.New("postgres: PII shredding requires a user and reason")
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT id::text FROM devices WHERE user_id = $1`, userID)
+	if err != nil {
+		return fmt.Errorf("postgres: list device PII subjects: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (string, error) {
+		var id string
+		return id, row.Scan(&id)
+	})
+	if err != nil {
+		return fmt.Errorf("postgres: collect device PII subjects: %w", err)
+	}
+	for _, id := range ids {
+		if err := s.vault.Shred(ctx, id, reason); err != nil {
+			return fmt.Errorf("postgres: shred device %s: %w", id, err)
+		}
 	}
 	return nil
 }

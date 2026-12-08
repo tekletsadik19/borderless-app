@@ -41,9 +41,11 @@ func TestRemoteShredderFansOutAfterLocalShred(t *testing.T) {
 	local := &fakeShredder{}
 	identity := &fakePrivacyClient{}
 	recipients := &fakePrivacyClient{}
+	notifications := &fakePrivacyClient{}
 	shredder := NewRemoteShredder(local,
 		RemoteTarget{Client: identity, Token: "identity-token"},
-		RemoteTarget{Client: recipients, Token: "recipients-token"})
+		RemoteTarget{Client: recipients, Token: "recipients-token"},
+		RemoteTarget{Client: notifications, Token: "notifications-token"})
 
 	if err := shredder.Shred(context.Background(), "user-1", "retention ended"); err != nil {
 		t.Fatal(err)
@@ -51,13 +53,13 @@ func TestRemoteShredderFansOutAfterLocalShred(t *testing.T) {
 	if got := local.calls; len(got) != 1 || got[0] != "user-1:retention ended" {
 		t.Fatalf("local calls = %#v", got)
 	}
-	for name, client := range map[string]*fakePrivacyClient{"identity": identity, "recipients": recipients} {
+	for name, client := range map[string]*fakePrivacyClient{"identity": identity, "recipients": recipients, "notifications": notifications} {
 		if len(client.calls) != 1 || client.calls[0].GetSubjectId() != "user-1" || client.calls[0].GetReason() != "retention ended" {
 			t.Fatalf("%s calls = %#v", name, client.calls)
 		}
 	}
-	if identity.tokens[0] != "identity-token" || recipients.tokens[0] != "recipients-token" {
-		t.Fatalf("tokens = %q, %q", identity.tokens, recipients.tokens)
+	if identity.tokens[0] != "identity-token" || recipients.tokens[0] != "recipients-token" || notifications.tokens[0] != "notifications-token" {
+		t.Fatalf("tokens = %q, %q, %q", identity.tokens, recipients.tokens, notifications.tokens)
 	}
 }
 

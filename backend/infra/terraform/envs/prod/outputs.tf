@@ -43,6 +43,7 @@ output "pii_kms_keys" {
     compliance = module.kms_primary.key_ids["pii-compliance"]
     identity   = module.kms_primary.key_ids["pii-identity"]
     recipients = module.kms_primary.key_ids["pii-recipients"]
+    notifications = module.kms_primary.key_ids["pii-notifications"]
   }
 }
 

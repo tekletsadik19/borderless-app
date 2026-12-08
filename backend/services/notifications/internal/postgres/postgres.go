@@ -79,4 +79,4 @@ func Migrate(pool *pgxpool.Pool) error {
 // MutableTables lists the tables this service updates (see libs/pgaccess):
 // a device is removed by stamping removed_at, settings are replaced, and a
 // delivery moves from claimed to its final state.
-var MutableTables = []string{"devices", "preferences", "deliveries"}
+var MutableTables = []string{"devices", "preferences", "deliveries", "pii_subject_keys"}

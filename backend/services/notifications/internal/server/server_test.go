@@ -4,7 +4,9 @@ import (
 	"context"
 	"testing"
 
+	privacyv1 "github.com/borderless/backend/gen/go/privacy/v1"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	notificationsv1 "github.com/borderless/backend/gen/go/notifications/v1"
@@ -79,5 +81,30 @@ func TestNotify_RequiresAKind(t *testing.T) {
 	s := &Server{}
 	if _, err := s.Notify(context.Background(), &notificationsv1.NotifyRequest{EventId: "e", UserId: "u"}); code(err) != codes.InvalidArgument {
 		t.Fatalf("%v", err)
+	}
+}
+
+type shredSpy struct {
+	user, reason string
+}
+
+func (s *shredSpy) ShredPII(_ context.Context, user, reason string) error {
+	s.user, s.reason = user, reason
+	return nil
+}
+
+func TestPrivacyShredSubjectRequiresToken(t *testing.T) {
+	spy := &shredSpy{}
+	s := &Privacy{Shredder: spy, Token: "secret"}
+	req := &privacyv1.ShredSubjectRequest{SubjectId: "u1", Reason: "retention"}
+	if _, err := s.ShredSubject(context.Background(), req); code(err) != codes.PermissionDenied {
+		t.Fatalf("without token: %v", err)
+	}
+	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs("x-borderless-pii-shred-token", "secret"))
+	if _, err := s.ShredSubject(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if spy.user != "u1" || spy.reason != "retention" {
+		t.Fatalf("shred call = %#v", spy)
 	}
 }

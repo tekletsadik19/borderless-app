@@ -70,6 +70,7 @@ services:
       postgres: {condition: service_healthy}
       audit: {condition: service_started}
       identity-auth: {condition: service_started}
+      notifications: {condition: service_started}
       partner-adapters: {condition: service_started}
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/compliance?sslmode=disable
@@ -77,11 +78,13 @@ services:
       SCREENING_PROVIDER: simulated # fictional test list; see the compliance README for yente
       IDENTITY_ADDR: identity-auth:8080
       RECIPIENTS_ADDR: recipients:8080
+      NOTIFICATIONS_ADDR: notifications:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
       HTTP_PORT: "8081"
       ALLOW_DEV_PII_KEY: "true" # seals personal data with a built-in key; local development only
       IDENTITY_PII_SHRED_TOKEN: borderless-dev-identity-pii-shred-token
       RECIPIENTS_PII_SHRED_TOKEN: borderless-dev-recipients-pii-shred-token
+      NOTIFICATIONS_PII_SHRED_TOKEN: borderless-dev-notifications-pii-shred-token
     ports:
       - "127.0.0.1:8089:8081" # Connect over HTTP (the mobile app's KYC calls)
     restart: unless-stopped
@@ -228,6 +231,8 @@ services:
       postgres: {condition: service_healthy}
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/notifications?sslmode=disable
+      ALLOW_DEV_PII_KEY: "true"
+      PII_SHRED_TOKEN: borderless-dev-notifications-pii-shred-token
     ports:
       - "127.0.0.1:8090:8080" # internal gRPC (grpcurl)
     restart: unless-stopped

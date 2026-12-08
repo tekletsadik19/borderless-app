@@ -33,7 +33,8 @@ compliance service records an erasure request, which also closes the account
 (it can no longer send money, refusal `ACCOUNT_CLOSED`), and an hourly job
 destroys the compliance, identity-auth, and recipients keys once 5 years have
 passed since the person's last recorded activity. The retention worker calls
-each service's internal `privacy.v1.PrivacyService/ShredSubject` endpoint;
+each service's internal `privacy.v1.PrivacyService/ShredSubject` endpoint
+(including notifications, which destroys device-token keys);
 failure to reach any owner leaves the completion unmarked so the full,
 idempotent fan-out retries. A request with no activity is due at once.
 Requests and completions are append-only.
@@ -55,5 +56,5 @@ with it.
 
 ## Still open (#74)
 
-- Each other service's data class needs its own erasure request path (notifications device tokens, support).
+- Support data still needs its own erasure request path.
 - DPO to confirm the retention figures and that key destruction satisfies Art. 17.
