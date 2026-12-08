@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"crypto/ed25519"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
@@ -51,34 +52,63 @@ func (s *Store) withTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-const otpCols = `id, identifier, code_hash, expires_at, attempts, consumed, created_at`
+const otpCols = `id, identifier, identifier_ciphertext, identifier_index, code_hash, expires_at, attempts, consumed, created_at`
 
-func scanOTP(row pgx.Row) (auth.OTPRequest, bool, error) {
+func (s *Store) scanOTP(ctx context.Context, row pgx.Row) (auth.OTPRequest, bool, error) {
 	var r auth.OTPRequest
-	err := row.Scan(&r.ID, &r.Identifier, &r.CodeHash, &r.ExpiresAt, &r.Attempts, &r.Consumed, &r.CreatedAt)
+	var legacy *string
+	var sealed []byte
+	var index *string
+	err := row.Scan(&r.ID, &legacy, &sealed, &index, &r.CodeHash, &r.ExpiresAt, &r.Attempts, &r.Consumed, &r.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.OTPRequest{}, false, nil
+	}
+	if err == nil && len(sealed) > 0 && s.vault != nil {
+		plain, openErr := s.vault.Open(ctx, r.ID, "identifier", sealed)
+		if openErr != nil {
+			return auth.OTPRequest{}, false, fmt.Errorf("postgres: open OTP identifier: %w", openErr)
+		}
+		r.Identifier = string(plain)
+	} else if err == nil && legacy != nil {
+		r.Identifier = *legacy
 	}
 	return r, err == nil, err
 }
 
 // LatestOTPRequest returns the newest OTP request for an identifier.
 func (s *Store) LatestOTPRequest(ctx context.Context, identifier string) (auth.OTPRequest, bool, error) {
-	return scanOTP(s.pool.QueryRow(ctx,
-		`SELECT `+otpCols+` FROM otp_requests WHERE identifier = $1 ORDER BY created_at DESC LIMIT 1`, identifier))
+	if s.vault == nil {
+		return s.scanOTP(ctx, s.pool.QueryRow(ctx,
+			`SELECT `+otpCols+` FROM otp_requests WHERE identifier = $1 ORDER BY created_at DESC LIMIT 1`, identifier))
+	}
+	index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", identifier)
+	return s.scanOTP(ctx, s.pool.QueryRow(ctx,
+		`SELECT `+otpCols+` FROM otp_requests WHERE (identifier_index = $1 OR identifier = $2) ORDER BY created_at DESC LIMIT 1`, index, identifier))
 }
 
 // CreateOTPRequest inserts an OTP request.
 func (s *Store) CreateOTPRequest(ctx context.Context, r auth.OTPRequest) error {
-	_, err := s.pool.Exec(ctx,
-		`INSERT INTO otp_requests (`+otpCols+`) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		r.ID, r.Identifier, r.CodeHash, r.ExpiresAt, r.Attempts, r.Consumed, r.CreatedAt)
+	var err error
+	if s.vault == nil {
+		_, err = s.pool.Exec(ctx,
+			`INSERT INTO otp_requests (id, identifier, code_hash, expires_at, attempts, consumed, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+			r.ID, r.Identifier, r.CodeHash, r.ExpiresAt, r.Attempts, r.Consumed, r.CreatedAt)
+	} else {
+		sealed, sealErr := s.vault.Seal(ctx, r.ID, "identifier", []byte(r.Identifier))
+		if sealErr != nil {
+			return fmt.Errorf("postgres: seal OTP identifier: %w", sealErr)
+		}
+		index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", r.Identifier)
+		_, err = s.pool.Exec(ctx,
+			`INSERT INTO otp_requests (id, identifier_ciphertext, identifier_index, code_hash, expires_at, attempts, consumed, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+			r.ID, sealed, index, r.CodeHash, r.ExpiresAt, r.Attempts, r.Consumed, r.CreatedAt)
+	}
 	return err
 }
 
 // GetOTPRequest fetches an OTP request by ID.
 func (s *Store) GetOTPRequest(ctx context.Context, id string) (auth.OTPRequest, bool, error) {
-	return scanOTP(s.pool.QueryRow(ctx, `SELECT `+otpCols+` FROM otp_requests WHERE id = $1`, id))
+	return s.scanOTP(ctx, s.pool.QueryRow(ctx, `SELECT `+otpCols+` FROM otp_requests WHERE id = $1`, id))
 }
 
 // RecordOTPFailure atomically increments and returns the attempt count.
@@ -98,21 +128,42 @@ func (s *Store) ConsumeOTPRequest(ctx context.Context, id string, now time.Time)
 
 // CreatePreAuth stores a pre-auth token hash.
 func (s *Store) CreatePreAuth(ctx context.Context, p auth.PreAuth) error {
-	_, err := s.pool.Exec(ctx,
-		`INSERT INTO pre_auth_tokens (token_hash, identifier, is_new_user, expires_at) VALUES ($1,$2,$3,$4)`,
-		p.TokenHash, p.Identifier, p.IsNewUser, p.ExpiresAt)
+	if s.vault == nil {
+		_, err := s.pool.Exec(ctx,
+			`INSERT INTO pre_auth_tokens (token_hash, identifier, is_new_user, expires_at) VALUES ($1,$2,$3,$4)`,
+			p.TokenHash, p.Identifier, p.IsNewUser, p.ExpiresAt)
+		return err
+	}
+	sealed, err := s.vault.Seal(ctx, hex.EncodeToString(p.TokenHash), "identifier", []byte(p.Identifier))
+	if err != nil {
+		return fmt.Errorf("postgres: seal pre-auth identifier: %w", err)
+	}
+	_, err = s.pool.Exec(ctx,
+		`INSERT INTO pre_auth_tokens (token_hash, identifier_ciphertext, is_new_user, expires_at) VALUES ($1,$2,$3,$4)`,
+		p.TokenHash, sealed, p.IsNewUser, p.ExpiresAt)
 	return err
 }
 
 // GetPreAuth returns an unexpired, unspent pre-auth token.
 func (s *Store) GetPreAuth(ctx context.Context, h []byte, now time.Time) (auth.PreAuth, bool, error) {
 	p := auth.PreAuth{TokenHash: h}
+	var legacy *string
+	var sealed []byte
 	err := s.pool.QueryRow(ctx,
-		`SELECT identifier, is_new_user, expires_at FROM pre_auth_tokens
+		`SELECT identifier, identifier_ciphertext, is_new_user, expires_at FROM pre_auth_tokens
 		 WHERE token_hash = $1 AND spent_at IS NULL AND expires_at >= $2`, h, now).
-		Scan(&p.Identifier, &p.IsNewUser, &p.ExpiresAt)
+		Scan(&legacy, &sealed, &p.IsNewUser, &p.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.PreAuth{}, false, nil
+	}
+	if err == nil && len(sealed) > 0 && s.vault != nil {
+		plain, openErr := s.vault.Open(ctx, hex.EncodeToString(h), "identifier", sealed)
+		if openErr != nil {
+			return auth.PreAuth{}, false, fmt.Errorf("postgres: open pre-auth identifier: %w", openErr)
+		}
+		p.Identifier = string(plain)
+	} else if err == nil && legacy != nil {
+		p.Identifier = *legacy
 	}
 	return p, err == nil, err
 }
@@ -153,7 +204,7 @@ func (s *Store) UserByIdentifier(ctx context.Context, identifier string) (auth.U
 		return s.scanUser(ctx, s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier = $1`, identifier))
 	}
 	index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", identifier)
-	return s.scanUser(ctx, s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier_index = $1`, index))
+	return s.scanUser(ctx, s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier_index = $1 OR identifier = $2`, index, identifier))
 }
 
 // UserByID looks a user up by ID.
