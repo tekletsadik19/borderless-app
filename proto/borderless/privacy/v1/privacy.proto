@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package borderless.privacy.v1;
+
+option go_package = "github.com/borderless/backend/gen/go/privacy/v1;privacyv1";
+
+// PrivacyService is an internal retention control surface. It is not exposed
+// through any mobile or public gateway route. The compliance retention worker
+// calls it only after the AML retention period has elapsed.
+service PrivacyService {
+  // ShredSubject irreversibly destroys the service-local PII key for subject_id.
+  // Implementations must be idempotent and must not delete append-only rows.
+  rpc ShredSubject(ShredSubjectRequest) returns (ShredSubjectResponse);
+}
+
+message ShredSubjectRequest {
+  string subject_id = 1;
+  string reason = 2;
+}
+
+message ShredSubjectResponse {}

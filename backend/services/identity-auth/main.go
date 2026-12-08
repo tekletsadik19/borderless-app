@@ -28,6 +28,7 @@ import (
 
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	identityadminv1 "github.com/borderless/backend/gen/go/identityadmin/v1"
+	privacyv1 "github.com/borderless/backend/gen/go/privacy/v1"
 	"github.com/borderless/backend/libs/config"
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
@@ -126,6 +127,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	shredToken, err := piiShredToken(dev)
+	if err != nil {
+		return err
+	}
 	if strings.EqualFold(os.Getenv("PII_BACKFILL"), "true") {
 		logger.Warn("PII_BACKFILL enabled: sealing legacy identifier rows")
 		if err := store.BackfillPII(ctx); err != nil {
@@ -178,6 +183,7 @@ func run() error {
 	// Staff actions for the back office: internal port only, like
 	// introspection; never added to the public Connect front below.
 	identityadminv1.RegisterAccountAdminServiceServer(grpcServer, &server.Admin{Auth: svc, Logger: logger})
+	privacyv1.RegisterPrivacyServiceServer(grpcServer, &server.Privacy{Shredder: store, Token: shredToken})
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
@@ -236,6 +242,16 @@ func run() error {
 type piiConfig struct {
 	vault    *piivault.Vault
 	blindKey []byte
+}
+
+func piiShredToken(dev bool) (string, error) {
+	if token := os.Getenv("PII_SHRED_TOKEN"); token != "" {
+		return token, nil
+	}
+	if dev && strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+		return "borderless-dev-identity-pii-shred-token", nil
+	}
+	return "", errors.New("PII_SHRED_TOKEN is required outside local development")
 }
 
 func newPIIConfig(pool *pgxpool.Pool, dev bool, logger *slog.Logger) (*piiConfig, error) {

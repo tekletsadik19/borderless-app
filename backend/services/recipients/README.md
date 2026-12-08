@@ -65,6 +65,8 @@ rows, verifies zero remain, and exits without opening service listeners. Normal
 startup also fails closed while legacy plaintext fields remain, preventing
 encrypted and plaintext uniqueness rules from being active at the same time.
 `PII_VERIFY=true` is available as a verification-only one-shot.
+Production also requires `PII_SHRED_TOKEN`, which authorizes only the internal
+retention shred endpoint; local development supplies a built-in token.
 
 ```sh
 DATABASE_URL=postgres://… PARTNER_ADAPTERS_ADDR=localhost:8080 COMPLIANCE_ADDR=localhost:8085 \

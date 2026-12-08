@@ -116,6 +116,26 @@ func TestSecureIdentifiersNeverPersistPlaintext(t *testing.T) {
 	if legacy != nil {
 		t.Fatalf("identifier persisted in plaintext: %q", *legacy)
 	}
+	otpID := uuid.NewString()
+	if err := secure.CreateOTPRequest(ctx, auth.OTPRequest{ID: otpID, Identifier: a.User.Identifier, CodeHash: []byte("otp"), ExpiresAt: time.Now().Add(time.Hour), CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	preAuthHash := []byte("pre-auth-" + uuid.NewString())
+	if err := secure.CreatePreAuth(ctx, auth.PreAuth{TokenHash: preAuthHash, Identifier: a.User.Identifier, ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := secure.ShredPII(ctx, a.User.ID, "retention test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := secure.UserByID(ctx, a.User.ID); !errors.Is(err, piivault.ErrShredded) {
+		t.Fatalf("user PII remained readable after shred: %v", err)
+	}
+	if _, _, err := secure.GetOTPRequest(ctx, otpID); !errors.Is(err, piivault.ErrShredded) {
+		t.Fatalf("OTP PII remained readable after shred: %v", err)
+	}
+	if _, _, err := secure.GetPreAuth(ctx, preAuthHash, time.Now()); !errors.Is(err, piivault.ErrShredded) {
+		t.Fatalf("pre-auth PII remained readable after shred: %v", err)
+	}
 }
 
 func TestRefreshRotationIsSingleUseUnderRace(t *testing.T) {

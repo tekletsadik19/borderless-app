@@ -28,6 +28,7 @@ import (
 
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	privacyv1 "github.com/borderless/backend/gen/go/privacy/v1"
 	recipientsv1 "github.com/borderless/backend/gen/go/recipients/v1"
 	screeningv1 "github.com/borderless/backend/gen/go/screening/v1"
 	"github.com/borderless/backend/libs/bearerauth"
@@ -105,6 +106,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	shredToken, err := piiShredToken()
+	if err != nil {
+		return err
+	}
 	if strings.EqualFold(os.Getenv("PII_BACKFILL"), "true") {
 		logger.Warn("PII_BACKFILL enabled: sealing legacy recipient rows")
 		if err := store.BackfillPII(ctx); err != nil {
@@ -141,6 +146,7 @@ func run() error {
 	grpcServer := grpc.NewServer(observability.GRPCServerOptions()...)
 	srv := &server.Server{Svc: svc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
 	recipientsv1.RegisterRecipientsServiceServer(grpcServer, srv)
+	privacyv1.RegisterPrivacyServiceServer(grpcServer, &server.Privacy{Shredder: store, Token: shredToken})
 
 	// The mobile-facing front: Connect over HTTP, authenticated by the
 	// user's bearer token, which identity-auth verifies on every request.
@@ -214,6 +220,16 @@ func run() error {
 type piiConfig struct {
 	vault    *piivault.Vault
 	blindKey []byte
+}
+
+func piiShredToken() (string, error) {
+	if token := os.Getenv("PII_SHRED_TOKEN"); token != "" {
+		return token, nil
+	}
+	if strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+		return "borderless-dev-recipients-pii-shred-token", nil
+	}
+	return "", errors.New("PII_SHRED_TOKEN is required outside local development")
 }
 
 func newPIIConfig(pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {

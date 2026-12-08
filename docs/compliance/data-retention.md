@@ -28,14 +28,15 @@ backups; see the DR runbook).
 | Support | Problem reports, chat with support | support | 2 years | Legitimate interest |
 | Technical logs | Request logs, traces (no personal data by design) | Cloud Logging | 30 days (security logs 1 year) | Legitimate interest |
 
-After retention ends, the subject's key is shredded by a scheduled job. This
-is built for what compliance holds (declared identity, TFR payer and payee
-records): `internal/privacy` records an erasure request, which also closes the
-account (it can no longer send money, refusal `ACCOUNT_CLOSED`), and an hourly
-job destroys the key once 5 years have passed since the person's last recorded
-activity. A request with no activity is due at once. Requests and completions
-are append-only. Identity-auth (phone, device) and recipients (names, wallet
-numbers) do not use the vault yet; see "Still open".
+After retention ends, the subject's keys are shredded by a scheduled job. The
+compliance service records an erasure request, which also closes the account
+(it can no longer send money, refusal `ACCOUNT_CLOSED`), and an hourly job
+destroys the compliance, identity-auth, and recipients keys once 5 years have
+passed since the person's last recorded activity. The retention worker calls
+each service's internal `privacy.v1.PrivacyService/ShredSubject` endpoint;
+failure to reach any owner leaves the completion unmarked so the full,
+idempotent fan-out retries. A request with no activity is due at once.
+Requests and completions are append-only.
 
 ## Data subject requests
 
@@ -54,8 +55,5 @@ with it.
 
 ## Still open (#74)
 
-- Adopt the vault in identity-auth (phone number needs a blind index for login
-  lookup) and recipients (name and account need one for the unique index). Both
-  change live lookups and need a data migration, so they are their own change.
 - Each other service's data class needs its own erasure request path (notifications device tokens, support).
 - DPO to confirm the retention figures and that key destruction satisfies Art. 17.

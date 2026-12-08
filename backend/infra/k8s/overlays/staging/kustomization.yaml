@@ -17,13 +17,14 @@
 #                           recipients, reconciliation, audit, back-office)
 # and, for the migration Jobs in migrations.yaml, `<service>-db-owner` and
 # `<service>-db-runtime-password` (see that file).
-#   compliance-pii          key `kek`      base64 32-byte key (openssl rand -base64 32) that wraps
+#   compliance-pii          keys `kek`, `identity-pii-shred-token`,
+#                           `recipients-pii-shred-token`; `kek` is a base64 32-byte key (openssl rand -base64 32) that wraps
 #                           the per-person data keys for sealed personal data (payer and
 #                           payee information, #69). compliance will not start without it.
 #   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`,
-#                           `pii-kek`, `pii-blind-index-key`
-#   recipients-pii          keys `pii-kek`, `pii-blind-index-key` (distinct
-#                           from identity-auth's PII keys)
+#                           `pii-kek`, `pii-blind-index-key`, `pii-shred-token`
+#   recipients-pii          keys `pii-kek`, `pii-blind-index-key`,
+#                           `pii-shred-token` (distinct from identity-auth's PII keys)
 #   partner-adapters-sumsub (optional) keys `app-token`, `secret-key`, `level-name`,
 #                           `webhook-secret`: Sumsub sandbox credentials for KYC
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -112,6 +113,10 @@ patches:
                     $patch: delete
                   - name: PII_KEK
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: kek } }
+                  - name: IDENTITY_PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: compliance-pii, key: identity-pii-shred-token } }
+                  - name: RECIPIENTS_PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: compliance-pii, key: recipients-pii-shred-token } }
                   - { name: PII_KEK_NAME, value: "secret-manager-1" }
   # The ops control panel stays disabled (no OPS_ADMIN_TOKEN) until a
   # real secret is provisioned for it. Sumsub (KYC) credentials come from
@@ -199,6 +204,8 @@ patches:
                     valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-kek } }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-blind-index-key } }
+                  - name: PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-shred-token } }
                   - { name: PII_KEK_NAME, value: "recipients-pii-1" }
   - target: { kind: Deployment, name: reconciliation }
     patch: |-
@@ -341,4 +348,6 @@ patches:
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
+                  - name: PII_SHRED_TOKEN
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-shred-token } }
                   - { name: PII_KEK_NAME, value: "identity-auth-pii-1" }

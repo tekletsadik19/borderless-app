@@ -65,13 +65,17 @@ locals {
       "jwt-private-key-pem" = "Interim Ed25519 PKCS#8 signing key until identity-auth signs through Cloud KMS (docs/runbooks/jwt-signing-key-rotation.md)."
       "pii-kek"             = "Base64 32-byte identity-auth piivault key-encryption key; losing it makes identity PII unreadable."
       "pii-blind-index-key" = "Base64 32-byte identity-auth blind-index key; keep distinct from the KEK and other services."
+      "pii-shred-token"     = "Secret token accepted only by identity-auth's internal PII shred endpoint."
     }
     "recipients" = {
       "pii-kek"             = "Base64 32-byte recipients piivault key-encryption key; losing it makes recipient PII unreadable."
       "pii-blind-index-key" = "Base64 32-byte recipients blind-index key; keep distinct from the KEK and other services."
+      "pii-shred-token"     = "Secret token accepted only by recipients' internal PII shred endpoint."
     }
     "compliance" = {
-      "pii-kek" = "Base64 32-byte key that wraps the per-person data keys (piivault). Generate: openssl rand -base64 32. Losing it makes all sealed personal data unreadable; replace it with a Cloud KMS key (piivault.KMSWrapper) before launch."
+      "pii-kek"                    = "Base64 32-byte key that wraps the per-person data keys (piivault). Generate: openssl rand -base64 32. Losing it makes all sealed personal data unreadable; replace it with a Cloud KMS key (piivault.KMSWrapper) before launch."
+      "identity-pii-shred-token"   = "Secret token compliance presents to identity-auth's internal PII shred endpoint."
+      "recipients-pii-shred-token" = "Secret token compliance presents to recipients' internal PII shred endpoint."
     }
     "partner-adapters" = {
       for p in var.partners : "partner-${p}-credentials" => "API credentials for partner ${p}, as JSON."

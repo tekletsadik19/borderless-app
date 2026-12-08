@@ -43,6 +43,7 @@ import (
 	identityv1 "github.com/borderless/backend/gen/go/identity/v1"
 	kycv1 "github.com/borderless/backend/gen/go/kyc/v1"
 	partneradaptersv1 "github.com/borderless/backend/gen/go/partneradapters/v1"
+	privacyv1 "github.com/borderless/backend/gen/go/privacy/v1"
 	screeningv1 "github.com/borderless/backend/gen/go/screening/v1"
 	"github.com/borderless/backend/services/compliance/internal/clients"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
@@ -141,6 +142,20 @@ func run() error {
 		return err
 	}
 	defer func() { _ = partnersConn.Close() }()
+	identityPrivacyConn, err := dial(config.GetEnvOrDefault("IDENTITY_ADDR", "identity-auth:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = identityPrivacyConn.Close() }()
+	recipientsPrivacyConn, err := dial(config.GetEnvOrDefault("RECIPIENTS_ADDR", "recipients:8080"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = recipientsPrivacyConn.Close() }()
+	identityShredToken, recipientsShredToken, err := piiShredTokens()
+	if err != nil {
+		return err
+	}
 
 	// Personal data (the identity a sender declares, the payer and payee
 	// information of a transfer) is sealed per person with piivault, so an
@@ -182,7 +197,11 @@ func run() error {
 	// Privacy: a closed or erasure-requested account stops sending money, and
 	// its key is destroyed when the AML retention period has passed.
 	privacySvc := &privacy.Service{
-		Store: postgres.NewPrivacyStore(pool), Shredder: vault, Travel: travelSvc, Identity: kycSvc, Now: time.Now,
+		Store: postgres.NewPrivacyStore(pool),
+		Shredder: privacy.NewRemoteShredder(vault,
+			privacy.RemoteTarget{Client: privacyv1.NewPrivacyServiceClient(identityPrivacyConn), Token: identityShredToken},
+			privacy.RemoteTarget{Client: privacyv1.NewPrivacyServiceClient(recipientsPrivacyConn), Token: recipientsShredToken}),
+		Travel: travelSvc, Identity: kycSvc, Now: time.Now,
 	}
 	svc.Accounts = privacySvc
 	go runErasures(ctx, logger, privacySvc, postgres.Locker{Pool: pool})
@@ -296,6 +315,24 @@ func newKeyWrapper(logger *slog.Logger) (piivault.KeyWrapper, error) {
 	}
 	logger.Warn("personal data is sealed with a DEVELOPMENT key (ALLOW_DEV_PII_KEY): never use this outside local development")
 	return piivault.NewLocalWrapper("dev", devKEK)
+}
+
+func piiShredTokens() (identity, recipients string, err error) {
+	identity = os.Getenv("IDENTITY_PII_SHRED_TOKEN")
+	recipients = os.Getenv("RECIPIENTS_PII_SHRED_TOKEN")
+	if identity != "" && recipients != "" {
+		return identity, recipients, nil
+	}
+	if strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+		if identity == "" {
+			identity = "borderless-dev-identity-pii-shred-token"
+		}
+		if recipients == "" {
+			recipients = "borderless-dev-recipients-pii-shred-token"
+		}
+		return identity, recipients, nil
+	}
+	return "", "", errors.New("IDENTITY_PII_SHRED_TOKEN and RECIPIENTS_PII_SHRED_TOKEN are required outside local development")
 }
 
 // newScreeningService wires sanctions screening from the environment.

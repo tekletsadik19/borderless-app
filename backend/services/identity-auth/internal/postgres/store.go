@@ -54,6 +54,50 @@ func (s *Store) BackfillPII(ctx context.Context) error {
 	return s.backfillPreAuth(ctx)
 }
 
+// ShredPII destroys every identity-auth key associated with a user. The
+// append-only authentication rows remain for security and audit purposes, but
+// their identifiers become unreadable. It is idempotent for retention retries.
+func (s *Store) ShredPII(ctx context.Context, userID, reason string) error {
+	if s.vault == nil {
+		return errors.New("postgres: PII shredding requires secure storage")
+	}
+	if userID == "" || reason == "" {
+		return errors.New("postgres: PII shredding requires a user and reason")
+	}
+	var index *string
+	if err := s.pool.QueryRow(ctx, `SELECT identifier_index FROM users WHERE id = $1`, userID).Scan(&index); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return auth.ErrNotFound
+		}
+		return fmt.Errorf("postgres: read user PII index: %w", err)
+	}
+	if index != nil {
+		rows, err := s.pool.Query(ctx, `
+			SELECT id::text FROM otp_requests WHERE identifier_index = $1
+			UNION ALL
+			SELECT encode(token_hash, 'hex') FROM pre_auth_tokens WHERE identifier_index = $1`, *index)
+		if err != nil {
+			return fmt.Errorf("postgres: list identity PII subjects: %w", err)
+		}
+		ids, collectErr := pgx.CollectRows(rows, func(row pgx.CollectableRow) (string, error) {
+			var id string
+			return id, row.Scan(&id)
+		})
+		if collectErr != nil {
+			return fmt.Errorf("postgres: collect identity PII subjects: %w", collectErr)
+		}
+		for _, id := range ids {
+			if err := s.vault.Shred(ctx, id, reason); err != nil {
+				return fmt.Errorf("postgres: shred identity subject %s: %w", id, err)
+			}
+		}
+	}
+	if err := s.vault.Shred(ctx, userID, reason); err != nil {
+		return fmt.Errorf("postgres: shred user %s: %w", userID, err)
+	}
+	return nil
+}
+
 // VerifyPII fails unless every legacy identifier column is empty. It is the
 // required gate before a future migration removes compatibility columns.
 func (s *Store) VerifyPII(ctx context.Context) error {
@@ -135,7 +179,8 @@ func (s *Store) backfillPreAuth(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("postgres: seal legacy pre-auth %s: %w", subject, err)
 		}
-		if _, err := s.pool.Exec(ctx, `UPDATE pre_auth_tokens SET identifier = NULL, identifier_ciphertext = $2 WHERE token_hash = $1 AND identifier IS NOT NULL`, tokenHash, sealed); err != nil {
+		index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", identifier)
+		if _, err := s.pool.Exec(ctx, `UPDATE pre_auth_tokens SET identifier = NULL, identifier_ciphertext = $2, identifier_index = $3 WHERE token_hash = $1 AND identifier IS NOT NULL`, tokenHash, sealed, index); err != nil {
 			return fmt.Errorf("postgres: backfill pre-auth %s: %w", subject, err)
 		}
 	}
@@ -243,9 +288,10 @@ func (s *Store) CreatePreAuth(ctx context.Context, p auth.PreAuth) error {
 	if err != nil {
 		return fmt.Errorf("postgres: seal pre-auth identifier: %w", err)
 	}
+	index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", p.Identifier)
 	_, err = s.pool.Exec(ctx,
-		`INSERT INTO pre_auth_tokens (token_hash, identifier_ciphertext, is_new_user, expires_at) VALUES ($1,$2,$3,$4)`,
-		p.TokenHash, sealed, p.IsNewUser, p.ExpiresAt)
+		`INSERT INTO pre_auth_tokens (token_hash, identifier_ciphertext, identifier_index, is_new_user, expires_at) VALUES ($1,$2,$3,$4,$5)`,
+		p.TokenHash, sealed, index, p.IsNewUser, p.ExpiresAt)
 	return err
 }
 

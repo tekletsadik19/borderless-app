@@ -35,6 +35,7 @@ services:
     environment:
       AUTH_ENV: development
       ALLOW_DEV_PII_KEY: "true"
+      PII_SHRED_TOKEN: borderless-dev-identity-pii-shred-token
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/identity_auth?sslmode=disable
       OTP_HMAC_SECRET: dev-only-otp-hmac-secret-0123456789abcdef
       PORT: "8080"
@@ -75,9 +76,12 @@ services:
       AUDIT_ADDR: audit:8080
       SCREENING_PROVIDER: simulated # fictional test list; see the compliance README for yente
       IDENTITY_ADDR: identity-auth:8080
+      RECIPIENTS_ADDR: recipients:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
       HTTP_PORT: "8081"
       ALLOW_DEV_PII_KEY: "true" # seals personal data with a built-in key; local development only
+      IDENTITY_PII_SHRED_TOKEN: borderless-dev-identity-pii-shred-token
+      RECIPIENTS_PII_SHRED_TOKEN: borderless-dev-recipients-pii-shred-token
     ports:
       - "127.0.0.1:8089:8081" # Connect over HTTP (the mobile app's KYC calls)
     restart: unless-stopped
@@ -120,6 +124,7 @@ services:
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/recipients?sslmode=disable
       ALLOW_DEV_PII_KEY: "true"
+      PII_SHRED_TOKEN: borderless-dev-recipients-pii-shred-token
       IDENTITY_ADDR: identity-auth:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
       COMPLIANCE_ADDR: compliance:8080

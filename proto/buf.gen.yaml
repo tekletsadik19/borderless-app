@@ -33,6 +33,7 @@ plugins:
       - borderless.realtime.v1
       - borderless.backoffice.v1
       - borderless.identityadmin.v1
+      - borderless.privacy.v1
       # Staff-only parts of otherwise app-facing packages.
       - borderless.compliance.v1.ComplianceService.ListOpenHolds
       - borderless.compliance.v1.ListOpenHoldsRequest

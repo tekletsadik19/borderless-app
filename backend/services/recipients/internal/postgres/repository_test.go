@@ -112,6 +112,12 @@ func TestSecureRepositoryNeverPersistsPlaintext(t *testing.T) {
 	if account != nil || display != nil {
 		t.Fatalf("recipient PII persisted in plaintext: account=%v display=%v", account, display)
 	}
+	if err := repo.ShredPII(ctx, a.UserID, "retention test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Get(ctx, a.UserID, a.ID); !errors.Is(err, piivault.ErrShredded) {
+		t.Fatalf("recipient PII remained readable after shred: %v", err)
+	}
 }
 
 func TestRecipients_AccountAndConfirmedNameAreImmutable(t *testing.T) {

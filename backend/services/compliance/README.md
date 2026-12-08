@@ -362,7 +362,13 @@ has decided transfers; the case keeps the version it fired at.
 
 `internal/privacy`: `RequestErasure` records the request (append-only) and
 closes the account; an hourly job (`compliance:erasure` advisory lock) calls
-`piivault.Shred` once the retention period has passed (`RetentionYears`, 5,
-after the last recorded activity). `Export` is the data-subject access copy.
-See `docs/compliance/data-retention.md` for what is withheld and what is still
-open.
+`piivault.Shred` locally and fans out to identity-auth and recipients through
+the internal `privacy.v1.PrivacyService` contract once the retention period
+has passed (`RetentionYears`, 5, after the last recorded activity). A failed
+fan-out leaves the completion unmarked and retries safely. `Export` is the
+data-subject access copy. See `docs/compliance/data-retention.md` for what is
+withheld and what is still open.
+
+Production requires `IDENTITY_PII_SHRED_TOKEN` and
+`RECIPIENTS_PII_SHRED_TOKEN`; these target-specific tokens are stored with the
+compliance PII secrets and sent as gRPC metadata, never as request fields.

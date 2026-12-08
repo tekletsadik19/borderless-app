@@ -83,6 +83,35 @@ func (r *Repository) VerifyPII(ctx context.Context) error {
 	return nil
 }
 
+// ShredPII destroys every saved-recipient key belonging to a user. Recipient
+// rows remain so transfer and audit references stay intact; their personal
+// fields become unreadable. It is idempotent for retention retries.
+func (r *Repository) ShredPII(ctx context.Context, userID, reason string) error {
+	if r.vault == nil {
+		return errors.New("postgres: PII shredding requires secure storage")
+	}
+	if userID == "" || reason == "" {
+		return errors.New("postgres: PII shredding requires a user and reason")
+	}
+	rows, err := r.pool.Query(ctx, `SELECT id::text FROM recipients WHERE user_id = $1`, userID)
+	if err != nil {
+		return fmt.Errorf("postgres: list recipient PII subjects: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (string, error) {
+		var id string
+		return id, row.Scan(&id)
+	})
+	if err != nil {
+		return fmt.Errorf("postgres: collect recipient PII subjects: %w", err)
+	}
+	for _, id := range ids {
+		if err := r.vault.Shred(ctx, id, reason); err != nil {
+			return fmt.Errorf("postgres: shred recipient %s: %w", id, err)
+		}
+	}
+	return nil
+}
+
 var _ recipients.Store = (*Repository)(nil)
 
 const columns = `id::text, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at,

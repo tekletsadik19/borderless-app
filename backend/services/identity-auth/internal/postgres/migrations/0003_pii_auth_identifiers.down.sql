@@ -4,5 +4,6 @@ DROP INDEX IF EXISTS otp_requests_identifier_index_created_idx;
 ALTER TABLE otp_requests DROP COLUMN IF EXISTS identifier_ciphertext;
 ALTER TABLE otp_requests DROP COLUMN IF EXISTS identifier_index;
 ALTER TABLE pre_auth_tokens DROP COLUMN IF EXISTS identifier_ciphertext;
+ALTER TABLE pre_auth_tokens DROP COLUMN IF EXISTS identifier_index;
 ALTER TABLE otp_requests ALTER COLUMN identifier SET NOT NULL;
 ALTER TABLE pre_auth_tokens ALTER COLUMN identifier SET NOT NULL;
