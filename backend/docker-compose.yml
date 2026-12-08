@@ -119,6 +119,7 @@ services:
       compliance: {condition: service_started}
     environment:
       DATABASE_URL: postgres://borderless:borderless-dev-only@postgres:5432/recipients?sslmode=disable
+      ALLOW_DEV_PII_KEY: "true"
       IDENTITY_ADDR: identity-auth:8080
       PARTNER_ADAPTERS_ADDR: partner-adapters:8080
       COMPLIANCE_ADDR: compliance:8080

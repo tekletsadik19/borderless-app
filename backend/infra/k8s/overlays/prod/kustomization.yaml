@@ -256,6 +256,11 @@ patches:
                     valueFrom: { secretKeyRef: { name: recipients-db, key: url } }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
+                  - name: PII_KEK
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
+                  - name: PII_BLIND_INDEX_KEY
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
+                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
   - target: { kind: Deployment, name: reconciliation }
     patch: |-
       apiVersion: apps/v1

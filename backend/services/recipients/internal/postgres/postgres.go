@@ -82,4 +82,4 @@ func Migrate(pool *pgxpool.Pool) error {
 //
 // recipients: display_name on rename and removed_at on remove (a trigger
 // keeps every other column fixed).
-var MutableTables = []string{"recipients"}
+var MutableTables = []string{"recipients", "pii_subject_keys"}

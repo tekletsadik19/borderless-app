@@ -6,7 +6,10 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
@@ -31,6 +35,7 @@ import (
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/recipients/internal/clients"
 	"github.com/borderless/backend/services/recipients/internal/postgres"
 	"github.com/borderless/backend/services/recipients/internal/recipients"
@@ -92,8 +97,16 @@ func run() error {
 	}
 	defer func() { _ = complianceConn.Close() }()
 
+	pii, err := newPIIConfig(pool, logger)
+	if err != nil {
+		return err
+	}
+	store, err := postgres.NewSecureRepository(pool, pii.vault, pii.blindKey)
+	if err != nil {
+		return err
+	}
 	svc := &recipients.Service{
-		Store:     postgres.NewRepository(pool),
+		Store:     store,
 		Names:     clients.Names{Client: partneradaptersv1.NewPartnerAdaptersServiceClient(partnersConn)},
 		NewID:     uuid.NewString,
 		Now:       time.Now,
@@ -171,4 +184,43 @@ func run() error {
 	}
 	grpcServer.GracefulStop()
 	return nil
+}
+
+type piiConfig struct {
+	vault    *piivault.Vault
+	blindKey []byte
+}
+
+func newPIIConfig(pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
+	decode := func(name string) ([]byte, error) {
+		raw := os.Getenv(name)
+		if raw == "" {
+			return nil, fmt.Errorf("%s is required (base64 32-byte key)", name)
+		}
+		key, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil || len(key) < 32 {
+			return nil, fmt.Errorf("%s must decode to at least 32 bytes", name)
+		}
+		return key, nil
+	}
+	kek, err := decode("PII_KEK")
+	if err != nil {
+		if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+			return nil, err
+		}
+		logger.Warn("DEVELOPMENT MODE: recipients PII uses a local development key")
+		kek = []byte("borderless-dev-only-pii-kek-0001")
+	}
+	blind, err := decode("PII_BLIND_INDEX_KEY")
+	if err != nil {
+		if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+			return nil, err
+		}
+		blind = []byte("borderless-dev-only-blind-index-01")
+	}
+	wrapper, err := piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "recipients-env-1"), kek)
+	if err != nil {
+		return nil, err
+	}
+	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind}, nil
 }

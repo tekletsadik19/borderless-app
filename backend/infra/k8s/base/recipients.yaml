@@ -18,6 +18,7 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - { name: DATABASE_URL, value: "postgres://postgres:postgres@postgres:5432/recipients?sslmode=disable" }
+            - { name: ALLOW_DEV_PII_KEY, value: "true" }
             - { name: PARTNER_ADAPTERS_ADDR, value: "partner-adapters:8080" }
             # Sanctions screening of new recipients; unreachable refuses the add.
             - { name: COMPLIANCE_ADDR, value: "compliance:8080" }

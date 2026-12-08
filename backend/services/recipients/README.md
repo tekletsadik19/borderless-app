@@ -56,6 +56,11 @@ panel makes lookups return `UNAVAILABLE`.
 
 ## Running
 
+Production requires `PII_KEK` and `PII_BLIND_INDEX_KEY` as base64-encoded
+32-byte secrets, with a distinct `PII_KEK_NAME`. Only local development may
+set `ALLOW_DEV_PII_KEY=true`; recipient account references and names are then
+sealed by piivault and account uniqueness uses keyed blind indexes.
+
 ```sh
 DATABASE_URL=postgres://… PARTNER_ADAPTERS_ADDR=localhost:8080 COMPLIANCE_ADDR=localhost:8085 \
 IDENTITY_ADDR=localhost:8090 go run .

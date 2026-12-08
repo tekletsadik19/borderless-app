@@ -10,14 +10,17 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/recipients/internal/recipients"
 )
 
 // Repository is the Postgres recipients.Store. Every query is scoped to
 // the user, so one sender can never read or change another's recipients.
 type Repository struct {
-	pool *pgxpool.Pool
-	now  func() time.Time
+	pool     *pgxpool.Pool
+	now      func() time.Time
+	vault    *piivault.Vault
+	blindKey []byte
 }
 
 // NewRepository returns a Repository on pool.
@@ -25,24 +28,111 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool, now: time.Now}
 }
 
+// NewSecureRepository enables encrypted PII fields and keyed equality
+// indexes. NewRepository remains available for legacy migration fixtures.
+func NewSecureRepository(pool *pgxpool.Pool, vault *piivault.Vault, blindKey []byte) (*Repository, error) {
+	if vault == nil || len(blindKey) < 32 {
+		return nil, errors.New("postgres: pii vault and a 32-byte blind-index key are required")
+	}
+	return &Repository{pool: pool, now: time.Now, vault: vault, blindKey: append([]byte(nil), blindKey...)}, nil
+}
+
 var _ recipients.Store = (*Repository)(nil)
 
-const columns = `id::text, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at`
+const columns = `id::text, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at,
+ account_reference_ciphertext, bank_code_ciphertext, display_name_ciphertext, resolved_name_ciphertext`
 
-func scan(row pgx.Row) (recipients.Recipient, error) {
-	var r recipients.Recipient
+func (r *Repository) scan(ctx context.Context, row pgx.Row) (recipients.Recipient, error) {
+	var out recipients.Recipient
 	var rail string
-	err := row.Scan(&r.ID, &r.UserID, &rail, &r.AccountRef, &r.BankCode, &r.DisplayName, &r.ResolvedName, &r.CreatedAt)
-	r.Rail = recipients.Rail(rail)
-	return r, err
+	var account, bank, display, resolved *string
+	var accountCipher, bankCipher, displayCipher, resolvedCipher []byte
+	err := row.Scan(&out.ID, &out.UserID, &rail, &account, &bank, &display, &resolved, &out.CreatedAt,
+		&accountCipher, &bankCipher, &displayCipher, &resolvedCipher)
+	out.Rail = recipients.Rail(rail)
+	if err != nil {
+		return out, err
+	}
+	if r.vault != nil {
+		fields := []struct {
+			name string
+			out  *string
+			data []byte
+		}{
+			{"account_reference", &out.AccountRef, accountCipher},
+			{"bank_code", &out.BankCode, bankCipher},
+			{"display_name", &out.DisplayName, displayCipher},
+			{"resolved_name", &out.ResolvedName, resolvedCipher},
+		}
+		for _, field := range fields {
+			if len(field.data) == 0 {
+				switch field.name {
+				case "account_reference":
+					if account != nil {
+						*field.out = *account
+					}
+				case "bank_code":
+					if bank != nil {
+						*field.out = *bank
+					}
+				case "display_name":
+					if display != nil {
+						*field.out = *display
+					}
+				case "resolved_name":
+					if resolved != nil {
+						*field.out = *resolved
+					}
+				}
+				continue
+			}
+			plain, openErr := r.vault.Open(ctx, out.ID, field.name, field.data)
+			if openErr != nil {
+				return recipients.Recipient{}, fmt.Errorf("postgres: open recipient %s: %w", field.name, openErr)
+			}
+			*field.out = string(plain)
+		}
+	} else {
+		if account != nil {
+			out.AccountRef = *account
+		}
+		if bank != nil {
+			out.BankCode = *bank
+		}
+		if display != nil {
+			out.DisplayName = *display
+		}
+		if resolved != nil {
+			out.ResolvedName = *resolved
+		}
+	}
+	return out, err
 }
 
 // Insert implements recipients.Store.
 func (r *Repository) Insert(ctx context.Context, rec recipients.Recipient) error {
-	_, err := r.pool.Exec(ctx,
-		`INSERT INTO recipients (id, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		rec.ID, rec.UserID, string(rec.Rail), rec.AccountRef, rec.BankCode, rec.DisplayName, rec.ResolvedName, rec.CreatedAt)
+	var err error
+	if r.vault == nil {
+		_, err = r.pool.Exec(ctx,
+			`INSERT INTO recipients (id, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			rec.ID, rec.UserID, string(rec.Rail), rec.AccountRef, rec.BankCode, rec.DisplayName, rec.ResolvedName, rec.CreatedAt)
+	} else {
+		sealed := make([][]byte, 4)
+		for i, field := range []struct{ name, value string }{{"account_reference", rec.AccountRef}, {"bank_code", rec.BankCode}, {"display_name", rec.DisplayName}, {"resolved_name", rec.ResolvedName}} {
+			sealed[i], err = r.vault.Seal(ctx, rec.ID, field.name, []byte(field.value))
+			if err != nil {
+				break
+			}
+		}
+		if err == nil {
+			accountIndex := piivault.BlindIndex(r.blindKey, "recipients.account_reference", rec.AccountRef)
+			bankIndex := piivault.BlindIndex(r.blindKey, "recipients.bank_code", rec.BankCode)
+			_, err = r.pool.Exec(ctx,
+				`INSERT INTO recipients (id, user_id, rail, account_reference_ciphertext, bank_code_ciphertext, display_name_ciphertext, resolved_name_ciphertext, account_index, bank_index, created_at)
+				 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, rec.ID, rec.UserID, string(rec.Rail), sealed[0], sealed[1], sealed[2], sealed[3], accountIndex, bankIndex, rec.CreatedAt)
+		}
+	}
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return recipients.ErrDuplicate
@@ -60,7 +150,7 @@ func (r *Repository) List(ctx context.Context, userID string) ([]recipients.Reci
 	if err != nil {
 		return nil, fmt.Errorf("postgres: list recipients: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (recipients.Recipient, error) { return scan(row) })
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (recipients.Recipient, error) { return r.scan(ctx, row) })
 	if err != nil {
 		return nil, fmt.Errorf("postgres: list recipients: %w", err)
 	}
@@ -72,7 +162,7 @@ func (r *Repository) Get(ctx context.Context, userID, id string) (recipients.Rec
 	if !validUUID(id) {
 		return recipients.Recipient{}, recipients.ErrNotFound
 	}
-	rec, err := scan(r.pool.QueryRow(ctx,
+	rec, err := r.scan(ctx, r.pool.QueryRow(ctx,
 		`SELECT `+columns+` FROM recipients WHERE user_id = $1 AND id = $2 AND removed_at IS NULL`, userID, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return recipients.Recipient{}, recipients.ErrNotFound
@@ -85,7 +175,23 @@ func (r *Repository) Rename(ctx context.Context, userID, id, displayName string)
 	if !validUUID(id) {
 		return recipients.Recipient{}, recipients.ErrNotFound
 	}
-	rec, err := scan(r.pool.QueryRow(ctx,
+	if r.vault != nil {
+		sealed, sealErr := r.vault.Seal(ctx, id, "display_name", []byte(displayName))
+		if sealErr != nil {
+			return recipients.Recipient{}, fmt.Errorf("postgres: seal display name: %w", sealErr)
+		}
+		rec, err := r.scan(ctx, r.pool.QueryRow(ctx,
+			`UPDATE recipients SET display_name = NULL, display_name_ciphertext = $3 WHERE user_id = $1 AND id = $2 AND removed_at IS NULL RETURNING `+columns,
+			userID, id, sealed))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return recipients.Recipient{}, recipients.ErrNotFound
+		}
+		if err != nil {
+			return recipients.Recipient{}, fmt.Errorf("postgres: rename recipient: %w", err)
+		}
+		return rec, nil
+	}
+	rec, err := r.scan(ctx, r.pool.QueryRow(ctx,
 		`UPDATE recipients SET display_name = $3 WHERE user_id = $1 AND id = $2 AND removed_at IS NULL RETURNING `+columns,
 		userID, id, displayName))
 	if errors.Is(err, pgx.ErrNoRows) {
