@@ -3,6 +3,7 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/recipients/internal/recipients"
 )
 
@@ -81,6 +83,34 @@ func TestRepository_Lifecycle(t *testing.T) {
 	list, err := repo.List(ctx, user)
 	if err != nil || len(list) != 1 {
 		t.Fatalf("list = %+v, %v", list, err)
+	}
+}
+
+func TestSecureRepositoryNeverPersistsPlaintext(t *testing.T) {
+	_, pool := testPool(t)
+	wrapper, err := piivault.NewLocalWrapper("test", bytes.Repeat([]byte{9}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, err := NewSecureRepository(pool, piivault.New(pool, wrapper, 0), bytes.Repeat([]byte{8}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	a := rec("user-" + uuid.NewString())
+	if err := repo.Insert(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.Get(ctx, a.UserID, a.ID)
+	if err != nil || got.AccountRef != a.AccountRef || got.DisplayName != a.DisplayName {
+		t.Fatalf("secure lookup: %+v, %v", got, err)
+	}
+	var account, display *string
+	if err := pool.QueryRow(ctx, `SELECT account_reference, display_name FROM recipients WHERE id = $1`, a.ID).Scan(&account, &display); err != nil {
+		t.Fatal(err)
+	}
+	if account != nil || display != nil {
+		t.Fatalf("recipient PII persisted in plaintext: account=%v display=%v", account, display)
 	}
 }
 

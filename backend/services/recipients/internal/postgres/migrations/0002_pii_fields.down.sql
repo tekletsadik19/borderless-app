@@ -1,9 +1,7 @@
 DROP TRIGGER IF EXISTS recipients_guard_v2 ON recipients;
 DROP FUNCTION IF EXISTS recipients_guard_v2();
 DROP INDEX IF EXISTS recipients_active_account_secure;
-CREATE UNIQUE INDEX recipients_active_account
-    ON recipients (user_id, rail, account_reference, bank_code)
-    WHERE removed_at IS NULL;
+-- recipients_active_account remains in place throughout the compatibility period.
 ALTER TABLE recipients
     DROP COLUMN IF EXISTS account_reference_ciphertext,
     DROP COLUMN IF EXISTS bank_code_ciphertext,

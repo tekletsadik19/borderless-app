@@ -39,7 +39,6 @@ ALTER TABLE recipients
     ADD COLUMN account_index text,
     ADD COLUMN bank_index text;
 
-DROP INDEX recipients_active_account;
 CREATE UNIQUE INDEX recipients_active_account_secure
     ON recipients (user_id, rail, account_index, bank_index)
     WHERE removed_at IS NULL AND account_index IS NOT NULL;
