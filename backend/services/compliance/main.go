@@ -160,10 +160,11 @@ func run() error {
 	// Personal data (the identity a sender declares, the payer and payee
 	// information of a transfer) is sealed per person with piivault, so an
 	// erasure request is a key destruction, not a rewrite of append-only rows.
-	wrapper, err := newKeyWrapper(logger)
+	wrapper, err := newKeyWrapper(ctx, logger)
 	if err != nil {
 		return err
 	}
+	defer closePIIWrapper(wrapper)
 	vault := piivault.New(pool, wrapper, 5*time.Minute)
 
 	kycPartner := config.GetEnvOrDefault("KYC_PARTNER_ID", "sumsub")
@@ -299,9 +300,18 @@ var devKEK = []byte("borderless-dev-only-pii-kek-0001")
 // PII_KEK is a base64 32-byte key from the secret store, PII_KEK_NAME names
 // it (stored with each wrapped key, so a rotation can be told apart). With
 // neither, the service refuses to start unless ALLOW_DEV_PII_KEY=true.
-// Cloud KMS (piivault.KMSWrapper) replaces this once the GCP project has a
-// key ring; the stored format does not change.
-func newKeyWrapper(logger *slog.Logger) (piivault.KeyWrapper, error) {
+// Production uses Cloud KMS (piivault.KMSWrapper); the stored format does not
+// change between the local compatibility wrapper and KMS.
+func closePIIWrapper(wrapper piivault.KeyWrapper) {
+	if closer, ok := wrapper.(interface{ Close() error }); ok {
+		_ = closer.Close()
+	}
+}
+
+func newKeyWrapper(ctx context.Context, logger *slog.Logger) (piivault.KeyWrapper, error) {
+	if kmsName := os.Getenv("PII_KMS_KEY_NAME"); kmsName != "" {
+		return piivault.NewKMSWrapper(ctx, kmsName)
+	}
 	name := config.GetEnvOrDefault("PII_KEK_NAME", "env-1")
 	if raw := os.Getenv("PII_KEK"); raw != "" {
 		key, err := base64.StdEncoding.DecodeString(raw)
@@ -311,7 +321,7 @@ func newKeyWrapper(logger *slog.Logger) (piivault.KeyWrapper, error) {
 		return piivault.NewLocalWrapper(name, key)
 	}
 	if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
-		return nil, errors.New("PII_KEK is required (a base64 32-byte key); set ALLOW_DEV_PII_KEY=true only for local development")
+		return nil, errors.New("PII_KEK or PII_KMS_KEY_NAME is required; set ALLOW_DEV_PII_KEY=true only for local development")
 	}
 	logger.Warn("personal data is sealed with a DEVELOPMENT key (ALLOW_DEV_PII_KEY): never use this outside local development")
 	return piivault.NewLocalWrapper("dev", devKEK)

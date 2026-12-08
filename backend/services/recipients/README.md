@@ -56,8 +56,10 @@ panel makes lookups return `UNAVAILABLE`.
 
 ## Running
 
-Production requires `PII_KEK` and `PII_BLIND_INDEX_KEY` as base64-encoded
-32-byte secrets, with a distinct `PII_KEK_NAME`. Only local development may
+Production requires `PII_KMS_KEY_NAME` and `PII_BLIND_INDEX_KEY`; the former is
+the service's dedicated Cloud KMS crypto-key resource and production does not
+mount a raw KEK. Staging/local compatibility uses `PII_KEK` and a distinct
+`PII_KEK_NAME` as base64-encoded 32-byte secrets. Only local development may
 set `ALLOW_DEV_PII_KEY=true`; recipient account references and names are then
 sealed by piivault and account uniqueness uses keyed blind indexes. Set
 `PII_BACKFILL=true` for a one-shot migration run that seals legacy plaintext

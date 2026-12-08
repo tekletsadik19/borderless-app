@@ -119,10 +119,11 @@ func run() error {
 		return nil // MIGRATE_ONLY: the migration Job's work is done
 	}
 
-	pii, err := newPIIConfig(pool, dev, logger)
+	pii, err := newPIIConfig(ctx, pool, dev, logger)
 	if err != nil {
 		return err
 	}
+	defer closePIIWrapper(pii.wrapper)
 	store, err := postgres.NewSecureStore(pool, pii.vault, pii.blindKey)
 	if err != nil {
 		return err
@@ -242,6 +243,13 @@ func run() error {
 type piiConfig struct {
 	vault    *piivault.Vault
 	blindKey []byte
+	wrapper  piivault.KeyWrapper
+}
+
+func closePIIWrapper(wrapper piivault.KeyWrapper) {
+	if closer, ok := wrapper.(interface{ Close() error }); ok {
+		_ = closer.Close()
+	}
 }
 
 func piiShredToken(dev bool) (string, error) {
@@ -254,20 +262,29 @@ func piiShredToken(dev bool) (string, error) {
 	return "", errors.New("PII_SHRED_TOKEN is required outside local development")
 }
 
-func newPIIConfig(pool *pgxpool.Pool, dev bool, logger *slog.Logger) (*piiConfig, error) {
-	key := os.Getenv("PII_KEK")
-	if key == "" {
-		if !dev || !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
-			return nil, errors.New("PII_KEK is required (base64 32-byte key); set ALLOW_DEV_PII_KEY=true only in development")
+func newPIIConfig(ctx context.Context, pool *pgxpool.Pool, dev bool, logger *slog.Logger) (*piiConfig, error) {
+	var kek []byte
+	var err error
+	if os.Getenv("PII_KMS_KEY_NAME") == "" {
+		key := os.Getenv("PII_KEK")
+		if key == "" {
+			if !dev || !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+				return nil, errors.New("PII_KEK or PII_KMS_KEY_NAME is required; set ALLOW_DEV_PII_KEY=true only in development")
+			}
+			logger.Warn("DEVELOPMENT MODE: identity PII uses an ephemeral development key")
+			key = base64.StdEncoding.EncodeToString([]byte("borderless-dev-only-pii-kek-0001"))
 		}
-		logger.Warn("DEVELOPMENT MODE: identity PII uses an ephemeral development key")
-		key = base64.StdEncoding.EncodeToString([]byte("borderless-dev-only-pii-kek-0001"))
+		kek, err = base64.StdEncoding.DecodeString(key)
+		if err != nil {
+			return nil, fmt.Errorf("PII_KEK: not base64: %w", err)
+		}
 	}
-	kek, err := base64.StdEncoding.DecodeString(key)
-	if err != nil {
-		return nil, fmt.Errorf("PII_KEK: not base64: %w", err)
+	var wrapper piivault.KeyWrapper
+	if kmsName := os.Getenv("PII_KMS_KEY_NAME"); kmsName != "" {
+		wrapper, err = piivault.NewKMSWrapper(ctx, kmsName)
+	} else {
+		wrapper, err = piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "identity-auth-env-1"), kek)
 	}
-	wrapper, err := piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "identity-auth-env-1"), kek)
 	if err != nil {
 		return nil, err
 	}
@@ -282,5 +299,5 @@ func newPIIConfig(pool *pgxpool.Pool, dev bool, logger *slog.Logger) (*piiConfig
 	if err != nil || len(blind) < 32 {
 		return nil, errors.New("PII_BLIND_INDEX_KEY must decode to at least 32 bytes")
 	}
-	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind}, nil
+	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind, wrapper: wrapper}, nil
 }

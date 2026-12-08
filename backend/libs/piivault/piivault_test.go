@@ -264,3 +264,9 @@ func TestKMSWrapper_RoundTripAndIntegrityChecks(t *testing.T) {
 		t.Fatal("a response failing its CRC32C was accepted")
 	}
 }
+
+func TestNewKMSWrapperRequiresKeyName(t *testing.T) {
+	if _, err := NewKMSWrapper(context.Background(), ""); err == nil {
+		t.Fatal("expected empty KMS key name to be rejected before client creation")
+	}
+}

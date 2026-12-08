@@ -92,9 +92,10 @@ e2e/                 end-to-end tests against the running docker-compose stack
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Postgres DSN |
 | `OTP_HMAC_SECRET` | yes | at least 32 bytes |
-| `PII_KEK` | yes outside dev | base64 32-byte key-encryption key for piivault |
-| `PII_BLIND_INDEX_KEY` | yes outside dev | base64 32-byte key, distinct from `PII_KEK` |
-| `PII_KEK_NAME` | no | key version/name recorded with wrapped DEKs |
+| `PII_KMS_KEY_NAME` | production | Cloud KMS crypto-key resource used to wrap PII DEKs; production does not mount a raw KEK |
+| `PII_KEK` | staging/local compatibility | base64 32-byte local key-encryption key for piivault |
+| `PII_BLIND_INDEX_KEY` | yes outside dev | base64 32-byte blind-index key |
+| `PII_KEK_NAME` | staging/local | key version/name recorded with locally wrapped DEKs |
 | `PII_SHRED_TOKEN` | yes outside dev | token accepted only by the internal retention shred endpoint |
 | `JWT_PRIVATE_KEY_PEM` | outside dev | PKCS#8 Ed25519 private key |
 | `APPLE_CLIENT_ID` | no | app bundle ID; enables Sign in with Apple |

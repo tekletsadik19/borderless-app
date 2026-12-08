@@ -54,6 +54,27 @@ module "kms_primary" {
       algorithm        = var.jwt_signing_algorithm
       protection_level = var.jwt_signing_protection_level
     }
+    # PII DEKs are wrapped directly by the service's dedicated KMS key.
+    # Keep these keys service-scoped so crypto-shredding and IAM remain
+    # independently auditable.
+    pii-compliance = {
+      rotation_period = local.rotation
+      encrypters = {
+        compliance = "serviceAccount:${local.environment}-compliance@${module.project.project_id}.iam.gserviceaccount.com"
+      }
+    }
+    pii-identity = {
+      rotation_period = local.rotation
+      encrypters = {
+        identity_auth = "serviceAccount:${local.environment}-identity-auth@${module.project.project_id}.iam.gserviceaccount.com"
+      }
+    }
+    pii-recipients = {
+      rotation_period = local.rotation
+      encrypters = {
+        recipients = "serviceAccount:${local.environment}-recipients@${module.project.project_id}.iam.gserviceaccount.com"
+      }
+    }
   }
 }
 

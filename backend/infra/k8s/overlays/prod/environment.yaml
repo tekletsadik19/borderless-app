@@ -15,6 +15,10 @@ metadata:
 data:
   # var.project_id
   projectID: REPLACE_ME-prod-project-id
+  # terraform output pii_kms_keys; each service has a dedicated key and IAM grant.
+  piiComplianceKMSKey: projects/REPLACE_ME-prod-project-id/locations/REPLACE_ME-prod-region/keyRings/prod-primary/cryptoKeys/pii-compliance
+  piiIdentityKMSKey: projects/REPLACE_ME-prod-project-id/locations/REPLACE_ME-prod-region/keyRings/prod-primary/cryptoKeys/pii-identity
+  piiRecipientsKMSKey: projects/REPLACE_ME-prod-project-id/locations/REPLACE_ME-prod-region/keyRings/prod-primary/cryptoKeys/pii-recipients
   # Google service accounts are <name>@<this>
   serviceAccountDomain: REPLACE_ME-prod-project-id.iam.gserviceaccount.com
   # terraform output cluster

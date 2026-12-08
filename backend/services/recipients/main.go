@@ -98,10 +98,11 @@ func run() error {
 	}
 	defer func() { _ = complianceConn.Close() }()
 
-	pii, err := newPIIConfig(pool, logger)
+	pii, err := newPIIConfig(ctx, pool, logger)
 	if err != nil {
 		return err
 	}
+	defer closePIIWrapper(pii.wrapper)
 	store, err := postgres.NewSecureRepository(pool, pii.vault, pii.blindKey)
 	if err != nil {
 		return err
@@ -220,6 +221,13 @@ func run() error {
 type piiConfig struct {
 	vault    *piivault.Vault
 	blindKey []byte
+	wrapper  piivault.KeyWrapper
+}
+
+func closePIIWrapper(wrapper piivault.KeyWrapper) {
+	if closer, ok := wrapper.(interface{ Close() error }); ok {
+		_ = closer.Close()
+	}
 }
 
 func piiShredToken() (string, error) {
@@ -232,7 +240,7 @@ func piiShredToken() (string, error) {
 	return "", errors.New("PII_SHRED_TOKEN is required outside local development")
 }
 
-func newPIIConfig(pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
+func newPIIConfig(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
 	decode := func(name string) ([]byte, error) {
 		raw := os.Getenv(name)
 		if raw == "" {
@@ -244,13 +252,17 @@ func newPIIConfig(pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
 		}
 		return key, nil
 	}
-	kek, err := decode("PII_KEK")
-	if err != nil {
-		if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
-			return nil, err
+	var kek []byte
+	var err error
+	if os.Getenv("PII_KMS_KEY_NAME") == "" {
+		kek, err = decode("PII_KEK")
+		if err != nil {
+			if !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+				return nil, err
+			}
+			logger.Warn("DEVELOPMENT MODE: recipients PII uses a local development key")
+			kek = []byte("borderless-dev-only-pii-kek-0001")
 		}
-		logger.Warn("DEVELOPMENT MODE: recipients PII uses a local development key")
-		kek = []byte("borderless-dev-only-pii-kek-0001")
 	}
 	blind, err := decode("PII_BLIND_INDEX_KEY")
 	if err != nil {
@@ -259,9 +271,14 @@ func newPIIConfig(pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
 		}
 		blind = []byte("borderless-dev-only-blind-index-01")
 	}
-	wrapper, err := piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "recipients-env-1"), kek)
+	var wrapper piivault.KeyWrapper
+	if kmsName := os.Getenv("PII_KMS_KEY_NAME"); kmsName != "" {
+		wrapper, err = piivault.NewKMSWrapper(ctx, kmsName)
+	} else {
+		wrapper, err = piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "recipients-env-1"), kek)
+	}
 	if err != nil {
 		return nil, err
 	}
-	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind}, nil
+	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind, wrapper: wrapper}, nil
 }

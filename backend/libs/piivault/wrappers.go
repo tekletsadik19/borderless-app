@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"hash/crc32"
 
+	"cloud.google.com/go/kms/apiv1"
 	"cloud.google.com/go/kms/apiv1/kmspb"
 	"github.com/googleapis/gax-go/v2"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -72,6 +73,28 @@ type KMSClient interface {
 type KMSWrapper struct {
 	Client  KMSClient
 	KeyName string
+}
+
+// NewKMSWrapper creates a production wrapper backed by Cloud KMS. The caller
+// should close the returned wrapper when the service exits.
+func NewKMSWrapper(ctx context.Context, keyName string) (*KMSWrapper, error) {
+	if keyName == "" {
+		return nil, errors.New("piivault: KMS key name is required")
+	}
+	client, err := kms.NewKeyManagementClient(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("piivault: create KMS client: %w", err)
+	}
+	return &KMSWrapper{Client: client, KeyName: keyName}, nil
+}
+
+// Close releases the underlying Cloud KMS client. Test doubles that do not
+// own a client remain valid and simply need no cleanup.
+func (w *KMSWrapper) Close() error {
+	if client, ok := w.Client.(interface{ Close() error }); ok {
+		return client.Close()
+	}
+	return nil
 }
 
 // Name implements KeyWrapper.

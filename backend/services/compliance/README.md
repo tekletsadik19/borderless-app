@@ -247,8 +247,9 @@ append-only, personal data sealed under the payer's key), refuses the
 transfer (`OUTCOME_REFUSED`, nothing held) when what the band needs is
 missing, and serves it to the payout step through `GetTravelInformation`.
 The rules are in `libs/tfr`. See
-[docs/compliance/tfr.md](../../../docs/compliance/tfr.md). Needs `PII_KEK`
-(`ALLOW_DEV_PII_KEY=true` for local development only).
+[docs/compliance/tfr.md](../../../docs/compliance/tfr.md). Production uses the
+dedicated Cloud KMS key in `PII_KMS_KEY_NAME`; staging/local compatibility uses
+`PII_KEK` (`ALLOW_DEV_PII_KEY=true` for local development only).
 
 ## Operator access to ClearHold
 

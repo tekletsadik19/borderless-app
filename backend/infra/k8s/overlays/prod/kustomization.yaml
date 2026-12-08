@@ -175,13 +175,11 @@ patches:
                   # (piivault); the development key is never allowed here.
                   - name: ALLOW_DEV_PII_KEY
                     $patch: delete
-                  - name: PII_KEK
-                    valueFrom: { secretKeyRef: { name: compliance-pii, key: kek } }
+                  - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
                   - name: IDENTITY_PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: identity-pii-shred-token } }
                   - name: RECIPIENTS_PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: recipients-pii-shred-token } }
-                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
   # The ops control panel (simulated-partner scenarios) never runs in
   # production: no OPS_ADMIN_TOKEN, so it stays disabled.
   - target: { kind: Deployment, name: partner-adapters }
@@ -260,13 +258,11 @@ patches:
                     valueFrom: { secretKeyRef: { name: recipients-db, key: url } }
                   - name: ALLOW_DEMO_USER
                     $patch: delete
-                  - name: PII_KEK
-                    valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-kek } }
+                  - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-blind-index-key } }
                   - name: PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-shred-token } }
-                  - { name: PII_KEK_NAME, value: "recipients-pii-1" }
   - target: { kind: Deployment, name: reconciliation }
     patch: |-
       apiVersion: apps/v1
@@ -439,13 +435,11 @@ patches:
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: otp-hmac-secret } }
                   - name: JWT_PRIVATE_KEY_PEM
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: jwt-private-key-pem } }
-                  - name: PII_KEK
-                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
+                  - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
                   - name: PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-shred-token } }
-                  - { name: PII_KEK_NAME, value: "identity-auth-pii-1" }
   # Temporal Cloud instead of the dev server; the endpoint comes from
   # environment.yaml.
   - target: { kind: Deployment, name: transfers }
@@ -474,6 +468,18 @@ replacements:
         fieldPaths:
           - spec.provider.gcpsm.projectID
           - spec.provider.gcpsm.auth.workloadIdentity.clusterProjectID
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.piiComplianceKMSKey }
+    targets:
+      - select: { kind: Deployment, name: compliance }
+        fieldPaths: ["spec.template.spec.containers.[name=compliance].env.[name=PII_KMS_KEY_NAME].value"]
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.piiIdentityKMSKey }
+    targets:
+      - select: { kind: Deployment, name: identity-auth }
+        fieldPaths: ["spec.template.spec.containers.[name=identity-auth].env.[name=PII_KMS_KEY_NAME].value"]
+  - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.piiRecipientsKMSKey }
+    targets:
+      - select: { kind: Deployment, name: recipients }
+        fieldPaths: ["spec.template.spec.containers.[name=recipients].env.[name=PII_KMS_KEY_NAME].value"]
   - source: { kind: ConfigMap, name: prod-environment, fieldPath: data.clusterName }
     targets:
       - select: { kind: SecretStore }

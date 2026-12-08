@@ -37,6 +37,15 @@ output "jwt_signing_key" {
   value       = module.kms_primary.key_ids["jwt-signing"]
 }
 
+output "pii_kms_keys" {
+  description = "Dedicated Cloud KMS keys used to wrap each service's PII data-encryption keys."
+  value = {
+    compliance = module.kms_primary.key_ids["pii-compliance"]
+    identity   = module.kms_primary.key_ids["pii-identity"]
+    recipients = module.kms_primary.key_ids["pii-recipients"]
+  }
+}
+
 output "api_ip" {
   value = google_compute_global_address.api.address
 }
