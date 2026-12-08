@@ -92,9 +92,13 @@ e2e/                 end-to-end tests against the running docker-compose stack
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Postgres DSN |
 | `OTP_HMAC_SECRET` | yes | at least 32 bytes |
+| `PII_KEK` | yes outside dev | base64 32-byte key-encryption key for piivault |
+| `PII_BLIND_INDEX_KEY` | yes outside dev | base64 32-byte key, distinct from `PII_KEK` |
+| `PII_KEK_NAME` | no | key version/name recorded with wrapped DEKs |
 | `JWT_PRIVATE_KEY_PEM` | outside dev | PKCS#8 Ed25519 private key |
 | `APPLE_CLIENT_ID` | no | app bundle ID; enables Sign in with Apple |
 | `AUTH_ENV` | dev only | `development` enables ephemeral key, logged OTPs, simulated attestation |
+| `ALLOW_DEV_PII_KEY` | dev only | explicitly permits the local piivault key; never set in staging/prod |
 | `PORT` | no | gRPC port, default 8080 |
 | `HTTP_PORT` | no | Connect HTTP port, default 8081 |
 | `OTP_RESEND_COOLDOWN_SECONDS` | dev only | shortens the 60s resend cooldown so automated flows can run |

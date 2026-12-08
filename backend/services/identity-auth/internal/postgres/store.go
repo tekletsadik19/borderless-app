@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
 )
 
@@ -18,13 +19,22 @@ import (
 // (spend, rotate, lock, freeze) is one conditional statement or one
 // transaction, never a read followed by a write.
 type Store struct {
-	pool *pgxpool.Pool
+	pool     *pgxpool.Pool
+	vault    *piivault.Vault
+	blindKey []byte
 }
 
 var _ auth.Store = (*Store)(nil)
 
 // NewStore wraps a pool.
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+func NewSecureStore(pool *pgxpool.Pool, vault *piivault.Vault, blindKey []byte) (*Store, error) {
+	if vault == nil || len(blindKey) < 32 {
+		return nil, errors.New("postgres: pii vault and a 32-byte blind-index key are required")
+	}
+	return &Store{pool: pool, vault: vault, blindKey: append([]byte(nil), blindKey...)}, nil
+}
 
 func (s *Store) withTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
@@ -114,25 +124,41 @@ func (s *Store) SpendPreAuth(ctx context.Context, h []byte, now time.Time) (bool
 	return tag.RowsAffected() == 1, err
 }
 
-const userCols = `id, identifier, pin_hash, language, status, locked_until, pin_failures`
+const userCols = `id, identifier, identifier_ciphertext, identifier_index, pin_hash, language, status, locked_until, pin_failures`
 
-func scanUser(row pgx.Row) (auth.User, bool, error) {
+func (s *Store) scanUser(ctx context.Context, row pgx.Row) (auth.User, bool, error) {
 	var u auth.User
-	err := row.Scan(&u.ID, &u.Identifier, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil, &u.PinFailures)
+	var legacy *string
+	var sealed []byte
+	var index *string
+	err := row.Scan(&u.ID, &legacy, &sealed, &index, &u.PinHash, &u.Language, &u.Status, &u.LockedUntil, &u.PinFailures)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return auth.User{}, false, nil
+	}
+	if err == nil && len(sealed) > 0 && s.vault != nil {
+		plain, openErr := s.vault.Open(ctx, u.ID, "identifier", sealed)
+		if openErr != nil {
+			return auth.User{}, false, fmt.Errorf("postgres: open user identifier: %w", openErr)
+		}
+		u.Identifier = string(plain)
+	} else if err == nil && legacy != nil {
+		u.Identifier = *legacy
 	}
 	return u, err == nil, err
 }
 
 // UserByIdentifier looks a user up by phone/email.
 func (s *Store) UserByIdentifier(ctx context.Context, identifier string) (auth.User, bool, error) {
-	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier = $1`, identifier))
+	if s.vault == nil {
+		return s.scanUser(ctx, s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier = $1`, identifier))
+	}
+	index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", identifier)
+	return s.scanUser(ctx, s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE identifier_index = $1`, index))
 }
 
 // UserByID looks a user up by ID.
 func (s *Store) UserByID(ctx context.Context, id string) (auth.User, bool, error) {
-	return scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE id = $1`, id))
+	return s.scanUser(ctx, s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE id = $1`, id))
 }
 
 // DeviceKeyInUse reports whether a device with this public key exists.
@@ -145,9 +171,22 @@ func (s *Store) DeviceKeyInUse(ctx context.Context, publicKey []byte) (bool, err
 // CreateAccount persists user, device, session and refresh token atomically.
 func (s *Store) CreateAccount(ctx context.Context, a auth.NewAccount) error {
 	return s.withTx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO users (id, identifier, pin_hash, language, status) VALUES ($1,$2,$3,$4,$5)`,
-			a.User.ID, a.User.Identifier, a.User.PinHash, a.User.Language, a.User.Status); err != nil {
+		var err error
+		if s.vault == nil {
+			_, err = tx.Exec(ctx,
+				`INSERT INTO users (id, identifier, pin_hash, language, status) VALUES ($1,$2,$3,$4,$5)`,
+				a.User.ID, a.User.Identifier, a.User.PinHash, a.User.Language, a.User.Status)
+		} else {
+			var sealed []byte
+			sealed, err = s.vault.Seal(ctx, a.User.ID, "identifier", []byte(a.User.Identifier))
+			if err == nil {
+				index := piivault.BlindIndex(s.blindKey, "identity-auth.user.identifier", a.User.Identifier)
+				_, err = tx.Exec(ctx,
+					`INSERT INTO users (id, identifier_ciphertext, identifier_index, pin_hash, language, status) VALUES ($1,$2,$3,$4,$5,$6)`,
+					a.User.ID, sealed, index, a.User.PinHash, a.User.Language, a.User.Status)
+			}
+		}
+		if err != nil {
 			return fmt.Errorf("postgres: insert user: %w", err)
 		}
 		d := a.Device

@@ -24,6 +24,7 @@ spec:
             # vendors are wired in; production supplies
             # JWT_PRIVATE_KEY_PEM from a secret manager.
             - { name: AUTH_ENV, value: "development" }
+            - { name: ALLOW_DEV_PII_KEY, value: "true" }
             - { name: OTP_HMAC_SECRET, value: "local-dev-only-otp-hmac-secret-0123456789" }
           ports:
             - { containerPort: 8080, name: grpc }

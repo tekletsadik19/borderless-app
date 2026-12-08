@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"crypto/ed25519"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,9 +16,11 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -29,6 +32,7 @@ import (
 	"github.com/borderless/backend/libs/connectbridge"
 	"github.com/borderless/backend/libs/observability"
 	"github.com/borderless/backend/libs/pgaccess"
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/identity-auth/internal/apple"
 	"github.com/borderless/backend/services/identity-auth/internal/attest"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
@@ -114,7 +118,15 @@ func run() error {
 		return nil // MIGRATE_ONLY: the migration Job's work is done
 	}
 
-	svc := auth.New(postgres.NewStore(pool), token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
+	pii, err := newPIIConfig(pool, dev, logger)
+	if err != nil {
+		return err
+	}
+	store, err := postgres.NewSecureStore(pool, pii.vault, pii.blindKey)
+	if err != nil {
+		return err
+	}
+	svc := auth.New(store, token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
 	// Sign in with Apple is optional: it needs the app's bundle ID as the
 	// expected audience. Without it the RPC answers Unimplemented.
 	if clientID := os.Getenv("APPLE_CLIENT_ID"); clientID != "" {
@@ -194,4 +206,40 @@ func run() error {
 	_ = httpServer.Shutdown(shutdownCtx)
 	grpcServer.GracefulStop()
 	return nil
+}
+
+type piiConfig struct {
+	vault    *piivault.Vault
+	blindKey []byte
+}
+
+func newPIIConfig(pool *pgxpool.Pool, dev bool, logger *slog.Logger) (*piiConfig, error) {
+	key := os.Getenv("PII_KEK")
+	if key == "" {
+		if !dev || !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+			return nil, errors.New("PII_KEK is required (base64 32-byte key); set ALLOW_DEV_PII_KEY=true only in development")
+		}
+		logger.Warn("DEVELOPMENT MODE: identity PII uses an ephemeral development key")
+		key = base64.StdEncoding.EncodeToString([]byte("borderless-dev-only-pii-kek-0001"))
+	}
+	kek, err := base64.StdEncoding.DecodeString(key)
+	if err != nil {
+		return nil, fmt.Errorf("PII_KEK: not base64: %w", err)
+	}
+	wrapper, err := piivault.NewLocalWrapper(config.GetEnvOrDefault("PII_KEK_NAME", "identity-auth-env-1"), kek)
+	if err != nil {
+		return nil, err
+	}
+	rawBlind := os.Getenv("PII_BLIND_INDEX_KEY")
+	if rawBlind == "" {
+		if !dev || !strings.EqualFold(os.Getenv("ALLOW_DEV_PII_KEY"), "true") {
+			return nil, errors.New("PII_BLIND_INDEX_KEY is required (base64 32-byte key)")
+		}
+		rawBlind = base64.StdEncoding.EncodeToString([]byte("borderless-dev-only-blind-index-01"))
+	}
+	blind, err := base64.StdEncoding.DecodeString(rawBlind)
+	if err != nil || len(blind) < 32 {
+		return nil, errors.New("PII_BLIND_INDEX_KEY must decode to at least 32 bytes")
+	}
+	return &piiConfig{vault: piivault.New(pool, wrapper, 5*time.Minute), blindKey: blind}, nil
 }

@@ -83,4 +83,4 @@ func Migrate(pool *pgxpool.Pool) error {
 //
 // every table: sessions, tokens, OTPs, devices and the user row are
 // all state that changes as people sign in and out.
-var MutableTables = []string{"users", "otp_requests", "pre_auth_tokens", "sessions", "refresh_tokens", "devices", "login_challenges"}
+var MutableTables = []string{"users", "otp_requests", "pre_auth_tokens", "sessions", "refresh_tokens", "devices", "login_challenges", "pii_subject_keys"}

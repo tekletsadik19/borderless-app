@@ -428,6 +428,11 @@ patches:
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: otp-hmac-secret } }
                   - name: JWT_PRIVATE_KEY_PEM
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: jwt-private-key-pem } }
+                  - name: PII_KEK
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
+                  - name: PII_BLIND_INDEX_KEY
+                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
+                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
   # Temporal Cloud instead of the dev server; the endpoint comes from
   # environment.yaml.
   - target: { kind: Deployment, name: transfers }
