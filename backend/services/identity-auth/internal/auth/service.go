@@ -87,6 +87,7 @@ func (s *Service) resendCooldown() time.Duration {
 // behaves identically whether or not an account exists, so it can't be
 // used to discover who has one.
 func (s *Service) RequestOTP(ctx context.Context, identifier string) (requestID string, resendAfter time.Duration, err error) {
+	identifier = NormalizeIdentifier(identifier)
 	now := s.Now()
 
 	if last, found, err := s.Store.LatestOTPRequest(ctx, identifier); err != nil {
@@ -173,7 +174,7 @@ func (s *Service) VerifyApple(ctx context.Context, idToken, rawNonce string) (pr
 	if err != nil {
 		return "", false, ErrInvalidCredentials
 	}
-	return s.issuePreAuth(ctx, "apple:"+identity.Subject, s.Now())
+	return s.issuePreAuth(ctx, NormalizeIdentifier("apple:"+identity.Subject), s.Now())
 }
 
 // ResetPin lets a returning user who forgot their PIN set a new one after
