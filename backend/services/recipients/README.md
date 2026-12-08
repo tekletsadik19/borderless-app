@@ -61,7 +61,8 @@ Production requires `PII_KEK` and `PII_BLIND_INDEX_KEY` as base64-encoded
 set `ALLOW_DEV_PII_KEY=true`; recipient account references and names are then
 sealed by piivault and account uniqueness uses keyed blind indexes. Set
 `PII_BACKFILL=true` for a one-shot migration run that seals legacy plaintext
-rows and exits without opening service listeners.
+rows and exits without opening service listeners. Then run with
+`PII_VERIFY=true`; it fails unless no legacy plaintext fields remain.
 
 ```sh
 DATABASE_URL=postgres://… PARTNER_ADAPTERS_ADDR=localhost:8080 COMPLIANCE_ADDR=localhost:8085 \

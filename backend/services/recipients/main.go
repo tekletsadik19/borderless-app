@@ -111,6 +111,13 @@ func run() error {
 			return err
 		}
 		logger.Info("PII_BACKFILL complete")
+	}
+	if strings.EqualFold(os.Getenv("PII_VERIFY"), "true") {
+		logger.Warn("PII_VERIFY enabled: checking for legacy plaintext recipient rows")
+		if err := store.VerifyPII(ctx); err != nil {
+			return err
+		}
+		logger.Info("PII_VERIFY complete: no legacy plaintext recipient rows remain")
 		return nil
 	}
 	svc := &recipients.Service{

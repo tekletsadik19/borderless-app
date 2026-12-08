@@ -71,6 +71,18 @@ func (r *Repository) BackfillPII(ctx context.Context) error {
 	return rows.Err()
 }
 
+// VerifyPII fails unless no legacy plaintext recipient fields remain.
+func (r *Repository) VerifyPII(ctx context.Context) error {
+	var count int
+	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM recipients WHERE account_reference IS NOT NULL OR bank_code IS NOT NULL OR display_name IS NOT NULL OR resolved_name IS NOT NULL`).Scan(&count); err != nil {
+		return fmt.Errorf("postgres: verify legacy recipient fields: %w", err)
+	}
+	if count != 0 {
+		return fmt.Errorf("postgres: recipient legacy plaintext rows remain: %d", count)
+	}
+	return nil
+}
+
 var _ recipients.Store = (*Repository)(nil)
 
 const columns = `id::text, user_id, rail, account_reference, bank_code, display_name, resolved_name, created_at,
