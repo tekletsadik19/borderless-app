@@ -110,7 +110,17 @@ func run() error {
 		if err := store.BackfillPII(ctx); err != nil {
 			return err
 		}
+		if err := store.VerifyPII(ctx); err != nil {
+			return fmt.Errorf("recipients PII backfill did not complete: %w", err)
+		}
 		logger.Info("PII_BACKFILL complete")
+		return nil
+	}
+	// Do not serve encrypted writes while legacy plaintext rows remain. The
+	// legacy unique index and blind-index constraint cannot enforce uniqueness
+	// across both representations during the compatibility window.
+	if err := store.VerifyPII(ctx); err != nil {
+		return fmt.Errorf("recipients PII migration incomplete; run PII_BACKFILL=true: %w", err)
 	}
 	if strings.EqualFold(os.Getenv("PII_VERIFY"), "true") {
 		logger.Warn("PII_VERIFY enabled: checking for legacy plaintext recipient rows")

@@ -99,8 +99,8 @@ e2e/                 end-to-end tests against the running docker-compose stack
 | `APPLE_CLIENT_ID` | no | app bundle ID; enables Sign in with Apple |
 | `AUTH_ENV` | dev only | `development` enables ephemeral key, logged OTPs, simulated attestation |
 | `ALLOW_DEV_PII_KEY` | dev only | explicitly permits the local piivault key; never set in staging/prod |
-| `PII_BACKFILL` | migration only | when `true`, seals legacy plaintext identifier rows and exits; verify zero legacy rows afterward |
-| `PII_VERIFY` | migration only | when `true`, fails if any legacy plaintext identifier rows remain, then exits |
+| `PII_BACKFILL` | migration only | when `true`, seals legacy plaintext identifier rows, verifies zero remain, and exits |
+| `PII_VERIFY` | migration only | when `true`, verifies zero legacy plaintext identifier rows and exits; normal startup also fails closed if any remain |
 | `PORT` | no | gRPC port, default 8080 |
 | `HTTP_PORT` | no | Connect HTTP port, default 8081 |
 | `OTP_RESEND_COOLDOWN_SECONDS` | dev only | shortens the 60s resend cooldown so automated flows can run |
