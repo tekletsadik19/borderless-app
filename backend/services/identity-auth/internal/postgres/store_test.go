@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/borderless/backend/libs/pgaccess/pgaccesstest"
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/identity-auth/internal/auth"
 )
 
@@ -82,6 +84,37 @@ func TestAccountLifecycleAndFreeze(t *testing.T) {
 	}
 	if ok, err := s.UnfreezeUser(ctx, uuid.NewString()); err != nil || ok {
 		t.Fatalf("unknown user: %v %v", ok, err)
+	}
+}
+
+func TestSecureIdentifiersNeverPersistPlaintext(t *testing.T) {
+	store := newTestStore(t)
+	pool := store.pool
+	// newTestStore returns a runtime-role pool; the vault uses the same pool so
+	// this also verifies the pii_subject_keys grants.
+	wrapper, err := piivault.NewLocalWrapper("test", bytes.Repeat([]byte{9}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	secure, err := NewSecureStore(pool, piivault.New(pool, wrapper, 0), bytes.Repeat([]byte{8}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := newAccount(t)
+	ctx := context.Background()
+	if err := secure.CreateAccount(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	u, ok, err := secure.UserByIdentifier(ctx, a.User.Identifier)
+	if err != nil || !ok || u.Identifier != a.User.Identifier {
+		t.Fatalf("secure lookup: %+v %v %v", u, ok, err)
+	}
+	var legacy *string
+	if err := pool.QueryRow(ctx, `SELECT identifier FROM users WHERE id = $1`, a.User.ID).Scan(&legacy); err != nil {
+		t.Fatal(err)
+	}
+	if legacy != nil {
+		t.Fatalf("identifier persisted in plaintext: %q", *legacy)
 	}
 }
 

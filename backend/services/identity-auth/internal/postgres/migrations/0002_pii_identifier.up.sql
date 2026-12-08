@@ -29,7 +29,6 @@ ALTER TABLE users
     ALTER COLUMN identifier DROP NOT NULL;
 
 ALTER TABLE users
-    DROP CONSTRAINT users_identifier_key,
     ADD COLUMN identifier_ciphertext bytea,
     ADD COLUMN identifier_index text;
 
