@@ -40,6 +40,8 @@ func (s *Store) secure() error {
 	return nil
 }
 
+func deliverySubject(userID string) string { return "delivery_params:" + userID }
+
 // staleClaim is how long a delivery may stay claimed before a repeat of the
 // event is allowed to take it over (the process that claimed it died).
 const staleClaim = "5 minutes"
@@ -198,17 +200,43 @@ func (s *Store) BackfillPII(ctx context.Context) error {
 			return fmt.Errorf("postgres: backfill device %s: %w", id, err)
 		}
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	deliveryRows, err := s.Pool.Query(ctx, `SELECT event_id, user_id, params FROM deliveries WHERE params IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("postgres: list legacy delivery params: %w", err)
+	}
+	defer deliveryRows.Close()
+	for deliveryRows.Next() {
+		var eventID, userID string
+		var params []byte
+		if err := deliveryRows.Scan(&eventID, &userID, &params); err != nil {
+			return err
+		}
+		sealed, err := s.vault.Seal(ctx, deliverySubject(userID), "delivery_params", params)
+		if err != nil {
+			return fmt.Errorf("postgres: seal legacy delivery %s: %w", eventID, err)
+		}
+		if _, err := s.Pool.Exec(ctx, `
+			UPDATE deliveries SET params = NULL, params_ciphertext = $3
+			WHERE event_id = $1 AND user_id = $2 AND params IS NOT NULL`, eventID, userID, sealed); err != nil {
+			return fmt.Errorf("postgres: backfill delivery %s: %w", eventID, err)
+		}
+	}
+	return deliveryRows.Err()
 }
 
 // VerifyPII fails while any plaintext token remains.
 func (s *Store) VerifyPII(ctx context.Context) error {
 	var count int
-	if err := s.Pool.QueryRow(ctx, `SELECT count(*) FROM devices WHERE token IS NOT NULL`).Scan(&count); err != nil {
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM devices WHERE token IS NOT NULL) +
+		       (SELECT count(*) FROM deliveries WHERE params IS NOT NULL)`).Scan(&count); err != nil {
 		return fmt.Errorf("postgres: verify legacy device tokens: %w", err)
 	}
 	if count != 0 {
-		return fmt.Errorf("postgres: legacy plaintext device tokens remain: %d", count)
+		return fmt.Errorf("postgres: legacy plaintext notification data remain: %d", count)
 	}
 	return nil
 }
@@ -238,19 +266,29 @@ func (s *Store) ShredPII(ctx context.Context, userID, reason string) error {
 			return fmt.Errorf("postgres: shred device %s: %w", id, err)
 		}
 	}
+	if err := s.vault.Shred(ctx, deliverySubject(userID), reason); err != nil {
+		return fmt.Errorf("postgres: shred delivery params: %w", err)
+	}
 	return nil
 }
 
 // Begin implements notify.Store.
 func (s *Store) Begin(ctx context.Context, d notify.Delivery) (notify.Delivery, bool, error) {
+	if err := s.secure(); err != nil {
+		return notify.Delivery{}, false, err
+	}
 	params, err := json.Marshal(d.Params)
 	if err != nil {
 		return notify.Delivery{}, false, err
 	}
+	sealed, err := s.vault.Seal(ctx, deliverySubject(d.UserID), "delivery_params", params)
+	if err != nil {
+		return notify.Delivery{}, false, fmt.Errorf("postgres: seal delivery params: %w", err)
+	}
 	tag, err := s.Pool.Exec(ctx, `
-		INSERT INTO deliveries (event_id, user_id, kind, params, status) VALUES ($1, $2, $3, $4, 'CLAIMED')
+		INSERT INTO deliveries (event_id, user_id, kind, params, params_ciphertext, status) VALUES ($1, $2, $3, NULL, $4, 'CLAIMED')
 		ON CONFLICT (event_id, user_id) DO NOTHING
-	`, d.EventID, d.UserID, string(d.Kind), params)
+	`, d.EventID, d.UserID, string(d.Kind), sealed)
 	if err != nil {
 		return notify.Delivery{}, false, fmt.Errorf("postgres: begin delivery: %w", err)
 	}
@@ -304,7 +342,7 @@ func (s *Store) ClaimDue(ctx context.Context, now time.Time, limit int) ([]notif
 		WHERE (d.event_id, d.user_id) IN (
 			SELECT event_id, user_id FROM deliveries WHERE status = 'DEFERRED' AND deliver_at <= $1
 			ORDER BY deliver_at LIMIT $2 FOR UPDATE SKIP LOCKED)
-		RETURNING d.event_id, d.user_id, d.kind, d.params
+		RETURNING d.event_id, d.user_id, d.kind, d.params, d.params_ciphertext
 	`, now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: claim due: %w", err)
@@ -312,11 +350,19 @@ func (s *Store) ClaimDue(ctx context.Context, now time.Time, limit int) ([]notif
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (notify.Delivery, error) {
 		var d notify.Delivery
 		var kind string
-		var params []byte
-		if err := row.Scan(&d.EventID, &d.UserID, &kind, &params); err != nil {
+		var legacy []byte
+		var ciphertext []byte
+		if err := row.Scan(&d.EventID, &d.UserID, &kind, &legacy, &ciphertext); err != nil {
 			return d, err
 		}
 		d.Kind = notify.Kind(kind)
+		if len(ciphertext) == 0 {
+			return d, errors.New("postgres: legacy plaintext delivery params remain")
+		}
+		params, err := s.vault.Open(ctx, deliverySubject(d.UserID), "delivery_params", ciphertext)
+		if err != nil {
+			return d, fmt.Errorf("postgres: open delivery params: %w", err)
+		}
 		return d, json.Unmarshal(params, &d.Params)
 	})
 }

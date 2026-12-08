@@ -15,8 +15,9 @@ app never calls it directly.
   a 30-second dispatcher (`FOR UPDATE SKIP LOCKED`, so replicas never double-send).
 - Dead device tokens are dropped on first failure. A token that moves to another
   user leaves the first.
-- Device tokens are encrypted per user with `piivault` and looked up through a
-  keyed blind index; retention shredding destroys their service-local keys.
+- Device tokens and persisted delivery parameters (such as recipient names) are
+  encrypted with `piivault`; tokens use a keyed blind index, and retention
+  shredding destroys the service-local keys.
 - The transfers saga calls `Notify` best-effort when a transfer completes or
   fails (3 s timeout, errors swallowed, event id = transfer id + kind). A down
   notifications service never affects money.
@@ -39,8 +40,9 @@ app never calls it directly.
 Production requires `PII_KMS_KEY_NAME`, `PII_BLIND_INDEX_KEY`, and
 `PII_SHRED_TOKEN`; the production KMS key is dedicated to this service. Staging
 compatibility uses `PII_KEK` and `PII_KEK_NAME`. Set `PII_BACKFILL=true` for a
-one-shot migration of legacy plaintext device tokens; normal startup fails
-closed until `PII_VERIFY` or the normal verification path finds none.
+one-shot migration of legacy plaintext device tokens and delivery parameters;
+normal startup fails closed until `PII_VERIFY` or the normal verification path
+finds none.
 
 ## Tests
 

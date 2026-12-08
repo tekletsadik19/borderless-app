@@ -71,6 +71,14 @@ func TestService_EndToEndOnPostgres(t *testing.T) {
 	if st, dup, err := svc.Notify(ctx, ev, user, notify.TransferCompleted, params); err != nil || st != notify.Sent || dup {
 		t.Fatalf("%s %v %v", st, dup, err)
 	}
+	var legacyParams *string
+	var paramsCiphertext []byte
+	if err := store.Pool.QueryRow(ctx, `SELECT params::text, params_ciphertext FROM deliveries WHERE event_id = $1 AND user_id = $2`, ev, user).Scan(&legacyParams, &paramsCiphertext); err != nil {
+		t.Fatal(err)
+	}
+	if legacyParams != nil || len(paramsCiphertext) == 0 {
+		t.Fatalf("delivery params storage plaintext=%v ciphertext=%d", legacyParams, len(paramsCiphertext))
+	}
 	if st, dup, _ := svc.Notify(ctx, ev, user, notify.TransferCompleted, params); st != notify.Sent || !dup {
 		t.Fatalf("repeat: %s dup=%v", st, dup)
 	}
@@ -168,6 +176,10 @@ func TestBackfillDeviceTokensIsExplicitAndIdempotent(t *testing.T) {
 	if _, err := store.Pool.Exec(ctx, `INSERT INTO devices (id, user_id, platform, token) VALUES ($1, $2, 'IOS', $3)`, id, user, token); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := store.Pool.Exec(ctx, `
+		INSERT INTO deliveries (event_id, user_id, kind, params, status) VALUES ($1, $2, 'TRANSFER_COMPLETED', '{"recipient":"Legacy"}', 'SENT')`, "legacy-"+user, user); err != nil {
+		t.Fatal(err)
+	}
 	if err := store.BackfillPII(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -176,6 +188,14 @@ func TestBackfillDeviceTokensIsExplicitAndIdempotent(t *testing.T) {
 	}
 	if err := store.VerifyPII(ctx); err != nil {
 		t.Fatal(err)
+	}
+	var legacyParams *string
+	var paramsCiphertext []byte
+	if err := store.Pool.QueryRow(ctx, `SELECT params::text, params_ciphertext FROM deliveries WHERE event_id = $1`, "legacy-"+user).Scan(&legacyParams, &paramsCiphertext); err != nil {
+		t.Fatal(err)
+	}
+	if legacyParams != nil || len(paramsCiphertext) == 0 {
+		t.Fatalf("backfilled delivery params plaintext=%v ciphertext=%d", legacyParams, len(paramsCiphertext))
 	}
 	devices, err := store.Devices(ctx, user)
 	if err != nil || len(devices) != 1 || devices[0].Token != token {
