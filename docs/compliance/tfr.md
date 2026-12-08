@@ -77,9 +77,9 @@ needs it fails (nothing is paid). Retention is 5 years after the transaction
 - **Real partners:** each partner's field names, length limits and character
   sets differ. The mapping goes in that partner's adapter when its contract
   exists (#87 to #90); the record has everything they ask for today.
-- **Key:** `compliance-pii` (`kek`) in staging, `prod-compliance-pii-kek` in
-Cloud KMS for production (`PII_KMS_KEY_NAME`); staging/local compatibility may
-use Secret Manager's base64 KEK path.
+- **Key:** `compliance-pii` (`kek`) in staging; production uses Cloud KMS via
+`PII_KMS_KEY_NAME`. Staging/local compatibility may use Secret Manager's
+base64 KEK path.
 - **Known limit:** the declared identity is what the vendor was given. With a
   live Sumsub account, read the verified details back from the vendor
   (`GET /resources/applicants/{id}/one`) and compare, so the record carries
