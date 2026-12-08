@@ -78,8 +78,8 @@ needs it fails (nothing is paid). Retention is 5 years after the transaction
   sets differ. The mapping goes in that partner's adapter when its contract
   exists (#87 to #90); the record has everything they ask for today.
 - **Key:** `compliance-pii` (`kek`) in staging, `prod-compliance-pii-kek` in
-  Secret Manager for production. Replace with a Cloud KMS key
-  (`piivault.KMSWrapper`) before launch.
+Cloud KMS for production (`PII_KMS_KEY_NAME`); staging/local compatibility may
+use Secret Manager's base64 KEK path.
 - **Known limit:** the declared identity is what the vendor was given. With a
   live Sumsub account, read the verified details back from the vendor
   (`GET /resources/applicants/{id}/one`) and compare, so the record carries
@@ -90,5 +90,5 @@ needs it fails (nothing is paid). Retention is 5 years after the transaction
 Verify a sender first (the simulated vendor approves any last name except
 `Review`, `Reject` and `Retry`), then send. A user who has not completed KYC
 gets "Please finish verifying your identity before you send money." Compose
-and Tilt use a development key (`ALLOW_DEV_PII_KEY`); staging and production
-refuse to start without `PII_KEK`.
+and Tilt use a development key (`ALLOW_DEV_PII_KEY`); staging uses the
+Secret-Manager KEK path and production uses its dedicated Cloud KMS key.
