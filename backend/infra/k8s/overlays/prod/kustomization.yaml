@@ -176,6 +176,7 @@ patches:
                   - name: ALLOW_DEV_PII_KEY
                     $patch: delete
                   - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
+                  - { name: PII_REQUIRE_KMS, value: "true" }
                   - name: IDENTITY_PII_SHRED_TOKEN
                     valueFrom: { secretKeyRef: { name: compliance-pii, key: identity-pii-shred-token } }
                   - name: RECIPIENTS_PII_SHRED_TOKEN
@@ -261,6 +262,7 @@ patches:
                   - name: ALLOW_DEMO_USER
                     $patch: delete
                   - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
+                  - { name: PII_REQUIRE_KMS, value: "true" }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-blind-index-key } }
                   - name: PII_SHRED_TOKEN
@@ -380,6 +382,7 @@ patches:
                   # APNs key is mounted (APNS_KEY_FILE) the service refuses to start.
                   - { name: NOTIFICATIONS_SIMULATION_ALLOWED, value: "false" }
                   - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
+                  - { name: PII_REQUIRE_KMS, value: "true" }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: notifications-pii, key: pii-blind-index-key } }
                   - name: PII_SHRED_TOKEN
@@ -443,6 +446,7 @@ patches:
                   - name: JWT_PRIVATE_KEY_PEM
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: jwt-private-key-pem } }
                   - { name: PII_KMS_KEY_NAME, value: "set-by-replacement" }
+                  - { name: PII_REQUIRE_KMS, value: "true" }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
                   - name: PII_SHRED_TOKEN

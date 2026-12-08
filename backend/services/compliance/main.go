@@ -315,6 +315,9 @@ func closePIIWrapper(wrapper piivault.KeyWrapper) {
 }
 
 func newKeyWrapper(ctx context.Context, logger *slog.Logger) (piivault.KeyWrapper, error) {
+	if strings.EqualFold(os.Getenv("PII_REQUIRE_KMS"), "true") && os.Getenv("PII_KMS_KEY_NAME") == "" {
+		return nil, errors.New("PII_KMS_KEY_NAME is required when PII_REQUIRE_KMS=true")
+	}
 	if kmsName := os.Getenv("PII_KMS_KEY_NAME"); kmsName != "" {
 		return piivault.NewKMSWrapper(ctx, kmsName)
 	}

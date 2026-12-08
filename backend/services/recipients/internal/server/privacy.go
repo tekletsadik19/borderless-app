@@ -26,6 +26,7 @@ type Privacy struct {
 
 var _ privacyv1.PrivacyServiceServer = (*Privacy)(nil)
 
+// ShredSubject destroys the recipients service's PII keys for a user.
 func (s *Privacy) ShredSubject(ctx context.Context, req *privacyv1.ShredSubjectRequest) (*privacyv1.ShredSubjectResponse, error) {
 	if !authorized(ctx, s.Token) {
 		return nil, status.Error(codes.PermissionDenied, "privacy shred authorization required")

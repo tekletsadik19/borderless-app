@@ -56,7 +56,7 @@ panel makes lookups return `UNAVAILABLE`.
 
 ## Running
 
-Production requires `PII_KMS_KEY_NAME` and `PII_BLIND_INDEX_KEY`; the former is
+Production requires `PII_KMS_KEY_NAME`, `PII_REQUIRE_KMS=true`, and `PII_BLIND_INDEX_KEY`; the former is
 the service's dedicated Cloud KMS crypto-key resource and production does not
 mount a raw KEK. Staging/local compatibility uses `PII_KEK` and a distinct
 `PII_KEK_NAME` as base64-encoded 32-byte secrets. Only local development may

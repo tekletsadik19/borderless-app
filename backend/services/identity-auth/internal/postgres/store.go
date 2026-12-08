@@ -30,6 +30,7 @@ var _ auth.Store = (*Store)(nil)
 // NewStore wraps a pool.
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
+// NewSecureStore enables encrypted identity identifiers and keyed lookups.
 func NewSecureStore(pool *pgxpool.Pool, vault *piivault.Vault, blindKey []byte) (*Store, error) {
 	if vault == nil || len(blindKey) < 32 {
 		return nil, errors.New("postgres: pii vault and a 32-byte blind-index key are required")

@@ -371,7 +371,8 @@ fan-out leaves the completion unmarked and retries safely. `Export` is the
 data-subject access copy. See `docs/compliance/data-retention.md` for what is
 withheld and what is still open.
 
-Production requires `IDENTITY_PII_SHRED_TOKEN` and
+Production requires `PII_KMS_KEY_NAME` with `PII_REQUIRE_KMS=true`, plus
+`IDENTITY_PII_SHRED_TOKEN` and
 `RECIPIENTS_PII_SHRED_TOKEN` and `NOTIFICATIONS_PII_SHRED_TOKEN`; these
 target-specific tokens are stored with the compliance PII secrets and sent as
 gRPC metadata, never as request fields.

@@ -37,7 +37,7 @@ app never calls it directly.
 
 ## Privacy configuration
 
-Production requires `PII_KMS_KEY_NAME`, `PII_BLIND_INDEX_KEY`, and
+Production requires `PII_KMS_KEY_NAME`, `PII_REQUIRE_KMS=true`, `PII_BLIND_INDEX_KEY`, and
 `PII_SHRED_TOKEN`; the production KMS key is dedicated to this service. Staging
 compatibility uses `PII_KEK` and `PII_KEK_NAME`. Set `PII_BACKFILL=true` for a
 one-shot migration of legacy plaintext device tokens and delivery parameters;

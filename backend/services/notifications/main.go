@@ -170,6 +170,9 @@ func closePIIWrapper(wrapper piivault.KeyWrapper) {
 }
 
 func newPIIConfig(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) (*piiConfig, error) {
+	if strings.EqualFold(os.Getenv("PII_REQUIRE_KMS"), "true") && os.Getenv("PII_KMS_KEY_NAME") == "" {
+		return nil, errors.New("PII_KMS_KEY_NAME is required when PII_REQUIRE_KMS=true")
+	}
 	decode := func(name string) ([]byte, error) {
 		raw := os.Getenv(name)
 		if raw == "" {

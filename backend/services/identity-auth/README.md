@@ -93,6 +93,7 @@ e2e/                 end-to-end tests against the running docker-compose stack
 | `DATABASE_URL` | yes | Postgres DSN |
 | `OTP_HMAC_SECRET` | yes | at least 32 bytes |
 | `PII_KMS_KEY_NAME` | production | Cloud KMS crypto-key resource used to wrap PII DEKs; production does not mount a raw KEK |
+| `PII_REQUIRE_KMS` | production | set to `true` to fail closed if the KMS key is missing |
 | `PII_KEK` | staging/local compatibility | base64 32-byte local key-encryption key for piivault |
 | `PII_BLIND_INDEX_KEY` | yes outside dev | base64 32-byte blind-index key |
 | `PII_KEK_NAME` | staging/local | key version/name recorded with locally wrapped DEKs |
