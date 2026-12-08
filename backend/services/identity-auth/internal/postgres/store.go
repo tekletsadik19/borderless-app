@@ -54,6 +54,24 @@ func (s *Store) BackfillPII(ctx context.Context) error {
 	return s.backfillPreAuth(ctx)
 }
 
+// VerifyPII fails unless every legacy identifier column is empty. It is the
+// required gate before a future migration removes compatibility columns.
+func (s *Store) VerifyPII(ctx context.Context) error {
+	checks := []struct{ table, column string }{
+		{"users", "identifier"}, {"otp_requests", "identifier"}, {"pre_auth_tokens", "identifier"},
+	}
+	for _, check := range checks {
+		var count int
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM `+check.table+` WHERE `+check.column+` IS NOT NULL`).Scan(&count); err != nil {
+			return fmt.Errorf("postgres: verify legacy %s.%s: %w", check.table, check.column, err)
+		}
+		if count != 0 {
+			return fmt.Errorf("postgres: %s legacy plaintext rows remain: %d", check.table, count)
+		}
+	}
+	return nil
+}
+
 func (s *Store) backfillUsers(ctx context.Context) error {
 	rows, err := s.pool.Query(ctx, `SELECT id::text, identifier FROM users WHERE identifier IS NOT NULL`)
 	if err != nil {

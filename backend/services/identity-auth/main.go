@@ -132,6 +132,13 @@ func run() error {
 			return err
 		}
 		logger.Info("PII_BACKFILL complete")
+	}
+	if strings.EqualFold(os.Getenv("PII_VERIFY"), "true") {
+		logger.Warn("PII_VERIFY enabled: checking for legacy plaintext identifier rows")
+		if err := store.VerifyPII(ctx); err != nil {
+			return err
+		}
+		logger.Info("PII_VERIFY complete: no legacy plaintext identifier rows remain")
 		return nil
 	}
 	svc := auth.New(store, token.NewSigner(key, time.Now), otp.NewHasher([]byte(otpSecret)), sender, verifier)
