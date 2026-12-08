@@ -257,10 +257,10 @@ patches:
                   - name: ALLOW_DEMO_USER
                     $patch: delete
                   - name: PII_KEK
-                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
+                    valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-kek } }
                   - name: PII_BLIND_INDEX_KEY
-                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
-                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
+                    valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-blind-index-key } }
+                  - { name: PII_KEK_NAME, value: "recipients-pii-1" }
   - target: { kind: Deployment, name: reconciliation }
     patch: |-
       apiVersion: apps/v1
@@ -437,7 +437,7 @@ patches:
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
-                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
+                  - { name: PII_KEK_NAME, value: "identity-auth-pii-1" }
   # Temporal Cloud instead of the dev server; the endpoint comes from
   # environment.yaml.
   - target: { kind: Deployment, name: transfers }

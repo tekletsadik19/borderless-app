@@ -20,7 +20,10 @@
 #   compliance-pii          key `kek`      base64 32-byte key (openssl rand -base64 32) that wraps
 #                           the per-person data keys for sealed personal data (payer and
 #                           payee information, #69). compliance will not start without it.
-#   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`
+#   identity-auth-secrets   keys `otp-hmac-secret`, `jwt-private-key-pem`,
+#                           `pii-kek`, `pii-blind-index-key`
+#   recipients-pii          keys `pii-kek`, `pii-blind-index-key` (distinct
+#                           from identity-auth's PII keys)
 #   partner-adapters-sumsub (optional) keys `app-token`, `secret-key`, `level-name`,
 #                           `webhook-secret`: Sumsub sandbox credentials for KYC
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -193,10 +196,10 @@ patches:
                   - name: ALLOW_DEMO_USER
                     $patch: delete
                   - name: PII_KEK
-                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
+                    valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-kek } }
                   - name: PII_BLIND_INDEX_KEY
-                    valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
-                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
+                    valueFrom: { secretKeyRef: { name: recipients-pii, key: pii-blind-index-key } }
+                  - { name: PII_KEK_NAME, value: "recipients-pii-1" }
   - target: { kind: Deployment, name: reconciliation }
     patch: |-
       apiVersion: apps/v1
@@ -338,4 +341,4 @@ patches:
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-kek } }
                   - name: PII_BLIND_INDEX_KEY
                     valueFrom: { secretKeyRef: { name: identity-auth-secrets, key: pii-blind-index-key } }
-                  - { name: PII_KEK_NAME, value: "secret-manager-1" }
+                  - { name: PII_KEK_NAME, value: "identity-auth-pii-1" }

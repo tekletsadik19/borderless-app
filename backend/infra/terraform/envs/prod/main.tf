@@ -63,6 +63,12 @@ locals {
     "identity-auth" = {
       "otp-hmac-secret"     = "HMAC key for OTP hashing, >= 32 random bytes."
       "jwt-private-key-pem" = "Interim Ed25519 PKCS#8 signing key until identity-auth signs through Cloud KMS (docs/runbooks/jwt-signing-key-rotation.md)."
+      "pii-kek"             = "Base64 32-byte identity-auth piivault key-encryption key; losing it makes identity PII unreadable."
+      "pii-blind-index-key" = "Base64 32-byte identity-auth blind-index key; keep distinct from the KEK and other services."
+    }
+    "recipients" = {
+      "pii-kek"             = "Base64 32-byte recipients piivault key-encryption key; losing it makes recipient PII unreadable."
+      "pii-blind-index-key" = "Base64 32-byte recipients blind-index key; keep distinct from the KEK and other services."
     }
     "compliance" = {
       "pii-kek" = "Base64 32-byte key that wraps the per-person data keys (piivault). Generate: openssl rand -base64 32. Losing it makes all sealed personal data unreadable; replace it with a Cloud KMS key (piivault.KMSWrapper) before launch."
