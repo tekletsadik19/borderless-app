@@ -127,6 +127,9 @@ func TestSecureIdentifiersNeverPersistPlaintext(t *testing.T) {
 	if err := secure.ShredPII(ctx, a.User.ID, "retention test"); err != nil {
 		t.Fatal(err)
 	}
+	if err := secure.ShredPII(ctx, a.User.ID, "retention retry"); err != nil {
+		t.Fatalf("shred must be idempotent: %v", err)
+	}
 	if _, _, err := secure.UserByID(ctx, a.User.ID); !errors.Is(err, piivault.ErrShredded) {
 		t.Fatalf("user PII remained readable after shred: %v", err)
 	}

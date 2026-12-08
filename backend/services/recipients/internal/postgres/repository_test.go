@@ -115,6 +115,9 @@ func TestSecureRepositoryNeverPersistsPlaintext(t *testing.T) {
 	if err := repo.ShredPII(ctx, a.UserID, "retention test"); err != nil {
 		t.Fatal(err)
 	}
+	if err := repo.ShredPII(ctx, a.UserID, "retention retry"); err != nil {
+		t.Fatalf("shred must be idempotent: %v", err)
+	}
 	if _, err := repo.Get(ctx, a.UserID, a.ID); !errors.Is(err, piivault.ErrShredded) {
 		t.Fatalf("recipient PII remained readable after shred: %v", err)
 	}
