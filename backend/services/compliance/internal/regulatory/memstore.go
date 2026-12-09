@@ -8,18 +8,21 @@ import (
 	"time"
 )
 
+// MemStore is an in-memory Store for tests and local tooling.
 type MemStore struct {
 	mu     sync.Mutex
 	rows   map[string]Obligation
 	events []Event
 }
 
+// NewMemStore creates an empty in-memory regulatory store.
 func NewMemStore() *MemStore { return &MemStore{rows: map[string]Obligation{}} }
 
 var _ Store = (*MemStore)(nil)
 
 func key(id string, version int) string { return id + "\x00" + strconv.Itoa(version) }
 
+// Put adds a new obligation version and rejects duplicates.
 func (m *MemStore) Put(_ context.Context, o Obligation) error {
 	if err := Validate(o); err != nil {
 		return err
@@ -34,6 +37,7 @@ func (m *MemStore) Put(_ context.Context, o Obligation) error {
 	return nil
 }
 
+// AddEvent appends a review event for an existing obligation version.
 func (m *MemStore) AddEvent(_ context.Context, e Event) error {
 	if err := ValidateEvent(e); err != nil {
 		return err
@@ -47,6 +51,7 @@ func (m *MemStore) AddEvent(_ context.Context, e Event) error {
 	return nil
 }
 
+// Get returns one obligation version when it exists.
 func (m *MemStore) Get(_ context.Context, id string, version int) (Obligation, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -54,6 +59,7 @@ func (m *MemStore) Get(_ context.Context, id string, version int) (Obligation, b
 	return o, ok, nil
 }
 
+// Due returns active obligations whose review date has arrived.
 func (m *MemStore) Due(_ context.Context, now time.Time, limit int) ([]Obligation, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

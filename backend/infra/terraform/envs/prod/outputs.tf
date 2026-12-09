@@ -40,9 +40,9 @@ output "jwt_signing_key" {
 output "pii_kms_keys" {
   description = "Dedicated Cloud KMS keys used to wrap each service's PII data-encryption keys."
   value = {
-    compliance = module.kms_primary.key_ids["pii-compliance"]
-    identity   = module.kms_primary.key_ids["pii-identity"]
-    recipients = module.kms_primary.key_ids["pii-recipients"]
+    compliance    = module.kms_primary.key_ids["pii-compliance"]
+    identity      = module.kms_primary.key_ids["pii-identity"]
+    recipients    = module.kms_primary.key_ids["pii-recipients"]
     notifications = module.kms_primary.key_ids["pii-notifications"]
   }
 }

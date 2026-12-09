@@ -1,0 +1,12 @@
+{
+  // The repository root is not itself a Go module. Keep gopls on the
+  // multi-module workspace used by the backend services.
+  "go.toolsEnvVars": {
+    "GOWORK": "${workspaceFolder}/backend/go.work"
+  },
+  "gopls": {
+    "build.env": {
+      "GOWORK": "${workspaceFolder}/backend/go.work"
+    }
+  }
+}

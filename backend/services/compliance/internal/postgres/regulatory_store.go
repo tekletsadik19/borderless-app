@@ -11,12 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// RegulatoryStore persists the regulatory register in Postgres.
 type RegulatoryStore struct{ pool *pgxpool.Pool }
 
+// NewRegulatoryStore creates a Postgres-backed regulatory store.
 func NewRegulatoryStore(pool *pgxpool.Pool) *RegulatoryStore { return &RegulatoryStore{pool: pool} }
 
 var _ regulatory.Store = (*RegulatoryStore)(nil)
 
+// Put inserts a new obligation version.
 func (s *RegulatoryStore) Put(ctx context.Context, o regulatory.Obligation) error {
 	if err := regulatory.Validate(o); err != nil {
 		return err
@@ -30,6 +33,7 @@ func (s *RegulatoryStore) Put(ctx context.Context, o regulatory.Obligation) erro
 	return nil
 }
 
+// AddEvent appends a review event for an existing obligation version.
 func (s *RegulatoryStore) AddEvent(ctx context.Context, e regulatory.Event) error {
 	if err := regulatory.ValidateEvent(e); err != nil {
 		return err
@@ -42,6 +46,7 @@ func (s *RegulatoryStore) AddEvent(ctx context.Context, e regulatory.Event) erro
 	return nil
 }
 
+// Get returns one obligation version when it exists.
 func (s *RegulatoryStore) Get(ctx context.Context, id string, version int) (regulatory.Obligation, bool, error) {
 	var o regulatory.Obligation
 	var status string
@@ -57,6 +62,7 @@ func (s *RegulatoryStore) Get(ctx context.Context, id string, version int) (regu
 	return o, true, nil
 }
 
+// Due returns active obligations whose review date has arrived.
 func (s *RegulatoryStore) Due(ctx context.Context, now time.Time, limit int) ([]regulatory.Obligation, error) {
 	if limit <= 0 || limit > 1000 {
 		limit = 100
