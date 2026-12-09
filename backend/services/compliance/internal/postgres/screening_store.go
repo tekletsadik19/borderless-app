@@ -11,17 +11,29 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/compliance/internal/screening"
 )
 
 // ScreeningStore is the Postgres implementation of screening.Store.
 type ScreeningStore struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	vault *piivault.Vault
 }
 
 // NewScreeningStore returns a ScreeningStore backed by the pool.
 func NewScreeningStore(pool *pgxpool.Pool) *ScreeningStore {
 	return &ScreeningStore{pool: pool}
+}
+
+// NewSecureScreeningStore returns the production store. Screening PII is
+// sealed with the compliance subject key, so the existing privacy shredder
+// erases it without rewriting append-only screening evidence.
+func NewSecureScreeningStore(pool *pgxpool.Pool, vault *piivault.Vault) (*ScreeningStore, error) {
+	if vault == nil {
+		return nil, errors.New("postgres: screening piivault is required")
+	}
+	return &ScreeningStore{pool: pool, vault: vault}, nil
 }
 
 var _ screening.Store = (*ScreeningStore)(nil)
@@ -42,6 +54,9 @@ func severityRank(o screening.Outcome) int {
 // under a per-subject advisory lock, so two screenings of one subject
 // (onboarding racing the daily run, say) cannot both open a case.
 func (s *ScreeningStore) SaveScreening(ctx context.Context, sc screening.Screening) (screening.Screening, error) {
+	if s.vault == nil {
+		return screening.Screening{}, errors.New("postgres: screening piivault is not configured")
+	}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		subj := sc.Subject
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('screening:' || $1 || ':' || $2))`, string(subj.Kind), subj.ID); err != nil {
@@ -60,7 +75,7 @@ func (s *ScreeningStore) SaveScreening(ctx context.Context, sc screening.Screeni
 			}
 		}
 
-		subjectRow, err := currentSubjectRow(ctx, tx, subj, sc.ScreenedAt)
+		subjectRow, err := s.currentSubjectRow(ctx, tx, subj, sc.ScreenedAt)
 		if err != nil {
 			return err
 		}
@@ -83,14 +98,27 @@ func (s *ScreeningStore) SaveScreening(ctx context.Context, sc screening.Screeni
 		if sc.CaseID != "" {
 			caseID = &sc.CaseID
 		}
+		names, err := json.Marshal(nonNilNames(sc.Names))
+		if err != nil {
+			return err
+		}
+		namesCiphertext, err := s.vault.Seal(ctx, subj.OwnerUserID, "screening.names", names)
+		if err != nil {
+			return err
+		}
+		matchesCiphertext, err := s.vault.Seal(ctx, subj.OwnerUserID, "screening.matches", matches)
+		if err != nil {
+			return err
+		}
 		_, err = tx.Exec(ctx, `
-			INSERT INTO screenings (id, subject_row_id, kind, subject_id, owner_user_id, trigger, run_date,
-				provider, dataset, list_version, list_updated_at, screened_names, outcome, top_score,
-				hit_threshold, review_threshold, matches, case_id, case_opened, suppressed, audit_record_id, screened_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+		INSERT INTO screenings (id, subject_row_id, kind, subject_id, owner_user_id, trigger, run_date,
+			provider, dataset, list_version, list_updated_at, outcome, top_score,
+			hit_threshold, review_threshold, case_id, case_opened, suppressed, audit_record_id, screened_at,
+			screened_names_ciphertext, matches_ciphertext)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
 		`, sc.ID, subjectRow, string(subj.Kind), subj.ID, subj.OwnerUserID, string(sc.Trigger), runDate,
-			sc.List.Provider, sc.Dataset, sc.List.Version, sc.List.UpdatedAt, sc.Names, string(sc.Outcome), sc.TopScore,
-			sc.Thresholds.Hit, sc.Thresholds.Review, matches, caseID, sc.CaseOpened, sc.Suppressed, sc.AuditRecordID, sc.ScreenedAt)
+			sc.List.Provider, sc.Dataset, sc.List.Version, sc.List.UpdatedAt, string(sc.Outcome), sc.TopScore,
+			sc.Thresholds.Hit, sc.Thresholds.Review, caseID, sc.CaseOpened, sc.Suppressed, sc.AuditRecordID, sc.ScreenedAt, namesCiphertext, matchesCiphertext)
 		return err
 	})
 	if errors.Is(err, screening.ErrAlreadyScreened) {
@@ -104,38 +132,53 @@ func (s *ScreeningStore) SaveScreening(ctx context.Context, sc screening.Screeni
 
 // currentSubjectRow returns the subject's current details row, inserting
 // a new one if the details differ from the latest.
-func currentSubjectRow(ctx context.Context, tx pgx.Tx, subj screening.Subject, at time.Time) (string, error) {
+func (s *ScreeningStore) currentSubjectRow(ctx context.Context, tx pgx.Tx, subj screening.Subject, at time.Time) (string, error) {
 	var (
-		id, owner, name, nationality string
-		birth                        *time.Time
+		id, owner                                  string
+		nameCipher, birthCipher, nationalityCipher []byte
 	)
 	err := tx.QueryRow(ctx, `
-		SELECT id, owner_user_id, full_name, birth_date, nationality FROM screening_subjects
+		SELECT id, owner_user_id, full_name_ciphertext, birth_date_ciphertext, nationality_ciphertext FROM screening_subjects
 		WHERE kind = $1 AND subject_id = $2 ORDER BY created_at DESC, id DESC LIMIT 1
-	`, string(subj.Kind), subj.ID).Scan(&id, &owner, &name, &birth, &nationality)
+	`, string(subj.Kind), subj.ID).Scan(&id, &owner, &nameCipher, &birthCipher, &nationalityCipher)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	if err == nil && owner == subj.OwnerUserID && name == subj.FullName && nationality == subj.Nationality && dateString(birth) == subj.BirthDate {
-		return id, nil
+	if err == nil {
+		namePlain, e := s.vault.Open(ctx, owner, "screening.full_name", nameCipher)
+		if e != nil {
+			return "", e
+		}
+		birthPlain, e := s.vault.Open(ctx, owner, "screening.birth_date", birthCipher)
+		if e != nil {
+			return "", e
+		}
+		natPlain, e := s.vault.Open(ctx, owner, "screening.nationality", nationalityCipher)
+		if e != nil {
+			return "", e
+		}
+		if owner == subj.OwnerUserID && string(namePlain) == subj.FullName && string(natPlain) == subj.Nationality && string(birthPlain) == subj.BirthDate {
+			return id, nil
+		}
 	}
 	id = uuid.NewString()
-	var birthDate *string
-	if subj.BirthDate != "" {
-		birthDate = &subj.BirthDate
+	nameCipher, err = s.vault.Seal(ctx, subj.OwnerUserID, "screening.full_name", []byte(subj.FullName))
+	if err != nil {
+		return "", err
+	}
+	birthCipher, err = s.vault.Seal(ctx, subj.OwnerUserID, "screening.birth_date", []byte(subj.BirthDate))
+	if err != nil {
+		return "", err
+	}
+	natCipher, err := s.vault.Seal(ctx, subj.OwnerUserID, "screening.nationality", []byte(subj.Nationality))
+	if err != nil {
+		return "", err
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO screening_subjects (id, kind, subject_id, owner_user_id, full_name, birth_date, nationality, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8)
-	`, id, string(subj.Kind), subj.ID, subj.OwnerUserID, subj.FullName, birthDate, subj.Nationality, at)
+		INSERT INTO screening_subjects (id, kind, subject_id, owner_user_id, created_at, full_name_ciphertext, birth_date_ciphertext, nationality_ciphertext)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, id, string(subj.Kind), subj.ID, subj.OwnerUserID, at, nameCipher, birthCipher, natCipher)
 	return id, err
-}
-
-func dateString(t *time.Time) string {
-	if t == nil {
-		return ""
-	}
-	return t.Format(time.DateOnly)
 }
 
 // attachCase joins the subject's open or confirmed case of at least this
@@ -168,25 +211,35 @@ func (s *ScreeningStore) attachCase(ctx context.Context, tx pgx.Tx, sc *screenin
 	}
 
 	rows, err = tx.Query(ctx, `
-		SELECT m->>'entity_id', max((m->>'score')::double precision)
+		SELECT s.matches_ciphertext, s.owner_user_id
 		FROM screening_cases c
 		JOIN screening_case_decisions d ON d.case_id = c.id AND d.decision = 'FALSE_POSITIVE'
 		JOIN screenings s ON s.case_id = c.id
-		CROSS JOIN LATERAL jsonb_array_elements(s.matches) m
 		WHERE c.kind = $1 AND c.subject_id = $2
-		GROUP BY 1
 	`, string(subj.Kind), subj.ID)
 	if err != nil {
 		return err
 	}
 	discounted := map[string]float64{}
 	_, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
-		var id string
-		var score float64
-		if err := r.Scan(&id, &score); err != nil {
+		var cipher []byte
+		var owner string
+		if err := r.Scan(&cipher, &owner); err != nil {
 			return struct{}{}, err
 		}
-		discounted[id] = score
+		plain, err := s.vault.Open(ctx, owner, "screening.matches", cipher)
+		if err != nil {
+			return struct{}{}, err
+		}
+		var matches []screening.Match
+		if err := json.Unmarshal(plain, &matches); err != nil {
+			return struct{}{}, err
+		}
+		for _, match := range matches {
+			if match.Score > discounted[match.EntityID] {
+				discounted[match.EntityID] = match.Score
+			}
+		}
 		return struct{}{}, nil
 	})
 	if err != nil {
@@ -213,6 +266,13 @@ func nonNil(m []screening.Match) []screening.Match {
 	return m
 }
 
+func nonNilNames(names []string) []string {
+	if names == nil {
+		return []string{}
+	}
+	return names
+}
+
 // MarkAudited implements screening.Store.
 func (s *ScreeningStore) MarkAudited(ctx context.Context, screeningID string, at time.Time) error {
 	_, err := s.pool.Exec(ctx, `
@@ -225,28 +285,49 @@ func (s *ScreeningStore) MarkAudited(ctx context.Context, screeningID string, at
 }
 
 const screeningColumns = `
-	sc.id, sc.kind, sc.subject_id, sc.owner_user_id, ss.full_name, ss.birth_date, ss.nationality,
-	sc.trigger, sc.run_date, sc.provider, sc.dataset, sc.list_version, sc.list_updated_at, sc.screened_names,
-	sc.outcome, sc.top_score, sc.hit_threshold, sc.review_threshold, sc.matches, sc.case_id, sc.case_opened,
+	sc.id, sc.kind, sc.subject_id, sc.owner_user_id, ss.full_name_ciphertext, ss.birth_date_ciphertext, ss.nationality_ciphertext,
+	sc.trigger, sc.run_date, sc.provider, sc.dataset, sc.list_version, sc.list_updated_at, sc.screened_names_ciphertext,
+	sc.outcome, sc.top_score, sc.hit_threshold, sc.review_threshold, sc.matches_ciphertext, sc.case_id, sc.case_opened,
 	sc.suppressed, sc.audit_record_id, sc.screened_at`
 
-func scanScreening(r pgx.CollectableRow) (screening.Screening, error) {
+func (s *ScreeningStore) scanScreening(ctx context.Context, r pgx.CollectableRow) (screening.Screening, error) {
 	var (
-		sc               screening.Screening
-		kind, trig, outc string
-		birth, runDate   *time.Time
-		matches          []byte
-		caseID           *string
+		sc                                                                     screening.Screening
+		kind, trig, outc                                                       string
+		runDate                                                                *time.Time
+		nameCipher, birthCipher, nationalityCipher, namesCipher, matchesCipher []byte
+		caseID                                                                 *string
 	)
-	err := r.Scan(&sc.ID, &kind, &sc.Subject.ID, &sc.Subject.OwnerUserID, &sc.Subject.FullName, &birth, &sc.Subject.Nationality,
-		&trig, &runDate, &sc.List.Provider, &sc.Dataset, &sc.List.Version, &sc.List.UpdatedAt, &sc.Names,
-		&outc, &sc.TopScore, &sc.Thresholds.Hit, &sc.Thresholds.Review, &matches, &caseID, &sc.CaseOpened,
+	err := r.Scan(&sc.ID, &kind, &sc.Subject.ID, &sc.Subject.OwnerUserID, &nameCipher, &birthCipher, &nationalityCipher,
+		&trig, &runDate, &sc.List.Provider, &sc.Dataset, &sc.List.Version, &sc.List.UpdatedAt, &namesCipher,
+		&outc, &sc.TopScore, &sc.Thresholds.Hit, &sc.Thresholds.Review, &matchesCipher, &caseID, &sc.CaseOpened,
 		&sc.Suppressed, &sc.AuditRecordID, &sc.ScreenedAt)
 	if err != nil {
 		return screening.Screening{}, err
 	}
 	sc.Subject.Kind, sc.Trigger, sc.Outcome = screening.SubjectKind(kind), screening.Trigger(trig), screening.Outcome(outc)
-	sc.Subject.BirthDate = dateString(birth)
+	namePlain, err := s.vault.Open(ctx, sc.Subject.OwnerUserID, "screening.full_name", nameCipher)
+	if err != nil {
+		return screening.Screening{}, err
+	}
+	sc.Subject.FullName = string(namePlain)
+	if birthPlain, e := s.vault.Open(ctx, sc.Subject.OwnerUserID, "screening.birth_date", birthCipher); e != nil {
+		return screening.Screening{}, e
+	} else {
+		sc.Subject.BirthDate = string(birthPlain)
+	}
+	if natPlain, e := s.vault.Open(ctx, sc.Subject.OwnerUserID, "screening.nationality", nationalityCipher); e != nil {
+		return screening.Screening{}, e
+	} else {
+		sc.Subject.Nationality = string(natPlain)
+	}
+	namesPlain, err := s.vault.Open(ctx, sc.Subject.OwnerUserID, "screening.names", namesCipher)
+	if err != nil {
+		return screening.Screening{}, err
+	}
+	if err := json.Unmarshal(namesPlain, &sc.Names); err != nil {
+		return screening.Screening{}, err
+	}
 	sc.List.Dataset = sc.Dataset
 	if runDate != nil {
 		sc.RunDate = *runDate
@@ -254,7 +335,11 @@ func scanScreening(r pgx.CollectableRow) (screening.Screening, error) {
 	if caseID != nil {
 		sc.CaseID = *caseID
 	}
-	if err := json.Unmarshal(matches, &sc.Matches); err != nil {
+	matchesPlain, err := s.vault.Open(ctx, sc.Subject.OwnerUserID, "screening.matches", matchesCipher)
+	if err != nil {
+		return screening.Screening{}, err
+	}
+	if err := json.Unmarshal(matchesPlain, &sc.Matches); err != nil {
 		return screening.Screening{}, err
 	}
 	return sc, nil
@@ -264,13 +349,14 @@ func scanScreening(r pgx.CollectableRow) (screening.Screening, error) {
 func (s *ScreeningStore) Unaudited(ctx context.Context, before time.Time, limit int) ([]screening.Screening, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+screeningColumns+`
 		FROM screenings sc JOIN screening_subjects ss ON ss.id = sc.subject_row_id
+		JOIN pii_subject_keys pk ON pk.subject_id = sc.owner_user_id AND pk.shredded_at IS NULL
 		WHERE sc.screened_at < $1 AND NOT EXISTS (SELECT 1 FROM screening_audits a WHERE a.screening_id = sc.id)
 		ORDER BY sc.screened_at, sc.id LIMIT $2
 	`, before, limit)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: unaudited: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, scanScreening)
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (screening.Screening, error) { return s.scanScreening(ctx, r) })
 	if err != nil {
 		return nil, fmt.Errorf("postgres: unaudited: %w", err)
 	}
@@ -290,14 +376,15 @@ func (s *ScreeningStore) HasScreening(ctx context.Context, ref screening.Subject
 
 const caseColumns = `
 	c.id, c.kind, c.subject_id, c.owner_user_id, c.severity, c.opened_at, c.opened_by_screening_id,
-	s.matches, s.list_version, COALESCE(d.decision, 'OPEN'), COALESCE(d.decided_by, ''), d.decided_at, COALESCE(d.note, '')`
+	s.matches_ciphertext, s.list_version, COALESCE(d.decision, 'OPEN'), COALESCE(d.decided_by, ''), d.decided_at, COALESCE(d.note, '')`
 
 const caseFrom = `
 	FROM screening_cases c
 	JOIN screenings s ON s.id = c.opened_by_screening_id
+	JOIN pii_subject_keys pk ON pk.subject_id = c.owner_user_id AND pk.shredded_at IS NULL
 	LEFT JOIN screening_case_decisions d ON d.case_id = c.id`
 
-func scanCase(r pgx.CollectableRow) (screening.Case, error) {
+func (s *ScreeningStore) scanCase(ctx context.Context, r pgx.CollectableRow) (screening.Case, error) {
 	var (
 		c                      screening.Case
 		kind, severity, status string
@@ -308,7 +395,11 @@ func scanCase(r pgx.CollectableRow) (screening.Case, error) {
 		return screening.Case{}, err
 	}
 	c.Kind, c.Severity, c.Status = screening.SubjectKind(kind), screening.Outcome(severity), screening.CaseStatus(status)
-	if err := json.Unmarshal(matches, &c.Matches); err != nil {
+	plain, err := s.vault.Open(ctx, c.OwnerUserID, "screening.matches", matches)
+	if err != nil {
+		return screening.Case{}, err
+	}
+	if err := json.Unmarshal(plain, &c.Matches); err != nil {
 		return screening.Case{}, err
 	}
 	return c, nil
@@ -331,7 +422,7 @@ func (s *ScreeningStore) BlockingCases(ctx context.Context, refs []screening.Sub
 	if err != nil {
 		return nil, fmt.Errorf("postgres: blocking cases: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, scanCase)
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (screening.Case, error) { return s.scanCase(ctx, r) })
 	if err != nil {
 		return nil, fmt.Errorf("postgres: blocking cases: %w", err)
 	}
@@ -368,7 +459,7 @@ func (s *ScreeningStore) ResolveCase(ctx context.Context, caseID string, status 
 		if err != nil {
 			return err
 		}
-		out, err = pgx.CollectExactlyOneRow(rows, scanCase)
+		out, err = pgx.CollectExactlyOneRow(rows, func(r pgx.CollectableRow) (screening.Case, error) { return s.scanCase(ctx, r) })
 		if err != nil {
 			return err
 		}
@@ -400,7 +491,7 @@ func (s *ScreeningStore) ListCases(ctx context.Context, status screening.CaseSta
 	if err != nil {
 		return nil, fmt.Errorf("postgres: list cases: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, scanCase)
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (screening.Case, error) { return s.scanCase(ctx, r) })
 	if err != nil {
 		return nil, fmt.Errorf("postgres: list cases: %w", err)
 	}
@@ -438,10 +529,11 @@ func (s *ScreeningStore) CurrentListVersion(ctx context.Context, dataset string)
 // DueForRescreen implements screening.Store.
 func (s *ScreeningStore) DueForRescreen(ctx context.Context, day time.Time, limit int) ([]screening.Subject, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT kind, subject_id, owner_user_id, full_name, birth_date, nationality
+		SELECT kind, subject_id, owner_user_id, full_name_ciphertext, birth_date_ciphertext, nationality_ciphertext
 		FROM (
-			SELECT DISTINCT ON (kind, subject_id) kind, subject_id, owner_user_id, full_name, birth_date, nationality
-			FROM screening_subjects ORDER BY kind, subject_id, created_at DESC, id DESC
+			SELECT DISTINCT ON (ss.kind, ss.subject_id) ss.kind, ss.subject_id, ss.owner_user_id, ss.full_name_ciphertext, ss.birth_date_ciphertext, ss.nationality_ciphertext
+			FROM screening_subjects ss JOIN pii_subject_keys pk ON pk.subject_id = ss.owner_user_id AND pk.shredded_at IS NULL
+			ORDER BY ss.kind, ss.subject_id, ss.created_at DESC, ss.id DESC
 		) latest
 		WHERE NOT EXISTS (
 			SELECT 1 FROM screenings d
@@ -454,15 +546,27 @@ func (s *ScreeningStore) DueForRescreen(ctx context.Context, day time.Time, limi
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (screening.Subject, error) {
 		var (
-			s     screening.Subject
-			kind  string
-			birth *time.Time
+			subj                               screening.Subject
+			kind                               string
+			nameCipher, birthCipher, natCipher []byte
 		)
-		if err := r.Scan(&kind, &s.ID, &s.OwnerUserID, &s.FullName, &birth, &s.Nationality); err != nil {
+		if err := r.Scan(&kind, &subj.ID, &subj.OwnerUserID, &nameCipher, &birthCipher, &natCipher); err != nil {
 			return screening.Subject{}, err
 		}
-		s.Kind, s.BirthDate = screening.SubjectKind(kind), dateString(birth)
-		return s, nil
+		name, err := s.vault.Open(ctx, subj.OwnerUserID, "screening.full_name", nameCipher)
+		if err != nil {
+			return screening.Subject{}, err
+		}
+		birth, err := s.vault.Open(ctx, subj.OwnerUserID, "screening.birth_date", birthCipher)
+		if err != nil {
+			return screening.Subject{}, err
+		}
+		nat, err := s.vault.Open(ctx, subj.OwnerUserID, "screening.nationality", natCipher)
+		if err != nil {
+			return screening.Subject{}, err
+		}
+		subj.Kind, subj.FullName, subj.BirthDate, subj.Nationality = screening.SubjectKind(kind), string(name), string(birth), string(nat)
+		return subj, nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("postgres: due for rescreen: %w", err)

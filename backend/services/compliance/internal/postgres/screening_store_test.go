@@ -3,13 +3,16 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/screening"
 )
@@ -37,10 +40,23 @@ func beneficiary() screening.Subject {
 	return screening.Subject{Kind: screening.KindBeneficiary, ID: uuid.NewString(), OwnerUserID: "u-" + uuid.NewString(), FullName: "ግርማ ወልደ"}
 }
 
+func secureScreeningStore(t *testing.T, pool *pgxpool.Pool) *ScreeningStore {
+	t.Helper()
+	wrapper, err := piivault.NewLocalWrapper("screening-test", bytes.Repeat([]byte{9}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewSecureScreeningStore(pool, piivault.New(pool, wrapper, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
+}
+
 func TestScreeningStore_CaseLifecycle(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	st := NewScreeningStore(pool)
+	st := secureScreeningStore(t, pool)
 	subj := beneficiary()
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
@@ -104,6 +120,40 @@ func TestScreeningStore_CaseLifecycle(t *testing.T) {
 	}
 }
 
+func TestScreeningStore_StoresOnlyCiphertextAndShreds(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	st := secureScreeningStore(t, pool)
+	subj := beneficiary()
+	at := time.Now().UTC().Truncate(time.Microsecond)
+	sc, err := st.SaveScreening(ctx, newScreening(subj, screening.TriggerOnboarding, 0, at))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var subjectCipher, namesCipher, matchesCipher []byte
+	if err := pool.QueryRow(ctx, `
+		SELECT ss.full_name_ciphertext, s.screened_names_ciphertext, s.matches_ciphertext
+		FROM screenings s JOIN screening_subjects ss ON ss.id = s.subject_row_id WHERE s.id = $1
+	`, sc.ID).Scan(&subjectCipher, &namesCipher, &matchesCipher); err != nil {
+		t.Fatal(err)
+	}
+	if len(subjectCipher) == 0 || len(namesCipher) == 0 || len(matchesCipher) == 0 {
+		t.Fatalf("screening ciphertext missing: lengths=%d/%d/%d", len(subjectCipher), len(namesCipher), len(matchesCipher))
+	}
+	if err := st.vault.Shred(ctx, subj.OwnerUserID, "test erasure"); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := st.Unaudited(ctx, at.Add(time.Hour), 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if row.ID == sc.ID {
+			t.Fatal("erased screening was returned by Unaudited")
+		}
+	}
+}
+
 func containsCase(cs []screening.Case, id string) bool {
 	for _, c := range cs {
 		if c.ID == id {
@@ -116,7 +166,7 @@ func containsCase(cs []screening.Case, id string) bool {
 func TestScreeningStore_DailyOncePerDayAndDue(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	st := NewScreeningStore(pool)
+	st := secureScreeningStore(t, pool)
 	subj := beneficiary()
 	// A day far in the future, so other tests' subjects are all due too
 	// but this subject's status is ours to check.
@@ -172,7 +222,7 @@ func isDue(t *testing.T, st *ScreeningStore, day time.Time, ref screening.Subjec
 func TestScreeningStore_AuditsAndListVersions(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	st := NewScreeningStore(pool)
+	st := secureScreeningStore(t, pool)
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	subj := screening.Subject{Kind: screening.KindCustomer, ID: "u-" + uuid.NewString(), FullName: "Abebe Bikila", BirthDate: "1932-08-07", Nationality: "et"}
 	subj.OwnerUserID = subj.ID
@@ -225,7 +275,7 @@ func TestScreeningStore_AuditsAndListVersions(t *testing.T) {
 func TestScreeningTables_AreAppendOnly(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	st := NewScreeningStore(pool)
+	st := secureScreeningStore(t, pool)
 	sc, err := st.SaveScreening(ctx, newScreening(beneficiary(), screening.TriggerBeneficiaryAdded, 0.95, time.Now().UTC()))
 	if err != nil {
 		t.Fatal(err)
@@ -248,7 +298,7 @@ func TestScreeningTables_AreAppendOnly(t *testing.T) {
 func TestStore_ClearHold_BlockedByScreeningCase(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	st := NewScreeningStore(pool)
+	st := secureScreeningStore(t, pool)
 	store := NewStore(pool)
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	sc, err := st.SaveScreening(ctx, newScreening(beneficiary(), screening.TriggerBeneficiaryAdded, 0.8, now))

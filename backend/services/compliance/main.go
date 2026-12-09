@@ -114,7 +114,17 @@ func run() error {
 	}
 	defer func() { _ = auditConn.Close() }()
 
-	screeningSvc, err := newScreeningService(pool, logger, auditv1.NewAuditServiceClient(auditConn))
+	// Screening evidence uses the same compliance subject key as KYC/TFR, so
+	// one privacy shred destroys every compliance-held personal field while
+	// preserving append-only screening and audit facts.
+	wrapper, err := newKeyWrapper(ctx, logger)
+	if err != nil {
+		return err
+	}
+	defer closePIIWrapper(wrapper)
+	vault := piivault.New(pool, wrapper, 5*time.Minute)
+
+	screeningSvc, _, err := newScreeningService(pool, vault, logger, auditv1.NewAuditServiceClient(auditConn))
 	if err != nil {
 		return err
 	}
@@ -161,16 +171,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-
-	// Personal data (the identity a sender declares, the payer and payee
-	// information of a transfer) is sealed per person with piivault, so an
-	// erasure request is a key destruction, not a rewrite of append-only rows.
-	wrapper, err := newKeyWrapper(ctx, logger)
-	if err != nil {
-		return err
-	}
-	defer closePIIWrapper(wrapper)
-	vault := piivault.New(pool, wrapper, 5*time.Minute)
 
 	kycPartner := config.GetEnvOrDefault("KYC_PARTNER_ID", "sumsub")
 	svc := compliance.New(postgres.NewStore(pool), uuid.NewString, time.Now)
@@ -359,21 +359,25 @@ func piiShredTokens() (identity, recipients, notifications string, err error) {
 }
 
 // newScreeningService wires sanctions screening from the environment.
-func newScreeningService(pool *pgxpool.Pool, logger *slog.Logger, audit auditv1.AuditServiceClient) (*screening.Service, error) {
+func newScreeningService(pool *pgxpool.Pool, vault *piivault.Vault, logger *slog.Logger, audit auditv1.AuditServiceClient) (*screening.Service, *postgres.ScreeningStore, error) {
 	thresholds := screening.Thresholds{
 		Hit:    envFloat("SCREENING_HIT_THRESHOLD", screening.DefaultThresholds.Hit),
 		Review: envFloat("SCREENING_REVIEW_THRESHOLD", screening.DefaultThresholds.Review),
 	}
 	if err := thresholds.Validate(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	maxAge, err := time.ParseDuration(config.GetEnvOrDefault("SANCTIONS_LIST_MAX_AGE", screening.DefaultMaxListAge.String()))
 	if err != nil || maxAge <= 0 {
-		return nil, fmt.Errorf("SANCTIONS_LIST_MAX_AGE: a positive duration is required")
+		return nil, nil, fmt.Errorf("SANCTIONS_LIST_MAX_AGE: a positive duration is required")
 	}
 	screener, err := newScreener(logger, thresholds)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	store, err := postgres.NewSecureScreeningStore(pool, vault)
+	if err != nil {
+		return nil, nil, err
 	}
 	return &screening.Service{
 		Screener:   screener,
@@ -389,7 +393,7 @@ func newScreeningService(pool *pgxpool.Pool, logger *slog.Logger, audit auditv1.
 		Now:        time.Now,
 		NewID:      uuid.NewString,
 		NewAuditID: func() string { return uuid.Must(uuid.NewV7()).String() },
-	}, nil
+	}, store, nil
 }
 
 // newScreener picks the matching engine: the simulated list unless
