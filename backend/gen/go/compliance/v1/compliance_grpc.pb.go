@@ -19,15 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ComplianceService_CheckTransfer_FullMethodName        = "/borderless.compliance.v1.ComplianceService/CheckTransfer"
-	ComplianceService_ClearHold_FullMethodName            = "/borderless.compliance.v1.ComplianceService/ClearHold"
-	ComplianceService_GetHoldStatus_FullMethodName        = "/borderless.compliance.v1.ComplianceService/GetHoldStatus"
-	ComplianceService_RecordKycReview_FullMethodName      = "/borderless.compliance.v1.ComplianceService/RecordKycReview"
-	ComplianceService_GetKycStatus_FullMethodName         = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
-	ComplianceService_GetTravelInformation_FullMethodName = "/borderless.compliance.v1.ComplianceService/GetTravelInformation"
-	ComplianceService_ListOpenHolds_FullMethodName        = "/borderless.compliance.v1.ComplianceService/ListOpenHolds"
-	ComplianceService_GetAccountTier_FullMethodName       = "/borderless.compliance.v1.ComplianceService/GetAccountTier"
-	ComplianceService_SetAccountTier_FullMethodName       = "/borderless.compliance.v1.ComplianceService/SetAccountTier"
+	ComplianceService_CheckTransfer_FullMethodName                = "/borderless.compliance.v1.ComplianceService/CheckTransfer"
+	ComplianceService_ClearHold_FullMethodName                    = "/borderless.compliance.v1.ComplianceService/ClearHold"
+	ComplianceService_GetHoldStatus_FullMethodName                = "/borderless.compliance.v1.ComplianceService/GetHoldStatus"
+	ComplianceService_RecordKycReview_FullMethodName              = "/borderless.compliance.v1.ComplianceService/RecordKycReview"
+	ComplianceService_GetKycStatus_FullMethodName                 = "/borderless.compliance.v1.ComplianceService/GetKycStatus"
+	ComplianceService_GetTravelInformation_FullMethodName         = "/borderless.compliance.v1.ComplianceService/GetTravelInformation"
+	ComplianceService_ListOpenHolds_FullMethodName                = "/borderless.compliance.v1.ComplianceService/ListOpenHolds"
+	ComplianceService_GetAccountTier_FullMethodName               = "/borderless.compliance.v1.ComplianceService/GetAccountTier"
+	ComplianceService_SetAccountTier_FullMethodName               = "/borderless.compliance.v1.ComplianceService/SetAccountTier"
+	ComplianceService_FileSuspiciousActivityReport_FullMethodName = "/borderless.compliance.v1.ComplianceService/FileSuspiciousActivityReport"
 )
 
 // ComplianceServiceClient is the client API for ComplianceService service.
@@ -78,6 +79,11 @@ type ComplianceServiceClient interface {
 	// request_id.
 	GetAccountTier(ctx context.Context, in *GetAccountTierRequest, opts ...grpc.CallOption) (*GetAccountTierResponse, error)
 	SetAccountTier(ctx context.Context, in *SetAccountTierRequest, opts ...grpc.CallOption) (*SetAccountTierResponse, error)
+	// FileSuspiciousActivityReport records an STR for an open monitoring case.
+	// Internal compliance/back-office operator workflow only; never exposed to
+	// customer-facing clients. The narrative is encrypted at rest and is not
+	// returned by this API. Idempotent on idempotency_key.
+	FileSuspiciousActivityReport(ctx context.Context, in *FileSuspiciousActivityReportRequest, opts ...grpc.CallOption) (*FileSuspiciousActivityReportResponse, error)
 }
 
 type complianceServiceClient struct {
@@ -178,6 +184,16 @@ func (c *complianceServiceClient) SetAccountTier(ctx context.Context, in *SetAcc
 	return out, nil
 }
 
+func (c *complianceServiceClient) FileSuspiciousActivityReport(ctx context.Context, in *FileSuspiciousActivityReportRequest, opts ...grpc.CallOption) (*FileSuspiciousActivityReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FileSuspiciousActivityReportResponse)
+	err := c.cc.Invoke(ctx, ComplianceService_FileSuspiciousActivityReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ComplianceServiceServer is the server API for ComplianceService service.
 // All implementations must embed UnimplementedComplianceServiceServer
 // for forward compatibility.
@@ -226,6 +242,11 @@ type ComplianceServiceServer interface {
 	// request_id.
 	GetAccountTier(context.Context, *GetAccountTierRequest) (*GetAccountTierResponse, error)
 	SetAccountTier(context.Context, *SetAccountTierRequest) (*SetAccountTierResponse, error)
+	// FileSuspiciousActivityReport records an STR for an open monitoring case.
+	// Internal compliance/back-office operator workflow only; never exposed to
+	// customer-facing clients. The narrative is encrypted at rest and is not
+	// returned by this API. Idempotent on idempotency_key.
+	FileSuspiciousActivityReport(context.Context, *FileSuspiciousActivityReportRequest) (*FileSuspiciousActivityReportResponse, error)
 	mustEmbedUnimplementedComplianceServiceServer()
 }
 
@@ -262,6 +283,9 @@ func (UnimplementedComplianceServiceServer) GetAccountTier(context.Context, *Get
 }
 func (UnimplementedComplianceServiceServer) SetAccountTier(context.Context, *SetAccountTierRequest) (*SetAccountTierResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetAccountTier not implemented")
+}
+func (UnimplementedComplianceServiceServer) FileSuspiciousActivityReport(context.Context, *FileSuspiciousActivityReportRequest) (*FileSuspiciousActivityReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FileSuspiciousActivityReport not implemented")
 }
 func (UnimplementedComplianceServiceServer) mustEmbedUnimplementedComplianceServiceServer() {}
 func (UnimplementedComplianceServiceServer) testEmbeddedByValue()                           {}
@@ -446,6 +470,24 @@ func _ComplianceService_SetAccountTier_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ComplianceService_FileSuspiciousActivityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FileSuspiciousActivityReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComplianceServiceServer).FileSuspiciousActivityReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComplianceService_FileSuspiciousActivityReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComplianceServiceServer).FileSuspiciousActivityReport(ctx, req.(*FileSuspiciousActivityReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ComplianceService_ServiceDesc is the grpc.ServiceDesc for ComplianceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -488,6 +530,10 @@ var ComplianceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetAccountTier",
 			Handler:    _ComplianceService_SetAccountTier_Handler,
+		},
+		{
+			MethodName: "FileSuspiciousActivityReport",
+			Handler:    _ComplianceService_FileSuspiciousActivityReport_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

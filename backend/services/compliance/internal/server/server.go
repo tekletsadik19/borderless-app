@@ -17,6 +17,7 @@ import (
 	"github.com/borderless/backend/services/compliance/internal/compliance"
 	"github.com/borderless/backend/services/compliance/internal/kyc"
 	"github.com/borderless/backend/services/compliance/internal/limits"
+	"github.com/borderless/backend/services/compliance/internal/monitoring"
 	"github.com/borderless/backend/services/compliance/internal/travel"
 )
 
@@ -31,6 +32,13 @@ type Server struct {
 	Travel *travel.Service
 	// Tiers serves GetAccountTier and SetAccountTier (staff only).
 	Tiers TierAdmin
+	// Monitoring serves operator-only transaction monitoring workflows.
+	Monitoring Reporter
+}
+
+// Reporter records suspicious-activity reports from monitoring cases.
+type Reporter interface {
+	FileReport(ctx context.Context, caseID, key, actor, narrative string) (monitoring.Report, error)
 }
 
 // TierAdmin reads and changes a sender's limit tier.

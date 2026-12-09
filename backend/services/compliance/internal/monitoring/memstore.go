@@ -9,11 +9,12 @@ import (
 // MemStore is an in-memory Store for the backtest harness and tests. It
 // behaves like the Postgres one: one event and one case per transfer.
 type MemStore struct {
-	mu     sync.Mutex
-	events []memEvent
-	cases  map[string]Case // by transfer
-	byID   map[string]Case
-	log    map[string][]CaseEvent
+	mu      sync.Mutex
+	events  []memEvent
+	cases   map[string]Case // by transfer
+	byID    map[string]Case
+	log     map[string][]CaseEvent
+	reports map[string]Report
 }
 
 type memEvent struct {
@@ -23,7 +24,7 @@ type memEvent struct {
 
 // NewMemStore returns an empty MemStore.
 func NewMemStore() *MemStore {
-	return &MemStore{cases: map[string]Case{}, byID: map[string]Case{}, log: map[string][]CaseEvent{}}
+	return &MemStore{cases: map[string]Case{}, byID: map[string]Case{}, log: map[string][]CaseEvent{}, reports: map[string]Report{}}
 }
 
 var _ Store = (*MemStore)(nil)
@@ -104,4 +105,27 @@ func (m *MemStore) GetCase(_ context.Context, id string) (Case, bool, error) {
 	defer m.mu.Unlock()
 	c, ok := m.byID[id]
 	return c, ok, nil
+}
+
+// FileReport implements Store atomically under the in-memory lock.
+func (m *MemStore) FileReport(_ context.Context, r Report) (Report, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if existing, ok := m.reports[r.IdempotencyKey]; ok {
+		if existing.CaseID != r.CaseID || existing.UserID != r.UserID || existing.Narrative != r.Narrative || existing.FiledBy != r.FiledBy {
+			return Report{}, ErrReportKeyConflict
+		}
+		return existing, nil
+	}
+	for _, existing := range m.reports {
+		if existing.CaseID == r.CaseID {
+			return Report{}, ErrReportExists
+		}
+	}
+	if CaseStatus(m.log[r.CaseID]) == StatusClosed {
+		return Report{}, ErrCaseClosed
+	}
+	m.reports[r.IdempotencyKey] = r
+	m.log[r.CaseID] = append(m.log[r.CaseID], CaseEvent{CaseID: r.CaseID, Kind: EventClosed, Actor: r.FiledBy, Note: "STR filed", Disposition: ReportFiled, At: r.FiledAt})
+	return r, nil
 }

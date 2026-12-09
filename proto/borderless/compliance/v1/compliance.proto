@@ -59,6 +59,25 @@ service ComplianceService {
   // request_id.
   rpc GetAccountTier(GetAccountTierRequest) returns (GetAccountTierResponse);
   rpc SetAccountTier(SetAccountTierRequest) returns (SetAccountTierResponse);
+
+  // FileSuspiciousActivityReport records an STR for an open monitoring case.
+  // Internal compliance/back-office operator workflow only; never exposed to
+  // customer-facing clients. The narrative is encrypted at rest and is not
+  // returned by this API. Idempotent on idempotency_key.
+  rpc FileSuspiciousActivityReport(FileSuspiciousActivityReportRequest) returns (FileSuspiciousActivityReportResponse);
+}
+
+message FileSuspiciousActivityReportRequest {
+  string case_id = 1;
+  string idempotency_key = 2;
+  string filed_by = 3;
+  string narrative = 4;
+}
+
+message FileSuspiciousActivityReportResponse {
+  string report_id = 1;
+  string case_id = 2;
+  int64 filed_at_unix = 3;
 }
 
 // KycReviewStatus is the vendor's review of an applicant, normalized.

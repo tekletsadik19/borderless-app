@@ -55,6 +55,13 @@ public protocol Borderless_Compliance_V1_ComplianceServiceClientInterface: Senda
     /// the apps. NOT_FOUND when no record exists for the transfer.
     @available(iOS 13, *)
     func `getTravelInformation`(request: Borderless_Compliance_V1_GetTravelInformationRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_GetTravelInformationResponse>
+
+    /// FileSuspiciousActivityReport records an STR for an open monitoring case.
+    /// Internal compliance/back-office operator workflow only; never exposed to
+    /// customer-facing clients. The narrative is encrypted at rest and is not
+    /// returned by this API. Idempotent on idempotency_key.
+    @available(iOS 13, *)
+    func `fileSuspiciousActivityReport`(request: Borderless_Compliance_V1_FileSuspiciousActivityReportRequest, headers: Connect.Headers) async -> ResponseMessage<Borderless_Compliance_V1_FileSuspiciousActivityReportResponse>
 }
 
 /// Concrete implementation of `Borderless_Compliance_V1_ComplianceServiceClientInterface`.
@@ -95,6 +102,11 @@ public final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_
         return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/GetTravelInformation", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `fileSuspiciousActivityReport`(request: Borderless_Compliance_V1_FileSuspiciousActivityReportRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Borderless_Compliance_V1_FileSuspiciousActivityReportResponse> {
+        return await self.client.unary(path: "/borderless.compliance.v1.ComplianceService/FileSuspiciousActivityReport", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let checkTransfer = Connect.MethodSpec(name: "CheckTransfer", service: "borderless.compliance.v1.ComplianceService", type: .unary)
@@ -103,6 +115,7 @@ public final class Borderless_Compliance_V1_ComplianceServiceClient: Borderless_
             public static let recordKycReview = Connect.MethodSpec(name: "RecordKycReview", service: "borderless.compliance.v1.ComplianceService", type: .unary)
             public static let getKycStatus = Connect.MethodSpec(name: "GetKycStatus", service: "borderless.compliance.v1.ComplianceService", type: .unary)
             public static let getTravelInformation = Connect.MethodSpec(name: "GetTravelInformation", service: "borderless.compliance.v1.ComplianceService", type: .unary)
+            public static let fileSuspiciousActivityReport = Connect.MethodSpec(name: "FileSuspiciousActivityReport", service: "borderless.compliance.v1.ComplianceService", type: .unary)
         }
     }
 }

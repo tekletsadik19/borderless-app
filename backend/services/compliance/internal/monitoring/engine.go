@@ -63,6 +63,19 @@ type CaseEvent struct {
 	At          time.Time
 }
 
+// Report is an immutable suspicious-transaction report recorded from a
+// monitoring case. Narrative is plaintext only in memory; the Postgres store
+// encrypts it with the compliance subject key before persistence.
+type Report struct {
+	ID             string
+	CaseID         string
+	UserID         string
+	IdempotencyKey string
+	Narrative      string
+	FiledBy        string
+	FiledAt        time.Time
+}
+
 // Case event kinds.
 const (
 	EventOpened   = "OPENED"
@@ -83,6 +96,9 @@ type Store interface {
 	AddCaseEvent(ctx context.Context, e CaseEvent) error
 	CaseEvents(ctx context.Context, caseID string) ([]CaseEvent, error)
 	GetCase(ctx context.Context, id string) (Case, bool, error)
+	// FileReport atomically appends the report and the REPORT_FILED close
+	// event. Replaying the same idempotency key returns the original report.
+	FileReport(ctx context.Context, report Report) (Report, error)
 }
 
 // Assessment is the engine's decision on one transfer.
@@ -149,6 +165,31 @@ var ErrCaseNotFound = errors.New("monitoring: case not found")
 
 // ErrCaseClosed is returned when a closed case is changed.
 var ErrCaseClosed = errors.New("monitoring: case is closed")
+
+// Report errors.
+var (
+	ErrReportExists      = errors.New("monitoring: case already has a report")
+	ErrReportKeyConflict = errors.New("monitoring: report idempotency key conflicts with existing report")
+)
+
+// FileReport records an STR and closes its case in one store transaction.
+// The report key is supplied by the operator workflow and is safe to retry.
+func (e *Engine) FileReport(ctx context.Context, caseID, key, actor, narrative string) (Report, error) {
+	if strings.TrimSpace(key) == "" || strings.TrimSpace(actor) == "" || strings.TrimSpace(narrative) == "" {
+		return Report{}, errors.New("monitoring: report key, filer and narrative are required")
+	}
+	if len(narrative) > 32*1024 {
+		return Report{}, errors.New("monitoring: report narrative exceeds 32 KiB")
+	}
+	c, found, err := e.Store.GetCase(ctx, caseID)
+	if err != nil {
+		return Report{}, err
+	}
+	if !found {
+		return Report{}, ErrCaseNotFound
+	}
+	return e.Store.FileReport(ctx, Report{ID: e.NewID(), CaseID: caseID, UserID: c.UserID, IdempotencyKey: key, Narrative: narrative, FiledBy: actor, FiledAt: e.Now()})
+}
 
 // CaseStatus derives a case's status from its events.
 func CaseStatus(events []CaseEvent) Status {

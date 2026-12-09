@@ -214,13 +214,14 @@ func run() error {
 	go runErasures(ctx, logger, privacySvc, postgres.Locker{Pool: pool})
 
 	// Transaction monitoring: versioned rules, risk score, cases.
-	svc.Monitor = &monitoring.Engine{
-		Store: postgres.NewMonitoringStore(pool), Rules: monitoring.DefaultRules(),
+	monitor := &monitoring.Engine{
+		Store: postgres.NewMonitoringStore(pool, vault), Rules: monitoring.DefaultRules(),
 		Corridor: map[string]monitoring.Risk{}, NewID: uuid.NewString, Now: time.Now,
 	}
+	svc.Monitor = monitor
 
 	grpcServer := grpc.NewServer(append(observability.GRPCServerOptions(), grpc.MaxRecvMsgSize(maxUploadBytes))...)
-	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc, Tiers: limitsStore})
+	compliancev1.RegisterComplianceServiceServer(grpcServer, &server.Server{Compliance: svc, Kyc: kycSvc, Travel: travelSvc, Tiers: limitsStore, Monitoring: monitor})
 	screeningv1.RegisterScreeningServiceServer(grpcServer, &server.Screening{Svc: screeningSvc, Logger: logger})
 	kycServer := &server.KycServer{Svc: kycSvc, AllowDemoUser: strings.EqualFold(os.Getenv("ALLOW_DEMO_USER"), "true"), Logger: logger}
 	kycv1.RegisterKycServiceServer(grpcServer, kycServer)
