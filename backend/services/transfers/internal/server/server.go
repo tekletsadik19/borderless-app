@@ -105,7 +105,7 @@ func New(temporalClient client.Client) *Server {
 // (same key) attaches to the already-running or already-completed
 // workflow instead of starting a duplicate transfer.
 func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTransferRequest) (*transfersv1.CreateTransferResponse, error) {
-	uid, err := s.userID(ctx)
+	uid, deviceID, sessionID, err := s.identityContext(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -123,6 +123,8 @@ func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTran
 		QuoteID:        req.GetQuoteId(),
 		Purpose:        req.GetPurpose(),
 		UserID:         uid,
+		DeviceID:       deviceID,
+		SessionID:      sessionID,
 	}
 	if err := s.resolveRecipient(ctx, uid, req.GetRecipientId(), &input); err != nil {
 		// A retry of a transfer that already started must still read it
@@ -159,6 +161,21 @@ func (s *Server) CreateTransfer(ctx context.Context, req *transfersv1.CreateTran
 		return nil, err
 	}
 	return &transfersv1.CreateTransferResponse{Transfer: transfer}, nil
+}
+
+func (s *Server) identityContext(ctx context.Context) (userID, deviceID, sessionID string, err error) {
+	userID, err = s.userID(ctx)
+	if err != nil {
+		return "", "", "", err
+	}
+	md, _ := metadata.FromIncomingContext(ctx)
+	if values := md.Get("x-device-id"); len(values) > 0 {
+		deviceID = strings.TrimSpace(values[0])
+	}
+	if values := md.Get("x-session-id"); len(values) > 0 {
+		sessionID = strings.TrimSpace(values[0])
+	}
+	return userID, deviceID, sessionID, nil
 }
 
 // GetTransfer returns a point-in-time snapshot of the transfer's status.

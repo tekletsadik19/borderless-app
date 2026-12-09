@@ -22,6 +22,11 @@ type Introspector interface {
 	Introspect(ctx context.Context, accessToken string) (userID string, active bool, err error)
 }
 
+// DetailsIntrospector optionally returns the verified session and device.
+type DetailsIntrospector interface {
+	IntrospectDetails(ctx context.Context, accessToken string) (userID, sessionID, deviceID string, active bool, err error)
+}
+
 // Interceptor is for the public (mobile-facing) HTTP front. It
 // turns a verified bearer token into the x-user-id the service trusts.
 //
@@ -42,7 +47,7 @@ func Interceptor(in Introspector) grpc.UnaryServerInterceptor {
 		if token == "" {
 			return nil, status.Error(codes.Unauthenticated, "missing bearer token")
 		}
-		uid, active, err := in.Introspect(ctx, token)
+		uid, sessionID, deviceID, active, err := introspect(ctx, in, token)
 		if err != nil {
 			return nil, status.Error(codes.Unavailable, "could not verify the session")
 		}
@@ -50,8 +55,22 @@ func Interceptor(in Introspector) grpc.UnaryServerInterceptor {
 			return nil, status.Error(codes.Unauthenticated, "invalid or revoked token")
 		}
 		md.Set("x-user-id", uid)
+		if sessionID != "" {
+			md.Set("x-session-id", sessionID)
+		}
+		if deviceID != "" {
+			md.Set("x-device-id", deviceID)
+		}
 		return next(metadata.NewIncomingContext(ctx, md), req)
 	}
+}
+
+func introspect(ctx context.Context, in Introspector, token string) (userID, sessionID, deviceID string, active bool, err error) {
+	if detailed, ok := in.(DetailsIntrospector); ok {
+		return detailed.IntrospectDetails(ctx, token)
+	}
+	userID, active, err = in.Introspect(ctx, token)
+	return userID, "", "", active, err
 }
 
 // Identity implements Introspector against identity-auth's internal
@@ -63,9 +82,15 @@ type Identity struct {
 // Introspect reports who an access token belongs to, and whether it is
 // still valid (not expired, revoked or frozen).
 func (c Identity) Introspect(ctx context.Context, accessToken string) (string, bool, error) {
+	userID, _, _, active, err := c.IntrospectDetails(ctx, accessToken)
+	return userID, active, err
+}
+
+// IntrospectDetails returns the verified session and bound device context.
+func (c Identity) IntrospectDetails(ctx context.Context, accessToken string) (string, string, string, bool, error) {
 	r, err := c.Client.IntrospectToken(ctx, &identityv1.IntrospectTokenRequest{AccessToken: accessToken})
 	if err != nil {
-		return "", false, err
+		return "", "", "", false, err
 	}
-	return r.GetUserId(), r.GetActive(), nil
+	return r.GetUserId(), r.GetSessionId(), r.GetDeviceId(), r.GetActive(), nil
 }

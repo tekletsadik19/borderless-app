@@ -529,7 +529,11 @@ type CheckTransferRequest struct {
 	RecipientName string `protobuf:"bytes,5,opt,name=recipient_name,json=recipientName,proto3" json:"recipient_name,omitempty"`
 	// The payout account, "<partner>:<account_ref>". With the recipient's
 	// name it is the payee information the TFR requires.
-	PayeeAccount  string `protobuf:"bytes,6,opt,name=payee_account,json=payeeAccount,proto3" json:"payee_account,omitempty"`
+	PayeeAccount string `protobuf:"bytes,6,opt,name=payee_account,json=payeeAccount,proto3" json:"payee_account,omitempty"`
+	// Authenticated identity context. Required for third-party payouts;
+	// compliance fails closed when it is absent.
+	DeviceId      string `protobuf:"bytes,7,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	SessionId     string `protobuf:"bytes,8,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -602,6 +606,20 @@ func (x *CheckTransferRequest) GetRecipientName() string {
 func (x *CheckTransferRequest) GetPayeeAccount() string {
 	if x != nil {
 		return x.PayeeAccount
+	}
+	return ""
+}
+
+func (x *CheckTransferRequest) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *CheckTransferRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
 	}
 	return ""
 }
@@ -1420,7 +1438,7 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"z\n" +
 	"\x14GetKycStatusResponse\x12:\n" +
 	"\x05state\x18\x01 \x01(\x0e2$.borderless.kyc.v1.VerificationStateR\x05state\x12&\n" +
-	"\x0fupdated_at_unix\x18\x02 \x01(\x03R\rupdatedAtUnix\"\xf4\x01\n" +
+	"\x0fupdated_at_unix\x18\x02 \x01(\x03R\rupdatedAtUnix\"\xb0\x02\n" +
 	"\x14CheckTransferRequest\x12\x1f\n" +
 	"\vtransfer_id\x18\x01 \x01(\tR\n" +
 	"transferId\x12\x17\n" +
@@ -1428,7 +1446,10 @@ const file_borderless_compliance_v1_compliance_proto_rawDesc = "" +
 	"\x06amount\x18\x03 \x01(\v2\x1b.borderless.common.v1.MoneyR\x06amount\x12!\n" +
 	"\frecipient_id\x18\x04 \x01(\tR\vrecipientId\x12%\n" +
 	"\x0erecipient_name\x18\x05 \x01(\tR\rrecipientName\x12#\n" +
-	"\rpayee_account\x18\x06 \x01(\tR\fpayeeAccount\"\xf2\x01\n" +
+	"\rpayee_account\x18\x06 \x01(\tR\fpayeeAccount\x12\x1b\n" +
+	"\tdevice_id\x18\a \x01(\tR\bdeviceId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\b \x01(\tR\tsessionId\"\xf2\x01\n" +
 	"\x15CheckTransferResponse\x12;\n" +
 	"\aoutcome\x18\x01 \x01(\x0e2!.borderless.compliance.v1.OutcomeR\aoutcome\x12\x17\n" +
 	"\ahold_id\x18\x02 \x01(\tR\x06holdId\x122\n" +

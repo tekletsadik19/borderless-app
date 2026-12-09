@@ -25,7 +25,7 @@ type ComplianceClient interface {
 	// to (empty when there is none), so compliance can screen them, and
 	// payeeAccount is the payout account ("<partner>:<account_ref>"), so it
 	// can record the payer and payee information the payout must carry.
-	CheckTransfer(ctx context.Context, transferID, userID string, amount Money, recipientID, recipientName, payeeAccount string) (ComplianceCheck, error)
+	CheckTransfer(ctx context.Context, transferID, userID, deviceID, sessionID string, amount Money, recipientID, recipientName, payeeAccount string) (ComplianceCheck, error)
 	// GetTravelInformation returns the record compliance made when it
 	// checked the transfer. ErrTravelUnavailable when there is none or it
 	// can no longer be read.

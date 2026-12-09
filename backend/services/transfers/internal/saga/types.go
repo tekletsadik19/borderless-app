@@ -34,6 +34,9 @@ type Input struct {
 	// UserID is the sender. Until identity-auth issues real sessions
 	// (issue #14) the gRPC layer takes it from request metadata.
 	UserID string
+	// Authenticated identity context used by compliance fraud controls.
+	DeviceID  string
+	SessionID string
 }
 
 // Money is an amount in minor units, never a float.

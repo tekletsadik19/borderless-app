@@ -59,6 +59,13 @@ func (s *Server) CheckTransfer(ctx context.Context, req *compliancev1.CheckTrans
 	if req.GetTransferId() == "" || req.GetUserId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "transfer_id and user_id are required")
 	}
+	if req.GetPayeeAccount() != "" && (req.GetDeviceId() == "" || req.GetSessionId() == "") {
+		return &compliancev1.CheckTransferResponse{
+			Outcome:             compliancev1.Outcome_OUTCOME_REFUSED,
+			RefusalCode:         "FRAUD_DEVICE_CONTEXT_UNAVAILABLE",
+			PlainLanguageReason: "We couldn't verify this device session. Please sign in again.",
+		}, nil
+	}
 
 	result, err := s.Compliance.CheckTransferTo(ctx, req.GetTransferId(), req.GetUserId(), compliance.Money{
 		AmountMinorUnits: req.GetAmount().GetMinorUnits(),

@@ -151,7 +151,11 @@ message CheckTransferRequest {
   string recipient_name = 5;
   // The payout account, "<partner>:<account_ref>". With the recipient's
   // name it is the payee information the TFR requires.
-  string payee_account = 6;
+	string payee_account = 6;
+	// Authenticated identity context. Required for third-party payouts;
+	// compliance fails closed when it is absent.
+	string device_id = 7;
+	string session_id = 8;
 }
 
 message CheckTransferResponse {

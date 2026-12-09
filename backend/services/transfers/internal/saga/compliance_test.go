@@ -12,7 +12,7 @@ type fakeCompliance struct {
 	travelErr                                error
 }
 
-func (f *fakeCompliance) CheckTransfer(_ context.Context, _, _ string, _ Money, recipientID, recipientName, payeeAccount string) (ComplianceCheck, error) {
+func (f *fakeCompliance) CheckTransfer(_ context.Context, _, _, _, _ string, _ Money, recipientID, recipientName, payeeAccount string) (ComplianceCheck, error) {
 	f.recipientID, f.recipientName, f.payeeAccount = recipientID, recipientName, payeeAccount
 	return f.check, nil
 }

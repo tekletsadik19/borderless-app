@@ -33,7 +33,7 @@ type recordCompliance struct {
 	cleared bool
 }
 
-func (c *recordCompliance) CheckTransfer(context.Context, string, string, Money, string, string, string) (ComplianceCheck, error) {
+func (c *recordCompliance) CheckTransfer(context.Context, string, string, string, string, Money, string, string, string) (ComplianceCheck, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.held {

@@ -269,6 +269,12 @@ public nonisolated struct Borderless_Compliance_V1_CheckTransferRequest: Sendabl
   /// name it is the payee information the TFR requires.
   public var payeeAccount: String = String()
 
+  /// Authenticated identity context. Required for third-party payouts;
+  /// compliance fails closed when it is absent.
+  public var deviceID: String = String()
+
+  public var sessionID: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -653,7 +659,7 @@ nonisolated extension Borderless_Compliance_V1_GetKycStatusResponse: SwiftProtob
 
 nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CheckTransferRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}user_id\0\u{1}amount\0\u{3}recipient_id\0\u{3}recipient_name\0\u{3}payee_account\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{3}user_id\0\u{1}amount\0\u{3}recipient_id\0\u{3}recipient_name\0\u{3}payee_account\0\u{3}device_id\0\u{3}session_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -667,6 +673,8 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
       case 4: try { try decoder.decodeSingularStringField(value: &self.recipientID) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.recipientName) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.payeeAccount) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       default: break
       }
     }
@@ -695,6 +703,12 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
     if !self.payeeAccount.isEmpty {
       try visitor.visitSingularStringField(value: self.payeeAccount, fieldNumber: 6)
     }
+    if !self.deviceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 7)
+    }
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -705,6 +719,8 @@ nonisolated extension Borderless_Compliance_V1_CheckTransferRequest: SwiftProtob
     if lhs.recipientID != rhs.recipientID {return false}
     if lhs.recipientName != rhs.recipientName {return false}
     if lhs.payeeAccount != rhs.payeeAccount {return false}
+    if lhs.deviceID != rhs.deviceID {return false}
+    if lhs.sessionID != rhs.sessionID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
