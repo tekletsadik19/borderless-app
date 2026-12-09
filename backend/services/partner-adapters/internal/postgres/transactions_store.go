@@ -13,6 +13,11 @@ import (
 // ErrNotFound is returned when a lookup by ID matches no record.
 var ErrNotFound = errors.New("postgres: not found")
 
+// ErrIdempotencyConflict means a caller reused a durable partner-attempt key
+// for different economic parameters. Returning the original row would make a
+// retry look successful while silently accepting a changed request.
+var ErrIdempotencyConflict = errors.New("postgres: idempotency key conflicts with existing transaction")
+
 // PayInRecord is a persisted pay-in attempt, real or simulated.
 type PayInRecord struct {
 	ID               string
@@ -68,6 +73,9 @@ func (s *TransactionsStore) InsertPayIn(ctx context.Context, rec PayInRecord) (P
 	if err != nil {
 		return PayInRecord{}, fmt.Errorf("postgres: insert pay-in: %w", err)
 	}
+	if out.TransferID != rec.TransferID || out.AmountMinorUnits != rec.AmountMinorUnits || out.Currency != rec.Currency || out.Simulated != rec.Simulated {
+		return PayInRecord{}, ErrIdempotencyConflict
+	}
 	return out, nil
 }
 
@@ -100,6 +108,9 @@ func (s *TransactionsStore) InsertPayout(ctx context.Context, rec PayoutRecord) 
 	).Scan(&out.ID, &out.IdempotencyKey, &out.PartnerID, &out.TransferID, &out.RecipientRef, &out.AmountMinorUnits, &out.Currency, &out.Status, &out.Simulated, &out.FailureReason)
 	if err != nil {
 		return PayoutRecord{}, fmt.Errorf("postgres: insert payout: %w", err)
+	}
+	if out.TransferID != rec.TransferID || out.RecipientRef != rec.RecipientRef || out.AmountMinorUnits != rec.AmountMinorUnits || out.Currency != rec.Currency || out.Simulated != rec.Simulated {
+		return PayoutRecord{}, ErrIdempotencyConflict
 	}
 	return out, nil
 }

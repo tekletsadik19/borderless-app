@@ -149,6 +149,21 @@ func TestTransactionsStore_InsertPayIn_RetriedIdempotencyKey_ReturnsOriginal(t *
 	}
 }
 
+func TestTransactionsStore_InsertPayIn_KeyReuseWithChangedAmountIsRejected(t *testing.T) {
+	pool := testPool(t)
+	store := NewTransactionsStore(pool)
+	key := uuid.NewString()
+	base := PayInRecord{ID: uuid.NewString(), IdempotencyKey: key, PartnerID: "sepa_demo_bank", TransferID: "t-payin-conflict", AmountMinorUnits: 20000, Currency: "EUR", Status: "PENDING", Simulated: true}
+	if _, err := store.InsertPayIn(context.Background(), base); err != nil {
+		t.Fatal(err)
+	}
+	base.ID = uuid.NewString()
+	base.AmountMinorUnits++
+	if _, err := store.InsertPayIn(context.Background(), base); !errors.Is(err, ErrIdempotencyConflict) {
+		t.Fatalf("changed-amount retry error = %v, want ErrIdempotencyConflict", err)
+	}
+}
+
 func TestTransactionsStore_GetPayIn_NotFound(t *testing.T) {
 	pool := testPool(t)
 	store := NewTransactionsStore(pool)
@@ -184,6 +199,21 @@ func TestTransactionsStore_InsertPayout_RetriedIdempotencyKey_ReturnsOriginal(t 
 
 	if first.ID != second.ID {
 		t.Fatalf("retried InsertPayout() returned a different record (ID %s vs %s) — idempotency is broken", second.ID, first.ID)
+	}
+}
+
+func TestTransactionsStore_InsertPayout_KeyReuseWithChangedRecipientIsRejected(t *testing.T) {
+	pool := testPool(t)
+	store := NewTransactionsStore(pool)
+	key := uuid.NewString()
+	base := PayoutRecord{ID: uuid.NewString(), IdempotencyKey: key, PartnerID: "telebirr", TransferID: "t-payout-conflict", RecipientRef: "+251900000000", AmountMinorUnits: 250000, Currency: "ETB", Status: "PENDING", Simulated: true}
+	if _, err := store.InsertPayout(context.Background(), base); err != nil {
+		t.Fatal(err)
+	}
+	base.ID = uuid.NewString()
+	base.RecipientRef = "+251911111111"
+	if _, err := store.InsertPayout(context.Background(), base); !errors.Is(err, ErrIdempotencyConflict) {
+		t.Fatalf("changed-recipient retry error = %v, want ErrIdempotencyConflict", err)
 	}
 }
 

@@ -157,6 +157,28 @@ func TestPost_NonPositiveAmount_Rejected(t *testing.T) {
 	}
 }
 
+func TestPost_MissingIdempotencyKey_Rejected(t *testing.T) {
+	l := New(newFakeRepository())
+	entries := []Entry{
+		{ID: "e-keyless", TransactionID: "tx-keyless", AccountID: "a", AmountMinorUnits: 1, Currency: "EUR", Direction: Debit},
+		{ID: "e-keyless-offset", TransactionID: "tx-keyless", AccountID: "b", AmountMinorUnits: 1, Currency: "EUR", Direction: Credit, IdempotencyKey: "offset"},
+	}
+	if err := l.Post(context.Background(), entries); !errors.Is(err, ErrInvalidEntry) {
+		t.Fatalf("Post() error = %v, want ErrInvalidEntry for missing idempotency key", err)
+	}
+}
+
+func TestPost_WhitespaceIdempotencyKey_Rejected(t *testing.T) {
+	l := New(newFakeRepository())
+	entries := []Entry{
+		{ID: "e-whitespace", TransactionID: "tx-whitespace", AccountID: "a", AmountMinorUnits: 1, Currency: "EUR", Direction: Debit, IdempotencyKey: " \t"},
+		{ID: "e-whitespace-offset", TransactionID: "tx-whitespace", AccountID: "b", AmountMinorUnits: 1, Currency: "EUR", Direction: Credit, IdempotencyKey: "offset"},
+	}
+	if err := l.Post(context.Background(), entries); !errors.Is(err, ErrInvalidEntry) {
+		t.Fatalf("Post() error = %v, want ErrInvalidEntry for whitespace idempotency key", err)
+	}
+}
+
 // TestPost_RetriedIdempotencyKey_IsNoOp exercises the same
 // no-duplicate-posting contract the Postgres repository provides via
 // its UNIQUE(idempotency_key, account_id) constraint — here against

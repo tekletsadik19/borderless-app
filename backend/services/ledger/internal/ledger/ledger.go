@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // OwnerType is who an Account belongs to.
@@ -179,6 +180,10 @@ func validateBalanced(entries []Entry) error {
 	for _, e := range entries {
 		if e.AmountMinorUnits <= 0 {
 			return fmt.Errorf("%w: entry %s has non-positive amount %d", ErrUnbalancedTransaction, e.ID, e.AmountMinorUnits)
+		}
+
+		if strings.TrimSpace(e.IdempotencyKey) == "" {
+			return fmt.Errorf("%w: entry %s is missing idempotency key", ErrInvalidEntry, e.ID)
 		}
 
 		if e.RequireSufficientFunds && e.Direction != Debit {

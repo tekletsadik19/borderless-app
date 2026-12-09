@@ -113,6 +113,9 @@ func (s *Server) InitiatePayIn(ctx context.Context, req *partneradaptersv1.Initi
 		FailureReason:    failureReason(callErr),
 	})
 	if err != nil {
+		if errors.Is(err, postgres.ErrIdempotencyConflict) {
+			return nil, status.Error(codes.InvalidArgument, "idempotency_key was reused with different pay-in parameters")
+		}
 		return nil, status.Errorf(codes.Internal, "persist pay-in: %v", err)
 	}
 
@@ -182,6 +185,9 @@ func (s *Server) InitiatePayout(ctx context.Context, req *partneradaptersv1.Init
 		FailureReason:    failureReason(callErr),
 	})
 	if err != nil {
+		if errors.Is(err, postgres.ErrIdempotencyConflict) {
+			return nil, status.Error(codes.InvalidArgument, "idempotency_key was reused with different payout parameters")
+		}
 		return nil, status.Errorf(codes.Internal, "persist payout: %v", err)
 	}
 
