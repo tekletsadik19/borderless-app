@@ -1,13 +1,16 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/borderless/backend/libs/piivault"
 	"github.com/borderless/backend/services/compliance/internal/monitoring"
 )
 
@@ -73,5 +76,64 @@ func TestMonitoringStore_TypologiesAndCaseHistory(t *testing.T) {
 	}
 	if _, err := pool.Exec(ctx, `DELETE FROM aml_case_events WHERE case_id = $1`, c.ID); err == nil {
 		t.Fatal("case events must be append-only")
+	}
+}
+
+func TestMonitoringStore_FileReport_IsEncryptedAppendOnlyAndIdempotent(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	wrapper, err := piivault.NewLocalWrapper("monitoring-test", bytes.Repeat([]byte{8}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vault := piivault.New(pool, wrapper, 0)
+	store := NewMonitoringStore(pool, vault)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	caseID := uuid.NewString()
+	userID := "str-user-" + uuid.NewString()
+	if _, err := store.OpenCase(ctx, monitoring.Case{ID: caseID, TransferID: "str-transfer-" + uuid.NewString(), UserID: userID, OpenedAt: now, DueAt: now.Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+
+	report := monitoring.Report{ID: uuid.NewString(), CaseID: caseID, UserID: userID, IdempotencyKey: "str-request-" + uuid.NewString(), Narrative: "multiple linked transfers require review", FiledBy: "officer-1", FiledAt: now}
+	first, err := store.FileReport(ctx, report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.ID != report.ID {
+		t.Fatalf("first report = %+v, want %+v", first, report)
+	}
+	var ciphertext []byte
+	if err := pool.QueryRow(ctx, `SELECT narrative_ciphertext FROM str_reports WHERE id = $1`, report.ID).Scan(&ciphertext); err != nil {
+		t.Fatal(err)
+	}
+	if len(ciphertext) == 0 || bytes.Contains(ciphertext, []byte(report.Narrative)) {
+		t.Fatalf("narrative is not opaque ciphertext: %x", ciphertext)
+	}
+	opened, err := vault.Open(ctx, userID, "str.report", ciphertext)
+	if err != nil || string(opened) != report.Narrative {
+		t.Fatalf("vault round trip = %q, %v", opened, err)
+	}
+
+	retry := report
+	retry.ID = uuid.NewString()
+	got, err := store.FileReport(ctx, retry)
+	if err != nil || got.ID != report.ID {
+		t.Fatalf("idempotent retry = %+v, %v", got, err)
+	}
+	conflict := retry
+	conflict.Narrative = "different evidence"
+	if _, err := store.FileReport(ctx, conflict); !errors.Is(err, monitoring.ErrReportKeyConflict) {
+		t.Fatalf("conflicting retry = %v, want ErrReportKeyConflict", err)
+	}
+	events, err := store.CaseEvents(ctx, caseID)
+	if err != nil || len(events) != 2 || events[1].Disposition != monitoring.ReportFiled {
+		t.Fatalf("case events = %+v, %v", events, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE str_reports SET filed_by = 'tampered' WHERE id = $1`, report.ID); err == nil {
+		t.Fatal("STR reports must be append-only")
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM str_reports WHERE id = $1`, report.ID); err == nil {
+		t.Fatal("STR reports must not be deleted")
 	}
 }
