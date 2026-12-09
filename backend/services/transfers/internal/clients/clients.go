@@ -210,6 +210,7 @@ type Recipients struct {
 }
 
 var _ server.RecipientResolver = Recipients{}
+var _ server.RecipientVerifier = Recipients{}
 
 var railPartner = map[recipientsv1.PayoutRail]string{
 	recipientsv1.PayoutRail_PAYOUT_RAIL_TELEBIRR:    "telebirr",
@@ -244,6 +245,23 @@ func (c Recipients) Resolve(ctx context.Context, userID, recipientID string) (se
 		ref = r.GetBankCode() + "/" + ref // bank accounts are only unique within a bank
 	}
 	return server.ResolvedRecipient{ID: r.GetRecipientId(), PartnerID: partner, AccountRef: ref, Name: r.GetResolvedName()}, nil
+}
+
+// Verify re-checks the saved recipient's current partner name immediately
+// before the transfer workflow is started.
+func (c Recipients) Verify(ctx context.Context, userID, recipientID string) error {
+	ctx = metadata.AppendToOutgoingContext(ctx, "x-user-id", userID)
+	_, err := c.Client.VerifyRecipient(ctx, &recipientsv1.VerifyRecipientRequest{RecipientId: recipientID})
+	switch status.Code(err) {
+	case codes.OK:
+		return nil
+	case codes.NotFound, codes.InvalidArgument:
+		return server.ErrRecipientNotFound
+	case codes.Unavailable, codes.DeadlineExceeded:
+		return server.ErrRecipientsUnavailable
+	default:
+		return err
+	}
 }
 
 // Notifier adapts the notifications service to saga.NotifierClient.

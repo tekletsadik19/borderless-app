@@ -37,6 +37,10 @@ service RecipientsService {
   // removed recipient.
   rpc GetRecipient(GetRecipientRequest) returns (GetRecipientResponse);
 
+  // VerifyRecipient re-checks the saved account's partner name immediately
+  // before a transfer starts. A saved confirmation is not trusted forever.
+  rpc VerifyRecipient(VerifyRecipientRequest) returns (VerifyRecipientResponse);
+
   // RenameRecipient changes what the sender calls a recipient. The
   // account and its confirmed name never change; a different account is
   // a new recipient.
@@ -108,6 +112,14 @@ message Recipient {
   string display_name = 5;
   string resolved_name = 6;
   string created_at = 7; // RFC 3339
+}
+
+message VerifyRecipientRequest {
+  string recipient_id = 1;
+}
+
+message VerifyRecipientResponse {
+  Recipient recipient = 1;
 }
 
 message ListRecipientsRequest {

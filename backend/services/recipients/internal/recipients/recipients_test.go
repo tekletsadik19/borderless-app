@@ -162,6 +162,27 @@ func TestAdd_ChecksTheNameServerSideAndStoresThePartnersSpelling(t *testing.T) {
 	}
 }
 
+func TestVerify_RechecksThePartnerNameBeforePayment(t *testing.T) {
+	svc, store, names := newService()
+	r, err := svc.Add(context.Background(), "u1", RailTelebirr, "911223344", "", "Mom", "Tigist Alemu")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Verify(context.Background(), "u1", r.ID); err != nil {
+		t.Fatal("unchanged partner name rejected: ", err)
+	}
+	names.names["911223344"] = "Someone Else"
+	if _, err := svc.Verify(context.Background(), "u1", r.ID); !errors.Is(err, ErrNameMismatch) {
+		t.Fatalf("changed partner name accepted: %v", err)
+	}
+	if _, err := svc.Verify(context.Background(), "u2", r.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("cross-sender verification returned %v", err)
+	}
+	if len(store.rows) != 1 || len(names.calls) != 3 {
+		t.Fatalf("verification mutated state: rows=%d lookups=%d", len(store.rows), len(names.calls))
+	}
+}
+
 func TestAdd_DuplicateIsPerSender(t *testing.T) {
 	svc, _, _ := newService()
 	ctx := context.Background()

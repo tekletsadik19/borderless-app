@@ -282,6 +282,27 @@ func (s *Service) Get(ctx context.Context, userID, id string) (Recipient, error)
 	return s.Store.Get(ctx, userID, id)
 }
 
+// Verify re-checks the partner's current account name against the immutable
+// name the sender confirmed when saving the recipient. A changed or unknown
+// account fails closed before any transfer workflow starts.
+func (s *Service) Verify(ctx context.Context, userID, id string) (Recipient, error) {
+	r, err := s.Store.Get(ctx, userID, id)
+	if err != nil {
+		return Recipient{}, err
+	}
+	if !r.Rail.HasAccountLookup() {
+		return r, nil
+	}
+	onRecord, found, err := s.Names.ResolveName(ctx, r.Rail, r.AccountRef, r.BankCode)
+	if err != nil {
+		return Recipient{}, err
+	}
+	if !found || !sameName(onRecord, r.ResolvedName) {
+		return Recipient{}, ErrNameMismatch
+	}
+	return r, nil
+}
+
 // Rename changes only what the sender calls a recipient.
 func (s *Service) Rename(ctx context.Context, userID, id, displayName string) (Recipient, error) {
 	display, err := cleanName(displayName, "display name", 40)

@@ -421,6 +421,94 @@ func (x *Recipient) GetCreatedAt() string {
 	return ""
 }
 
+type VerifyRecipientRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RecipientId   string                 `protobuf:"bytes,1,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyRecipientRequest) Reset() {
+	*x = VerifyRecipientRequest{}
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyRecipientRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyRecipientRequest) ProtoMessage() {}
+
+func (x *VerifyRecipientRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyRecipientRequest.ProtoReflect.Descriptor instead.
+func (*VerifyRecipientRequest) Descriptor() ([]byte, []int) {
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *VerifyRecipientRequest) GetRecipientId() string {
+	if x != nil {
+		return x.RecipientId
+	}
+	return ""
+}
+
+type VerifyRecipientResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Recipient     *Recipient             `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyRecipientResponse) Reset() {
+	*x = VerifyRecipientResponse{}
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyRecipientResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyRecipientResponse) ProtoMessage() {}
+
+func (x *VerifyRecipientResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyRecipientResponse.ProtoReflect.Descriptor instead.
+func (*VerifyRecipientResponse) Descriptor() ([]byte, []int) {
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *VerifyRecipientResponse) GetRecipient() *Recipient {
+	if x != nil {
+		return x.Recipient
+	}
+	return nil
+}
+
 type ListRecipientsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          *v1.PageRequest        `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
@@ -430,7 +518,7 @@ type ListRecipientsRequest struct {
 
 func (x *ListRecipientsRequest) Reset() {
 	*x = ListRecipientsRequest{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[5]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -442,7 +530,7 @@ func (x *ListRecipientsRequest) String() string {
 func (*ListRecipientsRequest) ProtoMessage() {}
 
 func (x *ListRecipientsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[5]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -455,7 +543,7 @@ func (x *ListRecipientsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecipientsRequest.ProtoReflect.Descriptor instead.
 func (*ListRecipientsRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{5}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListRecipientsRequest) GetPage() *v1.PageRequest {
@@ -475,7 +563,7 @@ type ListRecipientsResponse struct {
 
 func (x *ListRecipientsResponse) Reset() {
 	*x = ListRecipientsResponse{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[6]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +575,7 @@ func (x *ListRecipientsResponse) String() string {
 func (*ListRecipientsResponse) ProtoMessage() {}
 
 func (x *ListRecipientsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[6]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +588,7 @@ func (x *ListRecipientsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecipientsResponse.ProtoReflect.Descriptor instead.
 func (*ListRecipientsResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{6}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListRecipientsResponse) GetRecipients() []*Recipient {
@@ -526,7 +614,7 @@ type GetRecipientRequest struct {
 
 func (x *GetRecipientRequest) Reset() {
 	*x = GetRecipientRequest{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[7]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -538,7 +626,7 @@ func (x *GetRecipientRequest) String() string {
 func (*GetRecipientRequest) ProtoMessage() {}
 
 func (x *GetRecipientRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[7]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -551,7 +639,7 @@ func (x *GetRecipientRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecipientRequest.ProtoReflect.Descriptor instead.
 func (*GetRecipientRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{7}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetRecipientRequest) GetRecipientId() string {
@@ -570,7 +658,7 @@ type GetRecipientResponse struct {
 
 func (x *GetRecipientResponse) Reset() {
 	*x = GetRecipientResponse{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[8]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -582,7 +670,7 @@ func (x *GetRecipientResponse) String() string {
 func (*GetRecipientResponse) ProtoMessage() {}
 
 func (x *GetRecipientResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[8]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -595,7 +683,7 @@ func (x *GetRecipientResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecipientResponse.ProtoReflect.Descriptor instead.
 func (*GetRecipientResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{8}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetRecipientResponse) GetRecipient() *Recipient {
@@ -615,7 +703,7 @@ type RenameRecipientRequest struct {
 
 func (x *RenameRecipientRequest) Reset() {
 	*x = RenameRecipientRequest{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[9]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -627,7 +715,7 @@ func (x *RenameRecipientRequest) String() string {
 func (*RenameRecipientRequest) ProtoMessage() {}
 
 func (x *RenameRecipientRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[9]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -640,7 +728,7 @@ func (x *RenameRecipientRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameRecipientRequest.ProtoReflect.Descriptor instead.
 func (*RenameRecipientRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{9}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RenameRecipientRequest) GetRecipientId() string {
@@ -666,7 +754,7 @@ type RenameRecipientResponse struct {
 
 func (x *RenameRecipientResponse) Reset() {
 	*x = RenameRecipientResponse{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[10]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -678,7 +766,7 @@ func (x *RenameRecipientResponse) String() string {
 func (*RenameRecipientResponse) ProtoMessage() {}
 
 func (x *RenameRecipientResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[10]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -691,7 +779,7 @@ func (x *RenameRecipientResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameRecipientResponse.ProtoReflect.Descriptor instead.
 func (*RenameRecipientResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{10}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RenameRecipientResponse) GetRecipient() *Recipient {
@@ -710,7 +798,7 @@ type RemoveRecipientRequest struct {
 
 func (x *RemoveRecipientRequest) Reset() {
 	*x = RemoveRecipientRequest{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[11]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -722,7 +810,7 @@ func (x *RemoveRecipientRequest) String() string {
 func (*RemoveRecipientRequest) ProtoMessage() {}
 
 func (x *RemoveRecipientRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[11]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -735,7 +823,7 @@ func (x *RemoveRecipientRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRecipientRequest.ProtoReflect.Descriptor instead.
 func (*RemoveRecipientRequest) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{11}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RemoveRecipientRequest) GetRecipientId() string {
@@ -753,7 +841,7 @@ type RemoveRecipientResponse struct {
 
 func (x *RemoveRecipientResponse) Reset() {
 	*x = RemoveRecipientResponse{}
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[12]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -765,7 +853,7 @@ func (x *RemoveRecipientResponse) String() string {
 func (*RemoveRecipientResponse) ProtoMessage() {}
 
 func (x *RemoveRecipientResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[12]
+	mi := &file_borderless_recipients_v1_recipients_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -778,7 +866,7 @@ func (x *RemoveRecipientResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRecipientResponse.ProtoReflect.Descriptor instead.
 func (*RemoveRecipientResponse) Descriptor() ([]byte, []int) {
-	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{12}
+	return file_borderless_recipients_v1_recipients_proto_rawDescGZIP(), []int{14}
 }
 
 var File_borderless_recipients_v1_recipients_proto protoreflect.FileDescriptor
@@ -809,7 +897,11 @@ const file_borderless_recipients_v1_recipients_proto_rawDesc = "" +
 	"\fdisplay_name\x18\x05 \x01(\tR\vdisplayName\x12#\n" +
 	"\rresolved_name\x18\x06 \x01(\tR\fresolvedName\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\a \x01(\tR\tcreatedAt\"N\n" +
+	"created_at\x18\a \x01(\tR\tcreatedAt\";\n" +
+	"\x16VerifyRecipientRequest\x12!\n" +
+	"\frecipient_id\x18\x01 \x01(\tR\vrecipientId\"\\\n" +
+	"\x17VerifyRecipientResponse\x12A\n" +
+	"\trecipient\x18\x01 \x01(\v2#.borderless.recipients.v1.RecipientR\trecipient\"N\n" +
 	"\x15ListRecipientsRequest\x125\n" +
 	"\x04page\x18\x01 \x01(\v2!.borderless.common.v1.PageRequestR\x04page\"\x95\x01\n" +
 	"\x16ListRecipientsResponse\x12C\n" +
@@ -838,12 +930,13 @@ const file_borderless_recipients_v1_recipients_proto_rawDesc = "" +
 	"\x10PAYOUT_RAIL_YAYA\x10\x04\x12\x14\n" +
 	"\x10PAYOUT_RAIL_BANK\x10\x05\x12\x18\n" +
 	"\x14PAYOUT_RAIL_CBE_BIRR\x10\x06\x12\x1b\n" +
-	"\x17PAYOUT_RAIL_CASH_PICKUP\x10\a2\xd7\x05\n" +
+	"\x17PAYOUT_RAIL_CASH_PICKUP\x10\a2\xcf\x06\n" +
 	"\x11RecipientsService\x12m\n" +
 	"\fAddRecipient\x12-.borderless.recipients.v1.AddRecipientRequest\x1a..borderless.recipients.v1.AddRecipientResponse\x12\x7f\n" +
 	"\x12CheckRecipientName\x123.borderless.recipients.v1.CheckRecipientNameRequest\x1a4.borderless.recipients.v1.CheckRecipientNameResponse\x12s\n" +
 	"\x0eListRecipients\x12/.borderless.recipients.v1.ListRecipientsRequest\x1a0.borderless.recipients.v1.ListRecipientsResponse\x12m\n" +
 	"\fGetRecipient\x12-.borderless.recipients.v1.GetRecipientRequest\x1a..borderless.recipients.v1.GetRecipientResponse\x12v\n" +
+	"\x0fVerifyRecipient\x120.borderless.recipients.v1.VerifyRecipientRequest\x1a1.borderless.recipients.v1.VerifyRecipientResponse\x12v\n" +
 	"\x0fRenameRecipient\x120.borderless.recipients.v1.RenameRecipientRequest\x1a1.borderless.recipients.v1.RenameRecipientResponse\x12v\n" +
 	"\x0fRemoveRecipient\x120.borderless.recipients.v1.RemoveRecipientRequest\x1a1.borderless.recipients.v1.RemoveRecipientResponseB\xf2\x01\n" +
 	"\x1ccom.borderless.recipients.v1B\x0fRecipientsProtoP\x01Z?github.com/borderless/backend/gen/go/recipients/v1;recipientsv1\xa2\x02\x03BRX\xaa\x02\x18Borderless.Recipients.V1\xca\x02\x18Borderless\\Recipients\\V1\xe2\x02$Borderless\\Recipients\\V1\\GPBMetadata\xea\x02\x1aBorderless::Recipients::V1b\x06proto3"
@@ -861,7 +954,7 @@ func file_borderless_recipients_v1_recipients_proto_rawDescGZIP() []byte {
 }
 
 var file_borderless_recipients_v1_recipients_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_borderless_recipients_v1_recipients_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_borderless_recipients_v1_recipients_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_borderless_recipients_v1_recipients_proto_goTypes = []any{
 	(PayoutRail)(0),                    // 0: borderless.recipients.v1.PayoutRail
 	(*CheckRecipientNameRequest)(nil),  // 1: borderless.recipients.v1.CheckRecipientNameRequest
@@ -869,43 +962,48 @@ var file_borderless_recipients_v1_recipients_proto_goTypes = []any{
 	(*AddRecipientRequest)(nil),        // 3: borderless.recipients.v1.AddRecipientRequest
 	(*AddRecipientResponse)(nil),       // 4: borderless.recipients.v1.AddRecipientResponse
 	(*Recipient)(nil),                  // 5: borderless.recipients.v1.Recipient
-	(*ListRecipientsRequest)(nil),      // 6: borderless.recipients.v1.ListRecipientsRequest
-	(*ListRecipientsResponse)(nil),     // 7: borderless.recipients.v1.ListRecipientsResponse
-	(*GetRecipientRequest)(nil),        // 8: borderless.recipients.v1.GetRecipientRequest
-	(*GetRecipientResponse)(nil),       // 9: borderless.recipients.v1.GetRecipientResponse
-	(*RenameRecipientRequest)(nil),     // 10: borderless.recipients.v1.RenameRecipientRequest
-	(*RenameRecipientResponse)(nil),    // 11: borderless.recipients.v1.RenameRecipientResponse
-	(*RemoveRecipientRequest)(nil),     // 12: borderless.recipients.v1.RemoveRecipientRequest
-	(*RemoveRecipientResponse)(nil),    // 13: borderless.recipients.v1.RemoveRecipientResponse
-	(*v1.PageRequest)(nil),             // 14: borderless.common.v1.PageRequest
-	(*v1.PageResponse)(nil),            // 15: borderless.common.v1.PageResponse
+	(*VerifyRecipientRequest)(nil),     // 6: borderless.recipients.v1.VerifyRecipientRequest
+	(*VerifyRecipientResponse)(nil),    // 7: borderless.recipients.v1.VerifyRecipientResponse
+	(*ListRecipientsRequest)(nil),      // 8: borderless.recipients.v1.ListRecipientsRequest
+	(*ListRecipientsResponse)(nil),     // 9: borderless.recipients.v1.ListRecipientsResponse
+	(*GetRecipientRequest)(nil),        // 10: borderless.recipients.v1.GetRecipientRequest
+	(*GetRecipientResponse)(nil),       // 11: borderless.recipients.v1.GetRecipientResponse
+	(*RenameRecipientRequest)(nil),     // 12: borderless.recipients.v1.RenameRecipientRequest
+	(*RenameRecipientResponse)(nil),    // 13: borderless.recipients.v1.RenameRecipientResponse
+	(*RemoveRecipientRequest)(nil),     // 14: borderless.recipients.v1.RemoveRecipientRequest
+	(*RemoveRecipientResponse)(nil),    // 15: borderless.recipients.v1.RemoveRecipientResponse
+	(*v1.PageRequest)(nil),             // 16: borderless.common.v1.PageRequest
+	(*v1.PageResponse)(nil),            // 17: borderless.common.v1.PageResponse
 }
 var file_borderless_recipients_v1_recipients_proto_depIdxs = []int32{
 	0,  // 0: borderless.recipients.v1.CheckRecipientNameRequest.rail:type_name -> borderless.recipients.v1.PayoutRail
 	0,  // 1: borderless.recipients.v1.AddRecipientRequest.rail:type_name -> borderless.recipients.v1.PayoutRail
 	0,  // 2: borderless.recipients.v1.Recipient.rail:type_name -> borderless.recipients.v1.PayoutRail
-	14, // 3: borderless.recipients.v1.ListRecipientsRequest.page:type_name -> borderless.common.v1.PageRequest
-	5,  // 4: borderless.recipients.v1.ListRecipientsResponse.recipients:type_name -> borderless.recipients.v1.Recipient
-	15, // 5: borderless.recipients.v1.ListRecipientsResponse.page:type_name -> borderless.common.v1.PageResponse
-	5,  // 6: borderless.recipients.v1.GetRecipientResponse.recipient:type_name -> borderless.recipients.v1.Recipient
-	5,  // 7: borderless.recipients.v1.RenameRecipientResponse.recipient:type_name -> borderless.recipients.v1.Recipient
-	3,  // 8: borderless.recipients.v1.RecipientsService.AddRecipient:input_type -> borderless.recipients.v1.AddRecipientRequest
-	1,  // 9: borderless.recipients.v1.RecipientsService.CheckRecipientName:input_type -> borderless.recipients.v1.CheckRecipientNameRequest
-	6,  // 10: borderless.recipients.v1.RecipientsService.ListRecipients:input_type -> borderless.recipients.v1.ListRecipientsRequest
-	8,  // 11: borderless.recipients.v1.RecipientsService.GetRecipient:input_type -> borderless.recipients.v1.GetRecipientRequest
-	10, // 12: borderless.recipients.v1.RecipientsService.RenameRecipient:input_type -> borderless.recipients.v1.RenameRecipientRequest
-	12, // 13: borderless.recipients.v1.RecipientsService.RemoveRecipient:input_type -> borderless.recipients.v1.RemoveRecipientRequest
-	4,  // 14: borderless.recipients.v1.RecipientsService.AddRecipient:output_type -> borderless.recipients.v1.AddRecipientResponse
-	2,  // 15: borderless.recipients.v1.RecipientsService.CheckRecipientName:output_type -> borderless.recipients.v1.CheckRecipientNameResponse
-	7,  // 16: borderless.recipients.v1.RecipientsService.ListRecipients:output_type -> borderless.recipients.v1.ListRecipientsResponse
-	9,  // 17: borderless.recipients.v1.RecipientsService.GetRecipient:output_type -> borderless.recipients.v1.GetRecipientResponse
-	11, // 18: borderless.recipients.v1.RecipientsService.RenameRecipient:output_type -> borderless.recipients.v1.RenameRecipientResponse
-	13, // 19: borderless.recipients.v1.RecipientsService.RemoveRecipient:output_type -> borderless.recipients.v1.RemoveRecipientResponse
-	14, // [14:20] is the sub-list for method output_type
-	8,  // [8:14] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	5,  // 3: borderless.recipients.v1.VerifyRecipientResponse.recipient:type_name -> borderless.recipients.v1.Recipient
+	16, // 4: borderless.recipients.v1.ListRecipientsRequest.page:type_name -> borderless.common.v1.PageRequest
+	5,  // 5: borderless.recipients.v1.ListRecipientsResponse.recipients:type_name -> borderless.recipients.v1.Recipient
+	17, // 6: borderless.recipients.v1.ListRecipientsResponse.page:type_name -> borderless.common.v1.PageResponse
+	5,  // 7: borderless.recipients.v1.GetRecipientResponse.recipient:type_name -> borderless.recipients.v1.Recipient
+	5,  // 8: borderless.recipients.v1.RenameRecipientResponse.recipient:type_name -> borderless.recipients.v1.Recipient
+	3,  // 9: borderless.recipients.v1.RecipientsService.AddRecipient:input_type -> borderless.recipients.v1.AddRecipientRequest
+	1,  // 10: borderless.recipients.v1.RecipientsService.CheckRecipientName:input_type -> borderless.recipients.v1.CheckRecipientNameRequest
+	8,  // 11: borderless.recipients.v1.RecipientsService.ListRecipients:input_type -> borderless.recipients.v1.ListRecipientsRequest
+	10, // 12: borderless.recipients.v1.RecipientsService.GetRecipient:input_type -> borderless.recipients.v1.GetRecipientRequest
+	6,  // 13: borderless.recipients.v1.RecipientsService.VerifyRecipient:input_type -> borderless.recipients.v1.VerifyRecipientRequest
+	12, // 14: borderless.recipients.v1.RecipientsService.RenameRecipient:input_type -> borderless.recipients.v1.RenameRecipientRequest
+	14, // 15: borderless.recipients.v1.RecipientsService.RemoveRecipient:input_type -> borderless.recipients.v1.RemoveRecipientRequest
+	4,  // 16: borderless.recipients.v1.RecipientsService.AddRecipient:output_type -> borderless.recipients.v1.AddRecipientResponse
+	2,  // 17: borderless.recipients.v1.RecipientsService.CheckRecipientName:output_type -> borderless.recipients.v1.CheckRecipientNameResponse
+	9,  // 18: borderless.recipients.v1.RecipientsService.ListRecipients:output_type -> borderless.recipients.v1.ListRecipientsResponse
+	11, // 19: borderless.recipients.v1.RecipientsService.GetRecipient:output_type -> borderless.recipients.v1.GetRecipientResponse
+	7,  // 20: borderless.recipients.v1.RecipientsService.VerifyRecipient:output_type -> borderless.recipients.v1.VerifyRecipientResponse
+	13, // 21: borderless.recipients.v1.RecipientsService.RenameRecipient:output_type -> borderless.recipients.v1.RenameRecipientResponse
+	15, // 22: borderless.recipients.v1.RecipientsService.RemoveRecipient:output_type -> borderless.recipients.v1.RemoveRecipientResponse
+	16, // [16:23] is the sub-list for method output_type
+	9,  // [9:16] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_borderless_recipients_v1_recipients_proto_init() }
@@ -919,7 +1017,7 @@ func file_borderless_recipients_v1_recipients_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_borderless_recipients_v1_recipients_proto_rawDesc), len(file_borderless_recipients_v1_recipients_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -101,6 +101,19 @@ func (s *Server) GetRecipient(ctx context.Context, req *recipientsv1.GetRecipien
 	return &recipientsv1.GetRecipientResponse{Recipient: toProto(r)}, nil
 }
 
+// VerifyRecipient re-checks the partner name immediately before payment.
+func (s *Server) VerifyRecipient(ctx context.Context, req *recipientsv1.VerifyRecipientRequest) (*recipientsv1.VerifyRecipientResponse, error) {
+	uid, err := s.userID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.Svc.Verify(ctx, uid, req.GetRecipientId())
+	if err != nil {
+		return nil, s.toStatus(err)
+	}
+	return &recipientsv1.VerifyRecipientResponse{Recipient: toProto(r)}, nil
+}
+
 // RenameRecipient implements recipientsv1.RecipientsServiceServer.
 func (s *Server) RenameRecipient(ctx context.Context, req *recipientsv1.RenameRecipientRequest) (*recipientsv1.RenameRecipientResponse, error) {
 	uid, err := s.userID(ctx)

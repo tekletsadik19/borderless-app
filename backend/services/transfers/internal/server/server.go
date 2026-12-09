@@ -89,6 +89,12 @@ type RecipientResolver interface {
 	Resolve(ctx context.Context, userID, recipientID string) (ResolvedRecipient, error)
 }
 
+// RecipientVerifier is an optional stronger boundary used by the production
+// recipients client. It re-checks the partner's current name before payment.
+type RecipientVerifier interface {
+	Verify(ctx context.Context, userID, recipientID string) error
+}
+
 // Resolver errors.
 var (
 	ErrRecipientNotFound     = errors.New("recipient not found")
@@ -497,6 +503,18 @@ func (s *Server) resolveRecipient(ctx context.Context, uid, recipientID string, 
 		return status.Error(codes.Unavailable, "recipients service unavailable; try again")
 	case err != nil:
 		return status.Errorf(codes.Internal, "resolve recipient: %v", err)
+	}
+	if verifier, ok := s.Recipients.(RecipientVerifier); ok {
+		if err := verifier.Verify(ctx, uid, recipientID); err != nil {
+			switch {
+			case errors.Is(err, ErrRecipientNotFound):
+				return status.Error(codes.FailedPrecondition, "recipient_not_found")
+			case errors.Is(err, ErrRecipientsUnavailable):
+				return status.Error(codes.Unavailable, "recipient verification unavailable; try again")
+			default:
+				return status.Error(codes.FailedPrecondition, "recipient_name_verification_failed")
+			}
+		}
 	}
 	input.RecipientID = r.PartnerID + ":" + r.AccountRef
 	input.SavedRecipientID = r.ID
