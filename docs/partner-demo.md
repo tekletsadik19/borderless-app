@@ -8,13 +8,29 @@ partner calls are simulated.
 
 ## Start the sandbox
 
-From the repository root:
+From the repository root, use the loopback-only command when running the
+backend on a simulator:
 
 ```sh
 docker compose -f backend/docker-compose.yml --profile savings up --build -d
 docker compose -f backend/docker-compose.yml --profile savings ps
 curl -fsS http://127.0.0.1:8081/healthz
 ```
+
+For a physical iPhone on the same Wi-Fi network, use the LAN override. Find
+the Mac's current Wi-Fi address with `ipconfig getifaddr en0` and substitute
+it below:
+
+```sh
+export BORDERLESS_LAN_IP=192.168.0.101
+docker compose -f backend/docker-compose.yml \
+  -f backend/docker-compose.lan.yml --profile savings up --build -d
+curl -fsS "http://${BORDERLESS_LAN_IP}:8081/healthz"
+```
+
+The LAN override exposes only the mobile-facing HTTP ports. Postgres, internal
+gRPC ports and the staff gRPC API remain loopback-only. Do not use the LAN
+override on an untrusted network, and do not use it as a production exposure.
 
 The stack is bound to loopback only. Its local-only secrets and
 `ALLOW_DEV_PII_KEY` setting must never be copied into staging or production.
@@ -23,14 +39,72 @@ The production manifests explicitly disable simulated partners.
 The iOS app can be launched against the sandbox with these debug arguments:
 
 ```text
--AUTH_BASE_URL http://127.0.0.1:8081
--SAVINGS_BASE_URL http://127.0.0.1:8082
--WALLET_BASE_URL http://127.0.0.1:8083
--QUOTES_BASE_URL http://127.0.0.1:8084
--TRANSFERS_BASE_URL http://127.0.0.1:8085
--RECIPIENTS_BASE_URL http://127.0.0.1:8086
--KYC_BASE_URL http://127.0.0.1:8089
+-AUTH_BASE_URL http://192.168.0.101:8081
+-SAVINGS_BASE_URL http://192.168.0.101:8082
+-WALLET_BASE_URL http://192.168.0.101:8083
+-QUOTES_BASE_URL http://192.168.0.101:8084
+-TRANSFERS_BASE_URL http://192.168.0.101:8085
+-RECIPIENTS_BASE_URL http://192.168.0.101:8086
+-KYC_BASE_URL http://192.168.0.101:8089
 ```
+
+Replace `192.168.0.101` with the Mac's current LAN address. These HTTP
+URLs are for a Debug build only; release builds must use HTTPS and a real
+gateway hostname.
+
+## Free internet demo with Cloudflare Tunnel
+
+The repository includes a local tunnel route that mirrors the production
+gateway paths. It exposes only the mobile-facing Connect services through one
+HTTPS hostname; Postgres, Temporal, internal gRPC, ledger, audit and staff
+APIs remain private.
+
+Install `cloudflared`, create a named tunnel and DNS route in Cloudflare, then
+copy and edit the example configuration:
+
+```sh
+cp backend/cloudflared/config.yml.example backend/cloudflared/config.yml
+# Replace REPLACE_WITH_TUNNEL_ID, REPLACE_WITH_CREDENTIALS_FILE and
+# api.example.com in backend/cloudflared/config.yml.
+cloudflared tunnel --config backend/cloudflared/config.yml run
+```
+
+Start the compose stack first with the normal loopback-only command. Set every
+configured iOS backend URL to the same HTTPS hostname, for example:
+
+```text
+-API_BASE_URL https://api.example.com
+-AUTH_BASE_URL https://api.example.com
+-SAVINGS_BASE_URL https://api.example.com
+-WALLET_BASE_URL https://api.example.com
+-QUOTES_BASE_URL https://api.example.com
+-TRANSFERS_BASE_URL https://api.example.com
+-RECIPIENTS_BASE_URL https://api.example.com
+-KYC_BASE_URL https://api.example.com
+```
+
+This is suitable for a synthetic partner demonstration, not production. Keep
+the Mac online, use synthetic data only, and protect the hostname with
+Cloudflare Access or an equivalent partner allowlist. Never commit
+`backend/cloudflared/config.yml` or tunnel credential files.
+
+### No-domain Quick Tunnel
+
+If the Cloudflare account has no domain, use the temporary free URL instead of
+the named-tunnel configuration above. The local Caddy edge combines all
+mobile-facing services behind one port while keeping internal services private:
+
+```sh
+docker compose -f backend/docker-compose.yml \
+  -f backend/docker-compose.tunnel.yml --profile savings up --build -d
+cloudflared tunnel --url http://127.0.0.1:8180
+```
+
+Use the `https://*.trycloudflare.com` URL printed by `cloudflared` for every
+configured iOS backend URL (`AUTH_BASE_URL`, `SAVINGS_BASE_URL`, `WALLET_BASE_URL`,
+`QUOTES_BASE_URL`, `TRANSFERS_BASE_URL`, `RECIPIENTS_BASE_URL` and `KYC_BASE_URL`).
+The URL is temporary and changes when the tunnel restarts, so this is for a
+live partner demo only, not a production or permanent staging environment.
 
 The app's live UI tests use the same endpoint map. In development, the OTP is
 printed by `identity-auth` logs:

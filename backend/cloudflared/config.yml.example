@@ -1,0 +1,49 @@
+# Copy to config.yml and replace the hostname and tunnel credentials.
+# This is a demo-only edge. It exposes only mobile-facing Connect services;
+# internal gRPC, Postgres, Temporal and staff APIs are intentionally absent.
+#
+# Create a named tunnel, then run:
+#   cloudflared tunnel --config backend/cloudflared/config.yml run
+#
+# Keep config.yml and *.json out of git; they contain tunnel credentials.
+tunnel: REPLACE_WITH_TUNNEL_ID
+credentials-file: REPLACE_WITH_CREDENTIALS_FILE
+
+ingress:
+  - hostname: api.example.com
+    path: ^/borderless\.identity\.v1\.IdentityService/.*
+    service: http://127.0.0.1:8081
+  - hostname: api.example.com
+    path: ^/borderless\.wallet\.v1\.WalletService/.*
+    service: http://127.0.0.1:8083
+  - hostname: api.example.com
+    path: ^/borderless\.savings\.v1\.SavingsService/.*
+    service: http://127.0.0.1:8082
+  - hostname: api.example.com
+    path: ^/borderless\.quotes\.v1\.QuotesService/.*
+    service: http://127.0.0.1:8084
+  - hostname: api.example.com
+    path: ^/borderless\.transfers\.v1\.TransfersService/.*
+    service: http://127.0.0.1:8085
+  - hostname: api.example.com
+    path: ^/borderless\.recipients\.v1\.RecipientsService/.*
+    service: http://127.0.0.1:8086
+  - hostname: api.example.com
+    path: ^/borderless\.kyc\.v1\.KycService/.*
+    service: http://127.0.0.1:8089
+  - hostname: api.example.com
+    path: ^/borderless\.scheduler\.v1\.SchedulerService/.*
+    service: http://127.0.0.1:8106
+  - hostname: api.example.com
+    path: ^/borderless\.billpay\.v1\.BillPayService/.*
+    service: http://127.0.0.1:8107
+  - hostname: api.example.com
+    path: ^/borderless\.growth\.v1\.GrowthService/.*
+    service: http://127.0.0.1:8108
+  - hostname: api.example.com
+    path: ^/borderless\.chat\.v1\.ChatService/.*
+    service: http://127.0.0.1:8109
+  - hostname: api.example.com
+    path: ^/ws$
+    service: http://127.0.0.1:8104
+  - service: http_status:404

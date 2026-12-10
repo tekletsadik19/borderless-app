@@ -1,0 +1,19 @@
+# Optional local edge for a Cloudflare Quick Tunnel. Start it together with
+# docker-compose.yml; cloudflared runs on the host and targets port 8180.
+services:
+  demo-edge:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile.demo:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    depends_on:
+      identity-auth: {condition: service_started}
+      wallet: {condition: service_started}
+      savings: {condition: service_started}
+      quotes-fx: {condition: service_started}
+      transfers: {condition: service_started}
+      recipients: {condition: service_started}
+      compliance: {condition: service_started}
+      realtime-gateway: {condition: service_started}
+    restart: unless-stopped

@@ -3,7 +3,7 @@
 # identity-auth runs in AUTH_ENV=development, which logs OTPs instead of
 # sending them and simulates device attestation (see its README). The
 # secrets below are throwaway values for this file only.
-name: borderless-auth
+name: borderless
 
 services:
   postgres:
@@ -240,7 +240,7 @@ services:
   # The staff API. Local development login: every call is
   # dev@borderless.local unless the x-dev-staff-email header names another
   # (checker@borderless.local is the second admin, for maker-checker), e.g.
-  #   grpcurl -plaintext -H x-dev-staff-email:checker@borderless.local 127.0.0.1:8089 list
+  #   grpcurl -plaintext -H x-dev-staff-email:checker@borderless.local 127.0.0.1:8096 list
   back-office:
     profiles: [savings]
     build: {context: .., dockerfile: backend/services/back-office/Dockerfile, args: {SERVICE: back-office}}
@@ -265,7 +265,7 @@ services:
       STAFF_DEV_IDENTITY: dev@borderless.local
       STAFF_ROLES: '{"staff": {"dev@borderless.local": ["admin"], "checker@borderless.local": ["admin"]}}'
     ports:
-      - "127.0.0.1:8089:8080" # internal gRPC (grpcurl)
+      - "127.0.0.1:8096:8080" # internal gRPC (grpcurl); compliance owns 8089
       - "127.0.0.1:8095:8081" # Connect over HTTP (the staff console, #65)
     restart: unless-stopped
 
@@ -363,3 +363,5 @@ services:
 
 volumes:
   pgdata:
+    # Keep the existing local database when the Compose project name changes.
+    name: borderless-auth_pgdata

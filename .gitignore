@@ -50,4 +50,8 @@ proto/gen/
 .DS_Store
 .vscode/*
 !.vscode/settings.json
+
+# Cloudflare Tunnel credentials and local config.
+backend/cloudflared/config.yml
+backend/cloudflared/*.json
 .idea/

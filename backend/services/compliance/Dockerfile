@@ -27,7 +27,7 @@ COPY backend/gen/go ./backend/gen/go
 COPY backend/services/${SERVICE} ./backend/services/${SERVICE}
 
 WORKDIR /src/backend/services/${SERVICE}
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/service .
+RUN CGO_ENABLED=0 GOOS=linux go build -mod=mod -trimpath -ldflags="-s -w" -o /out/service .
 
 # Distroless runtime: no shell, no package manager, minimal attack
 # surface — required for a service handling financial data.

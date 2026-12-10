@@ -1,0 +1,30 @@
+# Dockerfiles copy only backend/libs, backend/gen/go and the selected service.
+# Keep generated IDE/Xcode output out of the repo-root build context.
+.git
+.venv
+node_modules
+**/node_modules
+**/.build
+**/DerivedData
+**/build
+**/.swiftpm
+**/.DS_Store
+
+# Client, documentation and design trees are not needed by backend images.
+ios
+android
+web
+docs
+design
+assets
+backend/infra
+backend/docker-compose*.yml
+backend/cloudflared
+backend/Caddyfile.demo
+
+# Local/editor state.
+.vscode
+.claude
+.codex
+.agents
+*.log

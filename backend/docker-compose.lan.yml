@@ -1,0 +1,30 @@
+# LAN-only demo override. Keep the base compose file loopback-only by default.
+# Set BORDERLESS_LAN_IP to the Mac's current Wi-Fi address before starting.
+services:
+  identity-auth:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8081:8081"
+  compliance:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8089:8081"
+  wallet:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8083:8081"
+  recipients:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8086:8081"
+  savings:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8082:8081"
+  quotes-fx:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8084:8081"
+  transfers:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8085:8081"
+  realtime-gateway:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8104:8081"
+  back-office:
+    ports:
+      - "${BORDERLESS_LAN_IP:?Set BORDERLESS_LAN_IP}:8095:8081"
