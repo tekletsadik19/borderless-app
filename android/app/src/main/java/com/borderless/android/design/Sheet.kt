@@ -1,5 +1,7 @@
 package com.borderless.android.design
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -74,7 +76,7 @@ fun BPage(
                         Box(
                             Modifier.size(40.dp).clip(CircleShape).background(c.surface).pressable(::close),
                             contentAlignment = Alignment.Center,
-                        ) { Ph(PhIcon.caretLeft, PhWeight.Bold, 18.dp, c.textPrimary, "Back") }
+                        ) { Ph(PhIcon.caretLeft, PhWeight.Bold, 18.dp, c.textPrimary, stringResource(R.string.back)) }
                     }
                     Column(
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BSpacing.lg),
@@ -114,7 +116,7 @@ fun BDialog(
                 if (message != null) Text(message, style = bType(BTypography.body), color = c.textSecondary)
                 Box(Modifier.size(BSpacing.xxs))
                 PrimaryButton(confirmLabel, style = if (destructive) ButtonStyle.Ink else ButtonStyle.Primary, onClick = onConfirm)
-                PrimaryButton("Cancel", style = ButtonStyle.Outline, onClick = onDismiss)
+                PrimaryButton(stringResource(R.string.cancel), style = ButtonStyle.Outline, onClick = onDismiss)
             }
         }
     }

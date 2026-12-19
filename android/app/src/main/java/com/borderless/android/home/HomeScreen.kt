@@ -1,5 +1,7 @@
 package com.borderless.android.home
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -105,7 +107,7 @@ private fun TopBar(firstName: String, onHelp: () -> Unit) {
         Box(
             Modifier.size(BSize.avatar).clip(CircleShape).background(c.surface).pressable(onHelp),
             contentAlignment = Alignment.Center,
-        ) { Ph(PhIcon.chatCircleDots, PhWeight.Regular, 22.dp, description = "Help") }
+        ) { Ph(PhIcon.chatCircleDots, PhWeight.Regular, 22.dp, description = stringResource(R.string.help)) }
     }
 }
 
@@ -119,9 +121,9 @@ private fun WalletCard(
     Column(verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xxs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Total balance", style = bType(BTypography.callout), color = c.textSecondary)
+                Text(stringResource(R.string.total_balance), style = bType(BTypography.callout), color = c.textSecondary)
                 Box(Modifier.size(36.dp).pressable(onToggleHidden), contentAlignment = Alignment.Center) {
-                    Ph(if (hidden) PhIcon.eyeSlash else PhIcon.eye, PhWeight.Regular, 18.dp, c.textSecondary, if (hidden) "Show balances" else "Hide balances")
+                    Ph(if (hidden) PhIcon.eyeSlash else PhIcon.eye, PhWeight.Regular, 18.dp, c.textSecondary, if (hidden) stringResource(R.string.show_balances) else stringResource(R.string.hide_balances))
                 }
             }
             AnimatedContent(hidden, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "total") { isHidden ->
@@ -135,7 +137,7 @@ private fun WalletCard(
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.lg)) {
             data.balances.forEachIndexed { i, b -> BalanceTab(b, i == selected, hidden) { onSelect(i) } }
             Box(Modifier.size(44.dp).pressable({ onAction(HomeAction.AddCurrency) }), contentAlignment = Alignment.CenterStart) {
-                Ph(PhIcon.plus, PhWeight.Bold, 16.dp, c.textSecondary, "Add a currency")
+                Ph(PhIcon.plus, PhWeight.Bold, 16.dp, c.textSecondary, stringResource(R.string.add_a_currency))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
@@ -145,11 +147,11 @@ private fun WalletCard(
             ) {
                 Ph(PhIcon.paperPlaneTilt, PhWeight.Fill, 20.dp, c.onAccent)
                 Spacer(Modifier.width(BSpacing.xs))
-                Text("Send money", style = bType(BTypography.headline), color = c.onAccent)
+                Text(stringResource(R.string.send_money), style = bType(BTypography.headline), color = c.onAccent)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                ActionTile("Add money", PhIcon.plus, Modifier.weight(1f)) { onAction(HomeAction.AddMoney) }
-                ActionTile("Convert", PhIcon.globe, Modifier.weight(1f)) { onAction(HomeAction.Convert) }
+                ActionTile(stringResource(R.string.add_money), PhIcon.plus, Modifier.weight(1f)) { onAction(HomeAction.AddMoney) }
+                ActionTile(stringResource(R.string.convert), PhIcon.globe, Modifier.weight(1f)) { onAction(HomeAction.Convert) }
             }
         }
     }
@@ -205,13 +207,13 @@ private fun SectionTitle(text: String) =
 private fun RecipientsStrip(recipients: List<RecipientItem>, onAction: (HomeAction) -> Unit) {
     val c = BTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
-        SectionTitle("Send to")
+        SectionTitle(stringResource(R.string.send_to))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             Column(Modifier.width(64.dp).pressable({ onAction(HomeAction.AddRecipient) }), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                     Ph(PhIcon.plus, PhWeight.Bold, 22.dp, c.accent)
                 }
-                Text("New", style = bType(BTypography.caption), color = c.textSecondary)
+                Text(stringResource(R.string.new_action), style = bType(BTypography.caption), color = c.textSecondary)
             }
             recipients.forEach { r ->
                 Column(Modifier.width(64.dp).pressable({ onAction(HomeAction.Recipient(r.id)) }), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -227,7 +229,7 @@ private fun RecipientsStrip(recipients: List<RecipientItem>, onAction: (HomeActi
 private fun ServicesStrip(onAction: (HomeAction) -> Unit) {
     val c = BTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
-        SectionTitle("More ways to help")
+        SectionTitle(stringResource(R.string.more_ways_to_help))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
             HomeService.entries.forEach { s ->
                 Column(
@@ -249,7 +251,7 @@ private fun ServicesStrip(onAction: (HomeAction) -> Unit) {
 private fun Activity(transfers: List<TransferItem>) {
     val c = BTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-        SectionTitle("Recent activity")
+        SectionTitle(stringResource(R.string.recent_activity))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.lg)).background(c.surface)) {
             transfers.forEachIndexed { i, t ->
                 TransferRow(t)

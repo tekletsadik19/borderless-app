@@ -1,5 +1,7 @@
 package com.borderless.android.design
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -112,7 +114,7 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
             if (value.isNotEmpty()) Box(
                 Modifier.size(28.dp).clip(CircleShape).background(c.background).pressable({ onValueChange("") }),
                 contentAlignment = Alignment.Center,
-            ) { Ph(PhIcon.x, PhWeight.Bold, 12.dp, c.textSecondary, "Clear search") }
+            ) { Ph(PhIcon.x, PhWeight.Bold, 12.dp, c.textSecondary, stringResource(R.string.clear_search)) }
         },
     )
 }

@@ -5,6 +5,11 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Configuration
+import java.util.Locale
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +37,15 @@ class MainActivity : FragmentActivity() {
                 Appearance.Light -> false
                 Appearance.Dark -> true
             }
+            // Apply the in-app language without recreating the activity (which would drop session state).
+            val base = LocalContext.current
+            val localized = remember(prefs.language, base) {
+                val cfg = Configuration(base.resources.configuration).apply {
+                    setLocale(if (prefs.language.code == "en") Locale.ENGLISH else Locale.forLanguageTag(prefs.language.code))
+                }
+                base.createConfigurationContext(cfg)
+            }
+            CompositionLocalProvider(LocalContext provides localized, LocalConfiguration provides localized.resources.configuration) {
             BorderlessTheme(dark = dark) {
                 val preview = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
                 // Signing out starts a fresh onboarding; nothing from the old session survives in memory.
@@ -46,6 +60,7 @@ class MainActivity : FragmentActivity() {
                         onSignOut = { onboarding = OnboardingMvi(previewCompletion = preview) },
                     )
                 } else OnboardingScreen(onboarding, prefs)
+            }
             }
         }
     }

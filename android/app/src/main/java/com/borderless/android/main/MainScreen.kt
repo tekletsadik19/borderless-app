@@ -1,5 +1,7 @@
 package com.borderless.android.main
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -140,7 +142,7 @@ fun MainScreen(
                         onSend = { openSend(it.id) },
                     )
                     Tab.Settings -> SettingsScreen(
-                        prefs, SettingsProfile(data?.firstName ?: "Your account", profilePhone, VerificationStatus.Verified), passcodes, onSignOut,
+                        prefs, SettingsProfile(data?.firstName ?: stringResource(R.string.your_account), profilePhone, VerificationStatus.Verified), passcodes, onSignOut,
                     )
                 }
             }
@@ -151,7 +153,7 @@ fun MainScreen(
         }
     }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = title) {
-        Text("Coming soon", style = bType(BTypography.body), color = c.textSecondary)
+        Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
     } }
     if (locked.value) LockedScreen(locked)
     }
@@ -168,9 +170,9 @@ private fun FrozenNotice(onOpenSettings: () -> Unit) {
         Box(Modifier.size(72.dp).clip(CircleShape).background(c.danger.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
             Ph(PhIcon.warning, PhWeight.Regular, 32.dp, c.danger)
         }
-        Text("Your account is frozen", style = bType(BTypography.title), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.md))
-        Text("Sending and adding money are paused. Unfreeze it in Settings when you're ready.", style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = BSpacing.xs, bottom = BSpacing.md))
-        PrimaryButton("Open Settings", onClick = onOpenSettings)
+        Text(stringResource(R.string.your_account_is_frozen), style = bType(BTypography.title), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.md))
+        Text(stringResource(R.string.sending_and_adding_money_are_paused_unfr), style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = BSpacing.xs, bottom = BSpacing.md))
+        PrimaryButton(stringResource(R.string.open_settings), onClick = onOpenSettings)
     }
 }
 

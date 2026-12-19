@@ -9,6 +9,8 @@ on:
       - "design/**"
       - "tools/tokens/**"
       - "tools/icons/**"
+      - "tools/strings/**"
+      - "ios/Borderless/Resources/Localizable.xcstrings"
       - ".github/workflows/android-ci.yml"
   pull_request:
     paths:
@@ -17,6 +19,8 @@ on:
       - "design/**"
       - "tools/tokens/**"
       - "tools/icons/**"
+      - "tools/strings/**"
+      - "ios/Borderless/Resources/Localizable.xcstrings"
       - ".github/workflows/android-ci.yml"
 
 jobs:
@@ -24,6 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: strings.xml is up to date
+        run: python3 tools/strings/generate.py --check
 
       - name: design tokens are up to date
         run: python3 tools/tokens/generate.py --check

@@ -1,5 +1,7 @@
 package com.borderless.android.onboarding
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -132,18 +134,18 @@ private fun Welcome(prefs: AppPrefs, dispatch: (OnboardingAction) -> Unit) {
             Spacer(Modifier.weight(1f))
             Text("Selam", style = bType(BTypography.headline), color = c.accent)
             Spacer(Modifier.height(BSpacing.sm))
-            Text("Send money home.", style = bType(BTypography.hero), color = c.textPrimary)
+            Text(stringResource(R.string.send_money_home), style = bType(BTypography.hero), color = c.textPrimary)
             Spacer(Modifier.height(BSpacing.sm))
             Text(
-                "Every fee shown before you pay. Follow every transfer live.",
+                stringResource(R.string.every_fee_shown_before_you_pay_follow_ev),
                 style = bType(BTypography.body), color = c.textSecondary,
             )
             Spacer(Modifier.height(BSpacing.lg))
             SampleQuoteCard()
             Spacer(Modifier.weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs), modifier = Modifier.padding(bottom = BSpacing.md)) {
-                PrimaryButton("Create account") { dispatch(OnboardingAction.CreateAccount) }
-                PrimaryButton("Log in", style = ButtonStyle.Outline) { dispatch(OnboardingAction.LogIn) }
+                PrimaryButton(stringResource(R.string.create_account)) { dispatch(OnboardingAction.CreateAccount) }
+                PrimaryButton(stringResource(R.string.log_in), style = ButtonStyle.Outline) { dispatch(OnboardingAction.LogIn) }
             }
         }
     }
@@ -158,16 +160,16 @@ private fun SampleQuoteCard() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FlagIcon("EU", 26.dp)
             Spacer(Modifier.width(BSpacing.xs))
-            Text("You send", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.you_send), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
             Text("€100.00", style = bType(BTypography.headline), color = c.textPrimary)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FlagIcon("ET", 26.dp)
             Spacer(Modifier.width(BSpacing.xs))
-            Text("They receive", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
-            Text("ETB 16,252.50", style = bType(BTypography.title).copy(brush = BGradient.accent(c)))
+            Text(stringResource(R.string.they_receive), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.etb_16_252_50), style = bType(BTypography.title).copy(brush = BGradient.accent(c)))
         }
-        Text("Fee €1.50 · Rate 1 EUR = 165.00 ETB", style = bType(BTypography.caption), color = c.textSecondary)
+        Text(stringResource(R.string.fee_1_50_rate_1_eur_165_00_etb), style = bType(BTypography.caption), color = c.textSecondary)
     }
 }
 
@@ -179,15 +181,15 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
     LaunchedEffect(Unit) { focus.requestFocus() }
     ScreenScaffold(
         onBack = { dispatch(OnboardingAction.Back) },
-        title = if (state.logIn) "Welcome back" else "Create your account",
-        subtitle = "Enter your phone number. We'll text you a code.",
+        title = if (state.logIn) stringResource(R.string.welcome_back) else stringResource(R.string.create_your_account),
+        subtitle = stringResource(R.string.enter_your_phone_number_we_ll_text_you_a),
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "By continuing, you agree to our Terms and Privacy Policy.",
+                    stringResource(R.string.by_continuing_you_agree_to_our_terms_and),
                     style = bType(BTypography.caption), color = c.textSecondary, textAlign = TextAlign.Center,
                 )
-                PrimaryButton("Continue", enabled = state.phone.length in 6..12) { dispatch(OnboardingAction.SubmitPhone) }
+                PrimaryButton(stringResource(R.string.continue_action), enabled = state.phone.length in 6..12) { dispatch(OnboardingAction.SubmitPhone) }
             }
         },
     ) {
@@ -212,7 +214,7 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
                         .padding(horizontal = BSpacing.md),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (state.phone.isEmpty()) Text("Phone number", style = bType(BTypography.body), color = c.textSecondary.copy(alpha = 0.7f))
+                    if (state.phone.isEmpty()) Text(stringResource(R.string.phone_number), style = bType(BTypography.body), color = c.textSecondary.copy(alpha = 0.7f))
                     BasicTextField(
                         value = state.phone,
                         onValueChange = { dispatch(OnboardingAction.PhoneChanged(it)) },
@@ -240,8 +242,8 @@ private fun CountrySheet(selection: Country, onDismiss: () -> Unit, onSelect: (C
         val q = query.trim().removePrefix("+")
         Country.all.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.dialCode.startsWith(q) }
     }
-    BPage(onDismiss, title = "Choose your country") {
-        SearchField(query, { query = it }, "Search countries")
+    BPage(onDismiss, title = stringResource(R.string.choose_your_country)) {
+        SearchField(query, { query = it }, stringResource(R.string.search_countries))
         if (matches.isEmpty()) Text("No country matches \"$query\".", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(vertical = BSpacing.md))
         matches.forEach { country ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable({ onSelect(country) }), verticalAlignment = Alignment.CenterVertically) {
@@ -249,7 +251,7 @@ private fun CountrySheet(selection: Country, onDismiss: () -> Unit, onSelect: (C
                 Spacer(Modifier.width(BSpacing.sm))
                 Text(country.name, style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.weight(1f))
                 Text("+${country.dialCode}", style = bType(BTypography.body), color = c.textSecondary)
-                if (country == selection) { Spacer(Modifier.width(BSpacing.xs)); Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent, "Selected") }
+                if (country == selection) { Spacer(Modifier.width(BSpacing.xs)); Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent, stringResource(R.string.selected)) }
             }
         }
     }
@@ -268,7 +270,7 @@ private fun Otp(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) 
     val remaining = (45_000 - (now - sentAt)).coerceAtLeast(0)
     ScreenScaffold(
         onBack = { dispatch(OnboardingAction.Back) },
-        title = "Enter the code",
+        title = stringResource(R.string.enter_the_code),
         subtitle = "We sent a code to ${state.displayPhone}.",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
@@ -285,12 +287,12 @@ private fun Otp(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) 
             ErrorLine(state.error)
             if (remaining == 0L) {
                 Text(
-                    "Resend code", style = bType(BTypography.headline), color = c.textPrimary,
+                    stringResource(R.string.resend_code), style = bType(BTypography.headline), color = c.textPrimary,
                     modifier = Modifier.heightIn(min = 44.dp).pressable({ sentAt = System.currentTimeMillis() }).wrapContentHeight(Alignment.CenterVertically),
                 )
             } else {
                 val s = ((remaining + 999) / 1000).toInt()
-                Text("Resend code in %d:%02d".format(s / 60, s % 60), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically))
+                Text(stringResource(R.string.resend_code_in_d_02d).format(s / 60, s % 60), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically))
             }
         }
     }
@@ -317,8 +319,8 @@ private fun Passcode(state: OnboardingUiState, dispatch: (OnboardingAction) -> U
     }
     ScreenScaffold(
         onBack = { dispatch(OnboardingAction.Back) },
-        title = if (confirmation) "Confirm your passcode" else "Create a passcode",
-        subtitle = if (confirmation) "Enter it once more to confirm." else "You'll use it to log in on a new device. Avoid 123456 or 111111.",
+        title = if (confirmation) stringResource(R.string.confirm_your_passcode) else stringResource(R.string.create_a_passcode),
+        subtitle = if (confirmation) stringResource(R.string.enter_it_once_more_to_confirm) else stringResource(R.string.you_ll_use_it_to_log_in_on_a_new_device),
         footer = {
             NumberPad(
                 onDigit = { if (value.length < 6) change(value + it) },

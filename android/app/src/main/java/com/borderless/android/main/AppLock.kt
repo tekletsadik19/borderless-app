@@ -1,5 +1,7 @@
 package com.borderless.android.main
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,8 +62,8 @@ fun LockedScreen(locked: MutableState<Boolean>) {
     ) {
         BorderlessMark(64.dp)
         Spacer(Modifier.height(BSpacing.md))
-        Text("Borderless is locked", style = bType(BTypography.title), color = c.textPrimary)
-        Text("Unlock to see your money.", style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = BSpacing.xxs, bottom = BSpacing.lg))
-        PrimaryButton("Unlock", onClick = ::prompt)
+        Text(stringResource(R.string.borderless_is_locked), style = bType(BTypography.title), color = c.textPrimary)
+        Text(stringResource(R.string.unlock_to_see_your_money), style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = BSpacing.xxs, bottom = BSpacing.lg))
+        PrimaryButton(stringResource(R.string.unlock), onClick = ::prompt)
     }
 }

@@ -34,6 +34,12 @@ Then, in this order unless told otherwise:
 4. Delete-recipient and country-search checks on the emulator, a TalkBack pass, tablet widths.
 5. Identity verification (KYC), Premium, Help center, Report a problem, legal pages, Google sign-in (needs a Google Cloud client ID). All are "Coming soon" today.
 
+## Strings pipeline
+- Source: `android/tools/strings/keys.json` (resource name → English). Translations (am/om/ti) are read from the iOS catalog `Localizable.xcstrings` by English text.
+- Never hand-edit `res/values*/strings.xml`. Add a key, then run `python3 tools/strings/generate.py` (`--check` in CI).
+- The Language setting applies live (MainActivity provides a localized Context). Untranslated keys fall back to English.
+- Still hardcoded English (to move to `@StringRes`): model-layer text (`HomeModels`, `SendModels` titles/status, `OnboardingMvi` errors, `ChangePasscode` messages, fixtures, `ChatViewModel.RESPONSE_TIME`), tab titles, home service titles, settings tips, and ~30 templated `${}` strings.
+
 ## Design system pipeline (single source of truth)
 
 | Source | Generator | Output |

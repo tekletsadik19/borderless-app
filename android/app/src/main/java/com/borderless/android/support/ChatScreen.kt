@@ -1,5 +1,7 @@
 package com.borderless.android.support
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,11 +61,11 @@ fun ChatScreen(model: ChatViewModel, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(BSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Support", style = bType(BTypography.title), color = c.textPrimary)
+                Text(stringResource(R.string.support), style = bType(BTypography.title), color = c.textPrimary)
                 model.transferSummary?.let { Text(it, style = bType(BTypography.caption), color = c.textSecondary) }
             }
             Box(Modifier.size(BSize.avatar).clip(CircleShape).background(c.surface).pressable(onClose), contentAlignment = Alignment.Center) {
-                Ph(PhIcon.x, PhWeight.Bold, 18.dp, c.textPrimary, "Close")
+                Ph(PhIcon.x, PhWeight.Bold, 18.dp, c.textPrimary, stringResource(R.string.close))
             }
         }
         Row(Modifier.padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.xs), horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
@@ -76,14 +78,14 @@ fun ChatScreen(model: ChatViewModel, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(BSpacing.xs),
         ) {
             items(s.messages, key = { it.id }) { Bubble(it) { model.retry(it.id) } }
-            if (s.agentIsTyping) item { Text("Hana is typing…", style = bType(BTypography.caption), color = c.textSecondary) }
+            if (s.agentIsTyping) item { Text(stringResource(R.string.hana_is_typing), style = bType(BTypography.caption), color = c.textSecondary) }
         }
         Row(Modifier.fillMaxWidth().padding(BSpacing.lg), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(horizontal = BSpacing.sm, vertical = BSpacing.xs),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (s.draft.isEmpty()) Text("Write a message", style = bType(BTypography.body), color = c.textSecondary)
+                if (s.draft.isEmpty()) Text(stringResource(R.string.write_a_message), style = bType(BTypography.body), color = c.textSecondary)
                 BasicTextField(
                     s.draft, model::setDraft, Modifier.fillMaxWidth().semantics { contentDescription = "Write a message" },
                     textStyle = bType(BTypography.body).copy(color = c.textPrimary), cursorBrush = SolidColor(c.accent), maxLines = 4,
@@ -94,7 +96,7 @@ fun ChatScreen(model: ChatViewModel, onClose: () -> Unit) {
                 Modifier.size(44.dp).clip(CircleShape).background(if (s.canSend) c.ink else c.textSecondary.copy(alpha = 0.4f))
                     .let { if (s.canSend) it.pressable(model::sendDraft) else it },
                 contentAlignment = Alignment.Center,
-            ) { Ph(PhIcon.paperPlaneTilt, PhWeight.Fill, 20.dp, c.onInk, "Send message") }
+            ) { Ph(PhIcon.paperPlaneTilt, PhWeight.Fill, 20.dp, c.onInk, stringResource(R.string.send_message)) }
         }
     }
 }
@@ -110,10 +112,10 @@ private fun Bubble(m: ChatMessage, onRetry: () -> Unit) {
                 .padding(horizontal = BSpacing.sm, vertical = BSpacing.xs),
         )
         if (mine) when (m.delivery) {
-            Delivery.Sending -> Text("Sending…", style = bType(BTypography.caption), color = c.textSecondary)
-            Delivery.Sent -> Text("Sent", style = bType(BTypography.caption), color = c.textSecondary)
+            Delivery.Sending -> Text(stringResource(R.string.sending), style = bType(BTypography.caption), color = c.textSecondary)
+            Delivery.Sent -> Text(stringResource(R.string.sent), style = bType(BTypography.caption), color = c.textSecondary)
             Delivery.Failed -> Text(
-                "Couldn't send. Tap to try again", style = bType(BTypography.caption), color = c.danger,
+                stringResource(R.string.couldn_t_send_tap_to_try_again), style = bType(BTypography.caption), color = c.danger,
                 modifier = Modifier.heightIn(min = 32.dp).pressable(onRetry).padding(top = 6.dp),
             )
         }

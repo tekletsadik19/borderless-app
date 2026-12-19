@@ -1,5 +1,7 @@
 package com.borderless.android.send
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -106,12 +108,12 @@ private fun AmountStep(s: SendState, send: (SendAction) -> Unit) {
                 onDigit = { send(SendAction.Digit(it)) }, onDelete = { send(SendAction.Delete) },
                 onDecimal = { send(SendAction.Decimal) }, keySize = 54.dp, rowSpacing = 10.dp,
             )
-            PrimaryButton("Continue", enabled = s.canContinueFromAmount) { send(SendAction.ContinueFromAmount) }
+            PrimaryButton(stringResource(R.string.continue_action), enabled = s.canContinueFromAmount) { send(SendAction.ContinueFromAmount) }
         }
     }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             Spacer(Modifier.height(BSpacing.sm))
-            Text("You send", style = bType(BTypography.callout), color = c.textSecondary)
+            Text(stringResource(R.string.you_send), style = bType(BTypography.callout), color = c.textSecondary)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val tint = if (s.amountText.isEmpty()) c.textSecondary.copy(alpha = 0.4f) else c.textPrimary
                 Text(Money.symbols[s.currency] ?: s.currency, style = bType(BTypography.largeTitle), color = tint, modifier = Modifier.padding(end = 6.dp, bottom = 14.dp))
@@ -144,11 +146,11 @@ private fun QuoteCard(s: SendState) {
     val q = s.quote
     when {
         q != null && q.send == s.sendMoney -> Card {
-            DetailRow("Fee", q.fee.formatted())
-            DetailRow("Exchange rate", rateText(q))
+            DetailRow(stringResource(R.string.fee), q.fee.formatted())
+            DetailRow(stringResource(R.string.exchange_rate), rateText(q))
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("They receive", style = bType(BTypography.headline), color = c.textPrimary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.they_receive), style = bType(BTypography.headline), color = c.textPrimary, modifier = Modifier.weight(1f))
                 FlagIcon("ET", 22.dp)
                 Text(q.receive.formatted(), style = bType(BTypography.headline), color = c.textPrimary, modifier = Modifier.padding(start = BSpacing.xs))
             }
@@ -156,10 +158,10 @@ private fun QuoteCard(s: SendState) {
         s.isQuoting -> Card {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.accent)
-                Text("Updating…", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(start = BSpacing.xs))
+                Text(stringResource(R.string.updating), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(start = BSpacing.xs))
             }
         }
-        s.error == null -> Text("Enter an amount to see exactly what arrives.", style = bType(BTypography.callout), color = c.textSecondary)
+        s.error == null -> Text(stringResource(R.string.enter_an_amount_to_see_exactly_what_arri), style = bType(BTypography.callout), color = c.textSecondary)
     }
 }
 
@@ -184,14 +186,14 @@ private fun FundingNote(s: SendState) {
 @Composable
 private fun RecipientsStep(s: SendState, send: (SendAction) -> Unit) {
     val c = BTheme.colors
-    ScreenScaffold(onBack = { send(SendAction.Back) }, title = "Who are you sending to?") {
+    ScreenScaffold(onBack = { send(SendAction.Back) }, title = stringResource(R.string.who_are_you_sending_to)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             SummaryPill(s)
             when {
                 s.isLoadingRecipients -> Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) { repeat(4) { SkeletonRow() } }
-                s.recipients.isEmpty() -> Text("No recipients yet.", style = bType(BTypography.callout), color = c.textSecondary)
+                s.recipients.isEmpty() -> Text(stringResource(R.string.no_recipients_yet), style = bType(BTypography.callout), color = c.textSecondary)
                 else -> Column {
-                    Text("All recipients", style = bType(BTypography.callout, FontWeight.SemiBold), color = c.textSecondary, modifier = Modifier.padding(bottom = BSpacing.xs))
+                    Text(stringResource(R.string.all_recipients), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.textSecondary, modifier = Modifier.padding(bottom = BSpacing.xs))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface)) {
                         s.recipients.forEachIndexed { i, r ->
                             RecipientRow(r, busy = s.isBusy && s.selected?.id == r.id) { send(SendAction.Select(r)) }
@@ -268,7 +270,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
     LaunchedEffect(s.lockedAtMillis) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val remaining = s.lockRemainingSeconds(now)
     ScreenScaffold(
-        onBack = { send(SendAction.Back) }, title = "Review your transfer",
+        onBack = { send(SendAction.Back) }, title = stringResource(R.string.review_your_transfer),
         footer = {
             PrimaryButton(if (s.isBusy) "Sending…" else "Send ${q?.send?.formatted() ?: ""}", enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
         },
@@ -282,20 +284,20 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
             }
             if (s.riskReasons.isNotEmpty()) RiskCard(s, r, send)
             Card {
-                DetailRow("You send", q.send.formatted(), emphasized = true)
-                DetailRow("Fee", q.fee.formatted())
-                DetailRow("Amount converted", Money(q.send.minorUnits - q.fee.minorUnits, q.send.currency).formatted())
-                DetailRow("Exchange rate", rateText(q))
+                DetailRow(stringResource(R.string.you_send), q.send.formatted(), emphasized = true)
+                DetailRow(stringResource(R.string.fee), q.fee.formatted())
+                DetailRow(stringResource(R.string.amount_converted), Money(q.send.minorUnits - q.fee.minorUnits, q.send.currency).formatted())
+                DetailRow(stringResource(R.string.exchange_rate), rateText(q))
             }
             Card {
                 DetailRow("To", "${r.resolvedName} · ${r.maskedAccount}")
                 PurposeRow(s.purpose) { send(SendAction.PurposeSelected(it)) }
-                DetailRow("Paying with", "Your balance")
+                DetailRow(stringResource(R.string.paying_with), stringResource(R.string.your_balance))
             }
             if (s.riskReasons.isEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
                     Ph(PhIcon.shieldCheck, PhWeight.Fill, 16.dp, c.textSecondary)
-                    Text("Only send to people you know and trust.", style = bType(BTypography.caption), color = c.textSecondary)
+                    Text(stringResource(R.string.only_send_to_people_you_know_and_trust), style = bType(BTypography.caption), color = c.textSecondary)
                 }
             }
             LockBanner(remaining)
@@ -310,9 +312,9 @@ private fun PurposeRow(purpose: TransferPurpose?, onPick: (TransferPurpose) -> U
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).pressable({ open = true }, Role.DropdownList), verticalAlignment = Alignment.CenterVertically) {
-            Text("Why are you sending?", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.why_are_you_sending), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
             if (purpose != null) Text(purpose.title, style = bType(BTypography.callout), color = c.textPrimary)
-            else Text("Choose", style = bType(BTypography.callout, FontWeight.SemiBold), color = c.accent)
+            else Text(stringResource(R.string.choose), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.accent)
             Spacer(Modifier.width(BSpacing.xxs))
             Ph(PhIcon.caretDown, PhWeight.Bold, 10.dp, if (purpose == null) c.accent else c.textSecondary, null)
         }
@@ -334,13 +336,13 @@ private fun RiskCard(s: SendState, r: Recipient, send: (SendAction) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
             Ph(PhIcon.warningCircle, PhWeight.Fill, 20.dp, c.gold)
-            Text("Take a moment before you send", style = bType(BTypography.headline), color = c.textPrimary)
+            Text(stringResource(R.string.take_a_moment_before_you_send), style = bType(BTypography.headline), color = c.textPrimary)
         }
         s.riskReasons.forEach {
             Text(
                 when (it) {
                     SendState.Risk.FirstTime -> "This is your first transfer to ${r.displayName}. Only send to people you know, and check the name matches who you expect."
-                    SendState.Risk.Large -> "This is a large transfer. Once it's paid out we can't take it back, so check the amount and who it's for."
+                    SendState.Risk.Large -> stringResource(R.string.this_is_a_large_transfer_once_it_s_paid)
                 },
                 style = bType(BTypography.callout), color = c.textSecondary,
             )
@@ -352,7 +354,7 @@ private fun RiskCard(s: SendState, r: Recipient, send: (SendAction) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(BSpacing.xs), verticalAlignment = Alignment.Top,
         ) {
             SelectionMark(s.acknowledgedRisk)
-            Text("I know this person and I've checked the details.", style = bType(BTypography.callout), color = c.textPrimary)
+            Text(stringResource(R.string.i_know_this_person_and_i_ve_checked_the), style = bType(BTypography.callout), color = c.textPrimary)
         }
     }
 }
@@ -369,8 +371,8 @@ private fun LockBanner(remaining: Long) {
     val c = BTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
         Ph(if (remaining == 0L) PhIcon.warning else PhIcon.lock, PhWeight.Fill, 18.dp, if (remaining == 0L) c.danger else c.accent)
-        if (remaining == 0L) Text("Rate expired", style = bType(BTypography.callout), color = c.danger)
-        else Text("Rate locked for %d:%02d".format(remaining / 60, remaining % 60), style = bType(BTypography.callout), color = c.textSecondary)
+        if (remaining == 0L) Text(stringResource(R.string.rate_expired), style = bType(BTypography.callout), color = c.danger)
+        else Text(stringResource(R.string.rate_locked_for_d_02d).format(remaining / 60, remaining % 60), style = bType(BTypography.callout), color = c.textSecondary)
     }
 }
 
@@ -384,8 +386,8 @@ private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () ->
     BackHandler(enabled = true) { if (terminal) onDone() }
     ScreenScaffold(footer = {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-            if (t.status.canCancel) PrimaryButton(if (s.isBusy) "Cancelling…" else "Cancel transfer", style = ButtonStyle.Outline, enabled = !s.isBusy) { send(SendAction.CancelTransfer) }
-            PrimaryButton("Done", enabled = true, style = if (t.status.canCancel) ButtonStyle.Secondary else ButtonStyle.Primary) { onDone() }
+            if (t.status.canCancel) PrimaryButton(if (s.isBusy) stringResource(R.string.cancelling) else stringResource(R.string.cancel_transfer), style = ButtonStyle.Outline, enabled = !s.isBusy) { send(SendAction.CancelTransfer) }
+            PrimaryButton(stringResource(R.string.done), enabled = true, style = if (t.status.canCancel) ButtonStyle.Secondary else ButtonStyle.Primary) { onDone() }
         }
     }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.lg)) {
@@ -393,10 +395,10 @@ private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () ->
             Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
                 Text(
                     when (t.status) {
-                        TransferStatus.Delivered -> "Delivered"
-                        TransferStatus.Cancelled -> "Cancelled"
-                        TransferStatus.Failed -> "Couldn't complete"
-                        else -> "On its way"
+                        TransferStatus.Delivered -> stringResource(R.string.delivered)
+                        TransferStatus.Cancelled -> stringResource(R.string.cancelled)
+                        TransferStatus.Failed -> stringResource(R.string.couldn_t_complete)
+                        else -> stringResource(R.string.on_its_way)
                     },
                     style = bType(BTypography.largeTitle), color = c.textPrimary,
                 )
@@ -438,7 +440,7 @@ private fun Timeline(status: TransferStatus) {
                 )
             }
         }
-        if (status == TransferStatus.Cancelled) Text("This transfer was cancelled. Your money stays in your balance.", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(top = BSpacing.md))
+        if (status == TransferStatus.Cancelled) Text(stringResource(R.string.this_transfer_was_cancelled_your_money_s), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(top = BSpacing.md))
     }
 }
 
@@ -467,10 +469,10 @@ private fun ErrorBanner(error: SendError?) {
     if (error == null) return
     val c = BTheme.colors
     val message = when (error) {
-        SendError.AmountTooSmall -> "The smallest amount you can send is €1.00."
-        SendError.QuoteExpired -> "That rate expired. We've fetched a fresh one."
-        SendError.Network -> "We couldn't reach Borderless. Check your connection and try again."
-        SendError.CancelTooLate -> "It's too late to cancel. The money is already on its way."
+        SendError.AmountTooSmall -> stringResource(R.string.the_smallest_amount_you_can_send_is_1_00)
+        SendError.QuoteExpired -> stringResource(R.string.that_rate_expired_we_ve_fetched_a_fresh)
+        SendError.Network -> stringResource(R.string.we_couldn_t_reach_borderless_check_your)
+        SendError.CancelTooLate -> stringResource(R.string.it_s_too_late_to_cancel_the_money_is_alr)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs), verticalAlignment = Alignment.Top) {
         Ph(PhIcon.warningCircle, PhWeight.Fill, 16.dp, c.danger)

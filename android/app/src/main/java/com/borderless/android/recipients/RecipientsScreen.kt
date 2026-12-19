@@ -1,5 +1,7 @@
 package com.borderless.android.recipients
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -99,18 +101,18 @@ fun RecipientsScreen(
         verticalArrangement = Arrangement.spacedBy(BSpacing.lg),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = BSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            Text("Recipients", style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.recipients), style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.weight(1f))
             Box(
                 Modifier.size(BSize.avatar).clip(CircleShape).background(BGradient.accent(c)).pressable({ onShowAdd(true) }),
                 contentAlignment = Alignment.Center,
-            ) { Ph(PhIcon.plus, PhWeight.Bold, 20.dp, c.onAccent, "Add recipient") }
+            ) { Ph(PhIcon.plus, PhWeight.Bold, 20.dp, c.onAccent, stringResource(R.string.add_recipient)) }
         }
         when {
             !state.loaded -> Skeleton()
-            state.loadFailed && state.recipients.isEmpty() -> Message("Couldn't load your recipients", "Check your connection and try again.", "Try again") { store.load(force = true) }
+            state.loadFailed && state.recipients.isEmpty() -> Message(stringResource(R.string.couldn_t_load_your_recipients), stringResource(R.string.check_your_connection_and_try_again), stringResource(R.string.try_again)) { store.load(force = true) }
             state.recipients.isEmpty() -> Empty { onShowAdd(true) }
             else -> {
-                SearchField(search, { search = it }, "Search recipients")
+                SearchField(search, { search = it }, stringResource(R.string.search_recipients))
                 if (search.isEmpty()) SendAgain(state.recipients, transfers, onSend)
                 if (rows.isEmpty()) Text(
                     "No one matches \"$search\".", style = bType(BTypography.callout), color = c.textSecondary,
@@ -145,8 +147,8 @@ private fun Avatar(r: Recipient, size: androidx.compose.ui.unit.Dp) = InitialsAv
 private fun PersonRow(r: Recipient, onSend: () -> Unit, onDetails: () -> Unit, onDelete: () -> Unit) {
     val c = BTheme.colors
     SwipeableRow(
-        leading = listOf(SwipeAction("Send", PhIcon.paperPlaneTilt, c.accent, onSend)),
-        trailing = listOf(SwipeAction("Details", PhIcon.user, c.ink, onDetails), SwipeAction("Delete", PhIcon.x, c.danger, onDelete)),
+        leading = listOf(SwipeAction(stringResource(R.string.send), PhIcon.paperPlaneTilt, c.accent, onSend)),
+        trailing = listOf(SwipeAction(stringResource(R.string.details), PhIcon.user, c.ink, onDetails), SwipeAction(stringResource(R.string.delete), PhIcon.x, c.danger, onDelete)),
         onClick = onDetails,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = BSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +170,7 @@ private fun SendAgain(recipients: List<Recipient>, transfers: List<RecipientTran
     val people = recipients.filter { it.displayName in order }.sortedBy { order.indexOf(it.displayName) }
     if (people.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
-        Text("Send again", style = bType(BTypography.callout, FontWeight.SemiBold), color = c.textSecondary)
+        Text(stringResource(R.string.send_again), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.textSecondary)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             people.forEach { r ->
                 Column(
@@ -200,7 +202,7 @@ private fun Skeleton() {
 }
 
 @Composable
-private fun Empty(onAdd: () -> Unit) = Message("No recipients yet", "Save the people you send money to, so next time it takes one tap.", "Add a recipient", onAdd)
+private fun Empty(onAdd: () -> Unit) = Message(stringResource(R.string.no_recipients_yet_2), stringResource(R.string.save_the_people_you_send_money_to_so_nex), stringResource(R.string.add_a_recipient), onAdd)
 
 @Composable
 private fun Message(title: String, body: String, action: String, onAction: () -> Unit) {
@@ -210,7 +212,7 @@ private fun Message(title: String, body: String, action: String, onAction: () ->
         Text(title, style = bType(BTypography.headline), color = c.textPrimary)
         Text(body, style = bType(BTypography.callout), color = c.textSecondary, textAlign = TextAlign.Center)
         Spacer(Modifier.height(BSpacing.xxs))
-        PrimaryButton(action, icon = PhIcon.plus.takeIf { action.startsWith("Add") }, onClick = onAction)
+        PrimaryButton(action, icon = PhIcon.plus.takeIf { action.startsWith(stringResource(R.string.add)) }, onClick = onAction)
     }
 }
 
@@ -238,31 +240,31 @@ private fun RecipientDetailSheet(
             Text(r.resolvedName, style = bType(BTypography.callout), color = c.textSecondary)
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(horizontal = BSpacing.md)) {
-            DetailRow("Name on the account", r.resolvedName)
-            DetailRow("Paid to", r.maskedAccount)
+            DetailRow(stringResource(R.string.name_on_the_account), r.resolvedName)
+            DetailRow(stringResource(R.string.paid_to), r.maskedAccount)
             DetailRow("Last sent", stats.last?.let { "${it.send.formatted()} · ${it.whenLabel}" } ?: "Not yet", last = true)
         }
-        if (failed) Text("That didn't work. Check your connection and try again.", style = bType(BTypography.callout), color = c.danger)
+        if (failed) Text(stringResource(R.string.that_didn_t_work_check_your_connection_a), style = bType(BTypography.callout), color = c.danger)
         when (mode) {
             DetailMode.Actions -> Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                PrimaryButton("Send money", icon = PhIcon.paperPlaneTilt, onClick = onSend)
-                PrimaryButton("Rename", style = ButtonStyle.Secondary) { newName = r.displayName; mode = DetailMode.Renaming }
+                PrimaryButton(stringResource(R.string.send_money), icon = PhIcon.paperPlaneTilt, onClick = onSend)
+                PrimaryButton(stringResource(R.string.rename), style = ButtonStyle.Secondary) { newName = r.displayName; mode = DetailMode.Renaming }
                 Box(Modifier.fillMaxWidth().heightIn(min = BSize.button).pressable({ mode = DetailMode.ConfirmDelete }), contentAlignment = Alignment.Center) {
-                    Text("Delete recipient", style = bType(BTypography.headline), color = c.danger)
+                    Text(stringResource(R.string.delete_recipient), style = bType(BTypography.headline), color = c.danger)
                 }
             }
             DetailMode.Renaming -> Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                Text("What do you call them?", style = bType(BTypography.callout), color = c.textSecondary)
-                BTextField(newName, { newName = it.take(RecipientEditorModel.MAX_NAME) }, "Name", keyboardOptions = WordsKeyboard)
+                Text(stringResource(R.string.what_do_you_call_them), style = bType(BTypography.callout), color = c.textSecondary)
+                BTextField(newName, { newName = it.take(RecipientEditorModel.MAX_NAME) }, stringResource(R.string.name), keyboardOptions = WordsKeyboard)
                 val trimmed = newName.trim()
-                PrimaryButton("Save", enabled = trimmed.isNotEmpty() && trimmed != r.displayName, loading = working) { run { onRename(trimmed) } }
-                PrimaryButton("Cancel", style = ButtonStyle.Outline) { mode = DetailMode.Actions }
+                PrimaryButton(stringResource(R.string.save), enabled = trimmed.isNotEmpty() && trimmed != r.displayName, loading = working) { run { onRename(trimmed) } }
+                PrimaryButton(stringResource(R.string.cancel), style = ButtonStyle.Outline) { mode = DetailMode.Actions }
             }
             DetailMode.ConfirmDelete -> Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
                 Text("Delete ${r.displayName}?", style = bType(BTypography.headline), color = c.textPrimary)
-                Text("Your past transfers and receipts are kept.", style = bType(BTypography.callout), color = c.textSecondary)
-                PrimaryButton("Delete recipient", style = ButtonStyle.Ink, loading = working) { run(onDelete) }
-                PrimaryButton("Cancel", style = ButtonStyle.Outline) { mode = DetailMode.Actions }
+                Text(stringResource(R.string.your_past_transfers_and_receipts_are_kep), style = bType(BTypography.callout), color = c.textSecondary)
+                PrimaryButton(stringResource(R.string.delete_recipient), style = ButtonStyle.Ink, loading = working) { run(onDelete) }
+                PrimaryButton(stringResource(R.string.cancel), style = ButtonStyle.Outline) { mode = DetailMode.Actions }
             }
         }
     }
@@ -294,9 +296,9 @@ private fun AddRecipientSheet(store: RecipientsStore, onDismiss: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     BPage(
-        onDismiss, title = "Add recipient",
+        onDismiss, title = stringResource(R.string.add_recipient),
         footer = {
-            PrimaryButton("Save recipient", enabled = s.canSave, loading = s.isSaving) {
+            PrimaryButton(stringResource(R.string.save_recipient), enabled = s.canSave, loading = s.isSaving) {
                 scope.launch {
                     model.settle()
                     if (model.save() != null) { store.load(force = true); onDismiss() }
@@ -304,24 +306,24 @@ private fun AddRecipientSheet(store: RecipientsStore, onDismiss: () -> Unit) {
             }
         },
     ) {
-        Text("We check the name on the account before you can save it.", style = bType(BTypography.body), color = c.textSecondary)
+        Text(stringResource(R.string.we_check_the_name_on_the_account_before), style = bType(BTypography.body), color = c.textSecondary)
         ChoiceRow { PayoutRail.entries.forEach { ChoicePill(it.label, s.rail == it) { model.selectRail(it) } } }
         if (s.rail == PayoutRail.CashPickup) {
-            Label("Pickup location")
+            Label(stringResource(R.string.pickup_location))
             ChoiceRow { CashPickupLocation.entries.forEach { ChoicePill(it.label, s.pickupLocation == it) { model.selectPickupLocation(it) } } }
-            Label("Recipient's full name, as shown on their ID")
-            BTextField(s.pickupName, model::setPickupName, "Full name", keyboardOptions = WordsKeyboard)
+            Label(stringResource(R.string.recipient_s_full_name_as_shown_on_their))
+            BTextField(s.pickupName, model::setPickupName, stringResource(R.string.full_name), keyboardOptions = WordsKeyboard)
         } else {
-            Label("Account number")
+            Label(stringResource(R.string.account_number))
             BTextField(
-                s.reference, model::setReference, "Account number", monospacedDigits = true, focusRequester = focus,
+                s.reference, model::setReference, stringResource(R.string.account_number), monospacedDigits = true, focusRequester = focus,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
         }
         NameCheckView(s)
         if (s.resolvedName != null) {
-            Label("What do you call them?")
-            BTextField(s.displayName, model::setDisplayName, "For example: Mom", keyboardOptions = WordsKeyboard)
+            Label(stringResource(R.string.what_do_you_call_them))
+            BTextField(s.displayName, model::setDisplayName, stringResource(R.string.for_example_mom), keyboardOptions = WordsKeyboard)
         }
         FailureNote(s.failure)
     }
@@ -336,7 +338,7 @@ private fun NameCheckView(s: EditorState) {
     when (val check = s.nameCheck) {
         NameCheck.Idle -> Unit
         NameCheck.Checking -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-            Spinner(c.textSecondary, 18.dp); Text("Checking…", style = bType(BTypography.callout), color = c.textSecondary)
+            Spinner(c.textSecondary, 18.dp); Text(stringResource(R.string.checking), style = bType(BTypography.callout), color = c.textSecondary)
         }
         is NameCheck.Found -> Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.lg)).background(c.surface).padding(BSpacing.md)
@@ -346,19 +348,19 @@ private fun NameCheckView(s: EditorState) {
             Ph(PhIcon.checkCircle, PhWeight.Fill, 26.dp, c.success)
             Column {
                 Text(check.name, style = bType(BTypography.headline), color = c.textPrimary)
-                Text(if (s.rail == PayoutRail.CashPickup) "They'll show ID with this name" else "Name on the account", style = bType(BTypography.caption), color = c.textSecondary)
+                Text(if (s.rail == PayoutRail.CashPickup) stringResource(R.string.they_ll_show_id_with_this_name) else stringResource(R.string.name_on_the_account), style = bType(BTypography.caption), color = c.textSecondary)
             }
         }
-        NameCheck.NotFound -> Note("We couldn't find that account. Check the number and the provider.")
-        NameCheck.Failed -> Note("We couldn't check that account. Check your connection and try again.")
+        NameCheck.NotFound -> Note(stringResource(R.string.we_couldn_t_find_that_account_check_the))
+        NameCheck.Failed -> Note(stringResource(R.string.we_couldn_t_check_that_account_check_you))
     }
 }
 
 @Composable
 private fun FailureNote(f: EditorFailure?) = when (f) {
     null -> Unit
-    EditorFailure.Network -> Note("Something went wrong. Check your connection and try again.")
-    EditorFailure.NameChanged -> Note("The name on the account changed. Check the details and try again.")
+    EditorFailure.Network -> Note(stringResource(R.string.something_went_wrong_check_your_connecti))
+    EditorFailure.NameChanged -> Note(stringResource(R.string.the_name_on_the_account_changed_check_th))
     is EditorFailure.Duplicate -> Note("You've already saved this account as ${f.savedAs}.")
 }
 

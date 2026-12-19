@@ -1,5 +1,6 @@
 package com.borderless.android.design
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -249,9 +250,9 @@ fun NumberPad(onDigit: (Int) -> Unit, onDelete: () -> Unit, keySize: Dp = 76.dp,
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) { row.forEach { d -> Key(d.toString(), keySize) { onDigit(d) } } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            if (onDecimal != null) Key(".", keySize, label = "Decimal point", onClick = onDecimal) else Spacer(Modifier.size(keySize))
+            if (onDecimal != null) Key(".", keySize, label = stringResource(R.string.decimal_point), onClick = onDecimal) else Spacer(Modifier.size(keySize))
             Key("0", keySize) { onDigit(0) }
-            Key("⌫", keySize, label = "Delete", onClick = onDelete)
+            Key("⌫", keySize, label = stringResource(R.string.delete), onClick = onDelete)
         }
     }
 }

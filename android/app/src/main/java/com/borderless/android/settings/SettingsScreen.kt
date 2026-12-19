@@ -1,5 +1,7 @@
 package com.borderless.android.settings
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -96,16 +98,16 @@ fun SettingsScreen(
             .padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.xl),
         verticalArrangement = Arrangement.spacedBy(BSpacing.lg),
     ) {
-        Text("Settings", style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.xs))
+        Text(stringResource(R.string.settings), style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.xs))
         ProfileHeader(profile.name, profile.phone, profile.verification) { sheet = SettingsSheet.ComingSoon("Verify your identity") }
 
-        SettingsGroup("Plan") {
+        SettingsGroup(stringResource(R.string.plan)) {
             SettingsRow(PhIcon.star, "Borderless Premium", "Free", isLast = true) { sheet = SettingsSheet.ComingSoon("Borderless Premium") }
         }
-        SettingsGroup("Security") {
+        SettingsGroup(stringResource(R.string.security)) {
             SettingsToggleRow(
-                PhIcon.scanSmiley, "Fingerprint or face", prefs.biometrics,
-                subtitle = biometricNote ?: "Unlock the app and confirm payments.",
+                PhIcon.scanSmiley, stringResource(R.string.fingerprint_or_face), prefs.biometrics,
+                subtitle = biometricNote ?: stringResource(R.string.unlock_the_app_and_confirm_payments),
                 onChange = { on ->
                     biometricNote = null
                     if (!on) prefs.changeBiometrics(false)
@@ -113,47 +115,47 @@ fun SettingsScreen(
                     else (context as? FragmentActivity)?.let { a -> BiometricGate.authenticate(a, "Turn on biometric unlock") { ok -> if (ok) prefs.changeBiometrics(true) } }
                 },
             )
-            SettingsRow(PhIcon.lock, "Change passcode") { sheet = SettingsSheet.ChangePasscode }
-            SettingsRow(PhIcon.shieldCheck, "Trusted devices", "This phone") { sheet = SettingsSheet.Devices }
-            SettingsRow(PhIcon.bellRinging, "Security alerts", "Always on", showsChevron = false) {}
+            SettingsRow(PhIcon.lock, stringResource(R.string.change_passcode)) { sheet = SettingsSheet.ChangePasscode }
+            SettingsRow(PhIcon.shieldCheck, stringResource(R.string.trusted_devices), stringResource(R.string.this_phone)) { sheet = SettingsSheet.Devices }
+            SettingsRow(PhIcon.bellRinging, stringResource(R.string.security_alerts), stringResource(R.string.always_on), showsChevron = false) {}
             SettingsToggleRow(
-                PhIcon.warning, "Freeze account", prefs.frozen, tint = c.danger, isLast = true,
-                subtitle = if (prefs.frozen) "Sending and adding money are paused." else "Pause everything if you lose your phone.",
+                PhIcon.warning, stringResource(R.string.freeze_account), prefs.frozen, tint = c.danger, isLast = true,
+                subtitle = if (prefs.frozen) stringResource(R.string.sending_and_adding_money_are_paused) else stringResource(R.string.pause_everything_if_you_lose_your_phone),
                 onChange = { on -> if (on) sheet = SettingsSheet.ConfirmFreeze else prefs.changeFrozen(false) },
             )
         }
-        SettingsGroup("Preferences") {
-            SettingsRow(PhIcon.globe, "Language", prefs.language.nativeName) { sheet = SettingsSheet.Language }
-            SettingsRow(if (prefs.appearance == Appearance.Light) PhIcon.sun else PhIcon.moon, "Appearance", prefs.appearance.title) { sheet = SettingsSheet.Appearance }
-            SettingsRow(PhIcon.bellRinging, "Notifications") { sheet = SettingsSheet.Notifications }
-            SettingsToggleRow(PhIcon.eye, "Hide balances", prefs.hideBalances, subtitle = "Show **** instead of amounts on Home.", isLast = true, onChange = prefs::changeHideBalances)
+        SettingsGroup(stringResource(R.string.preferences)) {
+            SettingsRow(PhIcon.globe, stringResource(R.string.language), prefs.language.nativeName) { sheet = SettingsSheet.Language }
+            SettingsRow(if (prefs.appearance == Appearance.Light) PhIcon.sun else PhIcon.moon, stringResource(R.string.appearance), prefs.appearance.title) { sheet = SettingsSheet.Appearance }
+            SettingsRow(PhIcon.bellRinging, stringResource(R.string.notifications)) { sheet = SettingsSheet.Notifications }
+            SettingsToggleRow(PhIcon.eye, stringResource(R.string.hide_balances), prefs.hideBalances, subtitle = stringResource(R.string.show_instead_of_amounts_on_home), isLast = true, onChange = prefs::changeHideBalances)
         }
-        SettingsGroup("Help and safety") {
-            SettingsRow(PhIcon.users, "Chat with support") { sheet = SettingsSheet.Chat }
+        SettingsGroup(stringResource(R.string.help_and_safety)) {
+            SettingsRow(PhIcon.users, stringResource(R.string.chat_with_support)) { sheet = SettingsSheet.Chat }
             SettingsRow(PhIcon.fileText, "Help center") { sheet = SettingsSheet.ComingSoon("Help center") }
             SettingsRow(PhIcon.warningCircle, "Report a problem") { sheet = SettingsSheet.ComingSoon("Report a problem") }
-            SettingsRow(PhIcon.shieldCheck, "Avoid scams", isLast = true) { sheet = SettingsSheet.ScamTips }
+            SettingsRow(PhIcon.shieldCheck, stringResource(R.string.avoid_scams), isLast = true) { sheet = SettingsSheet.ScamTips }
         }
-        SettingsGroup("Legal and data") {
+        SettingsGroup(stringResource(R.string.legal_and_data)) {
             SettingsRow(PhIcon.fileText, "Terms of service") { sheet = SettingsSheet.ComingSoon("Terms of service") }
             SettingsRow(PhIcon.lock, "Privacy policy") { sheet = SettingsSheet.ComingSoon("Privacy policy") }
             SettingsRow(PhIcon.identificationCard, "Your data", isLast = true) { sheet = SettingsSheet.ComingSoon("Your data") }
         }
-        SettingsGroup("About") {
+        SettingsGroup(stringResource(R.string.about)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = BSpacing.sm).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                Text("Version", style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.version), style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.weight(1f))
                 Text(version, style = bType(BTypography.callout).copy(fontFeatureSettings = "tnum"), color = c.textSecondary)
             }
             Box(Modifier.padding(start = BSpacing.sm).fillMaxWidth().height(1.dp).background(c.separator))
             Row(Modifier.padding(BSpacing.sm).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm), verticalAlignment = Alignment.Top) {
-                Text("Simulated", style = bType(BTypography.caption, FontWeight.SemiBold), color = c.textPrimary, modifier = Modifier.clip(CircleShape).background(c.gold.copy(alpha = 0.3f)).padding(horizontal = BSpacing.xs, vertical = 3.dp))
-                Text("This is a demo build. No real money moves and no real documents are collected.", style = bType(BTypography.caption), color = c.textSecondary)
+                Text(stringResource(R.string.simulated), style = bType(BTypography.caption, FontWeight.SemiBold), color = c.textPrimary, modifier = Modifier.clip(CircleShape).background(c.gold.copy(alpha = 0.3f)).padding(horizontal = BSpacing.xs, vertical = 3.dp))
+                Text(stringResource(R.string.this_is_a_demo_build_no_real_money_moves), style = bType(BTypography.caption), color = c.textSecondary)
             }
         }
         Box(
             Modifier.fillMaxWidth().heightIn(min = BSize.button).clip(CircleShape).background(c.surface).pressable({ sheet = SettingsSheet.ConfirmSignOut }),
             contentAlignment = Alignment.Center,
-        ) { Text("Sign out", style = bType(BTypography.headline), color = c.danger) }
+        ) { Text(stringResource(R.string.sign_out), style = bType(BTypography.headline), color = c.danger) }
     }
 
     val close = { sheet = null }
@@ -166,12 +168,12 @@ fun SettingsScreen(
         SettingsSheet.Devices -> DevicesSheet(close)
         SettingsSheet.ChangePasscode -> ChangePasscodeSheet(passcodes, close)
         SettingsSheet.ConfirmFreeze -> BDialog(
-            "Freeze your account?", "Sending and adding money pause until you unfreeze. Your balance stays safe.", "Freeze account", close, destructive = true,
+            stringResource(R.string.freeze_your_account), stringResource(R.string.sending_and_adding_money_pause_until_you), stringResource(R.string.freeze_account), close, destructive = true,
         ) { prefs.changeFrozen(true); close() }
-        SettingsSheet.ConfirmSignOut -> BDialog("Sign out of Borderless?", null, "Sign out", close, destructive = true) { close(); onSignOut() }
+        SettingsSheet.ConfirmSignOut -> BDialog(stringResource(R.string.sign_out_of_borderless), null, stringResource(R.string.sign_out), close, destructive = true) { close(); onSignOut() }
         SettingsSheet.Chat -> SupportChatDialog(close)
         is SettingsSheet.ComingSoon -> BPage(close, title = s.title) {
-            Text("Coming soon", style = bType(BTypography.body), color = c.textSecondary)
+            Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
         }
     }
 }
@@ -188,7 +190,7 @@ private fun OptionRow(title: String, subtitle: String? = null, selected: Boolean
                 Text(title, style = bType(BTypography.body), color = c.textPrimary)
                 if (subtitle != null) Text(subtitle, style = bType(BTypography.caption), color = c.textSecondary)
             }
-            if (selected) Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent, "Selected")
+            if (selected) Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent, stringResource(R.string.selected))
         }
         if (!isLast) Box(Modifier.padding(start = BSpacing.md).fillMaxWidth().height(1.dp).background(c.separator))
     }
@@ -197,14 +199,14 @@ private fun OptionRow(title: String, subtitle: String? = null, selected: Boolean
 @Composable
 fun LanguageSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BPage(onDismiss, title = "Language") {
+    BPage(onDismiss, title = stringResource(R.string.language)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface)) {
             AppLanguage.entries.forEachIndexed { i, l ->
                 OptionRow(l.nativeName, selected = prefs.language == l, isLast = i == AppLanguage.entries.lastIndex) { prefs.changeLanguage(l); onDismiss() }
             }
         }
         if (prefs.language != AppLanguage.English) Text(
-            "Translations are on their way. Until then the app shows English.", style = bType(BTypography.caption), color = c.textSecondary,
+            stringResource(R.string.translations_are_on_their_way_until_then), style = bType(BTypography.caption), color = c.textSecondary,
         )
     }
 }
@@ -212,7 +214,7 @@ fun LanguageSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
 @Composable
 private fun AppearanceSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BPage(onDismiss, title = "Appearance") {
+    BPage(onDismiss, title = stringResource(R.string.appearance)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface)) {
             Appearance.entries.forEachIndexed { i, a ->
                 OptionRow(a.title, selected = prefs.appearance == a, isLast = i == Appearance.entries.lastIndex) { prefs.changeAppearance(a); onDismiss() }
@@ -224,14 +226,14 @@ private fun AppearanceSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
 @Composable
 private fun NotificationsSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BPage(onDismiss, title = "Notifications") {
-        SettingsGroup("Tell me about") {
-            SettingsToggleRow(PhIcon.paperPlaneTilt, "Transfer updates", prefs.transferUpdates, subtitle = "When money is sent, delayed or delivered.", onChange = prefs::changeTransferUpdates)
-            SettingsToggleRow(PhIcon.bellRinging, "Rate alerts", prefs.rateAlerts, subtitle = "When the rate reaches a level you set.", onChange = prefs::changeRateAlerts)
-            SettingsToggleRow(PhIcon.star, "Offers and holidays", prefs.offers, subtitle = "Genna, Fasika, Meskel and rewards.", isLast = true, onChange = prefs::changeOffers)
+    BPage(onDismiss, title = stringResource(R.string.notifications)) {
+        SettingsGroup(stringResource(R.string.tell_me_about)) {
+            SettingsToggleRow(PhIcon.paperPlaneTilt, stringResource(R.string.transfer_updates), prefs.transferUpdates, subtitle = stringResource(R.string.when_money_is_sent_delayed_or_delivered), onChange = prefs::changeTransferUpdates)
+            SettingsToggleRow(PhIcon.bellRinging, stringResource(R.string.rate_alerts), prefs.rateAlerts, subtitle = stringResource(R.string.when_the_rate_reaches_a_level_you_set), onChange = prefs::changeRateAlerts)
+            SettingsToggleRow(PhIcon.star, stringResource(R.string.offers_and_holidays), prefs.offers, subtitle = stringResource(R.string.genna_fasika_meskel_and_rewards), isLast = true, onChange = prefs::changeOffers)
         }
         Text(
-            "Security alerts are set under Security. We only ever use notifications to help you, never to pressure you.",
+            stringResource(R.string.security_alerts_are_set_under_security_w),
             style = bType(BTypography.caption), color = c.textSecondary,
         )
     }
@@ -251,9 +253,9 @@ private val scamTips = listOf(
 @Composable
 private fun ScamTipsSheet(onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BPage(onDismiss, title = "Avoid scams") {
-        Text("Five things to check before you send money.", style = bType(BTypography.body), color = c.textSecondary)
-        SettingsGroup("Stay safe") {
+    BPage(onDismiss, title = stringResource(R.string.avoid_scams)) {
+        Text(stringResource(R.string.five_things_to_check_before_you_send_mon), style = bType(BTypography.body), color = c.textSecondary)
+        SettingsGroup(stringResource(R.string.stay_safe)) {
             scamTips.forEachIndexed { i, tip ->
                 Row(Modifier.padding(BSpacing.sm).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm), verticalAlignment = Alignment.Top) {
                     Box(Modifier.size(36.dp).clip(CircleShape).background(c.background), contentAlignment = Alignment.Center) { Ph(tip.icon, PhWeight.Regular, 20.dp, c.accent) }
@@ -272,12 +274,12 @@ private fun ScamTipsSheet(onDismiss: () -> Unit) {
 private fun DevicesSheet(onDismiss: () -> Unit) {
     val c = BTheme.colors
     val name = remember { listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").replaceFirstChar { it.uppercase() } }
-    BPage(onDismiss, title = "Trusted devices") {
-        Text("Only phones you've signed in on can approve payments.", style = bType(BTypography.body), color = c.textSecondary)
-        SettingsGroup("Signed in") {
-            SettingsRow(PhIcon.shieldCheck, name, "This phone", isLast = true, showsChevron = false) {}
+    BPage(onDismiss, title = stringResource(R.string.trusted_devices)) {
+        Text(stringResource(R.string.only_phones_you_ve_signed_in_on_can_appr), style = bType(BTypography.body), color = c.textSecondary)
+        SettingsGroup(stringResource(R.string.signed_in)) {
+            SettingsRow(PhIcon.shieldCheck, name, stringResource(R.string.this_phone), isLast = true, showsChevron = false) {}
         }
-        Text("Your account is tied to a key kept in this phone's secure hardware. It never leaves the device.", style = bType(BTypography.caption), color = c.textSecondary)
+        Text(stringResource(R.string.your_account_is_tied_to_a_key_kept_in_th), style = bType(BTypography.caption), color = c.textSecondary)
     }
 }
 
@@ -289,18 +291,18 @@ private fun ChangePasscodeSheet(repository: PasscodeRepository, onDismiss: () ->
     val model = remember { ChangePasscodeModel(repository, scope) }
     val s by model.state.collectAsState()
     val title = when (s.step) {
-        PasscodeStep.Current -> "Enter your current passcode"
-        PasscodeStep.New -> "Choose a new passcode"
-        PasscodeStep.Confirm -> "Confirm your new passcode"
+        PasscodeStep.Current -> stringResource(R.string.enter_your_current_passcode)
+        PasscodeStep.New -> stringResource(R.string.choose_a_new_passcode)
+        PasscodeStep.Confirm -> stringResource(R.string.confirm_your_new_passcode)
     }
-    BPage(onDismiss, title = "Change passcode") {
+    BPage(onDismiss, title = stringResource(R.string.change_passcode)) {
         if (s.done) {
             Column(Modifier.fillMaxWidth().padding(vertical = BSpacing.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
                 Ph(PhIcon.checkCircle, PhWeight.Fill, 56.dp, c.success)
-                Text("Passcode changed", style = bType(BTypography.title), color = c.textPrimary)
-                Text("Use your new passcode next time you log in.", style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.passcode_changed), style = bType(BTypography.title), color = c.textPrimary)
+                Text(stringResource(R.string.use_your_new_passcode_next_time_you_log), style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center)
             }
-            PrimaryButton("Done", onClick = onDismiss)
+            PrimaryButton(stringResource(R.string.done), onClick = onDismiss)
         } else {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
                 Text(title, style = bType(BTypography.headline), color = c.textPrimary)

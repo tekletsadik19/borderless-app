@@ -1,5 +1,7 @@
 package com.borderless.android.settings
 
+import com.borderless.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,9 +130,9 @@ fun ProfileHeader(name: String, phone: String?, verification: VerificationStatus
             }
         }
         val (icon, fill, title, detail, tint) = when (verification) {
-            VerificationStatus.Verified -> Status(PhIcon.shieldCheck, true, "Identity verified", "You're all set to send.", c.success)
-            VerificationStatus.Pending -> Status(PhIcon.clock, true, "Verification in review", "Usually up to a day. We'll notify you.", c.textPrimary)
-            VerificationStatus.NotStarted -> Status(PhIcon.identificationCard, false, "Verify your identity", "Needed before your first transfer.", c.ink)
+            VerificationStatus.Verified -> Status(PhIcon.shieldCheck, true, stringResource(R.string.identity_verified), stringResource(R.string.you_re_all_set_to_send), c.success)
+            VerificationStatus.Pending -> Status(PhIcon.clock, true, stringResource(R.string.verification_in_review), stringResource(R.string.usually_up_to_a_day_we_ll_notify_you), c.textPrimary)
+            VerificationStatus.NotStarted -> Status(PhIcon.identificationCard, false, stringResource(R.string.verify_your_identity), stringResource(R.string.needed_before_your_first_transfer), c.ink)
         }
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface).pressable(onVerify).padding(BSpacing.sm),
