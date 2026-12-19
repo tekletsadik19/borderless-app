@@ -36,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -58,6 +60,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -78,6 +82,7 @@ fun BTextField(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     label: String? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val c = BTheme.colors
     var style = bType(BTypography.body).copy(color = c.textPrimary)
@@ -89,10 +94,14 @@ fun BTextField(
         leading?.invoke()
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text(placeholder, style = bType(BTypography.body), color = c.textSecondary)
+            // The field owns its text and cursor and only reports changes, so a fast typist (or an IME that commits
+            // several characters at once) never races a state round trip; the owner may still rewrite the text.
+            var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+            if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
             BasicTextField(
-                value = value, onValueChange = onValueChange, singleLine = true, textStyle = style,
+                value = field, onValueChange = { field = it; if (it.text != value) onValueChange(it.text) }, singleLine = true, textStyle = style,
                 cursorBrush = SolidColor(c.accent), keyboardOptions = keyboardOptions,
-                visualTransformation = VisualTransformation.None,
+                visualTransformation = visualTransformation,
                 modifier = Modifier.fillMaxWidth().let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
                     .semantics { contentDescription = label ?: placeholder },
             )

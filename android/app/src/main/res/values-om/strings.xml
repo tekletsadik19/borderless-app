@@ -27,6 +27,7 @@
     <string name="airtime">Airtime</string>
     <string name="all">Hunda</string>
     <string name="all_sent">Hundi ergameera</string>
+    <string name="allow_notifications">Beeksisa hayyami</string>
     <string name="always_on">Yeroo hunda banaa</string>
     <string name="amount_converted">Hanga jijjiirame</string>
     <string name="amount_in_euro">Hanga yuroodhaan</string>
@@ -83,6 +84,7 @@
     <string name="daily_earnings">Galii guyyaa guyyaa</string>
     <string name="dark">Dukkana</string>
     <string name="date">Guyyaa</string>
+    <string name="date_of_birth">Guyyaa dhaloota</string>
     <string name="debit_or_credit_card">Kaardii deebit ykn kiriidit</string>
     <string name="delete_recipient_title">%1$s haqamu?</string>
     <string name="delivered">Ga\'eera</string>
@@ -113,6 +115,7 @@
     <string name="freeze_account">Herrega cufi</string>
     <string name="freeze_your_account">Herrega kee cufta?</string>
     <string name="genna_fasika_meskel_and_rewards">Ganna, Faasikaa, Masqala fi badhaasawwan.</string>
+    <string name="get_notified_the_moment_your_money_arriv">Maallaqni kee yeroo ga\'u battalumatti beeksisa argadhu.</string>
     <string name="gift_vouchers">Voucher kennaa</string>
     <string name="goes_back_to_your_balance">Gara herrega keetii deebi\'a.</string>
     <string name="has_received">%1$s %2$s fudhateera.</string>
@@ -242,6 +245,7 @@
     <string name="split_a_send">Erga qoodi</string>
     <string name="start_chat">Haasaa jalqabi</string>
     <string name="start_schedule">Sagantaa jalqabi</string>
+    <string name="stay_in_the_loop">Odeeffannoo argadhu</string>
     <string name="stay_safe">Nagaa ta\'i</string>
     <string name="stop">Dhaabi</string>
     <string name="stop_schedule">Sagantaa dhaabi</string>
@@ -250,8 +254,10 @@
     <string name="take_a_selfie">Suuraa ofii kaasi</string>
     <string name="take_photo">Suuraa kaasi</string>
     <string name="tell_me_about">Waa\'ee kanneen natti himi</string>
+    <string name="tell_us_about_you">Waa\'ee kee nutti himi</string>
     <string name="tell_us_what_happened">Maaltu akka ta\'e nutti himi</string>
     <string name="terms_of_service">Haalawwan tajaajilaa</string>
+    <string name="that_date_doesn_t_exist">Guyyaan sun hin jiru.</string>
     <string name="that_didn_t_go_through_your_money_hasn_t">Kun hin milkoofne. Maallaqni kee hin socho\'ine.</string>
     <string name="that_move_was_declined_your_money_hasn_t">Sochiin kun hin fudhatamne. Maallaqni kee hin socho\'ine.</string>
     <string name="that_passcode_is_too_easy_to_guess_don_t">Koodiin darbii sun tilmaamuuf salphaa dha. Lakkoofsa wal fakkaataa irra deddeebi\'ee ykn 123456 fakkaatu hin fayyadamin.</string>
@@ -283,10 +289,12 @@
     <string name="try_again">Irra deebi\'ii yaali</string>
     <string name="unauthorised_transfer">Dabarsa hayyama hin qabne</string>
     <string name="unlock">Bani</string>
+    <string name="unlock_borderless_in_a_blink_and_keep_yo">Borderless yeroo muraasaan bani, maallaqa kee eegi.</string>
     <string name="unlock_the_app_and_confirm_payments">Appii bani, kaffaltiiwwan mirkaneessi.</string>
     <string name="updating">Haaromsaa jira…</string>
     <string name="urgent_means_suspicious">Ariifachiisuun shakkisiisaa jechuudha</string>
     <string name="use_licensed_channels">Kanaalota hayyamaa fayyadami</string>
+    <string name="use_your_name_exactly_as_it_appears_on_y">Maqaa kee akkuma waraqaa eenyummaa kee irra jiruutti fayyadami.</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">Yeroo baay\'ee hanga guyyaa tokkoo. Si beeksifna.</string>
     <string name="utilities">Tajaajiloota</string>
     <string name="variable_rate_as_of">Sadarkaa jijjiiramuu danda\'u, %1$s eegalee</string>
@@ -329,6 +337,7 @@
     <string name="you_don_t_have_permission_to_send_from_t">Kuusaa kana irraa erguuf hayyama hin qabdu.</string>
     <string name="you_ll_get_the_full_amount_back_in_your">Hanga guutuu battalumatti hambaa kee keessatti argatta.</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">Meeshaa haaraa irratti seenuuf ni fayyadamta. 123456 ykn 111111 hin fayyadamin.</string>
+    <string name="you_must_be_18_or_older_to_use_borderles">Borderless fayyadamuuf umuriin kee waggaa 18 ykn isaa ol ta\'uu qaba.</string>
     <string name="you_paid">Kan kaffalte</string>
     <string name="you_pay">Kan kaffaltu</string>
     <string name="you_re_all_set_to_send">Erguuf qophiidha.</string>

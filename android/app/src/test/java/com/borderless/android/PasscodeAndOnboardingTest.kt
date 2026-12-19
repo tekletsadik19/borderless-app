@@ -92,7 +92,9 @@ class PasscodeAndOnboardingTest {
         assertEquals(R.string.the_passcodes_do_not_match, o.state.value.error!!.id)
         assertFalse(o.state.value.completed)
         o.dispatch(OnboardingAction.ConfirmationChanged("482916")); o.dispatch(OnboardingAction.SubmitConfirmation)
-        assertTrue(o.state.value.completed)
+        // The account exists now: details, verification and the two opt-ins come before the app.
+        assertEquals(OnboardingStep.PersonalDetails, o.state.value.step)
+        assertFalse(o.state.value.completed)
     }
 
     @Test fun `onboarding never completes outside preview builds`() {
@@ -106,5 +108,56 @@ class PasscodeAndOnboardingTest {
         assertEquals("1,240.50", Money.eur(124_050).digits(Locale.US))
         assertEquals("€0.05", Money.eur(5).formatted(Locale.US))
         assertEquals("ETB 16,252.50", Money(1_625_250, "ETB").formatted(Locale.US))
+    }
+}
+
+class OnboardingAfterPasscodeTest {
+    private val today = java.time.LocalDate.of(2026, 12, 19)
+
+    private fun confirmedAccount(logIn: Boolean = false): com.borderless.android.onboarding.OnboardingMvi {
+        val m = com.borderless.android.onboarding.OnboardingMvi(previewCompletion = true)
+        if (logIn) m.dispatch(com.borderless.android.onboarding.OnboardingAction.LogIn) else m.dispatch(com.borderless.android.onboarding.OnboardingAction.CreateAccount)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.PhoneChanged("911223344")); m.dispatch(com.borderless.android.onboarding.OnboardingAction.SubmitPhone)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.OtpChanged("123456")); m.dispatch(com.borderless.android.onboarding.OnboardingAction.SubmitOtp)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.PinChanged("482615")); m.dispatch(com.borderless.android.onboarding.OnboardingAction.ContinueToConfirmation)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.ConfirmationChanged("482615")); m.dispatch(com.borderless.android.onboarding.OnboardingAction.SubmitConfirmation)
+        return m
+    }
+
+    @org.junit.Test fun `a new account goes on to personal details, then verification, opt-ins and the app`() {
+        val m = confirmedAccount()
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.OnboardingStep.PersonalDetails, m.state.value.step)
+        org.junit.Assert.assertFalse(m.state.value.completed)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.EditDetails(first = "Dawit", last = "Bekele", date = "14/03/1990"))
+        org.junit.Assert.assertEquals("14/03/1990", m.state.value.details.dateText)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.SubmitDetails(today))
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.OnboardingStep.Verification, m.state.value.step)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.VerificationClosed)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.BiometricsResolved(true))
+        org.junit.Assert.assertTrue(m.state.value.biometrics)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.NotificationsResolved)
+        org.junit.Assert.assertTrue(m.state.value.completed)
+    }
+
+    @org.junit.Test fun `a returning person skips the details and verification`() {
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.OnboardingStep.Biometrics, confirmedAccount(logIn = true).state.value.step)
+    }
+
+    @org.junit.Test fun `the date must be real and the person an adult`() {
+        val d = com.borderless.android.onboarding.DetailsDraft("A", "B", "31022000")
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.DateProblem.NotADate, d.dateProblem(today))
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.DateProblem.NotAnAdult, d.copy(dateDigits = "20122008").dateProblem(today))
+        org.junit.Assert.assertNull(d.copy(dateDigits = "19122008").dateProblem(today))
+        org.junit.Assert.assertTrue(d.copy(dateDigits = "14031990").isComplete(today))
+        org.junit.Assert.assertFalse(d.copy(dateDigits = "1403", firstName = "").isComplete(today))
+        org.junit.Assert.assertEquals("14/03/1990", d.copy(dateDigits = "14031990").dateText)
+    }
+
+    @org.junit.Test fun `no way back once the account exists, and a blocked submit stays put`() {
+        val m = confirmedAccount()
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.Back)
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.OnboardingStep.PersonalDetails, m.state.value.step)
+        m.dispatch(com.borderless.android.onboarding.OnboardingAction.SubmitDetails(today))
+        org.junit.Assert.assertEquals(com.borderless.android.onboarding.OnboardingStep.PersonalDetails, m.state.value.step)
     }
 }

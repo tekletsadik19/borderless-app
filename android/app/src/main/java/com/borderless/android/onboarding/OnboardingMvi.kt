@@ -6,7 +6,31 @@ import com.borderless.android.R
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class OnboardingStep { Welcome, Phone, Otp, CreatePasscode, ConfirmPasscode }
+enum class OnboardingStep { Welcome, Phone, Otp, CreatePasscode, ConfirmPasscode, PersonalDetails, Verification, Biometrics, Notifications }
+
+enum class DateProblem { NotADate, NotAnAdult }
+
+/**
+ * The personal-details form as typed (iOS `DetailsDraft`). The date is kept as digits, so a half-typed date can be
+ * held, and shown as "14/03/1990" with the slashes added as digits arrive.
+ */
+data class DetailsDraft(val firstName: String = "", val lastName: String = "", val dateDigits: String = "", val country: Country = Country.deviceDefault) {
+    val dateText: String get() = dateDigits.mapIndexed { i, ch -> if (i == 2 || i == 4) "/$ch" else "$ch" }.joinToString("")
+
+    private fun birthDate(): java.time.LocalDate? {
+        if (dateDigits.length != 8) return null
+        return runCatching { java.time.LocalDate.of(dateDigits.substring(4).toInt(), dateDigits.substring(2, 4).toInt(), dateDigits.substring(0, 2).toInt()) }.getOrNull()
+    }
+
+    /** A fully typed date that cannot be right, worth telling the person about. */
+    fun dateProblem(today: java.time.LocalDate): DateProblem? {
+        if (dateDigits.length != 8) return null
+        val born = birthDate() ?: return DateProblem.NotADate
+        return if (born.plusYears(18).isAfter(today)) DateProblem.NotAnAdult else null
+    }
+
+    fun isComplete(today: java.time.LocalDate) = firstName.isNotBlank() && lastName.isNotBlank() && birthDate() != null && dateProblem(today) == null
+}
 
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.Welcome,
@@ -17,6 +41,8 @@ data class OnboardingUiState(
     val pin: String = "",
     val confirmation: String = "",
     val error: UiText? = null,
+    val details: DetailsDraft = DetailsDraft(),
+    val biometrics: Boolean = false,
     /** Preview builds only: set when the passcode is confirmed, until account creation is wired. */
     val completed: Boolean = false,
 ) {
@@ -40,6 +66,12 @@ sealed interface OnboardingAction {
     /** Clears a wrong confirmation after its shake, keeping the error message visible. */
     data object ResetConfirmation : OnboardingAction
     data object Back : OnboardingAction
+    data class EditDetails(val first: String? = null, val last: String? = null, val date: String? = null, val country: Country? = null) : OnboardingAction
+    data class SubmitDetails(val today: java.time.LocalDate) : OnboardingAction
+    /** The identity check is over, finished or skipped. */
+    data object VerificationClosed : OnboardingAction
+    data class BiometricsResolved(val enabled: Boolean) : OnboardingAction
+    data object NotificationsResolved : OnboardingAction
 }
 
 /** Pure first-flow reducer boundary; transport effects are added next. */
@@ -96,7 +128,7 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             OnboardingAction.SubmitConfirmation -> when {
                 current.pin.length != 6 -> current.copy(error = UiText(R.string.choose_a_6_digit_passcode))
                 current.pin != current.confirmation -> current.copy(error = UiText(R.string.the_passcodes_do_not_match))
-                previewCompletion -> current.copy(completed = true, error = null)
+                previewCompletion -> current.copy(step = if (current.logIn) OnboardingStep.Biometrics else OnboardingStep.PersonalDetails, error = null)
                 else -> current.copy(error = UiText(R.string.identity_transport_is_ready_account_crea))
             }
 
@@ -108,7 +140,21 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
                 OnboardingStep.Otp -> current.copy(step = OnboardingStep.Phone, error = null)
                 OnboardingStep.CreatePasscode -> current.copy(step = OnboardingStep.Otp, error = null)
                 OnboardingStep.ConfirmPasscode -> current.copy(step = OnboardingStep.CreatePasscode, error = null)
+                // Once the account exists there is no going back, as on iOS.
+                OnboardingStep.PersonalDetails, OnboardingStep.Verification, OnboardingStep.Biometrics, OnboardingStep.Notifications -> current
             }
+
+            is OnboardingAction.EditDetails -> current.copy(details = current.details.copy(
+                firstName = action.first?.take(60) ?: current.details.firstName,
+                lastName = action.last?.take(60) ?: current.details.lastName,
+                dateDigits = action.date?.filter { it in '0'..'9' }?.take(8) ?: current.details.dateDigits,
+                country = action.country ?: current.details.country,
+            ))
+
+            is OnboardingAction.SubmitDetails -> if (current.step == OnboardingStep.PersonalDetails && current.details.isComplete(action.today)) current.copy(step = OnboardingStep.Verification) else current
+            OnboardingAction.VerificationClosed -> if (current.step == OnboardingStep.Verification) current.copy(step = OnboardingStep.Biometrics) else current
+            is OnboardingAction.BiometricsResolved -> if (current.step == OnboardingStep.Biometrics) current.copy(step = OnboardingStep.Notifications, biometrics = action.enabled) else current
+            OnboardingAction.NotificationsResolved -> if (current.step == OnboardingStep.Notifications) current.copy(completed = true) else current
         }
     }
 }

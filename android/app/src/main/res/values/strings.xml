@@ -43,6 +43,7 @@
     <string name="all_assigned">All assigned</string>
     <string name="all_recipients">All recipients</string>
     <string name="all_sent">All sent</string>
+    <string name="allow_notifications">Allow notifications</string>
     <string name="always_on">Always on</string>
     <string name="amount">Amount</string>
     <string name="amount_converted">Amount converted</string>
@@ -126,6 +127,7 @@
     <string name="daily_earnings">Daily earnings</string>
     <string name="dark">Dark</string>
     <string name="date">Date</string>
+    <string name="date_of_birth">Date of birth</string>
     <string name="days_after_the_28th_are_left_out_so_ever">Days after the 28th are left out so every month has your day.</string>
     <string name="debit_or_credit_card">Debit or credit card</string>
     <string name="decimal_point">Decimal point</string>
@@ -181,6 +183,7 @@
     <string name="full_name">Full name</string>
     <string name="full_sending_limits_are_unlocked">Full sending limits are unlocked.</string>
     <string name="genna_fasika_meskel_and_rewards">Genna, Fasika, Meskel and rewards.</string>
+    <string name="get_notified_the_moment_your_money_arriv">Get notified the moment your money arrives.</string>
     <string name="get_the_card">Get the card</string>
     <string name="get_your_borderless_card">Get your Borderless Card</string>
     <string name="gift_vouchers">Gift vouchers</string>
@@ -425,6 +428,7 @@
     <string name="split_a_send">Split a send</string>
     <string name="start_chat">Start chat</string>
     <string name="start_schedule">Start schedule</string>
+    <string name="stay_in_the_loop">Stay in the loop</string>
     <string name="stay_safe">Stay safe</string>
     <string name="still_need_help">Still need help?</string>
     <string name="stop">Stop</string>
@@ -439,10 +443,12 @@
     <string name="talk_to_a_person">Talk to a person</string>
     <string name="target">Target %1$s</string>
     <string name="tell_me_about">Tell me about</string>
+    <string name="tell_us_about_you">Tell us about you</string>
     <string name="tell_us_what_happened">Tell us what happened</string>
     <string name="terms_of_service">Terms of service</string>
     <string name="thanks_for_your_feedback">Thanks for your feedback.</string>
     <string name="thanks_we_will_keep_improving_this_artic">Thanks. We will keep improving this article.</string>
+    <string name="that_date_doesn_t_exist">That date doesn\'t exist.</string>
     <string name="that_didn_t_go_through_and_nothing_was_c">That didn\'t go through and nothing was converted. Check your connection and try again.</string>
     <string name="that_didn_t_go_through_and_you_haven_t_b">That didn\'t go through and you haven\'t been charged. Check your connection and try again.</string>
     <string name="that_didn_t_go_through_your_money_hasn_t">That didn\'t go through. Your money hasn\'t moved.</string>
@@ -498,10 +504,13 @@
     <string name="try_another_name_or_category">Try another name or category.</string>
     <string name="turn_it_back_on_for_payments">Turn it back on for payments.</string>
     <string name="turn_on_biometric_unlock">Turn on biometric unlock</string>
+    <string name="turn_on_fingerprint_or_face_unlock">Turn on fingerprint or face unlock</string>
+    <string name="turn_on_unlock">Turn on unlock</string>
     <string name="unauthorised_transfer">Unauthorised transfer</string>
     <string name="unfreeze_card">Unfreeze card</string>
     <string name="unlock">Unlock</string>
     <string name="unlock_borderless">Unlock Borderless</string>
+    <string name="unlock_borderless_in_a_blink_and_keep_yo">Unlock Borderless in a blink and keep your money safe.</string>
     <string name="unlock_the_app_and_confirm_payments">Unlock the app and confirm payments.</string>
     <string name="unlock_to_see_your_money">Unlock to see your money.</string>
     <string name="update_alert">Update alert</string>
@@ -509,6 +518,7 @@
     <string name="upgrade_to_premium">Upgrade to Premium</string>
     <string name="urgent_means_suspicious">Urgent means suspicious</string>
     <string name="use_licensed_channels">Use licensed channels</string>
+    <string name="use_your_name_exactly_as_it_appears_on_y">Use your name exactly as it appears on your ID.</string>
     <string name="use_your_new_passcode_next_time_you_log">Use your new passcode next time you log in.</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">Usually up to a day. We\'ll notify you.</string>
     <string name="utilities">Utilities</string>
@@ -577,6 +587,7 @@
     <string name="you_get">You get</string>
     <string name="you_ll_get_the_full_amount_back_in_your">You\'ll get the full amount back in your balance straight away.</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">You\'ll use it to log in on a new device. Avoid 123456 or 111111.</string>
+    <string name="you_must_be_18_or_older_to_use_borderles">You must be 18 or older to use Borderless.</string>
     <string name="you_paid">You paid</string>
     <string name="you_pay">You pay</string>
     <string name="you_re_all_set_to_send">You\'re all set to send.</string>

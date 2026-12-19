@@ -56,7 +56,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.borderless.android.design.BTextField
 import com.borderless.android.design.AppPrefs
+import com.borderless.android.profile.PreviewKycRepository
+import com.borderless.android.profile.VerifyFlow
+import com.borderless.android.profile.VerifyModel
 import com.borderless.android.design.BGradient
 import com.borderless.android.design.BPage
 import com.borderless.android.design.SearchField
@@ -99,6 +105,14 @@ fun OnboardingScreen(model: OnboardingMvi, prefs: AppPrefs) {
             OnboardingStep.Otp -> Otp(state, dispatch)
             OnboardingStep.CreatePasscode -> Passcode(state, dispatch, confirmation = false)
             OnboardingStep.ConfirmPasscode -> Passcode(state, dispatch, confirmation = true)
+            OnboardingStep.PersonalDetails -> PersonalDetails(state, dispatch)
+            OnboardingStep.Verification -> {
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                val model = remember { VerifyModel(PreviewKycRepository(), scope) }
+                VerifyFlow(model, onClose = { dispatch(OnboardingAction.VerificationClosed) }, onFinished = {})
+            }
+            OnboardingStep.Biometrics -> Biometrics(prefs, dispatch)
+            OnboardingStep.Notifications -> Notifications(dispatch)
         }
     }
 }
@@ -334,4 +348,99 @@ private fun Passcode(state: OnboardingUiState, dispatch: (OnboardingAction) -> U
             Box(Modifier.heightIn(min = 44.dp).padding(top = BSpacing.md), contentAlignment = Alignment.TopCenter) { ErrorLine(state.error) }
         }
     }
+}
+
+@Composable
+private fun PersonalDetails(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) {
+    val c = BTheme.colors
+    val today = remember { java.time.LocalDate.now() }
+    val d = state.details
+    var showCountries by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    ScreenScaffold(
+        title = stringResource(R.string.tell_us_about_you), subtitle = stringResource(R.string.use_your_name_exactly_as_it_appears_on_y),
+        footer = { PrimaryButton(stringResource(R.string.continue_action), enabled = d.isComplete(today)) { dispatch(OnboardingAction.SubmitDetails(today)) } },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
+            val words = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Next)
+            BTextField(d.firstName, { dispatch(OnboardingAction.EditDetails(first = it)) }, stringResource(R.string.first_name), keyboardOptions = words, focusRequester = focus)
+            BTextField(d.lastName, { dispatch(OnboardingAction.EditDetails(last = it)) }, stringResource(R.string.last_name), keyboardOptions = words)
+            Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+                BTextField(d.dateText, { dispatch(OnboardingAction.EditDetails(date = it)) }, "DD/MM/YYYY", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), monospacedDigits = true, label = stringResource(R.string.date_of_birth))
+                when (d.dateProblem(today)) {
+                    DateProblem.NotADate -> Text(stringResource(R.string.that_date_doesn_t_exist), style = bType(BTypography.callout), color = c.danger)
+                    DateProblem.NotAnAdult -> Text(stringResource(R.string.you_must_be_18_or_older_to_use_borderles), style = bType(BTypography.callout), color = c.danger)
+                    null -> {}
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(BSize.field).clip(RoundedCornerShape(BRadius.md)).background(c.surface).pressable({ showCountries = true }, androidx.compose.ui.semantics.Role.Button).padding(horizontal = BSpacing.md),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm),
+            ) {
+                FlagIcon(d.country.regionCode, 28.dp)
+                Text(d.country.name, style = bType(BTypography.headline), color = c.textPrimary, modifier = Modifier.weight(1f))
+                Ph(PhIcon.caretDown, PhWeight.Bold, 12.dp, c.textSecondary)
+            }
+        }
+    }
+    if (showCountries) CountrySheet(d.country, onDismiss = { showCountries = false }) {
+        dispatch(OnboardingAction.EditDetails(country = it)); showCountries = false
+    }
+}
+
+/** One layout for the two permission asks: an icon, a reason, a primary action and a quiet "Not now" (iOS `OptInView`). */
+@Composable
+private fun OptIn(icon: PhIcon, title: String, subtitle: String, primary: String, onPrimary: () -> Unit, onSkip: () -> Unit) {
+    val c = BTheme.colors
+    ScreenScaffold(
+        title = title, subtitle = subtitle,
+        footer = {
+            Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+                PrimaryButton(primary, onClick = onPrimary)
+                PrimaryButton(stringResource(R.string.not_now), style = ButtonStyle.Secondary, onClick = onSkip)
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(148.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) { Ph(icon, PhWeight.Regular, 64.dp, c.ink) }
+        }
+    }
+}
+
+@Composable
+private fun Biometrics(prefs: AppPrefs, dispatch: (OnboardingAction) -> Unit) {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? androidx.fragment.app.FragmentActivity
+    val title = stringResource(R.string.unlock_borderless)
+    fun resolve(on: Boolean) { prefs.changeBiometrics(on); dispatch(OnboardingAction.BiometricsResolved(on)) }
+    OptIn(
+        PhIcon.scanSmiley, stringResource(R.string.turn_on_fingerprint_or_face_unlock), stringResource(R.string.unlock_borderless_in_a_blink_and_keep_yo), stringResource(R.string.turn_on_unlock),
+        onPrimary = {
+            // No enrolled fingerprint or face: carry on without it, as iOS does when Face ID is unavailable.
+            if (activity == null || !com.borderless.android.security.BiometricGate.available(activity)) resolve(false)
+            else com.borderless.android.security.BiometricGate.authenticate(activity, title) { ok -> resolve(ok) }
+        },
+        onSkip = { resolve(false) },
+    )
+}
+
+@Composable
+private fun Notifications(dispatch: (OnboardingAction) -> Unit) {
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { dispatch(OnboardingAction.NotificationsResolved) }
+    OptIn(
+        PhIcon.bellRinging, stringResource(R.string.stay_in_the_loop), stringResource(R.string.get_notified_the_moment_your_money_arriv), stringResource(R.string.allow_notifications),
+        onPrimary = { if (android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else dispatch(OnboardingAction.NotificationsResolved) },
+        onSkip = { dispatch(OnboardingAction.NotificationsResolved) },
+    )
+}
+
+/** Shows "14031990" as "14/03/1990" while the field itself holds only digits, so typing never races the cursor (iOS does the same with a hidden field). */
+private val DateSlashes = androidx.compose.ui.text.input.VisualTransformation { text ->
+    val digits = text.text
+    val shown = digits.mapIndexed { i, ch -> if (i == 2 || i == 4) "/$ch" else "$ch" }.joinToString("")
+    val map = object : androidx.compose.ui.text.input.OffsetMapping {
+        override fun originalToTransformed(offset: Int) = offset + (if (offset > 4) 2 else if (offset > 2) 1 else 0)
+        override fun transformedToOriginal(offset: Int) = (offset - (if (offset > 5) 2 else if (offset > 2) 1 else 0)).coerceIn(0, digits.length)
+    }
+    androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(shown), map)
 }

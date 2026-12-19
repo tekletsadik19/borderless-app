@@ -32,7 +32,6 @@ All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `Serv
 
 1. **Home extras** (iOS `Features/Main`, `Savings/SavingsHomeCard.swift`): live-transfer card, money-request notice, savings card (top when funded, dismissible invitation at the bottom), promo banners. Frozen-account handling for Bills/Split/Savings is done through `prefs.frozen`.
 2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
-3. **Onboarding**: Android has welcome/phone/OTP/passcode only. iOS also has personal details, verification (reuse `VerifyModel`), opt-in (`Features/Onboarding/`).
 4. **Chat Pay threads and groups** on Recipients (`ChatPay/ChatPayThreadView.swift`, 631 lines). Reuse `support/ChatScreen` bubbles.
 5. Rewards/Invite (flag-gated on iOS), Rate widget row, Trusted devices check, Send source-currency menu (chevron when several balances), Welcome "Continue with Apple/Google" (Google needs a Cloud client ID).
 6. **Real data**: replace the `Preview*Repository` classes with Connect clients over `proto/borderless/*/v1`. Needs a running backend and a real session; Play Integrity attestation was never tested.
@@ -67,7 +66,7 @@ Tips:
 ## Android layout (`android/app/src/main/java/com/borderless/android/`)
 
 - `design/`: `BorderlessTheme.kt` (`BTheme.colors`, `bType`), `Components.kt` (buttons, OTP/PIN, `NumberPad`, avatars, flags, `Spinner`, `String.masked()`), `Fields.kt` (`BTextField`, `SearchField`, `ChoicePill`, `BSwitch`, `SwipeableRow`, `SkeletonBlock`), `Sheet.kt` (`BPage`: full-screen slide-in page with a back button and optional pinned footer; `BDialog`: small centered confirmation), `AppPrefs.kt` (device preferences: hide balances, appearance, language, biometrics, freeze, notifications). Generated: `Tokens.generated.kt`, `PhIcons.generated.kt`.
-- `onboarding/`: Welcome (language chip opens the language sheet), Phone (country sheet with search), OTP, Passcode. `OnboardingMvi` is the reducer.
+- `onboarding/`: Welcome (language chip opens the language sheet), Phone (country sheet with search), OTP, Passcode, then PersonalDetails, Verification (`VerifyFlow`), Biometrics and Notifications opt-ins (done, matches iOS). `OnboardingMvi` is the reducer. `BTextField` keeps a local `TextFieldValue` so fast typing (adb, IME) does not scramble digits.
 - `home/`: `HomeScreen`, `HomeModels`, `PreviewHomeRepository`. Add money, Convert, Add a currency, Help and the service cards open a "Coming soon" sheet, as on iOS. The "New" tile opens Add recipient.
 - `send/`: `SendModels` (domain, `SendRepository`, `PreviewSendRepository`), `Rails.kt` (all seven iOS rails plus cash-pickup locations), `SendMvi` (pure `reduce` plus effects), `SendScreen`.
 - `recipients/`: `RecipientsRepository` (interface, `PreviewRecipientsRepository`), `RecipientsStore` (the list Home, Recipients and Send share), `RecipientEditorModel` (rail, account, name check, nickname, mirrors iOS), `RecipientsScreen` (search, Send again, swipe rows, detail sheet with rename and delete, add sheet).
