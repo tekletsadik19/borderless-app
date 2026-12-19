@@ -40,11 +40,12 @@ GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of 
 - `send/`: `SendModels` (domain, `SendRepository`, `PreviewSendRepository`), `Rails.kt` (all seven iOS rails plus cash-pickup locations), `SendMvi` (pure `reduce` plus effects), `SendScreen`.
 - `recipients/`: `RecipientsRepository` (interface, `PreviewRecipientsRepository`), `RecipientsStore` (the list Home, Recipients and Send share), `RecipientEditorModel` (rail, account, name check, nickname, mirrors iOS), `RecipientsScreen` (search, Send again, swipe rows, detail sheet with rename and delete, add sheet).
 - `settings/`: `SettingsScreen` (groups as on iOS), `SettingsComponents`, `ChangePasscode` (rules, model, `PasscodeRepository`, `PreviewPasscodeRepository`).
+- `support/`: support chat (`ChatModels` with `StubChatClient` and `PrefsChatStore`, `ChatViewModel`, `ChatScreen`), opened from Settings > Chat with support. iOS builds its Chat Pay thread UI on the SwiftUI-only ExyteChat package, which cannot run on Android, so the bubbles, composer, delivery notes and retry are a Compose port of the same behaviour. Chat Pay threads and groups on the Recipients tab are still not built.
 - `main/`: `MainScreen` (four tabs, frozen notice, coming-soon sheet) and `AppLock.kt` (biometric lock when the app leaves the foreground).
 - `security/`: `BiometricGate` (new), plus the pre-existing Keystore device key and encrypted session store.
 - `identity/`: pre-existing Connect auth client, not wired into the UI yet.
 - `MainActivity.kt`: a `FragmentActivity` (needed by `BiometricPrompt`), edge-to-edge, applies the Appearance preference. In debug builds only (`FLAG_DEBUGGABLE`) a confirmed passcode jumps to the signed-in shell with preview data; signing out starts a fresh onboarding.
-- Tests: `app/src/test/.../` has 32 JVM tests (Send reducer, recipient editor, passcode rules and change flow, onboarding, money formatting). Run `gradle :app:testDebugUnitTest`.
+- Tests: `app/src/test/.../` has 38 JVM tests (adds `ChatViewModelTest`) (Send reducer, recipient editor, passcode rules and change flow, onboarding, money formatting). Run `gradle :app:testDebugUnitTest`.
 
 ## Rules the code follows (keep them)
 
@@ -82,9 +83,9 @@ Not exercised on screen: delete, the country sheet search, biometric enable and 
 2. **Languages.** The Language setting is stored and shown, but there are no Amharic, Afaan Oromoo or Tigrinya strings yet, so the UI stays English. The sheet says so.
 3. **Biometric unlock** is real (`BiometricPrompt`, strong class, locks when the app leaves the foreground) but is unverified on a device with an enrolled biometric. Unlock is app-level only; payment confirmation does not yet ask for it.
 4. **Apple/Google sign-in** is not built. Android's equivalent is Google sign-in through Credential Manager and needs a Google Cloud client ID.
-5. **Coming-soon destinations** (same as iOS where iOS says so): Verify identity (KYC), Premium, Chat, Help center, Report a problem, Terms, Privacy, Your data, Add money, Convert, Add a currency, the services strip. Chat Pay threads and groups on the Recipients tab are not built.
+5. **Coming-soon destinations** (same as iOS where iOS says so): Verify identity (KYC), Premium, Help center, Report a problem, Terms, Privacy, Your data, Add money, Convert, Add a currency, the services strip. Chat Pay threads and groups on the Recipients tab are not built.
 6. **Polish and checks still to do:** large font scales, TalkBack pass on the new screens (rows expose their swipe actions as custom accessibility actions), tablet widths.
-7. **CI:** nothing has run in GitHub Actions. Add `:app:testDebugUnitTest` to the Android job when billing is back.
+7. **CI:** `.github/workflows/android-ci.yml` runs the generator checks, `buf generate`, unit tests and the debug build. It has never run (Actions is blocked) and the workflow itself is untested.
 
 ## iOS references used for parity
 

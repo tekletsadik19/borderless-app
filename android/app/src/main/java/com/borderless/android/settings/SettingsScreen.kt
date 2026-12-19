@@ -70,6 +70,7 @@ private sealed interface SettingsSheet {
     data object ChangePasscode : SettingsSheet
     data object ConfirmFreeze : SettingsSheet
     data object ConfirmSignOut : SettingsSheet
+    data object Chat : SettingsSheet
     data class ComingSoon(val title: String) : SettingsSheet
 }
 
@@ -127,7 +128,7 @@ fun SettingsScreen(
             SettingsToggleRow(PhIcon.eye, "Hide balances", prefs.hideBalances, subtitle = "Show **** instead of amounts on Home.", isLast = true, onChange = prefs::changeHideBalances)
         }
         SettingsGroup("Help and safety") {
-            SettingsRow(PhIcon.users, "Chat with support") { sheet = SettingsSheet.ComingSoon("Chat with support") }
+            SettingsRow(PhIcon.users, "Chat with support") { sheet = SettingsSheet.Chat }
             SettingsRow(PhIcon.fileText, "Help center") { sheet = SettingsSheet.ComingSoon("Help center") }
             SettingsRow(PhIcon.warningCircle, "Report a problem") { sheet = SettingsSheet.ComingSoon("Report a problem") }
             SettingsRow(PhIcon.shieldCheck, "Avoid scams", isLast = true) { sheet = SettingsSheet.ScamTips }
@@ -167,6 +168,7 @@ fun SettingsScreen(
             "Freeze your account?", "Sending and adding money pause until you unfreeze. Your balance stays safe.", "Freeze account", close,
         ) { prefs.changeFrozen(true); close() }
         SettingsSheet.ConfirmSignOut -> ConfirmSheet("Sign out of Borderless?", null, "Sign out", close) { close(); onSignOut() }
+        SettingsSheet.Chat -> SupportChatDialog(close)
         is SettingsSheet.ComingSoon -> BSheet(close, title = s.title) {
             Text("Coming soon", style = bType(BTypography.body), color = c.textSecondary)
         }
@@ -320,4 +322,15 @@ private fun ChangePasscodeSheet(repository: PasscodeRepository, onDismiss: () ->
             }
         }
     }
+}
+
+@Composable
+private fun SupportChatDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val model = remember { com.borderless.android.support.ChatViewModel(com.borderless.android.support.StubChatClient(), com.borderless.android.support.PrefsChatStore(context), scope) }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) { com.borderless.android.support.ChatScreen(model, onDismiss) }
 }
