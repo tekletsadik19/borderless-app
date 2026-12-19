@@ -167,3 +167,19 @@ fun MoneyRequestNotice(pending: com.borderless.android.chatpay.PendingMoneyReque
         Ph(PhIcon.caretRight, PhWeight.Bold, 14.dp, c.textSecondary)
     }
 }
+
+/** A frozen account outranks every other notice on Home (iOS `frozenNotice`). */
+@Composable
+fun FrozenHomeNotice() {
+    val c = BTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.lg)).background(c.danger.copy(alpha = 0.07f)).padding(horizontal = BSpacing.md, vertical = BSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(BSpacing.sm), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(c.danger.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { Ph(PhIcon.lock, PhWeight.Fill, 16.dp, c.danger) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(stringResource(R.string.your_account_is_frozen), style = bType(BTypography.callout), color = c.textPrimary)
+            Text(stringResource(R.string.sending_and_adding_money_are_paused_unfr_2), style = bType(BTypography.caption), color = c.textSecondary)
+        }
+    }
+}

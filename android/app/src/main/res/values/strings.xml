@@ -431,6 +431,7 @@
     <string name="sending">Sending…</string>
     <string name="sending_and_adding_money_are_paused">Sending and adding money are paused.</string>
     <string name="sending_and_adding_money_are_paused_unfr">Sending and adding money are paused. Unfreeze it in Settings when you\'re ready.</string>
+    <string name="sending_and_adding_money_are_paused_unfr_2">Sending and adding money are paused. Unfreeze in Settings.</string>
     <string name="sending_and_adding_money_pause_until_you">Sending and adding money pause until you unfreeze. Your balance stays safe.</string>
     <string name="sending_to">Sending to %1$s</string>
     <string name="sent">Sent</string>

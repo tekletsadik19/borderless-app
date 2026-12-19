@@ -178,7 +178,7 @@ fun MainScreen(
                         val shown = if (saved.loaded && !saved.loadFailed) d.copy(recipients = saved.recipients.map { RecipientItem(it.id, it.displayName) }) else d
                         HomeScreen(
                             shown, prefs.hideBalances, { prefs.changeHideBalances(!prefs.hideBalances) },
-                            pendingRequest = pendingRequest, savings = savingsOverview, savingsInvitationDismissed = prefs.savingsPromoDismissed, onDismissSavingsInvitation = prefs::dismissSavingsPromo,
+                            pendingRequest = pendingRequest, frozen = prefs.frozen, savings = savingsOverview, savingsInvitationDismissed = prefs.savingsPromoDismissed, onDismissSavingsInvitation = prefs::dismissSavingsPromo,
                         ) { action ->
                             when (action) {
                                 HomeAction.Send -> openSend(null)

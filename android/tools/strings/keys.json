@@ -429,6 +429,7 @@
   "sending": "Sending…",
   "sending_and_adding_money_are_paused": "Sending and adding money are paused.",
   "sending_and_adding_money_are_paused_unfr": "Sending and adding money are paused. Unfreeze it in Settings when you're ready.",
+  "sending_and_adding_money_are_paused_unfr_2": "Sending and adding money are paused. Unfreeze in Settings.",
   "sending_and_adding_money_pause_until_you": "Sending and adding money pause until you unfreeze. Your balance stays safe.",
   "sending_to": "Sending to %@",
   "sent": "Sent",

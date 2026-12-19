@@ -73,13 +73,14 @@ fun HomeScreen(
     savings: com.borderless.android.savings.SavingsOverview? = null, savingsInvitationDismissed: Boolean = true, onDismissSavingsInvitation: () -> Unit = {},
     pendingRequest: com.borderless.android.chatpay.PendingMoneyRequest? = null,
     today: java.time.LocalDate = java.time.LocalDate.now(),
+    frozen: Boolean = false,
     onAction: (HomeAction) -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(0) }
     var dismissed by remember { mutableStateOf(emptySet<String>()) }
     val blocked = data.verification != VerificationStatus.Verified
     val live = if (blocked) null else liveTransfer(data.transfers)
-    val promo = HomePromo.next(!blocked, HomeCampaign.upcoming(today), dismissed)
+    val promo = if (frozen) null else HomePromo.next(!blocked, HomeCampaign.upcoming(today), dismissed)
     Column(
         Modifier.fillMaxSize().background(BTheme.colors.background).statusBarsPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.xl),
@@ -89,9 +90,11 @@ fun HomeScreen(
         WalletCard(data, selected, { selected = it }, hidden, onToggleHidden, onAction)
         com.borderless.android.savings.SavingsHomeCard(savings, hidden, onOpen = { onAction(HomeAction.Service(HomeService.Savings)) }, onAdd = { onAction(HomeAction.SavingsAdd) })
         // One thing needs attention at a time: what blocks sending, then a transfer in flight, then a nudge.
-        VerificationBanner(data.verification) { onAction(HomeAction.Verify) }
+        if (frozen) FrozenHomeNotice()
+        else VerificationBanner(data.verification) { onAction(HomeAction.Verify) }
         // A family request outranks a transfer in flight, but never what blocks sending.
-        if (!blocked && pendingRequest != null) MoneyRequestNotice(pendingRequest) { onAction(HomeAction.OpenThread(pendingRequest.recipientId)) }
+        if (frozen) Unit
+        else if (!blocked && pendingRequest != null) MoneyRequestNotice(pendingRequest) { onAction(HomeAction.OpenThread(pendingRequest.recipientId)) }
         else if (live != null) LiveTransferCard(live) { onAction(HomeAction.OpenTransfer(live.id)) }
         (promo as? HomePromo.Campaign)?.let { HomePromoCard(it, { onAction(HomeAction.Send) }) { dismissed = dismissed + it.id } }
         RecipientsStrip(data.recipients, onAction)
