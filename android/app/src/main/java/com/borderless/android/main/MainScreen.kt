@@ -6,6 +6,8 @@ import com.borderless.android.recurring.PreviewRecurringRepository
 import com.borderless.android.recurring.RecurringFlow
 import com.borderless.android.rates.PreviewRateAlertsRepository
 import com.borderless.android.rates.RateAlertsFlow
+import com.borderless.android.card.CardFlow
+import com.borderless.android.card.PreviewCardRepository
 import com.borderless.android.pot.FamilyPotFlow
 import com.borderless.android.pot.PreviewFamilyPotRepository
 import com.borderless.android.help.ProblemTransfer
@@ -124,6 +126,7 @@ fun MainScreen(
     val recurring = remember { PreviewRecurringRepository() }
     val rateAlerts = remember { PreviewRateAlertsRepository() }
     val pot = remember { PreviewFamilyPotRepository() }
+    val cardRepo = remember { PreviewCardRepository(wallet) }
     var chatOpen by rememberSaveable { mutableStateOf(false) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
@@ -158,7 +161,7 @@ fun MainScreen(
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> comingSoon = R.string.activity
                                 is HomeAction.Service -> when (action.service) {
-                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot -> service = action.service.name
+                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card -> service = action.service.name
                                     else -> comingSoon = action.service.title
                                 }
                             }
@@ -228,6 +231,7 @@ fun MainScreen(
         HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }
         HomeService.RateAlerts -> RateAlertsFlow(rateAlerts) { service = null }
         HomeService.FamilyPot -> FamilyPotFlow(pot, wallet) { service = null }
+        HomeService.Card -> CardFlow(cardRepo, wallet) { service = null }
         else -> Unit
     }
     if (chatOpen) com.borderless.android.settings.SupportChatDialog { chatOpen = false }

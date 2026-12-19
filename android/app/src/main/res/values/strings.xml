@@ -44,6 +44,8 @@
     <string name="bank_transfer_sepa_instant">Bank transfer (SEPA Instant)</string>
     <string name="below_today_s_rate">%1$s below today\'s rate</string>
     <string name="better_rates">Better rates</string>
+    <string name="borderless">Borderless</string>
+    <string name="borderless_card_ending">Borderless Card ending %1$s, %2$s</string>
     <string name="borderless_is_locked">Borderless is locked</string>
     <string name="borderless_premium">Borderless Premium</string>
     <string name="borderless_will_never_message_call_or_em">Borderless will never message, call or email you for your passcode or a one-time code. Anyone who does is not us.</string>
@@ -57,6 +59,7 @@
     <string name="cancel_transfer">Cancel transfer</string>
     <string name="cancelled">Cancelled</string>
     <string name="card">Card</string>
+    <string name="card_activity">Card activity</string>
     <string name="card_fee_instant">1%% fee · instant</string>
     <string name="change_passcode">Change passcode</string>
     <string name="change_what_they_can_do">Change what they can do</string>
@@ -136,10 +139,14 @@
     <string name="free">Free</string>
     <string name="free_usually_within_seconds">Free · usually within seconds</string>
     <string name="freeze_account">Freeze account</string>
+    <string name="freeze_card">Freeze card</string>
     <string name="freeze_your_account">Freeze your account?</string>
+    <string name="frozen">Frozen</string>
     <string name="full_name">Full name</string>
     <string name="full_sending_limits_are_unlocked">Full sending limits are unlocked.</string>
     <string name="genna_fasika_meskel_and_rewards">Genna, Fasika, Meskel and rewards.</string>
+    <string name="get_the_card">Get the card</string>
+    <string name="get_your_borderless_card">Get your Borderless Card</string>
     <string name="go_premium">Go Premium</string>
     <string name="hana_is_typing">Hana is typing…</string>
     <string name="has_received">%1$s has received %2$s.</string>
@@ -180,6 +187,7 @@
     <string name="log_in">Log in</string>
     <string name="look_straight_at_the_camera_in_good_ligh">Look straight at the camera in good light. Take off glasses and hats.</string>
     <string name="low">Low %1$s</string>
+    <string name="make_a_test_purchase">Make a test purchase</string>
     <string name="medical">Medical</string>
     <string name="members">Members</string>
     <string name="mid_market_rate_no_markup_your_rate_is_l">Mid-market rate, no markup. Your rate is locked once you confirm.</string>
@@ -202,6 +210,7 @@
     <string name="no_alerts_yet">No alerts yet</string>
     <string name="no_articles_match_your_search">No articles match your search.</string>
     <string name="no_country_matches">No country matches \"%1$s\".</string>
+    <string name="no_monthly_fee_pay_in_shops_and_online_f">No monthly fee. Pay in shops and online from the money you already hold.</string>
     <string name="no_one_matches">No one matches \"%1$s\".</string>
     <string name="no_recipients_yet">No recipients yet.</string>
     <string name="no_recipients_yet_2">No recipients yet</string>
@@ -235,6 +244,7 @@
     <string name="passport">Passport</string>
     <string name="pause">Pause</string>
     <string name="pause_everything_if_you_lose_your_phone">Pause everything if you lose your phone.</string>
+    <string name="pause_payments_instantly">Pause payments instantly.</string>
     <string name="paused">Paused</string>
     <string name="paused_nothing_will_be_sent_until_you_re">Paused. Nothing will be sent until you resume.</string>
     <string name="pay_a_bill">Pay a bill</string>
@@ -285,6 +295,7 @@
     <string name="security_alerts">Security alerts</string>
     <string name="security_alerts_are_set_under_security_w">Security alerts are set under Security. We only ever use notifications to help you, never to pressure you.</string>
     <string name="see_all">See all</string>
+    <string name="see_how_a_payment_shows_up_here">See how a payment shows up here.</string>
     <string name="selected">Selected</string>
     <string name="send">Send</string>
     <string name="send_again">Send again</string>
@@ -326,6 +337,7 @@
     <string name="something_went_wrong_check_your_connecti">Something went wrong. Check your connection and try again.</string>
     <string name="something_went_wrong_try_again">Something went wrong. Try again.</string>
     <string name="spend_from_your_wallet">Spend from your wallet</string>
+    <string name="spend_straight_from_your_wallet_balance">Spend straight from your wallet balance, at the same rate you send at.</string>
     <string name="split_a_send">Split a send</string>
     <string name="start_chat">Start chat</string>
     <string name="start_schedule">Start schedule</string>
@@ -384,8 +396,10 @@
     <string name="translations_are_on_their_way_until_then">Translations are on their way. Until then the app shows English.</string>
     <string name="trusted_devices">Trusted devices</string>
     <string name="try_again">Try again</string>
+    <string name="turn_it_back_on_for_payments">Turn it back on for payments.</string>
     <string name="turn_on_biometric_unlock">Turn on biometric unlock</string>
     <string name="unauthorised_transfer">Unauthorised transfer</string>
+    <string name="unfreeze_card">Unfreeze card</string>
     <string name="unlock">Unlock</string>
     <string name="unlock_borderless">Unlock Borderless</string>
     <string name="unlock_the_app_and_confirm_payments">Unlock the app and confirm payments.</string>
@@ -470,6 +484,7 @@
     <string name="your_new_passcode_must_be_different_from">Your new passcode must be different from your current one.</string>
     <string name="your_past_transfers_and_receipts_are_kep">Your past transfers and receipts are kept.</string>
     <string name="your_photos_are_encrypted_and_only_used">Your photos are encrypted and only used to verify you</string>
+    <string name="your_purchases_show_up_here_the_moment_t">Your purchases show up here the moment they happen.</string>
     <string name="your_reference">Your reference</string>
     <string name="your_support_chat_is_ready_the_article_i">Your support chat is ready. The article is attached to the conversation.</string>
 </resources>
