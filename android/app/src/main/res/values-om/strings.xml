@@ -10,8 +10,10 @@
     <string name="add_2">%1$s dabali</string>
     <string name="add_a_message_optional">Ergaa dabali (filannoo)</string>
     <string name="add_a_recipient">Simataa dabali</string>
+    <string name="add_member">Miseensa dabali</string>
     <string name="add_more">Dabalata dabali</string>
     <string name="add_recipient">Simataa dabali</string>
+    <string name="add_to_the_pot">Kuusaatti dabali</string>
     <string name="added">%1$s dabale</string>
     <string name="always_on">Yeroo hunda banaa</string>
     <string name="amount_converted">Hanga jijjiirame</string>
@@ -26,6 +28,8 @@
     <string name="borderless_will_never_message_call_or_em">Borderless koodii darbii ykn koodii yeroo tokko gaafachuuf gonkaa ergaa, bilbila ykn imeelii siif hin erginu. Namni kana godhu nuti miti.</string>
     <string name="business">Daldala</string>
     <string name="by_continuing_you_agree_to_our_terms_and">Itti fufuudhaan Haalawwan fi Imaammata Iccitii keenya wajjin walii galta.</string>
+    <string name="can_only_add_money">Maallaqa dabaluu qofa danda\'a</string>
+    <string name="can_send">Erguu danda\'a</string>
     <string name="cancel">Haqi</string>
     <string name="cancel_this_transfer">Dabarsi kun haqamu?</string>
     <string name="cancel_transfer">Dabarsa haqi</string>
@@ -52,6 +56,7 @@
     <string name="couldn_t_complete">Xumuruu hin dandeenye</string>
     <string name="create_a_passcode">Koodii iccitii uumi</string>
     <string name="create_account">Herrega banadhu</string>
+    <string name="create_pot">Kuusaa uumi</string>
     <string name="create_your_account">Herrega kee uumi</string>
     <string name="dark">Dukkana</string>
     <string name="debit_or_credit_card">Kaardii deebit ykn kiriidit</string>
@@ -101,6 +106,7 @@
     <string name="log_in">Seeni</string>
     <string name="look_straight_at_the_camera_in_good_ligh">Ifa gaariitti kaameraa kallattiin ilaali. Ispeektaraa fi kophee baasi.</string>
     <string name="medical">Fayyaa</string>
+    <string name="members">Miseensota</string>
     <string name="money_not_received">Maallaqni hin ga\'in</string>
     <string name="monthly_on_the">Ji\'a ji\'aan guyyaa %1$s</string>
     <string name="more_ways_to_send">Karaawwan ergaa dabalataa</string>
@@ -115,6 +121,7 @@
     <string name="offers_and_holidays">Dhiyeessii fi ayyaanota</string>
     <string name="on_its_way">Karaarra</string>
     <string name="only_send_to_people_you_know">Namoota beektuu qofatti ergi</string>
+    <string name="owner">Abbaa qabeenyaa</string>
     <string name="paid_by">Kan kaffale</string>
     <string name="paid_from_your_balance">Hambaa %1$s kee irraa kaffalameera (%2$s)</string>
     <string name="paid_to">Kan itti kaffalame</string>
@@ -130,6 +137,7 @@
     <string name="phone_number">Lakkoofsa bilbilaa</string>
     <string name="photograph_your_document">Waraqaa kee suuraa kaasi</string>
     <string name="place_it_inside_the_frame_all_four_corne">Fuula sana keessa kaa\'i. Golee afurumaanuu fi barreeffamni ifa ta\'uu qabu.</string>
+    <string name="pot_name">Maqaa kuusaa</string>
     <string name="preferences">Filannoowwan</string>
     <string name="pressure_to_act_right_now_is_a_warning_s">Amma hojjechuuf dhiibbaan mallattoo of eeggannoo ti. Dabarsi dhugaa yeroo ati mirkaneessitu eeguu danda\'a.</string>
     <string name="privacy_policy">Imaammata iccitii</string>
@@ -162,8 +170,10 @@
     <string name="send_money_home">Maallaqa gara mana ofii ergi.</string>
     <string name="send_on_a_schedule">Sagantaa keessatti ergi</string>
     <string name="send_report">Gabaasa ergi</string>
+    <string name="send_to">%1$s tti ergi</string>
     <string name="sending_and_adding_money_are_paused">Erguu fi maallaqa dabaluun addaan cite.</string>
     <string name="sending_to">Gara %1$s ergaa jira</string>
+    <string name="sent_to">%1$s gara %2$s ergeera</string>
     <string name="settings">Qindaa\'ina</string>
     <string name="several_people_one_send">Namoota hedduu, ergaa tokko</string>
     <string name="show_balances">Hambaalee agarsiisi</string>
@@ -190,12 +200,16 @@
     <string name="the_passcodes_didn_t_match_create_your_n">Koodiiwwan darbii hin wal simne. Koodii darbii haaraa kee irra deebi\'ii uumi.</string>
     <string name="the_payout_didn_t_go_through_your_money">Kaffaltiin hin milkoofne. Maallaqni kee sitti deebi\'eera.</string>
     <string name="the_photos_weren_t_clear_enough_try_agai">Suuraaleen gahaa ifa hin turre. Iddoo ifa qabutti irra deebi\'ii yaali.</string>
+    <string name="the_pot_didn_t_get_it_so_your_balance_is">Kuusaan hin fudhanne, kanaaf hambaan kee hin jijjiiramne.</string>
+    <string name="the_pot_doesn_t_hold_that_much">Kuusaan hamma sanaa hin qabu.</string>
+    <string name="their_name">Maqaa isaanii</string>
     <string name="they_receive">Kan isaan argatan</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">Kun dabarsa guddaa dha. Yeroo bahe deebisuu hin dandeenyu, kanaaf hamma fi eenyuuf akka ta\'e mirkaneessi.</string>
     <string name="this_is_your_first_transfer_to_only_send">Kun dabarsa keessan isa jalqabaa %1$s tti. Namoota beektanitti qofa ergaa, maqaan nama eeggattan waliin wal simuu mirkaneessaa.</string>
     <string name="this_takes_a_few_seconds_please_stay_on">Kun sekondii muraasa fudhata. Maaloo suuraa kana irra turi.</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">Baayyee yeroo guyyaa tokko hanga fudhata. Yeroo xumurru sitti beeksifna.</string>
     <string name="to_label">Gara</string>
+    <string name="today">Har\'a</string>
     <string name="transfer_cancelled">Dabarsi haqameera</string>
     <string name="transfer_updates">Odeeffannoo dabarsaa</string>
     <string name="trusted_devices">Meeshaalee amanamoo</string>
@@ -214,6 +228,7 @@
     <string name="we_check_the_name_on_the_account_before">Osoo hin olkaa\'in dura maqaa herrega irra jiru ni sakatta\'na.</string>
     <string name="we_couldn_t_check_that_account_check_you">Herrega sana sakatta\'uu hin dandeenye. Walitti hidhamiinsa kee ilaalii irra deebi\'i yaali.</string>
     <string name="we_couldn_t_find_that_account_check_the">Herrega sana argachuu hin dandeenye. Lakkoofsaa fi dhiyeessaa mirkaneessi.</string>
+    <string name="we_couldn_t_take_that_from_your_balance">Sana hambaa kee irraa fudhachuu hin dandeenye.</string>
     <string name="we_couldn_t_verify_you">Si mirkaneessuu hin dandeenye</string>
     <string name="we_ll_attach_the_help_article_you_were_r">Barruu gargaarsaa dubbisaa turte ni maxxansina.</string>
     <string name="we_never_ask_for_your_passcode_or_a_code">Koodii darbii ykn koodii gonkaa hin gaafannu</string>
@@ -228,10 +243,13 @@
     <string name="when_the_rate_reaches_a_level_you_set">Yeroo gatiin sadarkaa kee kaa\'ame ga\'u.</string>
     <string name="which_transfer_optional">Dabarsa kam? (filannoo)</string>
     <string name="who_are_you_sending_to">Eenyuutti ergitu?</string>
+    <string name="who_it_is_for">Eenyuuf akka ta\'e</string>
     <string name="write_a_message">Ergaa barreessi</string>
     <string name="wrong_amount">Hanga dogoggoraa</string>
     <string name="yes">Eeyyee</string>
+    <string name="yesterday">Kaleessa</string>
     <string name="you_can_now_send_money_with_full_limits">Amma daangaa guutuun maallaqa erguu dandeessa.</string>
+    <string name="you_don_t_have_permission_to_send_from_t">Kuusaa kana irraa erguuf hayyama hin qabdu.</string>
     <string name="you_ll_get_the_full_amount_back_in_your">Hanga guutuu battalumatti hambaa kee keessatti argatta.</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">Meeshaa haaraa irratti seenuuf ni fayyadamta. 123456 ykn 111111 hin fayyadamin.</string>
     <string name="you_pay">Kan kaffaltu</string>

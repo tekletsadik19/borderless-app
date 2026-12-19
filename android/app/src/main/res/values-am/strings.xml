@@ -10,8 +10,10 @@
     <string name="add_2">%1$s ጨምር</string>
     <string name="add_a_message_optional">መልዕክት ያክሉ (አማራጭ)</string>
     <string name="add_a_recipient">ተቀባይ ያክሉ</string>
+    <string name="add_member">አባል ጨምር</string>
     <string name="add_more">ተጨማሪ ጨምር</string>
     <string name="add_recipient">ተቀባይ ያክሉ</string>
+    <string name="add_to_the_pot">ወደ ማሰባሰቢያው ጨምር</string>
     <string name="added">%1$s ጨመረ</string>
     <string name="always_on">ሁልጊዜ በርቷል</string>
     <string name="amount_converted">የተለወጠ መጠን</string>
@@ -26,6 +28,8 @@
     <string name="borderless_will_never_message_call_or_em">Borderless የይለፍ ኮድዎን ወይም የአንድ ጊዜ ኮድ ለመጠየቅ መልዕክት፣ ጥሪ ወይም ኢሜል አይልክም። ይህን የሚያደርግ ሰው እኛ አይደለንም።</string>
     <string name="business">ንግድ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">በመቀጠልዎ በውሎቻችን እና በግላዊነት ፖሊሲያችን ይስማማሉ።</string>
+    <string name="can_only_add_money">ገንዘብ መጨመር ብቻ ይችላል</string>
+    <string name="can_send">መላክ ይችላል</string>
     <string name="cancel">ሰርዝ</string>
     <string name="cancel_this_transfer">ይህ ዝውውር ይሰረዝ?</string>
     <string name="cancel_transfer">ዝውውር ሰርዝ</string>
@@ -52,6 +56,7 @@
     <string name="couldn_t_complete">ማጠናቀቅ አልተቻለም</string>
     <string name="create_a_passcode">የይለፍ ኮድ ይፍጠሩ</string>
     <string name="create_account">መለያ ይክፈቱ</string>
+    <string name="create_pot">ማሰባሰቢያ ፍጠር</string>
     <string name="create_your_account">መለያዎን ይፍጠሩ</string>
     <string name="dark">ጨለማ</string>
     <string name="debit_or_credit_card">ዴቢት ወይም ክሬዲት ካርድ</string>
@@ -101,6 +106,7 @@
     <string name="log_in">ግባ</string>
     <string name="look_straight_at_the_camera_in_good_ligh">በጥሩ ብርሃን ካሜራውን ቀጥታ ይመልከቱ። መነጽርና ኮፍያ ያውልቁ።</string>
     <string name="medical">ሕክምና</string>
+    <string name="members">አባላት</string>
     <string name="money_not_received">ገንዘብ አልደረሰም</string>
     <string name="monthly_on_the">በየወሩ በ%1$s</string>
     <string name="more_ways_to_send">ተጨማሪ የመላኪያ መንገዶች</string>
@@ -115,6 +121,7 @@
     <string name="offers_and_holidays">ቅናሾች እና በዓላት</string>
     <string name="on_its_way">በመንገድ ላይ</string>
     <string name="only_send_to_people_you_know">ለሚያውቋቸው ሰዎች ብቻ ይላኩ</string>
+    <string name="owner">ባለቤት</string>
     <string name="paid_by">የከፈለው</string>
     <string name="paid_from_your_balance">ከ%1$s ቀሪ ሂሳብዎ ተከፍሏል (%2$s)</string>
     <string name="paid_to">የተከፈለለት</string>
@@ -130,6 +137,7 @@
     <string name="phone_number">ስልክ ቁጥር</string>
     <string name="photograph_your_document">ሰነድዎን ፎቶ ያንሱ</string>
     <string name="place_it_inside_the_frame_all_four_corne">በፍሬሙ ውስጥ ያስቀምጡት። አራቱም ማዕዘኖችና ጽሑፉ ግልጽ መሆን አለባቸው።</string>
+    <string name="pot_name">የማሰባሰቢያ ስም</string>
     <string name="preferences">ምርጫዎች</string>
     <string name="pressure_to_act_right_now_is_a_warning_s">አሁኑኑ እርምጃ እንዲወስዱ ግፊት የማስጠንቀቂያ ምልክት ነው። እውነተኛ ዝውውር እርስዎ እስኪያረጋግጡ መጠበቅ ይችላል።</string>
     <string name="privacy_policy">የግላዊነት ፖሊሲ</string>
@@ -162,8 +170,10 @@
     <string name="send_money_home">ገንዘብ ወደ ሀገር ቤት ይላኩ።</string>
     <string name="send_on_a_schedule">በጊዜ ሰሌዳ ላክ</string>
     <string name="send_report">ሪፖርት ላክ</string>
+    <string name="send_to">ወደ %1$s ላክ</string>
     <string name="sending_and_adding_money_are_paused">መላክ እና ገንዘብ መጨመር ቆሟል።</string>
     <string name="sending_to">ወደ %1$s በመላክ ላይ</string>
+    <string name="sent_to">%1$s ወደ %2$s ላከ</string>
     <string name="settings">ቅንብሮች</string>
     <string name="several_people_one_send">ብዙ ሰዎች፣ አንድ ላኪ</string>
     <string name="show_balances">ቀሪ ሂሳብ አሳይ</string>
@@ -190,12 +200,16 @@
     <string name="the_passcodes_didn_t_match_create_your_n">የይለፍ ኮዶቹ አልተመሳሰሉም። አዲሱን የይለፍ ኮድዎን እንደገና ይፍጠሩ።</string>
     <string name="the_payout_didn_t_go_through_your_money">ክፍያው አልተሳካም። ገንዘብዎ ተመልሶልዎታል።</string>
     <string name="the_photos_weren_t_clear_enough_try_agai">ፎቶዎቹ በቂ ግልጽ አልነበሩም። ብርሃን ባለበት ቦታ እንደገና ይሞክሩ።</string>
+    <string name="the_pot_didn_t_get_it_so_your_balance_is">ማሰባሰቢያው አልተቀበለውም፣ ስለዚህ ቀሪ ሂሳብዎ አልተለወጠም።</string>
+    <string name="the_pot_doesn_t_hold_that_much">ማሰባሰቢያው ያን ያህል የለውም።</string>
+    <string name="their_name">ስማቸው</string>
     <string name="they_receive">የሚደርሳቸው</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">ይህ ትልቅ ዝውውር ነው። አንዴ ከተከፈለ መመለስ አንችልም፣ ስለዚህ መጠኑን እና ለማን እንደሆነ ያረጋግጡ።</string>
     <string name="this_is_your_first_transfer_to_only_send">ይህ ወደ %1$s የመጀመሪያ ዝውውርዎ ነው። ለሚያውቋቸው ሰዎች ብቻ ይላኩ፣ እና ስሙ የሚጠብቁትን ሰው እንደሚመሳሰል ያረጋግጡ።</string>
     <string name="this_takes_a_few_seconds_please_stay_on">ይህ ጥቂት ሰከንዶች ይወስዳል። እባክዎ በዚህ ማያ ገጽ ላይ ይቆዩ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙውን ጊዜ እስከ አንድ ቀን ይወስዳል። እንደጨረስን እናሳውቅዎታለን።</string>
     <string name="to_label">ለ</string>
+    <string name="today">ዛሬ</string>
     <string name="transfer_cancelled">ዝውውር ተሰርዟል</string>
     <string name="transfer_updates">የዝውውር ዝማኔዎች</string>
     <string name="trusted_devices">የታመኑ መሣሪያዎች</string>
@@ -214,6 +228,7 @@
     <string name="we_check_the_name_on_the_account_before">ከማስቀመጥዎ በፊት በመለያው ላይ ያለውን ስም እንፈትሻለን።</string>
     <string name="we_couldn_t_check_that_account_check_you">ያንን መለያ መፈተሽ አልቻልንም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።</string>
     <string name="we_couldn_t_find_that_account_check_the">ያንን መለያ ማግኘት አልቻልንም። ቁጥሩን እና አቅራቢውን ያረጋግጡ።</string>
+    <string name="we_couldn_t_take_that_from_your_balance">ያንን ከቀሪ ሂሳብዎ መውሰድ አልቻልንም።</string>
     <string name="we_couldn_t_verify_you">ማረጋገጥ አልቻልንም</string>
     <string name="we_ll_attach_the_help_article_you_were_r">ሲያነቡት የነበረውን የእገዛ ጽሑፍ እናያይዛለን።</string>
     <string name="we_never_ask_for_your_passcode_or_a_code">የይለፍ ኮድዎን ወይም ኮድ በጭራሽ አንጠይቅም</string>
@@ -228,10 +243,13 @@
     <string name="when_the_rate_reaches_a_level_you_set">ዋጋው ያስቀመጡት ደረጃ ላይ ሲደርስ።</string>
     <string name="which_transfer_optional">የትኛው ዝውውር? (አማራጭ)</string>
     <string name="who_are_you_sending_to">ለማን ይልካሉ?</string>
+    <string name="who_it_is_for">ለማን ነው</string>
     <string name="write_a_message">መልዕክት ይጻፉ</string>
     <string name="wrong_amount">የተሳሳተ መጠን</string>
     <string name="yes">አዎ</string>
+    <string name="yesterday">ትናንት</string>
     <string name="you_can_now_send_money_with_full_limits">አሁን ያለ ገደብ ገንዘብ መላክ ይችላሉ።</string>
+    <string name="you_don_t_have_permission_to_send_from_t">ከዚህ ማሰባሰቢያ ለመላክ ፈቃድ የለዎትም።</string>
     <string name="you_ll_get_the_full_amount_back_in_your">ሙሉውን መጠን ወዲያውኑ ወደ ቀሪ ሂሳብዎ ያገኛሉ።</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">በአዲስ መሣሪያ ለመግባት ይጠቀሙበታል። 123456 ወይም 111111 አይጠቀሙ።</string>
     <string name="you_pay">የሚከፍሉት</string>

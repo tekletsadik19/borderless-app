@@ -114,6 +114,10 @@ interface WalletRepository {
     suspend fun credit(money: Money, method: TopUpMethod, reference: String)
     /** Swaps [from] for [to] between two balances. Idempotent per [reference]. */
     suspend fun convert(from: Money, to: Money, reference: String)
+    /** Takes [money] out of the matching balance for a service (a pot, a bill, a split). Idempotent per [reference]. Throws [WalletFailure] when it cannot. */
+    suspend fun debit(money: Money, reference: String)
+    /** Puts back what [debit] took, when the service then refused. Idempotent per [reference]. */
+    suspend fun refund(money: Money, reference: String)
 }
 
 class WalletFailure : Exception()
@@ -131,6 +135,21 @@ class PreviewWalletRepository(
         // A bank confirms in a moment; a card authorises a little faster.
         delay(if (method == TopUpMethod.Bank) 1_600 else 1_000)
         if (failNext()) throw WalletFailure()
+        val c = Currency.of(money.currency) ?: return
+        if (!applied.add(reference)) return
+        held.update { it + (c to (it[c] ?: 0) + money.minorUnits) }
+    }
+
+    override suspend fun debit(money: Money, reference: String) {
+        delay(300)
+        if (failNext()) throw WalletFailure()
+        val c = Currency.of(money.currency) ?: throw WalletFailure()
+        if (!applied.add(reference)) return
+        if ((held.value[c] ?: 0) < money.minorUnits) { applied.remove(reference); throw WalletFailure() }
+        held.update { it + (c to (it[c] ?: 0) - money.minorUnits) }
+    }
+
+    override suspend fun refund(money: Money, reference: String) {
         val c = Currency.of(money.currency) ?: return
         if (!applied.add(reference)) return
         held.update { it + (c to (it[c] ?: 0) + money.minorUnits) }
