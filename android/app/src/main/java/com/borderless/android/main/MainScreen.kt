@@ -44,6 +44,21 @@ import com.borderless.android.home.HomeData
 import com.borderless.android.home.HomeRepository
 import com.borderless.android.home.HomeAction
 import com.borderless.android.home.HomeScreen
+import com.borderless.android.design.AppPrefs
+import com.borderless.android.design.BSheet
+import com.borderless.android.design.PrimaryButton
+import com.borderless.android.home.RecipientItem
+import com.borderless.android.home.TransferTone
+import com.borderless.android.recipients.PreviewRecipientsRepository
+import com.borderless.android.recipients.RecipientTransfer
+import com.borderless.android.recipients.RecipientsScreen
+import com.borderless.android.recipients.RecipientsStore
+import com.borderless.android.send.SendAction
+import com.borderless.android.settings.PasscodeRepository
+import com.borderless.android.settings.SettingsProfile
+import com.borderless.android.settings.SettingsScreen
+import com.borderless.android.settings.VerificationStatus
+import androidx.compose.runtime.collectAsState
 import com.borderless.android.send.PreviewSendRepository
 import com.borderless.android.send.SendFlow
 import com.borderless.android.send.SendMvi
@@ -57,31 +72,53 @@ private enum class Tab(val title: String, val icon: PhIcon) {
 
 /** The signed-in shell: four tabs, filled glyph + accent for the selected one, hairline on top. */
 @Composable
-fun MainScreen(repository: HomeRepository) {
+fun MainScreen(
+    repository: HomeRepository,
+    prefs: AppPrefs,
+    profilePhone: String?,
+    passcodes: PasscodeRepository,
+    onSignOut: () -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val data: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
     val c = BTheme.colors
     // A fresh flow per visit: bumped when a send finishes or is abandoned from Home.
     var sendKey by rememberSaveable { mutableStateOf(0) }
     var preferredId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAddRecipient by rememberSaveable { mutableStateOf(false) }
+    var comingSoon by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val sendRepo = remember { PreviewSendRepository() }
+    val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
+    val sendRepo = remember { PreviewSendRepository(store.repository) }
+    val saved by store.state.collectAsState()
+    val locked = rememberAppLock(prefs)
+
+    fun openSend(id: String?) { preferredId = id; sendKey++; tab = Tab.Send }
+
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(c.background)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Crossfade(tab, animationSpec = tween(160), label = "tab") { t ->
                 when (t) {
                     Tab.Home -> data?.let { d ->
-                        HomeScreen(d) { action ->
+                        val shown = if (saved.loaded && !saved.loadFailed) d.copy(recipients = saved.recipients.map { RecipientItem(it.id, it.displayName) }) else d
+                        HomeScreen(shown, prefs.hideBalances, { prefs.changeHideBalances(!prefs.hideBalances) }) { action ->
                             when (action) {
-                                HomeAction.Send -> { preferredId = null; sendKey++; tab = Tab.Send }
-                                is HomeAction.Recipient -> { preferredId = action.id; sendKey++; tab = Tab.Send }
-                                else -> Unit
+                                HomeAction.Send -> openSend(null)
+                                is HomeAction.Recipient -> openSend(action.id)
+                                HomeAction.AddRecipient -> { showAddRecipient = true; tab = Tab.Recipients }
+                                HomeAction.AddMoney -> comingSoon = "Add money"
+                                HomeAction.Convert -> comingSoon = "Convert"
+                                HomeAction.AddCurrency -> comingSoon = "Add a currency"
+                                HomeAction.Help -> comingSoon = "Help"
+                                is HomeAction.Service -> comingSoon = action.service.title
                             }
                         }
                     } ?: Box(Modifier.fillMaxSize())
                     Tab.Send -> {
                         val d = data
-                        if (d == null) Box(Modifier.fillMaxSize()) else androidx.compose.runtime.key(sendKey) {
+                        if (prefs.frozen) FrozenNotice { tab = Tab.Settings }
+                        else if (d == null) Box(Modifier.fillMaxSize()) else androidx.compose.runtime.key(sendKey) {
                             val mvi = remember {
                                 SendMvi(
                                     sendRepo, scope,
@@ -89,15 +126,22 @@ fun MainScreen(repository: HomeRepository) {
                                     sentBefore = d.transfers.map { it.recipientName }.toSet(),
                                 )
                             }
-                            // Tapped on Home: skip the list and lock the rate for them.
-                            androidx.compose.runtime.LaunchedEffect(preferredId) {
-                                preferredId?.let { id -> sendRepo.recipients().firstOrNull { it.id == id }?.let { mvi.send(com.borderless.android.send.SendAction.Prefer(it)) } }
+                            // Tapped on Home or Recipients: skip the list and lock the rate for them.
+                            LaunchedEffect(preferredId) {
+                                preferredId?.let { id -> sendRepo.recipients().firstOrNull { it.id == id }?.let { mvi.send(SendAction.Prefer(it)) } }
                             }
                             SendFlow(mvi) { sendKey++; tab = Tab.Home }
                         }
                     }
-                    Tab.Recipients -> Placeholder(PhIcon.addressBook, "Recipients", "Everyone you send home to, in one place.")
-                    Tab.Settings -> Placeholder(PhIcon.gear, "Settings", "Security, language and your account.")
+                    Tab.Recipients -> RecipientsScreen(
+                        store,
+                        transfers = data?.transfers.orEmpty().map { RecipientTransfer(it.recipientName, it.send, it.whenLabel, it.tone == TransferTone.Done) },
+                        showAdd = showAddRecipient, onShowAdd = { showAddRecipient = it },
+                        onSend = { openSend(it.id) },
+                    )
+                    Tab.Settings -> SettingsScreen(
+                        prefs, SettingsProfile(data?.firstName ?: "Your account", profilePhone, VerificationStatus.Verified), passcodes, onSignOut,
+                    )
                 }
             }
         }
@@ -105,6 +149,28 @@ fun MainScreen(repository: HomeRepository) {
         Row(Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().height(64.dp)) {
             Tab.entries.forEach { t -> TabItem(t, t == tab, Modifier.weight(1f)) { tab = t } }
         }
+    }
+    comingSoon?.let { title -> BSheet({ comingSoon = null }, title = title) {
+        Text("Coming soon", style = bType(BTypography.body), color = c.textSecondary)
+    } }
+    if (locked.value) LockedScreen(locked)
+    }
+}
+
+/** Sending is paused while the account is frozen (Settings > Freeze account). */
+@Composable
+private fun FrozenNotice(onOpenSettings: () -> Unit) {
+    val c = BTheme.colors
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = BSpacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(72.dp).clip(CircleShape).background(c.danger.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            Ph(PhIcon.warning, PhWeight.Regular, 32.dp, c.danger)
+        }
+        Text("Your account is frozen", style = bType(BTypography.title), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.md))
+        Text("Sending and adding money are paused. Unfreeze it in Settings when you're ready.", style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = BSpacing.xs, bottom = BSpacing.md))
+        PrimaryButton("Open Settings", onClick = onOpenSettings)
     }
 }
 
@@ -118,22 +184,5 @@ private fun TabItem(tab: Tab, selected: Boolean, modifier: Modifier, onClick: ()
     ) {
         Ph(tab.icon, if (selected) PhWeight.Fill else PhWeight.Regular, 24.dp, tint)
         Text(tab.title, style = bType(BTypography.caption, FontWeight.SemiBold).copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)), color = tint, modifier = Modifier.padding(top = 3.dp))
-    }
-}
-
-/** Honest empty state for a tab whose screens are still to come. */
-@Composable
-private fun Placeholder(icon: PhIcon, title: String, body: String) {
-    val c = BTheme.colors
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = BSpacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        Box(Modifier.size(72.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Ph(icon, PhWeight.Regular, 32.dp, c.accent)
-        }
-        Text(title, style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.md))
-        Text(body, style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = BSpacing.xs))
-        Text("Coming soon", style = bType(BTypography.caption, FontWeight.SemiBold), color = c.textSecondary, modifier = Modifier.padding(top = BSpacing.md))
     }
 }

@@ -237,12 +237,21 @@ class SendMvi(
 
     private fun run(e: SendEffect) {
         when (e) {
-            is SendEffect.FetchQuote -> scope.launch { send(SendAction.QuoteLoaded(runCatching { repo.quote(e.send) }, e.seq)) }
-            SendEffect.LoadRecipients -> scope.launch { send(SendAction.RecipientsLoaded(runCatching { repo.recipients() })) }
-            is SendEffect.LockRate -> scope.launch { send(SendAction.RateLocked(runCatching { repo.lockRate(e.quoteId) }, now())) }
-            is SendEffect.Create -> scope.launch { send(SendAction.TransferCreated(runCatching { repo.createTransfer(e.key, e.quote, e.recipient, e.purpose) })) }
-            is SendEffect.Cancel -> scope.launch { send(SendAction.TransferCancelled(runCatching { repo.cancel(e.transfer) })) }
+            is SendEffect.FetchQuote -> scope.launch { send(SendAction.QuoteLoaded(attempt { repo.quote(e.send) }, e.seq)) }
+            SendEffect.LoadRecipients -> scope.launch { send(SendAction.RecipientsLoaded(attempt { repo.recipients() })) }
+            is SendEffect.LockRate -> scope.launch { send(SendAction.RateLocked(attempt { repo.lockRate(e.quoteId) }, now())) }
+            is SendEffect.Create -> scope.launch { send(SendAction.TransferCreated(attempt { repo.createTransfer(e.key, e.quote, e.recipient, e.purpose) })) }
+            is SendEffect.Cancel -> scope.launch { send(SendAction.TransferCancelled(attempt { repo.cancel(e.transfer) })) }
             is SendEffect.Track -> scope.launch { repo.track(e.transfer).catch { }.collect { send(SendAction.TransferUpdated(it)) } }
         }
     }
+}
+
+/** Like `runCatching`, but a cancelled scope stays cancelled instead of arriving as a failed [Result]. */
+internal suspend inline fun <T> attempt(block: () -> T): Result<T> = try {
+    Result.success(block())
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    Result.failure(e)
 }

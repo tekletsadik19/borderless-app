@@ -56,8 +56,7 @@ import com.borderless.android.design.pressable
 
 /** Home, in the order a sender's attention runs: how much, how to send, who, what else, what happened. */
 @Composable
-fun HomeScreen(data: HomeData, onAction: (HomeAction) -> Unit) {
-    var hidden by rememberSaveable { mutableStateOf(false) }
+fun HomeScreen(data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit, onAction: (HomeAction) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(0) }
     Column(
         Modifier.fillMaxSize().background(BTheme.colors.background).statusBarsPadding()
@@ -65,7 +64,7 @@ fun HomeScreen(data: HomeData, onAction: (HomeAction) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(BSpacing.xl),
     ) {
         TopBar(data.firstName) { onAction(HomeAction.Help) }
-        WalletCard(data, selected, { selected = it }, hidden, { hidden = !hidden }, onAction)
+        WalletCard(data, selected, { selected = it }, hidden, onToggleHidden, onAction)
         RecipientsStrip(data.recipients, onAction)
         ServicesStrip(onAction)
         Activity(data.transfers)
@@ -77,6 +76,8 @@ sealed interface HomeAction {
     data object AddMoney : HomeAction
     data object Convert : HomeAction
     data object Help : HomeAction
+    data object AddRecipient : HomeAction
+    data object AddCurrency : HomeAction
     data class Service(val service: HomeService) : HomeAction
     data class Recipient(val id: String) : HomeAction
 }
@@ -133,7 +134,7 @@ private fun WalletCard(
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.lg)) {
             data.balances.forEachIndexed { i, b -> BalanceTab(b, i == selected, hidden) { onSelect(i) } }
-            Box(Modifier.size(44.dp).pressable({ }), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.size(44.dp).pressable({ onAction(HomeAction.AddCurrency) }), contentAlignment = Alignment.CenterStart) {
                 Ph(PhIcon.plus, PhWeight.Bold, 16.dp, c.textSecondary, "Add a currency")
             }
         }
@@ -206,7 +207,7 @@ private fun RecipientsStrip(recipients: List<RecipientItem>, onAction: (HomeActi
     Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
         SectionTitle("Send to")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.md)) {
-            Column(Modifier.width(64.dp).pressable({ }), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.width(64.dp).pressable({ onAction(HomeAction.AddRecipient) }), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                     Ph(PhIcon.plus, PhWeight.Bold, 22.dp, c.accent)
                 }

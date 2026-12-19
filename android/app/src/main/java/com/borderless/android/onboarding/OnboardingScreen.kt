@@ -27,8 +27,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import com.borderless.android.design.Ph
@@ -56,7 +54,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.borderless.android.design.AppPrefs
 import com.borderless.android.design.BGradient
+import com.borderless.android.design.BSheet
+import com.borderless.android.design.SearchField
+import com.borderless.android.settings.LanguageSheet
 import com.borderless.android.design.BRadius
 import com.borderless.android.design.BSize
 import com.borderless.android.design.BSpacing
@@ -76,7 +78,7 @@ import com.borderless.android.design.brandGlow
 import kotlinx.coroutines.delay
 
 @Composable
-fun OnboardingScreen(model: OnboardingMvi) {
+fun OnboardingScreen(model: OnboardingMvi, prefs: AppPrefs) {
     val state by model.state.collectAsState()
     val dispatch = model::dispatch
     AnimatedContent(
@@ -90,7 +92,7 @@ fun OnboardingScreen(model: OnboardingMvi) {
         label = "onboarding",
     ) { step ->
         when (step) {
-            OnboardingStep.Welcome -> Welcome(dispatch)
+            OnboardingStep.Welcome -> Welcome(prefs, dispatch)
             OnboardingStep.Phone -> Phone(state, dispatch)
             OnboardingStep.Otp -> Otp(state, dispatch)
             OnboardingStep.CreatePasscode -> Passcode(state, dispatch, confirmation = false)
@@ -103,8 +105,9 @@ private fun <T> slide(): androidx.compose.animation.core.FiniteAnimationSpec<T> 
     androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
 @Composable
-private fun Welcome(dispatch: (OnboardingAction) -> Unit) {
+private fun Welcome(prefs: AppPrefs, dispatch: (OnboardingAction) -> Unit) {
     val c = BTheme.colors
+    var pickingLanguage by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().brandGlow(c)) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
@@ -116,12 +119,12 @@ private fun Welcome(dispatch: (OnboardingAction) -> Unit) {
                 Text("Borderless", style = bType(BTypography.title), color = c.textPrimary)
                 Spacer(Modifier.weight(1f))
                 Row(
-                    Modifier.heightIn(min = 40.dp).clip(CircleShape).background(c.surface).pressable({ }).padding(horizontal = BSpacing.sm),
+                    Modifier.heightIn(min = 40.dp).clip(CircleShape).background(c.surface).pressable({ pickingLanguage = true }).padding(horizontal = BSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Ph(PhIcon.globe, PhWeight.Bold, 16.dp, c.textPrimary)
                     Spacer(Modifier.width(BSpacing.xxs))
-                    Text("English", style = bType(BTypography.headline), color = c.textPrimary)
+                    Text(prefs.language.nativeName, style = bType(BTypography.headline), color = c.textPrimary)
                     Spacer(Modifier.width(BSpacing.xxs))
                     Ph(PhIcon.caretDown, PhWeight.Bold, 12.dp, c.textPrimary)
                 }
@@ -144,6 +147,7 @@ private fun Welcome(dispatch: (OnboardingAction) -> Unit) {
             }
         }
     }
+    if (pickingLanguage) LanguageSheet(prefs) { pickingLanguage = false }
 }
 
 /** Same illustrative arithmetic as iOS: fee first (1.5%), then the rate, then what arrives. */
@@ -167,7 +171,6 @@ private fun SampleQuoteCard() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) {
     val c = BTheme.colors
@@ -229,21 +232,24 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CountrySheet(selection: Country, onDismiss: () -> Unit, onSelect: (Country) -> Unit) {
     val c = BTheme.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.background, shape = RoundedCornerShape(topStart = BRadius.lg, topEnd = BRadius.lg)) {
-        Column(Modifier.padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.lg)) {
-            Text("Choose your country", style = bType(BTypography.title), color = c.textPrimary, modifier = Modifier.padding(bottom = BSpacing.xs))
-            Country.all.forEach { country ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable({ onSelect(country) }), verticalAlignment = Alignment.CenterVertically) {
-                    FlagIcon(country.regionCode, 32.dp)
-                    Spacer(Modifier.width(BSpacing.sm))
-                    Text(country.name, style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.weight(1f))
-                    Text("+${country.dialCode}", style = bType(BTypography.body), color = c.textSecondary)
-                    if (country == selection) { Spacer(Modifier.width(BSpacing.xs)); Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent) }
-                }
+    var query by remember { mutableStateOf("") }
+    val matches = remember(query) {
+        val q = query.trim().removePrefix("+")
+        Country.all.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.dialCode.startsWith(q) }
+    }
+    BSheet(onDismiss, title = "Choose your country", fullHeight = true) {
+        SearchField(query, { query = it }, "Search countries")
+        if (matches.isEmpty()) Text("No country matches \"$query\".", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(vertical = BSpacing.md))
+        matches.forEach { country ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable({ onSelect(country) }), verticalAlignment = Alignment.CenterVertically) {
+                FlagIcon(country.regionCode, 32.dp)
+                Spacer(Modifier.width(BSpacing.sm))
+                Text(country.name, style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.weight(1f))
+                Text("+${country.dialCode}", style = bType(BTypography.body), color = c.textSecondary)
+                if (country == selection) { Spacer(Modifier.width(BSpacing.xs)); Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent, "Selected") }
             }
         }
     }

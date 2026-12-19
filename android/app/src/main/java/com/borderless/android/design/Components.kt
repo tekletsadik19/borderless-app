@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -55,6 +57,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
 import com.borderless.android.R
 import kotlin.math.sin
 
@@ -67,6 +71,8 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Primary,
     enabled: Boolean = true,
+    icon: PhIcon? = null,
+    loading: Boolean = false,
     onClick: () -> Unit,
 ) {
     val c = BTheme.colors
@@ -95,14 +101,17 @@ fun PrimaryButton(
             .clip(CircleShape)
             .background(fill)
             .then(if (style == ButtonStyle.Outline) Modifier.border(BorderStroke(1.5.dp, c.separator), CircleShape) else Modifier)
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button) {
+            .clickable(source, indication = null, enabled = enabled && !loading, role = Role.Button) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
             .padding(horizontal = BSpacing.md),
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, style = bType(BTypography.headline), color = fg)
+        if (loading) Spinner(fg) else Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { Ph(icon, PhWeight.Fill, 20.dp, fg); Spacer(Modifier.width(BSpacing.xs)) }
+            Text(title, style = bType(BTypography.headline), color = fg)
+        }
     }
 }
 
@@ -304,12 +313,25 @@ fun StatusPill(text: String, foreground: Color, background: Color) {
 }
 
 @Composable
-fun InitialsAvatar(initials: String, size: Dp = BSize.avatar, dark: Boolean = true) {
+fun InitialsAvatar(initials: String, size: Dp = BSize.avatar, dark: Boolean = true, inset: Boolean = false) {
     val c = BTheme.colors
+    // `inset` is the iOS list avatar: page-coloured disc with a hairline and accent initials, readable on a card.
+    val bg = when { inset -> c.background; dark -> c.ink; else -> c.surface }
+    val fg = when { inset -> c.accent; dark -> c.onInk; else -> c.textPrimary }
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (dark) c.ink else c.surface),
+        Modifier.size(size).clip(CircleShape).background(bg).then(if (inset) Modifier.border(1.dp, c.separator, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
-    ) { Text(initials, style = bType(BTypography.headline), color = if (dark) c.onInk else c.textPrimary) }
+    ) { Text(initials, style = bType(BTypography.headline), color = fg) }
+}
+
+/**
+ * Account masks ("telebirr •••3344"): Manrope's bullet is very wide, so the dots are set in the system face
+ * where they sit tight, as they do on iOS.
+ */
+fun String.masked(): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    for (ch in this@masked) {
+        if (ch == '•') withStyle(androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, letterSpacing = 0.sp)) { append(ch) } else append(ch)
+    }
 }
 
 /** Round flag for a region code, from the vendored circle-flags set (`design/flags`, rendered by `tools/flags`). No emoji. */
@@ -319,5 +341,17 @@ fun FlagIcon(regionCode: String, size: Dp = 28.dp) {
     val id = remember(regionCode) { context.resources.getIdentifier("flag_${regionCode.lowercase()}", "drawable", context.packageName) }
     Box(Modifier.size(size).clip(CircleShape).border(1.dp, BTheme.colors.separator, CircleShape), contentAlignment = Alignment.Center) {
         if (id != 0) androidx.compose.foundation.Image(painterResource(id), null, Modifier.size(size))
+    }
+}
+
+/** Indeterminate ring spinner in our own drawing, not Material's `CircularProgressIndicator`. */
+@Composable
+fun Spinner(color: Color = BTheme.colors.accent, size: Dp = 22.dp) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "spin")
+    val angle by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "angle")
+    androidx.compose.foundation.Canvas(Modifier.size(size).semantics { contentDescription = "Loading" }) {
+        val w = 2.5.dp.toPx()
+        drawArc(color.copy(alpha = 0.25f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+        drawArc(color, angle, 90f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
     }
 }

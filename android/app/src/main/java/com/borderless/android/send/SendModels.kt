@@ -17,8 +17,6 @@ data class Quote(
     val validForSeconds: Int,
 )
 
-enum class PayoutRail(val label: String) { Telebirr("telebirr"), CbeBirr("CBE Birr"), Bank("Bank account") }
-
 data class Recipient(
     val id: String,
     val displayName: String,
@@ -29,7 +27,8 @@ data class Recipient(
     val initials get() = displayName.split(' ').take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
 
     /** "telebirr •••3344": enough to recognise, not enough to leak. */
-    val maskedAccount get() = "${rail.label} •••${accountReference.takeLast(4)}"
+    val maskedAccount get() = CashPickupLocation.fromId(accountReference).takeIf { rail == PayoutRail.CashPickup }?.let { "${rail.label} · ${it.label}" }
+            ?: "${rail.label} •••${accountReference.takeLast(4)}"
 }
 
 enum class TransferPurpose(val title: String) {
@@ -66,7 +65,7 @@ interface SendRepository {
  * Preview-only stand-in for the server so the flow can be designed and reviewed.
  * The fee and rate arithmetic here is the fixture's; the app never does it.
  */
-class PreviewSendRepository : SendRepository {
+class PreviewSendRepository(private val saved: com.borderless.android.recipients.RecipientsRepository = com.borderless.android.recipients.PreviewRecipientsRepository()) : SendRepository {
     private val rate = BigDecimal("165.00")
     private val quotes = mutableMapOf<String, Quote>()
     private var seq = 0
@@ -80,15 +79,7 @@ class PreviewSendRepository : SendRepository {
             .also { quotes[it.id] = it }
     }
 
-    override suspend fun recipients(): List<Recipient> {
-        delay(450)
-        return listOf(
-            Recipient("1", "Abebe Kebede", "ABEBE KEBEDE TESFAYE", PayoutRail.Telebirr, "0911223344"),
-            Recipient("2", "Marta Tesfaye", "MARTA TESFAYE GEBRE", PayoutRail.CbeBirr, "0922334455"),
-            Recipient("3", "Yonas Alemu", "YONAS ALEMU HAILE", PayoutRail.Bank, "1000123456789"),
-            Recipient("4", "Hanna Bekele", "HANNA BEKELE ASSEFA", PayoutRail.Telebirr, "0933445566"),
-        )
-    }
+    override suspend fun recipients(): List<Recipient> = saved.list()
 
     override suspend fun lockRate(quoteId: String): Quote {
         delay(350)

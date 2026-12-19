@@ -1,4 +1,4 @@
-# Android UI handoff (2026-12-19)
+# Android UI handoff (2026-12-19, updated after the parity pass)
 
 Start here in a new chat. It records what the Android Compose app is, how it was built, how to run it, and what is left.
 
@@ -6,23 +6,15 @@ Start here in a new chat. It records what the Android Compose app is, how it was
 
 The Android app looked "a million miles away" from iOS (stock Material3, no tokens, system keyboard for the PIN). The goal is iOS-level polish on the same design system, the way Revolut does it: one set of tokens, custom components, motion and haptics, and no stock Material components.
 
-## State: nothing is committed
+## State
 
-All work is uncommitted on `main`. The tree also holds earlier uncommitted edits that are not part of this work:
+Committed on branch `android-ui-parity` (local, not pushed):
 
-- backend `identity-auth` files
-- `android/README.md`
-- `docs/architecture/ARCHITECTURE.md`
-- `ios/Borderless/App/BorderlessApp.swift`
-- `ios/BorderlessUITests/LiveAuthUITests.swift`
-- `proto/buf.gen.yaml`
+1. `feat(design): add flag pipeline, new Phosphor icons and Android token/icon output`
+2. `feat(android): Compose UI on shared design tokens (onboarding, home, send)`
+3. The parity pass below, in a third commit.
 
-Do not stage those. Plan: branch off `main`, then make two commits:
-
-1. **Shared tooling:** `tools/tokens/generate.py`, `tools/icons/generate.py`, `tools/flags/`, `design/icons/icons.json`, `design/icons/phosphor/**`, `design/flags/`, and the new iOS icon imagesets with `PhosphorIcons.generated.swift`.
-2. **Android UI:** everything under `android/app/` plus `docs/android/`.
-
-Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+The working tree still holds earlier edits that are not part of this work (backend `identity-auth`, `android/README.md`, `docs/architecture/ARCHITECTURE.md`, `ios/Borderless/App/BorderlessApp.swift`, `ios/BorderlessUITests/LiveAuthUITests.swift`, `proto/buf.gen.yaml`). Never stage those with Android work.
 
 GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of this has been through CI. The PR stack #124-#130 is held for the same reason.
 
@@ -42,22 +34,17 @@ GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of 
 
 ## Android layout (`android/app/src/main/java/com/borderless/android/`)
 
-- `design/`
-  - `BorderlessTheme.kt`: `BTheme.colors` and `bType(token, weight)`.
-  - `Components.kt`: the component kit.
-    - Buttons and navigation: `PrimaryButton`, `BackBar`, `ScreenScaffold`.
-    - Inputs and indicators: `OtpBoxes`, `PinDots`, `NumberPad` (supports a decimal key), `FlagIcon`, `Ph`, `pressable`.
-    - Display: `InitialsAvatar`, `StatusPill`, `SurfaceCard`.
-  - Generated: `Tokens.generated.kt`, `PhIcons.generated.kt`.
-- `onboarding/`: Welcome, Phone (country chip and sheet), OTP (auto-submit, resend countdown), Passcode (custom keypad). It uses an MVI reducer (`OnboardingMvi`).
-- `home/`: `HomeScreen`, `HomeModels` (`Money`, `HomeRepository`, `PreviewHomeRepository`).
-- `send/`:
-  - `SendModels.kt`: domain types, the `SendRepository` interface, `PreviewSendRepository`.
-  - `SendMvi.kt`: pure `reduce(state, action)` plus `SendMvi`, which runs the effects.
-  - `SendScreen.kt`: Amount, Recipients, Review, Tracking.
-- `main/MainScreen.kt`: four-tab shell. Send is wired. Recipients and Settings are "Coming soon". Tapping a recipient on Home deep-links into Send with the rate locked.
-- `identity/`, `security/`: pre-existing, not touched. They hold the Connect auth client, the Keystore device key and the encrypted session store.
-- `MainActivity.kt`: edge-to-edge. In debug builds only (`FLAG_DEBUGGABLE`), a successful passcode step jumps to Home using preview data.
+- `design/`: `BorderlessTheme.kt` (`BTheme.colors`, `bType`), `Components.kt` (buttons, OTP/PIN, `NumberPad`, avatars, flags, `Spinner`, `String.masked()`), `Fields.kt` (`BTextField`, `SearchField`, `ChoicePill`, `BSwitch`, `SwipeableRow`, `SkeletonBlock`), `Sheet.kt` (`BSheet`, the one bottom sheet; built on a bare `Dialog`, never Material's `ModalBottomSheet`), `AppPrefs.kt` (device preferences: hide balances, appearance, language, biometrics, freeze, notifications). Generated: `Tokens.generated.kt`, `PhIcons.generated.kt`.
+- `onboarding/`: Welcome (language chip opens the language sheet), Phone (country sheet with search), OTP, Passcode. `OnboardingMvi` is the reducer.
+- `home/`: `HomeScreen`, `HomeModels`, `PreviewHomeRepository`. Add money, Convert, Add a currency, Help and the service cards open a "Coming soon" sheet, as on iOS. The "New" tile opens Add recipient.
+- `send/`: `SendModels` (domain, `SendRepository`, `PreviewSendRepository`), `Rails.kt` (all seven iOS rails plus cash-pickup locations), `SendMvi` (pure `reduce` plus effects), `SendScreen`.
+- `recipients/`: `RecipientsRepository` (interface, `PreviewRecipientsRepository`), `RecipientsStore` (the list Home, Recipients and Send share), `RecipientEditorModel` (rail, account, name check, nickname, mirrors iOS), `RecipientsScreen` (search, Send again, swipe rows, detail sheet with rename and delete, add sheet).
+- `settings/`: `SettingsScreen` (groups as on iOS), `SettingsComponents`, `ChangePasscode` (rules, model, `PasscodeRepository`, `PreviewPasscodeRepository`).
+- `main/`: `MainScreen` (four tabs, frozen notice, coming-soon sheet) and `AppLock.kt` (biometric lock when the app leaves the foreground).
+- `security/`: `BiometricGate` (new), plus the pre-existing Keystore device key and encrypted session store.
+- `identity/`: pre-existing Connect auth client, not wired into the UI yet.
+- `MainActivity.kt`: a `FragmentActivity` (needed by `BiometricPrompt`), edge-to-edge, applies the Appearance preference. In debug builds only (`FLAG_DEBUGGABLE`) a confirmed passcode jumps to the signed-in shell with preview data; signing out starts a fresh onboarding.
+- Tests: `app/src/test/.../` has 32 JVM tests (Send reducer, recipient editor, passcode rules and change flow, onboarding, money formatting). Run `gradle :app:testDebugUnitTest`.
 
 ## Rules the code follows (keep them)
 
@@ -68,7 +55,7 @@ GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of 
 
 ## How to build and run
 
-- No `gradlew`. Use the cached Gradle: `JAVA_HOME=$(/usr/libexec/java_home) ~/.gradle/wrapper/dists/gradle-9.8.1-bin/*/gradle-9.8.1/bin/gradle --offline :app:assembleDebug`, then run `gradle --stop` afterwards.
+- No `gradlew`. Use the cached Gradle: `JAVA_HOME=$(/usr/libexec/java_home) ~/.gradle/wrapper/dists/gradle-9.8.1-bin/*/gradle-9.8.1/bin/gradle :app:assembleDebug`, then run `gradle --stop` afterwards. Do not pass `--offline` any more: adding `androidx.biometric` needs artifacts that are not in the local cache, so the first build must be online.
 - Run `gradle --stop` after builds. The host has been starved of CPU: load was 12-20, and the emulator showed ANRs when Gradle daemons were left running.
 - Package `com.borderless.android.debug`, activity `com.borderless.android.MainActivity`.
 - Last used device: `emulator-5558` (Pixel 9 AVD, 1080x2400). The adb binary is `~/Library/Android/sdk/platform-tools/adb`. Installing with `adb install -r` restarts the app at onboarding.
@@ -77,28 +64,26 @@ GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of 
   2. `input text 911223344`, then tap Continue (540,2230).
   3. `input text 123456` for the code.
   4. Tap the passcode "5" key (540,1720) six times, then six more times to confirm.
-  5. On Home, tap Send money (540,790).
+  5. On Home, tap Send money (540,790). Tabs sit at y=2250: Home x=135, Send 405, Recipients 675, Settings 945.
 - The emulator has no soft keyboard, so typed digits only work through `adb shell input text`.
 - Do not touch the user's iOS Simulator (iPhone 18 Pro). I installed the prebuilt `Borderless.app` onto it once during the comparison.
 
 ## Verified on screen
 
-Welcome, Phone, OTP, Passcode (fill and mismatch states), Home, and the Send flow (amount with live quote, recipients, review with purpose picker, tracking to Delivered). The real flags show on Home and in the Send summary pill.
+Welcome, Phone, OTP, Passcode, Home, the Send flow, Recipients (list, Send again, Add recipient with live name check and save), Settings (all groups, Change passcode through to "Passcode changed", Appearance sheet, dark mode on Home, Sign out back to Welcome).
 
-Not exercised on screen: the country sheet, the resend countdown reaching zero, the large or first-transfer warning card, rate expiry, Cancel, and error states.
+Not exercised on screen: swipe actions and the detail sheet (rename, delete), the country sheet search, biometric enable and lock (the emulator has no enrolled biometric), the freeze notice on Send, the large or first-transfer warning card, rate expiry, Cancel, and error states. The reducers and models behind most of these are unit tested.
 
-## Remaining work, rough priority
+## What is still not real
 
-1. **Commit** (see above), on a branch.
-2. **Real data:** replace `PreviewHomeRepository` and `PreviewSendRepository` with Connect clients over `proto/`, and connect real account creation and login to `identity/`.
-3. **Recipients tab and Add recipient:** name verification on the account, rail picker (telebirr, CBE Birr, bank), as in iOS `AddRecipientView`.
-4. **Settings tab:** security, language, account.
-5. **Reducer unit tests:** `reduce()` is pure, but there is no `src/test` source set yet.
-6. **Welcome and onboarding gaps:** the language chip does nothing, there is no Apple or Google sign-in, and the country sheet has no search.
-7. **Home actions** `AddMoney`, `Convert` and the services strip are no-ops.
-8. **Polish and checks:** the "•••" mask renders widely spaced in Manrope. Check dark mode and large font scales. Check TalkBack labels on the new screens.
-9. **`runCatching` in `SendMvi`** also swallows `CancellationException`. Rethrow it when wiring the real repository.
+1. **Real data.** `PreviewHomeRepository`, `PreviewSendRepository`, `PreviewRecipientsRepository` and `PreviewPasscodeRepository` are fixtures. Replace each with a Connect client over `proto/borderless/{recipients,quotes,transfers,wallet,identity}/v1`, and connect real sign-up and login to `identity/` (needs Play Integrity attestation on the device). This needs a running backend and could not be tested here, so it was not started. Rethrow `CancellationException` is already handled by `attempt {}` in `SendMvi`.
+2. **Languages.** The Language setting is stored and shown, but there are no Amharic, Afaan Oromoo or Tigrinya strings yet, so the UI stays English. The sheet says so.
+3. **Biometric unlock** is real (`BiometricPrompt`, strong class, locks when the app leaves the foreground) but is unverified on a device with an enrolled biometric. Unlock is app-level only; payment confirmation does not yet ask for it.
+4. **Apple/Google sign-in** is not built. Android's equivalent is Google sign-in through Credential Manager and needs a Google Cloud client ID.
+5. **Coming-soon destinations** (same as iOS where iOS says so): Verify identity (KYC), Premium, Chat, Help center, Report a problem, Terms, Privacy, Your data, Add money, Convert, Add a currency, the services strip. Chat Pay threads and groups on the Recipients tab are not built.
+6. **Polish and checks still to do:** large font scales, TalkBack pass on the new screens (rows expose their swipe actions as custom accessibility actions), tablet widths.
+7. **CI:** nothing has run in GitHub Actions. Add `:app:testDebugUnitTest` to the Android job when billing is back.
 
 ## iOS references used for parity
 
-`ios/Borderless/Features/Send/*` (`SendState`, `AmountView`, `RecipientsView`, `ReviewView`, `TrackerView`), `Features/Home`, `Features/Onboarding`, and the `BorderlessUI` package (`FlagIcon`, `NumberPad`, `PinDots`, `PrimaryButton`).
+`ios/Borderless/Features/{Send,Main,Onboarding,Recipients,Settings}`, `Features/Settings/SettingsComponents.swift`, `Recipients/RecipientEditorModel.swift`, `RecipientsClient.swift` (`PayoutRail`, `CashPickupLocation`), and the `BorderlessUI` package.

@@ -64,6 +64,7 @@ import com.borderless.android.design.PhWeight
 import com.borderless.android.design.PrimaryButton
 import com.borderless.android.design.ScreenScaffold
 import com.borderless.android.design.bType
+import com.borderless.android.design.masked
 import com.borderless.android.design.pressable
 import com.borderless.android.home.Money
 import java.text.NumberFormat
@@ -237,7 +238,7 @@ private fun RecipientRow(r: Recipient, busy: Boolean, onClick: () -> Unit) {
         Avatar(r)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(r.displayName, style = bType(BTypography.headline), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${r.resolvedName} · ${r.maskedAccount}", style = bType(BTypography.caption), color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${r.resolvedName} · ${r.maskedAccount}".masked(), style = bType(BTypography.caption), color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.accent)
         else Ph(PhIcon.caretRight, PhWeight.Bold, 12.dp, c.textSecondary.copy(alpha = 0.6f))
@@ -457,7 +458,7 @@ private fun DetailRow(title: String, value: String, emphasized: Boolean = false)
     val token = if (emphasized) BTypography.headline else BTypography.callout
     Row(Modifier.fillMaxWidth()) {
         Text(title, style = bType(token), color = if (emphasized) c.textPrimary else c.textSecondary, modifier = Modifier.padding(end = BSpacing.sm))
-        Text(value, style = bType(token), color = c.textPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        Text(value.masked(), style = bType(token), color = c.textPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 
