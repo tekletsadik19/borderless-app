@@ -1,4 +1,4 @@
-# Android UI handoff (2026-12-19, end of session 2)
+# Android UI handoff (2026-12-19, end of session 3)
 
 Start here in a new chat. It records what the Android Compose app is, how it was built, how to run it, and what is left.
 
@@ -8,35 +8,41 @@ The Android app looked "a million miles away" from iOS (stock Material3, no toke
 
 ## State
 
-Everything is committed on local branch `android-ui-parity` (off `main`), **not pushed**. `git log --oneline` shows, oldest first:
+Branch `android-ui-parity`, **pushed**, PR #132 (https://github.com/tekletsadik19/borderless-app/pull/132). GitHub Actions is blocked by billing, so verify locally: `gradle :app:testDebugUnitTest :app:assembleDebug`, plus `python3 tools/strings/generate.py --check` and `python3 tools/help/generate.py --check`.
 
-1. design pipeline: flags, new Phosphor icons, Android token/icon output
-2. Android UI on shared tokens (onboarding, home, send)
-3. recipients, settings, bottom sheet, biometric lock, unit tests
-4. fix: swipe-action label contrast in dark mode, handoff update
-5. `ci: add Android unit-test and build workflow`
-6. fix: recipient row subtitle wraps at large text
-7. support chat (Compose port of the iOS support chat) with tests
+The working tree still holds edits that are not part of this work (`android/README.md`, backend `identity-auth`, `ios/Borderless/App/BorderlessApp.swift`, `ios/BorderlessUITests/LiveAuthUITests.swift`, `proto/buf.gen.yaml`). Never stage those. Stage explicit paths only (`android/app/src`, `android/tools/strings`, `tools/help`, workflow, gradle files). An old `stash@{0}` is not ours.
 
-The working tree still holds earlier edits that are not part of this work (backend `identity-auth`, `android/README.md`, `docs/architecture/ARCHITECTURE.md`, `ios/Borderless/App/BorderlessApp.swift`, `ios/BorderlessUITests/LiveAuthUITests.swift`, `proto/buf.gen.yaml`). Never stage those with Android work.
+### Ported from iOS this session (each has a Preview repository, a model, screens, and JVM tests)
 
-GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of this has been through CI. The PR stack #124-#130 is held for the same reason.
+| Area | Package | iOS source |
+|---|---|---|
+| Add money, Convert, Add a currency, wallet (credit/convert/debit/refund) | `wallet/` | `Features/Wallet` |
+| Profile, identity verification (KYC), Premium | `profile/`, `settings/PremiumPage.kt` | `Features/Profile`, `Premium` |
+| Help center (generated content), Report a problem | `help/` | `Features/Help` |
+| Recurring sends, Rate alerts | `recurring/`, `rates/` | `Features/Recurring`, `Rates` |
+| Family pot | `pot/` | `Features/FamilyPot` |
+| Card | `card/` | `Features/Card` |
+| Split a send | `split/` | `Features/Split` |
+| Pay a bill | `bills/` | `Features/BillPay` |
+| Savings (two-phase moves, biometric confirm, chart) | `savings/` | `Features/Savings` |
+
+All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `ServiceAmountField`, `ServiceChip`, `ServiceTile`, `ServiceGroup`, `ServiceDivider`, `ServiceEmpty`, `ServiceCard`, `ServiceStepper`, `ServiceSummaryLine/Card`, `ServiceHairline`) inside a `BFlow`. `MainScreen` holds `service` (saved state) and a `when` that opens the flow for a `HomeService`.
 
 ## Next steps (start here)
 
-PR #132 is open (branch `android-ui-parity`). CI will not run until billing is fixed, so run `gradle :app:testDebugUnitTest :app:assembleDebug` locally.
+1. **Home extras** (iOS `Features/Main`, `Savings/SavingsHomeCard.swift`): live-transfer card, money-request notice, savings card (top when funded, dismissible invitation at the bottom), promo banners. Frozen-account handling for Bills/Split/Savings is done through `prefs.frozen`.
+2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
+3. **Onboarding**: Android has welcome/phone/OTP/passcode only. iOS also has personal details, verification (reuse `VerifyModel`), opt-in (`Features/Onboarding/`).
+4. **Chat Pay threads and groups** on Recipients (`ChatPay/ChatPayThreadView.swift`, 631 lines). Reuse `support/ChatScreen` bubbles.
+5. Rewards/Invite (flag-gated on iOS), Rate widget row, Trusted devices check, Send source-currency menu (chevron when several balances), Welcome "Continue with Apple/Google" (Google needs a Cloud client ID).
+6. **Real data**: replace the `Preview*Repository` classes with Connect clients over `proto/borderless/*/v1`. Needs a running backend and a real session; Play Integrity attestation was never tested.
+7. Checks never done: TalkBack pass, tablet widths, biometric lock and Savings confirm on a device with an enrolled fingerprint, the camera flow on a physical device (on the emulator `TakePicturePreview` killed the process and returned to Welcome, because state is not persisted across process death in this preview build).
 
-Done: strings pipeline with live language switch, NumberPad (round + plain), Home, Send review/tracking screens now match iOS (compared against a booted iOS simulator build).
-
-Then, in this order unless told otherwise:
-
-1. **Finish the iOS comparison** for screens not yet checked side by side: Recipients, Settings, onboarding phone/code/passcode, Send recipients step. Known gaps: no "Continue with Apple/Google" button on Welcome (Google needs a Cloud client ID); Home lacks the live-transfer card, money-request notice, savings card and promo banners.
-2. **Chat Pay threads and groups** on the Recipients tab (iOS `ChatPay/ChatPayThreadView.swift`, 631 lines, voice messages included, built on the SwiftUI-only ExyteChat). Reuse `support/ChatScreen` bubbles.
-3. **Real data**, once the user provides a running backend and a way to get a real session: replace the four `Preview*Repository` classes with Connect clients over `proto/borderless/{recipients,quotes,transfers,wallet,identity,chat}/v1`. Sign-up needs device attestation (Play Integrity); this was never tested.
-4. Delete-recipient and country-search checks on the emulator, a TalkBack pass, tablet widths.
-5. Identity verification (KYC), Premium, Help center, Report a problem, legal pages, Notifications, Add money, Convert. All are "Coming soon" today.
-
-Tip: to compare with iOS, build it with `xcodebuild -scheme Borderless -destination 'id=<sim>'`, install, and launch with `-DEBUG_SEED_SESSION` for a signed-in Home.
+Tips:
+- Compare with iOS by launching the simulator build with debug args: `-DEBUG_SEED_SESSION`, `-DEBUG_TAB_RECIPIENTS|SETTINGS`, `-DEBUG_OPEN_SEND`, `-DEBUG_SEND_STEP review|tracking`, `-DEBUG_OPEN_ADD_MONEY 100`, `-DEBUG_OPEN_CONVERT 100`, `-DEBUG_OPEN_SAVINGS`, `-DEBUG_OPEN_CHAT`, `-DEBUG_OPEN_RECURRING`, `-DEBUG_OPEN_POT`, `-DEBUG_OPEN_BILLS`, `-DEBUG_OPEN_SPLIT`, `-DEBUG_OPEN_CARD`, `-DEBUG_OPEN_RATES`, `-DEBUG_VERIFICATION notStarted|pending`.
+- Help articles come from `tools/help/generate.py` (reads iOS `HelpContent.swift`; CI has a `--check` step).
+- Strings: write new UI text as `TS("English")` in a scratch pass and convert with a small script that registers keys in `keys.json` (bare `TS("x")` becomes `stringResource(R.string.key)`; `TS("fmt %@", a)` becomes `stringResource(R.string.key, a)`; use the iOS catalog spelling `%@` and `%lld` so translations match). Key names are slugs of the English text and can collide: check `git diff -U0 android/tools/strings/keys.json | grep '^-'`. Keys starting with a digit or equal to a Java keyword need an `n_` prefix. Inside `stringResource(when ...)` keep branches as bare ids.
+- Known cosmetic: Rate alerts "170" placeholder has odd letter spacing.
 
 ## Strings pipeline
 - Source: `android/tools/strings/keys.json` (resource name → English). Translations (am/om/ti) are read from the iOS catalog `Localizable.xcstrings` by English text.
@@ -67,6 +73,7 @@ Tip: to compare with iOS, build it with `xcodebuild -scheme Borderless -destinat
 - `recipients/`: `RecipientsRepository` (interface, `PreviewRecipientsRepository`), `RecipientsStore` (the list Home, Recipients and Send share), `RecipientEditorModel` (rail, account, name check, nickname, mirrors iOS), `RecipientsScreen` (search, Send again, swipe rows, detail sheet with rename and delete, add sheet).
 - `settings/`: `SettingsScreen` (groups as on iOS), `SettingsComponents`, `ChangePasscode` (rules, model, `PasscodeRepository`, `PreviewPasscodeRepository`).
 - `support/`: support chat (`ChatModels` with `StubChatClient` and `PrefsChatStore`, `ChatViewModel`, `ChatScreen`), opened from Settings > Chat with support. iOS builds its Chat Pay thread UI on the SwiftUI-only ExyteChat package, which cannot run on Android, so the bubbles, composer, delivery notes and retry are a Compose port of the same behaviour. Chat Pay threads and groups on the Recipients tab are still not built.
+- `services/`, `wallet/`, `profile/`, `help/`, `recurring/`, `rates/`, `pot/`, `card/`, `split/`, `bills/`, `savings/`: the iOS service flows (see the table under State).
 - `main/`: `MainScreen` (four tabs, frozen notice, coming-soon sheet) and `AppLock.kt` (biometric lock when the app leaves the foreground).
 - `security/`: `BiometricGate` (new), plus the pre-existing Keystore device key and encrypted session store.
 - `identity/`: pre-existing Connect auth client, not wired into the UI yet.
@@ -112,7 +119,7 @@ Not exercised on screen: delete, the country sheet search, biometric enable and 
 3. **Chat** is the Compose port of the iOS support chat with a stub desk (`StubChatClient`); it is not connected to `chat/v1`.
 3. **Biometric unlock** is real (`BiometricPrompt`, strong class, locks when the app leaves the foreground) but is unverified on a device with an enrolled biometric. Unlock is app-level only; payment confirmation does not yet ask for it.
 4. **Apple/Google sign-in** is not built. Android's equivalent is Google sign-in through Credential Manager and needs a Google Cloud client ID.
-5. **Coming-soon destinations** (same as iOS where iOS says so): Verify identity (KYC), Premium, Help center, Report a problem, Terms, Privacy, Your data, Add money, Convert, Add a currency, the services strip. Chat Pay threads and groups on the Recipients tab are not built.
+5. **Coming-soon destinations** (same as iOS where iOS says so): Terms, Privacy, Your data, the Home bell. Chat Pay threads and groups on the Recipients tab are not built.
 6. **Polish and checks still to do:** large font scales, TalkBack pass on the new screens (rows expose their swipe actions as custom accessibility actions), tablet widths.
 7. **CI:** `.github/workflows/android-ci.yml` runs the generator checks, `buf generate`, unit tests and the debug build. It has never run (Actions is blocked) and the workflow itself is untested.
 
