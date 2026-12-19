@@ -144,7 +144,7 @@ internal fun WalletProcessing(title: String, detail: String) {
 
 /** The last screen of a wallet flow: what changed, and a reference to keep. */
 @Composable
-private fun WalletSuccess(headline: String, detail: String, rows: List<Pair<String, String>>, secondaryTitle: String, onSecondary: () -> Unit, onDone: () -> Unit, topBar: @Composable () -> Unit) {
+internal fun WalletSuccess(headline: String, detail: String, rows: List<Pair<String, String>>, secondaryTitle: String, onSecondary: () -> Unit, onDone: () -> Unit, topBar: @Composable () -> Unit) {
     val c = BTheme.colors
     ScreenScaffold(topBar = topBar, footer = {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {

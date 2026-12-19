@@ -8,7 +8,11 @@
     <string name="a_photo_of_your_id_and_a_quick_selfie_en">A photo of your ID and a quick selfie. Encrypted, and only used to verify you.</string>
     <string name="a_quick_selfie">A quick selfie</string>
     <string name="a_transfer_that_is_already_on_its_way_is">A transfer that is already on its way is not affected.</string>
+    <string name="a_year">%1$s a year</string>
+    <string name="a_year_variable">%1$s a year, variable</string>
     <string name="about">About</string>
+    <string name="about_a_year">About %1$s a year</string>
+    <string name="about_a_year_at_today_s_rate">About a year, at today\'s rate</string>
     <string name="about_at_today_s_rate_the_real_rate_is_s">About %1$s at today\'s rate. The real rate is set each time it runs.</string>
     <string name="above_today_s_rate">%1$s above today\'s rate</string>
     <string name="account">Account</string>
@@ -26,8 +30,10 @@
     <string name="add_more">Add more</string>
     <string name="add_recipient">Add recipient</string>
     <string name="add_the_people_you_send_to_then_split_be">Add the people you send to, then split between them.</string>
+    <string name="add_to_savings">Add to Savings</string>
     <string name="add_to_the_pot">Add to the pot</string>
     <string name="added">%1$s added</string>
+    <string name="added_to_savings">%1$s added to Savings</string>
     <string name="airtime">Airtime</string>
     <string name="alert_me_when_the_rate_reaches">Alert me when the rate reaches</string>
     <string name="alert_options">Alert options</string>
@@ -43,11 +49,13 @@
     <string name="app_problem">App problem</string>
     <string name="appearance">Appearance</string>
     <string name="at_least_characters_do_not_include_passc">At least %1$s characters. Do not include passcodes or ID documents.</string>
+    <string name="at_today_s_rate_it_can_change">At today\'s rate. It can change.</string>
     <string name="attach_a_screenshot_optional">Attach a screenshot (optional)</string>
     <string name="authorising_your_card">Authorising your card</string>
     <string name="available">Available %1$s</string>
     <string name="avoid_scams">Avoid scams</string>
     <string name="back">Back</string>
+    <string name="back_in_your_balance_right_away">Back in your balance right away.</string>
     <string name="bank_transfer">Bank transfer</string>
     <string name="bank_transfer_sepa_instant">Bank transfer (SEPA Instant)</string>
     <string name="below_today_s_rate">%1$s below today\'s rate</string>
@@ -93,6 +101,8 @@
     <string name="close">Close</string>
     <string name="collecting_your_payment">Collecting your payment</string>
     <string name="coming_soon">Coming soon</string>
+    <string name="confirm_adding_to_savings">Confirm adding to Savings.</string>
+    <string name="confirm_withdrawing_from_savings">Confirm withdrawing from Savings.</string>
     <string name="confirm_your_new_passcode">Confirm your new passcode</string>
     <string name="confirm_your_passcode">Confirm your passcode</string>
     <string name="continue_action">Continue</string>
@@ -109,6 +119,7 @@
     <string name="create_pot">Create pot</string>
     <string name="create_your_account">Create your account</string>
     <string name="current_rate">Current rate</string>
+    <string name="daily_earnings">Daily earnings</string>
     <string name="dark">Dark</string>
     <string name="date">Date</string>
     <string name="days_after_the_28th_are_left_out_so_ever">Days after the 28th are left out so every month has your day.</string>
@@ -123,6 +134,9 @@
     <string name="didn_t_go_through">Didn\'t go through</string>
     <string name="done">Done</string>
     <string name="earn_while_it_waits">Earn while it waits</string>
+    <string name="earn_while_your_money_waits">Earn while your money waits.</string>
+    <string name="earned_this_month">Earned this month</string>
+    <string name="earns_a_variable_rate_while_it_waits">Earns a variable rate while it waits.</string>
     <string name="edit">Edit</string>
     <string name="edit_alert">Edit alert</string>
     <string name="editing_your_name_requires_re_verificati">Editing your name requires re-verification</string>
@@ -164,6 +178,7 @@
     <string name="get_your_borderless_card">Get your Borderless Card</string>
     <string name="gift_vouchers">Gift vouchers</string>
     <string name="go_premium">Go Premium</string>
+    <string name="goes_back_to_your_balance">Goes back to your balance.</string>
     <string name="hana_is_typing">Hana is typing…</string>
     <string name="has_received">%1$s has received %2$s.</string>
     <string name="held_on_its_own_separate_from_anyone_s_b">Held on its own, separate from anyone\'s balance.</string>
@@ -173,6 +188,7 @@
     <string name="help_article_attached">Help article attached</string>
     <string name="help_center">Help center</string>
     <string name="hide_balances">Hide balances</string>
+    <string name="hide_every_day">Hide every day</string>
     <string name="high">High %1$s</string>
     <string name="home">Home</string>
     <string name="housing">Housing</string>
@@ -185,12 +201,16 @@
     <string name="identity_verified">Identity verified</string>
     <string name="if_someone_you_haven_t_met_asks_for_mone">If someone you haven\'t met asks for money, or a deal sounds too good, stop and ask family first.</string>
     <string name="in_progress">In progress</string>
+    <string name="in_savings">In Savings: %1$s</string>
     <string name="in_the_pot">In the pot</string>
+    <string name="in_your_balance">In your balance: %1$s</string>
     <string name="informal_transfers_can_get_a_family_s_ac">Informal transfers can get a family\'s account restricted. Licensed apps keep a receipt and a way to get help.</string>
     <string name="invite">Invite</string>
     <string name="invite_family">Invite family</string>
     <string name="it_must_be_valid_and_issued_in_your_name">It must be valid and issued in your name.</string>
+    <string name="it_s_back_in_your_balance_savings_now_ho">It\'s back in your balance. Savings now holds %1$s.</string>
     <string name="it_s_too_late_to_cancel_the_money_is_alr">It\'s too late to cancel. The money is already on its way.</string>
+    <string name="it_stops_earning_from_now">It stops earning from now.</string>
     <string name="it_takes_about_2_minutes_you_ll_need_you">It takes about 2 minutes. You\'ll need your passport or ID card. We must confirm who you are before you can send money.</string>
     <string name="keep_it">Keep it</string>
     <string name="keep_sending">Keep sending</string>
@@ -208,15 +228,18 @@
     <string name="look_straight_at_the_camera_in_good_ligh">Look straight at the camera in good light. Take off glasses and hats.</string>
     <string name="low">Low %1$s</string>
     <string name="make_a_test_purchase">Make a test purchase</string>
+    <string name="max">Max</string>
     <string name="medical">Medical</string>
     <string name="members">Members</string>
     <string name="mid_market_rate_no_markup_your_rate_is_l">Mid-market rate, no markup. Your rate is locked once you confirm.</string>
     <string name="mom">Mom</string>
     <string name="mom_s_care">Mom\'s care</string>
     <string name="money_not_received">Money not received</string>
+    <string name="money_you_move_here_earns_a_variable_rat">Money you move here earns a variable rate while it waits. Move it back to your balance any time.</string>
     <string name="monthly">Monthly</string>
     <string name="monthly_on_the">Monthly on the %1$s</string>
     <string name="more_ways_to_send">More ways to send</string>
+    <string name="moves_from_your_balance_you_can_take_it">Moves from your balance. You can take it back any time.</string>
     <string name="n_1_eur">1 EUR =</string>
     <string name="n_30_days">30 days</string>
     <string name="name">Name</string>
@@ -296,6 +319,7 @@
     <string name="pressure_to_act_right_now_is_a_warning_s">Pressure to act right now is a warning sign. A real transfer can wait while you check.</string>
     <string name="priority_support">Priority support</string>
     <string name="privacy_policy">Privacy policy</string>
+    <string name="put_idle_money_to_work">Put idle money to work</string>
     <string name="rate">Rate</string>
     <string name="rate_alerts">Rate alerts</string>
     <string name="rate_expired">Rate expired</string>
@@ -324,6 +348,9 @@
     <string name="save_recipient">Save recipient</string>
     <string name="save_the_people_you_send_money_to_so_nex">Save the people you send money to, so next time it takes one tap.</string>
     <string name="savings">Savings</string>
+    <string name="savings_balance">Savings balance</string>
+    <string name="savings_doesn_t_hold_that_much">Savings doesn\'t hold that much.</string>
+    <string name="savings_is_busy_right_now_your_money_has">Savings is busy right now. Your money hasn\'t moved. Try again in a moment.</string>
     <string name="school_fees">School fees</string>
     <string name="school_medical_utilities">School, medical, utilities</string>
     <string name="screenshot_attached">Screenshot attached</string>
@@ -369,6 +396,7 @@
     <string name="share_invite_link">Share invite link</string>
     <string name="share_the_code">Share the code</string>
     <string name="show_balances">Show balances</string>
+    <string name="show_every_day">Show every day</string>
     <string name="show_instead_of_amounts_on_home">Show **** instead of amounts on Home.</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_of_borderless">Sign out of Borderless?</string>
@@ -405,9 +433,12 @@
     <string name="thanks_we_will_keep_improving_this_artic">Thanks. We will keep improving this article.</string>
     <string name="that_didn_t_go_through_and_nothing_was_c">That didn\'t go through and nothing was converted. Check your connection and try again.</string>
     <string name="that_didn_t_go_through_and_you_haven_t_b">That didn\'t go through and you haven\'t been charged. Check your connection and try again.</string>
+    <string name="that_didn_t_go_through_your_money_hasn_t">That didn\'t go through. Your money hasn\'t moved.</string>
     <string name="that_didn_t_work_check_your_connection_a">That didn\'t work. Check your connection and try again.</string>
+    <string name="that_move_was_declined_your_money_hasn_t">That move was declined. Your money hasn\'t moved.</string>
     <string name="that_passcode_is_too_easy_to_guess_don_t">That passcode is too easy to guess. Don\'t use the same digit repeated or a straight run like 123456.</string>
     <string name="that_rate_expired_we_ve_fetched_a_fresh">That rate expired. We\'ve fetched a fresh one.</string>
+    <string name="that_wasn_t_confirmed_so_nothing_moved">That wasn\'t confirmed, so nothing moved.</string>
     <string name="the_account_is_in_the_name_of">The account is in the name of</string>
     <string name="the_fee_waiver_means_more_of_what_you_se">The fee waiver means more of what you send actually converts.</string>
     <string name="the_first_contribution_shows_up_here_for">The first contribution shows up here for everyone.</string>
@@ -420,6 +451,8 @@
     <string name="the_photos_weren_t_clear_enough_try_agai">The photos weren\'t clear enough. Try again in a well-lit place.</string>
     <string name="the_pot_didn_t_get_it_so_your_balance_is">The pot didn\'t get it, so your balance is unchanged.</string>
     <string name="the_pot_doesn_t_hold_that_much">The pot doesn\'t hold that much.</string>
+    <string name="the_rate_is_variable_and_can_change_it_i">The rate is variable and can change. It isn\'t guaranteed. You can move your money back to your balance whenever you like.</string>
+    <string name="the_rate_isn_t_available_right_now">The rate isn\'t available right now.</string>
     <string name="the_smallest_amount_you_can_send_is_1_00">The smallest amount you can send is €1.00.</string>
     <string name="their_name">Their name</string>
     <string name="they_can_send_from_the_pot">They can send from the pot</string>
@@ -463,6 +496,7 @@
     <string name="use_your_new_passcode_next_time_you_log">Use your new passcode next time you log in.</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">Usually up to a day. We\'ll notify you.</string>
     <string name="utilities">Utilities</string>
+    <string name="variable_rate_as_of">Variable rate, as of %1$s</string>
     <string name="verification_in_review">Verification in review</string>
     <string name="verify_now">Verify now</string>
     <string name="verify_to_unlock_sending_takes_about_2_m">Verify to unlock sending. Takes about 2 minutes.</string>
@@ -480,8 +514,10 @@
     <string name="we_couldn_t_check_that_account_check_you">We couldn\'t check that account. Check your connection and try again.</string>
     <string name="we_couldn_t_find_that_account_check_the">We couldn\'t find that account. Check the number and the provider.</string>
     <string name="we_couldn_t_find_that_number_check_it_wi">We couldn\'t find that number. Check it with the biller and try again.</string>
+    <string name="we_couldn_t_load_your_savings">We couldn\'t load your Savings.</string>
     <string name="we_couldn_t_load_your_schedules_pull_dow">We couldn\'t load your schedules. Pull down to try again.</string>
     <string name="we_couldn_t_reach_borderless_check_your">We couldn\'t reach Borderless. Check your connection and try again.</string>
+    <string name="we_couldn_t_reach_savings_nothing_was_mo">We couldn\'t reach Savings. Nothing was moved, so you can try again.</string>
     <string name="we_couldn_t_save_it_try_again">We couldn\'t save it. Try again.</string>
     <string name="we_couldn_t_take_that_from_your_balance">We couldn\'t take that from your balance.</string>
     <string name="we_couldn_t_verify_you">We couldn\'t verify you</string>
@@ -506,6 +542,9 @@
     <string name="who_are_you_sending_to">Who are you sending to?</string>
     <string name="who_it_is_for">Who it is for</string>
     <string name="why_are_you_sending">Why are you sending?</string>
+    <string name="withdraw">Withdraw</string>
+    <string name="withdraw_more">Withdraw more</string>
+    <string name="withdrawn">%1$s withdrawn</string>
     <string name="write_a_message">Write a message</string>
     <string name="wrong_amount">Wrong amount</string>
     <string name="yes">Yes</string>
@@ -531,9 +570,11 @@
     <string name="you_ve_already_saved_this_account_as">You\'ve already saved this account as %1$s.</string>
     <string name="your_account">Your account</string>
     <string name="your_account_is_frozen">Your account is frozen</string>
+    <string name="your_account_is_on_hold_so_nothing_can_m">Your account is on hold, so nothing can move right now.</string>
     <string name="your_account_is_tied_to_a_key_kept_in_th">Your account is tied to a key kept in this phone\'s secure hardware. It never leaves the device.</string>
     <string name="your_alerts">Your alerts</string>
     <string name="your_balance">Your balance</string>
+    <string name="your_balance_doesn_t_hold_that_much">Your balance doesn\'t hold that much.</string>
     <string name="your_balance_is_now">Your %1$s balance is now %2$s.</string>
     <string name="your_borderless_gift_voucher_code">Your Borderless gift voucher code: %1$s</string>
     <string name="your_data">Your data</string>
@@ -551,5 +592,6 @@
     <string name="your_photos_are_encrypted_and_only_used">Your photos are encrypted and only used to verify you</string>
     <string name="your_purchases_show_up_here_the_moment_t">Your purchases show up here the moment they happen.</string>
     <string name="your_reference">Your reference</string>
+    <string name="your_savings_balance_is_now">Your Savings balance is now %1$s.</string>
     <string name="your_support_chat_is_ready_the_article_i">Your support chat is ready. The article is attached to the conversation.</string>
 </resources>

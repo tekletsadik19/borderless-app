@@ -11,6 +11,8 @@ import com.borderless.android.bills.PreviewBillPayRepository
 import com.borderless.android.card.CardFlow
 import com.borderless.android.card.PreviewCardRepository
 import com.borderless.android.pot.FamilyPotFlow
+import com.borderless.android.savings.PreviewSavingsRepository
+import com.borderless.android.savings.SavingsFlow
 import com.borderless.android.split.PreviewSplitRepository
 import com.borderless.android.split.SplitFlow
 import com.borderless.android.pot.PreviewFamilyPotRepository
@@ -130,6 +132,7 @@ fun MainScreen(
     val recurring = remember { PreviewRecurringRepository() }
     val rateAlerts = remember { PreviewRateAlertsRepository() }
     val pot = remember { PreviewFamilyPotRepository() }
+    val savingsRepo = remember { PreviewSavingsRepository.demo() }
     val billRepo = remember { PreviewBillPayRepository() }
     val splitRepo = remember { PreviewSplitRepository() }
     val cardRepo = remember { PreviewCardRepository(wallet) }
@@ -167,7 +170,7 @@ fun MainScreen(
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> comingSoon = R.string.activity
                                 is HomeAction.Service -> when (action.service) {
-                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills -> service = action.service.name
+                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills, HomeService.Savings -> service = action.service.name
                                     else -> comingSoon = action.service.title
                                 }
                             }
@@ -237,6 +240,7 @@ fun MainScreen(
         HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }
         HomeService.RateAlerts -> RateAlertsFlow(rateAlerts) { service = null }
         HomeService.FamilyPot -> FamilyPotFlow(pot, wallet) { service = null }
+        HomeService.Savings -> SavingsFlow(savingsRepo, wallet, prefs.frozen, prefs.biometrics) { service = null }
         HomeService.Bills -> BillPayFlow(billRepo, wallet, prefs.frozen) { service = null }
         HomeService.Split -> SplitFlow(splitRepo, wallet, saved.recipients, prefs.frozen) { service = null }
         HomeService.Card -> CardFlow(cardRepo, wallet) { service = null }
