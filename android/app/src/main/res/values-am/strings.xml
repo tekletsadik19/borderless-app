@@ -15,6 +15,7 @@
     <string name="added">%1$s ጨመረ</string>
     <string name="always_on">ሁልጊዜ በርቷል</string>
     <string name="amount_converted">የተለወጠ መጠን</string>
+    <string name="amount_in_euro">በዩሮ የተገለጸ መጠን</string>
     <string name="app_problem">የመተግበሪያ ችግር</string>
     <string name="attach_a_screenshot_optional">ቅጽበታዊ ገጽ እይታ ያያይዙ (አማራጭ)</string>
     <string name="authorising_your_card">ካርድዎን በማረጋገጥ ላይ</string>
@@ -59,11 +60,13 @@
     <string name="description">መግለጫ</string>
     <string name="done">ተጠናቋል</string>
     <string name="earn_while_it_waits">ገንዘብዎ ሲጠብቅ ያትርፉ</string>
+    <string name="edit">አርትዕ</string>
     <string name="enter_an_amount_to_see_exactly_what_arri">የሚደርሰውን በትክክል ለማየት መጠን ያስገቡ።</string>
     <string name="enter_it_once_more_to_confirm">እንደገና ያስገቡት፣ ለማረጋገጥ።</string>
     <string name="enter_the_code">ኮዱን ያስገቡ</string>
     <string name="enter_your_current_passcode">አሁን ያለዎትን የይለፍ ኮድ ያስገቡ</string>
     <string name="enter_your_phone_number_we_ll_text_you_a">ስልክ ቁጥርዎን ያስገቡ። ኮድ በጽሁፍ መልዕክት እንልካለን።</string>
+    <string name="every">በየ%1$s</string>
     <string name="every_fee_shown_before_you_pay_follow_ev">ከመክፈልዎ በፊት ሁሉም ክፍያ ይታያል። እያንዳንዱን ዝውውር በቀጥታ ይከታተሉ።</string>
     <string name="exchange_rate">የመለወጫ ተመን</string>
     <string name="family_pot">የቤተሰብ ገንዘብ ማሰባሰቢያ</string>
@@ -87,6 +90,7 @@
     <string name="informal_transfers_can_get_a_family_s_ac">መደበኛ ያልሆኑ ዝውውሮች የቤተሰብን መለያ ሊያግዱ ይችላሉ። ፈቃድ ያላቸው መተግበሪያዎች ደረሰኝ እና እገዛ የሚገኝበት መንገድ ይይዛሉ።</string>
     <string name="it_must_be_valid_and_issued_in_your_name">ትክክለኛ እና በስምዎ የተሰጠ መሆን አለበት።</string>
     <string name="it_takes_about_2_minutes_you_ll_need_you">ወደ 2 ደቂቃ ይወስዳል። ፓስፖርትዎ ወይም መታወቂያ ካርድዎ ያስፈልጋል። ገንዘብ ከመላክዎ በፊት ማንነትዎን ማረጋገጥ አለብን።</string>
+    <string name="keep_it">አቆየው</string>
     <string name="keep_sending">መላክ ቀጥል</string>
     <string name="language">ቋንቋ</string>
     <string name="last_name">የአባት ስም</string>
@@ -98,6 +102,7 @@
     <string name="look_straight_at_the_camera_in_good_ligh">በጥሩ ብርሃን ካሜራውን ቀጥታ ይመልከቱ። መነጽርና ኮፍያ ያውልቁ።</string>
     <string name="medical">ሕክምና</string>
     <string name="money_not_received">ገንዘብ አልደረሰም</string>
+    <string name="monthly_on_the">በየወሩ በ%1$s</string>
     <string name="more_ways_to_send">ተጨማሪ የመላኪያ መንገዶች</string>
     <string name="name">ስም</string>
     <string name="name_on_the_account">በሂሳቡ ላይ ያለ ስም</string>
@@ -117,6 +122,7 @@
     <string name="passcode_locked_out">በጣም ብዙ የተሳሳቱ ሙከራዎች። ለደህንነትዎ፣ በ%1$d ደቂቃዎች ውስጥ እንደገና ይሞክሩ።</string>
     <string name="passcode_wrong_current">ያ አሁን ያለዎት የይለፍ ኮድ አይደለም። ለውጦችን ከማቆማችን በፊት %1$d ሙከራዎች ቀርተዋል።</string>
     <string name="passport">ፓስፖርት</string>
+    <string name="pause">አቁም</string>
     <string name="pause_everything_if_you_lose_your_phone">ስልክዎ ከጠፋ ሁሉንም ያቁሙ።</string>
     <string name="pay_a_bill">ሂሳብ ክፈል</string>
     <string name="paying_with">የሚከፍሉበት</string>
@@ -134,8 +140,10 @@
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ማጣቀሻ</string>
     <string name="rename">ስም ቀይር</string>
+    <string name="repeats">ይደገማል</string>
     <string name="resend_code">ኮዱን እንደገና ላክ</string>
     <string name="residence_permit">የመኖሪያ ፈቃድ</string>
+    <string name="resume">ቀጥል</string>
     <string name="review_your_transfer">ዝውውርዎን ይመልከቱ</string>
     <string name="safety_check">የደህንነት ፍተሻ</string>
     <string name="save">አስቀምጥ</string>
@@ -161,11 +169,16 @@
     <string name="show_balances">ቀሪ ሂሳብ አሳይ</string>
     <string name="sign_out">ውጣ</string>
     <string name="sign_out_of_borderless">ከBorderless ይውጡ?</string>
+    <string name="skip_next">ቀጣዩን ዝለል</string>
     <string name="something_went_wrong">የሆነ ችግር ተፈጥሯል</string>
     <string name="something_went_wrong_check_your_connecti">የሆነ ችግር ተፈጥሯል። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።</string>
     <string name="split_a_send">ላኪውን ክፈል</string>
     <string name="start_chat">ውይይት ጀምር</string>
+    <string name="start_schedule">መርሐግብር ጀምር</string>
     <string name="stay_safe">ደህንነትዎን ይጠብቁ</string>
+    <string name="stop">አቁም</string>
+    <string name="stop_schedule">መርሐግብር አቁም</string>
+    <string name="stop_this_schedule">ይህ መርሐግብር ይቁም?</string>
     <string name="system">ሲስተም</string>
     <string name="take_a_selfie">ሰልፊ ይነሱ</string>
     <string name="take_photo">ፎቶ ያንሱ</string>

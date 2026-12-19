@@ -15,6 +15,7 @@
     <string name="added">%1$s ወሰኸ</string>
     <string name="always_on">ኩሉ ግዜ ክፉት</string>
     <string name="amount_converted">ዝተቐየረ መጠን</string>
+    <string name="amount_in_euro">መጠን ብዩሮ</string>
     <string name="app_problem">ጸገም ኣፕ</string>
     <string name="attach_a_screenshot_optional">ስክሪንሾት ኣተሓሕዙ (ኣማራጺ)</string>
     <string name="authorising_your_card">ካርድኩም ንምርግጋጽ ኣለና</string>
@@ -59,11 +60,13 @@
     <string name="description">መግለጺ</string>
     <string name="done">ተወዲኡ</string>
     <string name="earn_while_it_waits">ገንዘብኩም ኣብ ዝጽበየሉ እዋን ረብሓ ርከቡ</string>
+    <string name="edit">ኣስተኻኽል</string>
     <string name="enter_an_amount_to_see_exactly_what_arri">ዝበጽሕ ብልክዕ ንምርኣይ መጠን የእቱ።</string>
     <string name="enter_it_once_more_to_confirm">ንምርግጋጽ ደጊምካ የእቱ።</string>
     <string name="enter_the_code">ኮድ የእትው</string>
     <string name="enter_your_current_passcode">ናይ ሕጂ ሕሉፍ ኮድኩም ኣእትዉ</string>
     <string name="enter_your_phone_number_we_ll_text_you_a">ቁጽሪ ስልክኻ የእቱ። ኮድ ብጽሑፍ መልእኽቲ ክንሰደልካ ኢና።</string>
+    <string name="every">ኩሉ %1$s</string>
     <string name="every_fee_shown_before_you_pay_follow_ev">ቅድሚ ምኽፋልካ ኩሉ ክፍሊት ይረአ። ነፍሲ ወከፍ ምስዳድ ብቐጥታ ተኸታተል።</string>
     <string name="exchange_rate">ናይ ምቕያር ዋጋ</string>
     <string name="family_pot">ናይ ቤተሰብ ኣኼባ ገንዘብ</string>
@@ -87,6 +90,7 @@
     <string name="informal_transfers_can_get_a_family_s_ac">ዘይመደባዊ ምሕላፋት ኣካውንት ቤተሰብ ክዕጾ ይኽእል። ፍቓድ ዘለዎም ኣፕታት ደረሰኝን መገዲ ሓገዝን ይሕዙ።</string>
     <string name="it_must_be_valid_and_issued_in_your_name">ቅኑዕን ብስምካ ዝወጸን ክኸውን ኣለዎ።</string>
     <string name="it_takes_about_2_minutes_you_ll_need_you">ናይ 2 ደቒቕ ይወስድ። ፓስፖርትካ ወይ ካርድ መንነትካ የድልየካ። ገንዘብ ቅድሚ ምስዳድካ መንነትካ ክንኣሙን ኣለና።</string>
+    <string name="keep_it">ሓዞ</string>
     <string name="keep_sending">ምስዳድ ቀጽል</string>
     <string name="language">ቋንቋ</string>
     <string name="last_name">ናይ ኣቦ ስም</string>
@@ -98,6 +102,7 @@
     <string name="look_straight_at_the_camera_in_good_ligh">ብጽቡቕ ብርሃን ነቲ ካሜራ ብቀጥታ ርአዮ። መነጽርን ቆብዕን ኣውጽእ።</string>
     <string name="medical">ሕክምና</string>
     <string name="money_not_received">ገንዘብ ኣይበጽሐን</string>
+    <string name="monthly_on_the">ኣብ ወርሒ ብ%1$s</string>
     <string name="more_ways_to_send">ተወሳኺ መገዲ መስደዲ</string>
     <string name="name">ስም</string>
     <string name="name_on_the_account">ኣብ ሕሳብ ዘሎ ስም</string>
@@ -117,6 +122,7 @@
     <string name="passcode_locked_out">ብዙሕ ጌጋ ፈተነታት። ንውሕስነትኩም፣ ድሕሪ %1$d ደቓይቕ እንደገና ፈትኑ።</string>
     <string name="passcode_wrong_current">እዚ ናይ ሕጂ ሕሉፍ ኮድኩም ኣይኮነን። ለውጢ ቅድሚ ምቑራጽና %1$d ፈተነታት ተሪፎም።</string>
     <string name="passport">ፓስፖርት</string>
+    <string name="pause">ኣቋርጽ</string>
     <string name="pause_everything_if_you_lose_your_phone">ተሌፎንኩም እንተ ጠፊኡ ኩሉ ኣቋርጹ።</string>
     <string name="pay_a_bill">ክፍሊት ክፈል</string>
     <string name="paying_with">ዝኸፍሉሉ</string>
@@ -134,8 +140,10 @@
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ምጥቃስ</string>
     <string name="rename">ስም ቀይር</string>
+    <string name="repeats">ይደጋገም</string>
     <string name="resend_code">ኮድ ዳግም ስደድ</string>
     <string name="residence_permit">ፍቓድ ምንባር</string>
+    <string name="resume">ቀጽል</string>
     <string name="review_your_transfer">ምስዳድካ ገምግም</string>
     <string name="safety_check">ምርመራ ድሕንነት</string>
     <string name="save">ኣቐምጥ</string>
@@ -161,11 +169,16 @@
     <string name="show_balances">ቀሪ ሒሳብ ኣርኢ</string>
     <string name="sign_out">ውጻእ</string>
     <string name="sign_out_of_borderless">ካብ Borderless ትወጹ?</string>
+    <string name="skip_next">ዝቕጽል ሕለፍ</string>
     <string name="something_went_wrong">ገለ ጸገም ተፈጢሩ</string>
     <string name="something_went_wrong_check_your_connecti">ጸገም ተፈጢሩ። ግንኙነትካ ኣረጋግጽካ ደጊምካ ፈትን።</string>
     <string name="split_a_send">ምስዳድ ኣካፍል</string>
     <string name="start_chat">ዕላል ጀምር</string>
+    <string name="start_schedule">መደብ ጀምር</string>
     <string name="stay_safe">ውሕስነትኩም ሓልዉ</string>
+    <string name="stop">ኣቋርጽ</string>
+    <string name="stop_schedule">መደብ ኣቋርጽ</string>
+    <string name="stop_this_schedule">እዚ መደብ ይቋረጽ?</string>
     <string name="system">ስርዓት</string>
     <string name="take_a_selfie">ሰልፊ ኣልዕል</string>
     <string name="take_photo">ፎቶ ኣልዕል</string>

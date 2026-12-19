@@ -1,6 +1,11 @@
 package com.borderless.android.main
 
 import com.borderless.android.R
+import com.borderless.android.home.HomeService
+import com.borderless.android.recurring.PreviewRecurringRepository
+import com.borderless.android.recurring.RecurringFlow
+import com.borderless.android.rates.PreviewRateAlertsRepository
+import com.borderless.android.rates.RateAlertsFlow
 import com.borderless.android.help.ProblemTransfer
 import com.borderless.android.profile.PreviewKycRepository
 import com.borderless.android.profile.ProfilePage
@@ -113,6 +118,9 @@ fun MainScreen(
     var nameLast by rememberSaveable { mutableStateOf<String?>(null) }
     var statusName by rememberSaveable { mutableStateOf<String?>(null) }
     val kyc = remember { PreviewKycRepository() }
+    var service by rememberSaveable { mutableStateOf<String?>(null) }
+    val recurring = remember { PreviewRecurringRepository() }
+    val rateAlerts = remember { PreviewRateAlertsRepository() }
     var chatOpen by rememberSaveable { mutableStateOf(false) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
@@ -146,7 +154,10 @@ fun MainScreen(
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> comingSoon = R.string.activity
-                                is HomeAction.Service -> comingSoon = action.service.title
+                                is HomeAction.Service -> when (action.service) {
+                                    HomeService.Recurring, HomeService.RateAlerts -> service = action.service.name
+                                    else -> comingSoon = action.service.title
+                                }
                             }
                         }
                     } ?: Box(Modifier.fillMaxSize())
@@ -209,6 +220,11 @@ fun MainScreen(
     )
     if (verifying) BFlow({ verifying = false }) { close ->
         VerifyFlow(remember { VerifyModel(kyc, scope) }, close) { status -> status?.let { statusName = it.name } }
+    }
+    when (service?.let { HomeService.valueOf(it) }) {
+        HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }
+        HomeService.RateAlerts -> RateAlertsFlow(rateAlerts) { service = null }
+        else -> Unit
     }
     if (chatOpen) com.borderless.android.settings.SupportChatDialog { chatOpen = false }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {

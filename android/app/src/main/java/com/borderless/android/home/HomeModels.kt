@@ -18,7 +18,15 @@ data class Money(val minorUnits: Long, val currency: String) {
         return if (symbol != null) "$symbol${digits(locale)}" else "$currency ${digits(locale)}"
     }
 
+    /** Whole units only, for estimates and summaries: "ETB 16,500". */
+    fun compact(locale: Locale = Locale.getDefault()): String {
+        val symbol = symbols[currency]
+        val whole = digits(locale, 0)
+        return if (symbol != null) "$symbol$whole" else "$currency $whole"
+    }
+
     companion object {
+        fun etb(minor: Long) = Money(minor, "ETB")
         val symbols = mapOf("EUR" to "€", "USD" to "$", "GBP" to "£")
         fun eur(minor: Long) = Money(minor, "EUR")
     }
