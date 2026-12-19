@@ -329,9 +329,9 @@ private fun TransferRow(t: TransferItem) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(t.recipientName, style = bType(BTypography.headline), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                Text(t.statusLabel, style = bType(BTypography.caption, FontWeight.SemiBold), color = tone)
+                Text(stringResource(t.statusRes), style = bType(BTypography.caption, FontWeight.SemiBold), color = tone)
                 Text("·", style = bType(BTypography.caption), color = c.textSecondary)
-                Text(t.whenLabel, style = bType(BTypography.caption), color = c.textSecondary)
+                Text(com.borderless.android.activity.dayLabel(t.createdAt), style = bType(BTypography.caption), color = c.textSecondary)
             }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {

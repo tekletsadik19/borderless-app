@@ -33,6 +33,8 @@
     <string name="add_to_savings">Add to Savings</string>
     <string name="add_to_the_pot">Add to the pot</string>
     <string name="added">%1$s added</string>
+    <string name="added_by_bank_transfer">Added by bank transfer</string>
+    <string name="added_by_card">Added by card</string>
     <string name="added_to_savings">%1$s added to Savings</string>
     <string name="airtime">Airtime</string>
     <string name="alert_me_when_the_rate_reaches">Alert me when the rate reaches</string>
@@ -66,6 +68,7 @@
     <string name="borderless_card_ending">Borderless Card ending %1$s, %2$s</string>
     <string name="borderless_is_locked">Borderless is locked</string>
     <string name="borderless_premium">Borderless Premium</string>
+    <string name="borderless_receipt_sent_to_reference">Borderless receipt: %1$s sent, %2$s to %3$s. Reference %4$s.</string>
     <string name="borderless_will_never_message_call_or_em">Borderless will never message, call or email you for your passcode or a one-time code. Anyone who does is not us.</string>
     <string name="business">Business</string>
     <string name="buy_voucher">Buy voucher</string>
@@ -109,6 +112,7 @@
     <string name="convert">Convert</string>
     <string name="convert_more">Convert more</string>
     <string name="convert_to">Convert to %1$s</string>
+    <string name="converted">Converted %1$s</string>
     <string name="converting">Converting</string>
     <string name="couldn_t_complete">Couldn\'t complete</string>
     <string name="couldn_t_load_rate_alerts">Couldn\'t load rate alerts</string>
@@ -155,6 +159,7 @@
     <string name="everyone_s_share_is_on_its_way">Everyone\'s share is on its way.</string>
     <string name="exchange_rate">Exchange rate</string>
     <string name="family_pot">Family pot</string>
+    <string name="family_received">Family received</string>
     <string name="family_support">Family support</string>
     <string name="fee">Fee</string>
     <string name="fee_1_50_rate_1_eur_165_00_etb">Fee €1.50 · Rate 1 EUR = 165.00 ETB</string>
@@ -239,6 +244,7 @@
     <string name="monthly">Monthly</string>
     <string name="monthly_on_the">Monthly on the %1$s</string>
     <string name="more_ways_to_send">More ways to send</string>
+    <string name="moved_to_savings">Moved to Savings</string>
     <string name="moves_from_your_balance_you_can_take_it">Moves from your balance. You can take it back any time.</string>
     <string name="n_1_eur">1 EUR =</string>
     <string name="n_30_days">30 days</string>
@@ -319,6 +325,7 @@
     <string name="pressure_to_act_right_now_is_a_warning_s">Pressure to act right now is a warning sign. A real transfer can wait while you check.</string>
     <string name="priority_support">Priority support</string>
     <string name="privacy_policy">Privacy policy</string>
+    <string name="purpose">Purpose</string>
     <string name="put_idle_money_to_work">Put idle money to work</string>
     <string name="rate">Rate</string>
     <string name="rate_alerts">Rate alerts</string>
@@ -331,6 +338,7 @@
     <string name="recurring">Recurring</string>
     <string name="redemption_code">Redemption code</string>
     <string name="reference">Reference</string>
+    <string name="refund_to_your_balance">Refund to your balance</string>
     <string name="refunded">Refunded</string>
     <string name="rename">Rename</string>
     <string name="rent_school_fees_or_a_monthly_gift_set_i">Rent, school fees, or a monthly gift: set it once.</string>
@@ -384,6 +392,7 @@
     <string name="sending_and_adding_money_pause_until_you">Sending and adding money pause until you unfreeze. Your balance stays safe.</string>
     <string name="sending_to">Sending to %1$s</string>
     <string name="sent">Sent</string>
+    <string name="sent_this_month">Sent this month</string>
     <string name="sent_to">%1$s sent to %2$s</string>
     <string name="set_a_new_alert">Set a new alert</string>
     <string name="set_a_target_and_we_ll_tell_you_when_the">Set a target and we\'ll tell you when the rate gets there.</string>
@@ -394,6 +403,7 @@
     <string name="settings">Settings</string>
     <string name="several_people_one_send">Several people, one send</string>
     <string name="share_invite_link">Share invite link</string>
+    <string name="share_receipt">Share receipt</string>
     <string name="share_the_code">Share the code</string>
     <string name="show_balances">Show balances</string>
     <string name="show_every_day">Show every day</string>
@@ -447,6 +457,7 @@
     <string name="the_passcodes_didn_t_match_create_your_n">The passcodes didn\'t match. Create your new passcode again.</string>
     <string name="the_passcodes_do_not_match">The passcodes do not match.</string>
     <string name="the_payment_didn_t_go_through_your_balan">The payment didn\'t go through. Your balance is unchanged.</string>
+    <string name="the_payout_didn_t_go_through_so_your_mon">The payout didn\'t go through, so your money was returned in full.</string>
     <string name="the_payout_didn_t_go_through_your_money">The payout didn\'t go through. Your money has been returned to you.</string>
     <string name="the_photos_weren_t_clear_enough_try_agai">The photos weren\'t clear enough. Try again in a well-lit place.</string>
     <string name="the_pot_didn_t_get_it_so_your_balance_is">The pot didn\'t get it, so your balance is unchanged.</string>
@@ -459,9 +470,11 @@
     <string name="they_ll_see_everything_that_goes_in_and">They\'ll see everything that goes in and out.</string>
     <string name="they_ll_show_id_with_this_name">They\'ll show ID with this name</string>
     <string name="they_receive">They receive</string>
+    <string name="they_received">They received</string>
     <string name="this_is_a_demo_build_no_real_money_moves">This is a demo build. No real money moves and no real documents are collected.</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">This is a large transfer. Once it\'s paid out we can\'t take it back, so check the amount and who it\'s for.</string>
     <string name="this_is_your_first_transfer_to_only_send">This is your first transfer to %1$s. Only send to people you know, and check the name matches who you expect.</string>
+    <string name="this_month">This month</string>
     <string name="this_phone">This phone</string>
     <string name="this_takes_a_few_seconds_please_stay_on">This takes a few seconds. Please stay on this screen.</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">This usually takes up to a day. We\'ll notify you as soon as it\'s done.</string>
@@ -505,6 +518,7 @@
     <string name="voucher_ready">Voucher ready</string>
     <string name="waiting">Waiting</string>
     <string name="waiting_for_your_bank">Waiting for your bank</string>
+    <string name="wallet">Wallet</string>
     <string name="was_converted_to">%1$s was converted to %2$s.</string>
     <string name="was_returned_to_your_balance_for_the_sha">%1$s was returned to your balance for the share that didn\'t go through. The rest is on its way.</string>
     <string name="was_this_helpful">Was this helpful?</string>
@@ -545,6 +559,7 @@
     <string name="withdraw">Withdraw</string>
     <string name="withdraw_more">Withdraw more</string>
     <string name="withdrawn">%1$s withdrawn</string>
+    <string name="withdrawn_from_savings">Withdrawn from Savings</string>
     <string name="write_a_message">Write a message</string>
     <string name="wrong_amount">Wrong amount</string>
     <string name="yes">Yes</string>
@@ -567,6 +582,7 @@
     <string name="you_re_verified_as_changing_your_name_me">You\'re verified as %1$s. Changing your name means we need to check your ID again before you can send.</string>
     <string name="you_send">You send</string>
     <string name="you_send_fee">You send %1$s · fee %2$s</string>
+    <string name="you_sent">You sent</string>
     <string name="you_ve_already_saved_this_account_as">You\'ve already saved this account as %1$s.</string>
     <string name="your_account">Your account</string>
     <string name="your_account_is_frozen">Your account is frozen</string>

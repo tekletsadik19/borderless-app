@@ -108,8 +108,19 @@ data class AmountEntry(val text: String = "") {
 }
 
 /** Where the wallet lives. The real one is a Connect client over `proto/borderless/wallet/v1`. */
+/** Money moving in the wallet that is not a transfer (iOS `WalletEntry`). */
+sealed interface WalletEntryKind {
+    data class TopUp(val method: TopUpMethod) : WalletEntryKind
+    data class Conversion(val to: Money) : WalletEntryKind
+    data object Refund : WalletEntryKind
+    data class Savings(val deposited: Boolean) : WalletEntryKind
+}
+data class WalletEntry(val id: String, val kind: WalletEntryKind, val money: Money, val date: java.time.LocalDateTime)
+
 interface WalletRepository {
     val balances: StateFlow<Map<Currency, Long>>
+    /** Top-ups, conversions and Savings moves, newest first. */
+    val entries: StateFlow<List<WalletEntry>>
     /** Adds money that arrived by [method]. Idempotent per [reference]. */
     suspend fun credit(money: Money, method: TopUpMethod, reference: String)
     /** Swaps [from] for [to] between two balances. Idempotent per [reference]. */
@@ -130,6 +141,10 @@ class PreviewWalletRepository(
     private val held = MutableStateFlow(seed)
     private val applied = mutableSetOf<String>()
     override val balances: StateFlow<Map<Currency, Long>> = held.asStateFlow()
+    private val ledger = MutableStateFlow<List<WalletEntry>>(emptyList())
+    override val entries: StateFlow<List<WalletEntry>> = ledger.asStateFlow()
+    private fun record(reference: String, kind: WalletEntryKind, money: Money) =
+        ledger.update { listOf(WalletEntry(reference, kind, money, java.time.LocalDateTime.now())) + it }
 
     override suspend fun credit(money: Money, method: TopUpMethod, reference: String) {
         // A bank confirms in a moment; a card authorises a little faster.
@@ -138,6 +153,7 @@ class PreviewWalletRepository(
         val c = Currency.of(money.currency) ?: return
         if (!applied.add(reference)) return
         held.update { it + (c to (it[c] ?: 0) + money.minorUnits) }
+        record(reference, WalletEntryKind.TopUp(method), money)
     }
 
     override suspend fun debit(money: Money, reference: String) {
@@ -147,12 +163,15 @@ class PreviewWalletRepository(
         if (!applied.add(reference)) return
         if ((held.value[c] ?: 0) < money.minorUnits) { applied.remove(reference); throw WalletFailure() }
         held.update { it + (c to (it[c] ?: 0) - money.minorUnits) }
+        // Only Savings shows in the history; a pot, a bill or a split has its own page.
+        if (reference.startsWith("savings-in-")) record(reference, WalletEntryKind.Savings(true), money)
     }
 
     override suspend fun refund(money: Money, reference: String) {
         val c = Currency.of(money.currency) ?: return
         if (!applied.add(reference)) return
         held.update { it + (c to (it[c] ?: 0) + money.minorUnits) }
+        if (reference.startsWith("savings-out-")) record(reference, WalletEntryKind.Savings(false), money)
     }
 
     override suspend fun convert(from: Money, to: Money, reference: String) {
@@ -163,5 +182,6 @@ class PreviewWalletRepository(
         if (!applied.add(reference)) return
         if ((held.value[s] ?: 0) < from.minorUnits) { applied.remove(reference); throw WalletFailure() }
         held.update { it + (s to (it[s] ?: 0) - from.minorUnits) + (t to (it[t] ?: 0) + to.minorUnits) }
+        record(reference, WalletEntryKind.Conversion(to), from)
     }
 }

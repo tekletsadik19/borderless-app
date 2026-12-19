@@ -1,5 +1,7 @@
 package com.borderless.android.home
 
+import com.borderless.android.R
+import com.borderless.android.send.TransferPurpose
 import java.math.BigDecimal
 import com.borderless.android.settings.VerificationStatus
 import java.text.NumberFormat
@@ -43,10 +45,15 @@ data class TransferItem(
     val recipientName: String,
     val send: Money,
     val receive: Money,
-    val statusLabel: String,
+    @androidx.annotation.StringRes val statusRes: Int,
     val tone: TransferTone,
-    val whenLabel: String,
-)
+    val createdAt: java.time.LocalDateTime,
+    val purpose: com.borderless.android.send.TransferPurpose? = null,
+    val refunded: Boolean = false,
+) {
+    /** The first eight characters of the id, upper case: what a sender quotes to support. */
+    val reference get() = id.take(8).uppercase()
+}
 
 data class RecipientItem(val id: String, val name: String)
 
@@ -66,7 +73,7 @@ interface HomeRepository {
 }
 
 /** Preview-only data so the shell can be designed and reviewed before the wallet API is wired. */
-class PreviewHomeRepository : HomeRepository {
+class PreviewHomeRepository(private val now: java.time.LocalDateTime = java.time.LocalDateTime.now()) : HomeRepository {
     override suspend fun load() = HomeData(
         firstName = "Dawit",
         lastName = "Bekele",
@@ -82,10 +89,12 @@ class PreviewHomeRepository : HomeRepository {
             RecipientItem("3", "Yonas Alemu"), RecipientItem("4", "Hanna Bekele"),
         ),
         transfers = listOf(
-            TransferItem("t1", "Marta Tesfaye", Money.eur(250_00), Money(40_612_50, "ETB"), "On its way", TransferTone.Progress, "Today"),
-            TransferItem("t2", "Abebe Kebede", Money.eur(100_00), Money(16_252_50, "ETB"), "Delivered", TransferTone.Done, "Yesterday"),
-            TransferItem("t3", "Yonas Alemu", Money.eur(60_00), Money(9_751_50, "ETB"), "Delivered", TransferTone.Done, "12 Dec"),
-            TransferItem("t4", "Hanna Bekele", Money.eur(40_00), Money(6_501_00, "ETB"), "Couldn't complete", TransferTone.Failed, "9 Dec"),
+            TransferItem("t1", "Marta Tesfaye", Money.eur(250_00), Money(40_612_50, "ETB"), R.string.on_its_way, TransferTone.Progress, now, TransferPurpose.Family),
+            TransferItem("t2", "Abebe Kebede", Money.eur(100_00), Money(16_252_50, "ETB"), R.string.delivered, TransferTone.Done, now.minusDays(1), TransferPurpose.Education),
+            TransferItem("t3", "Yonas Alemu", Money.eur(60_00), Money(9_751_50, "ETB"), R.string.delivered, TransferTone.Done, now.minusDays(7), TransferPurpose.Gift),
+            TransferItem("t4", "Hanna Bekele", Money.eur(40_00), Money(6_501_00, "ETB"), R.string.couldn_t_complete, TransferTone.Failed, now.minusDays(10), TransferPurpose.Medical, refunded = true),
+            TransferItem("t5", "Abebe Kebede", Money.eur(120_00), Money(19_503_00, "ETB"), R.string.delivered, TransferTone.Done, now.minusMonths(1), TransferPurpose.Family),
+            TransferItem("t6", "Marta Tesfaye", Money.eur(80_00), Money(13_002_00, "ETB"), R.string.delivered, TransferTone.Done, now.minusMonths(2), TransferPurpose.Housing),
         ),
     )
 }

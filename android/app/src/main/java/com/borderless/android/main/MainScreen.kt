@@ -6,6 +6,9 @@ import com.borderless.android.recurring.PreviewRecurringRepository
 import com.borderless.android.recurring.RecurringFlow
 import com.borderless.android.rates.PreviewRateAlertsRepository
 import com.borderless.android.rates.RateAlertsFlow
+import com.borderless.android.activity.ActivityFlow
+import com.borderless.android.activity.TransferReceipt
+import com.borderless.android.activity.dayLabel
 import com.borderless.android.bills.BillPayFlow
 import com.borderless.android.bills.PreviewBillPayRepository
 import com.borderless.android.card.CardFlow
@@ -136,6 +139,10 @@ fun MainScreen(
     val billRepo = remember { PreviewBillPayRepository() }
     val splitRepo = remember { PreviewSplitRepository() }
     val cardRepo = remember { PreviewCardRepository(wallet) }
+    var activityOpen by rememberSaveable { mutableStateOf(false) }
+    var receiptId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reportId by rememberSaveable { mutableStateOf<String?>(null) }
+    val support = remember { com.borderless.android.help.PreviewSupportRepository() }
     var chatOpen by rememberSaveable { mutableStateOf(false) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
@@ -168,7 +175,7 @@ fun MainScreen(
                                 HomeAction.Help -> chatOpen = true
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
                                 HomeAction.Verify -> profileOpen = true
-                                HomeAction.AllActivity -> comingSoon = R.string.activity
+                                HomeAction.AllActivity -> activityOpen = true
                                 is HomeAction.Service -> when (action.service) {
                                     HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills, HomeService.Savings -> service = action.service.name
                                     else -> comingSoon = action.service.title
@@ -196,7 +203,7 @@ fun MainScreen(
                     }
                     Tab.Recipients -> RecipientsScreen(
                         store,
-                        transfers = data?.transfers.orEmpty().map { RecipientTransfer(it.recipientName, it.send, it.whenLabel, it.tone == TransferTone.Done) },
+                        transfers = data?.transfers.orEmpty().map { RecipientTransfer(it.recipientName, it.send, dayLabel(it.createdAt), it.tone == TransferTone.Done) },
                         showAdd = showAddRecipient, onShowAdd = { showAddRecipient = it },
                         onSend = { openSend(it.id) },
                     )
@@ -235,6 +242,21 @@ fun MainScreen(
     )
     if (verifying) BFlow({ verifying = false }) { close ->
         VerifyFlow(remember { VerifyModel(kyc, scope) }, close) { status -> status?.let { statusName = it.name } }
+    }
+    if (activityOpen && data != null) ActivityFlow(data.transfers, wallet, onOpen = { receiptId = it.id }, onDismiss = { activityOpen = false })
+    data?.transfers?.firstOrNull { it.id == receiptId }?.let { t ->
+        TransferReceipt(
+            t,
+            onSendAgain = { activityOpen = false; openSend(saved.recipients.firstOrNull { it.displayName == t.recipientName }?.id) },
+            onTalk = { chatOpen = true },
+            onReport = { reportId = t.id },
+            onDismiss = { receiptId = null },
+        )
+    }
+    reportId?.let { id ->
+        com.borderless.android.help.ReportProblemPage(
+            data?.transfers.orEmpty().map { ProblemTransfer(it.id, "${it.recipientName}, ${it.send.formatted()}") }, id, support, onDismiss = { reportId = null },
+        )
     }
     when (service?.let { HomeService.valueOf(it) }) {
         HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }

@@ -21,6 +21,8 @@
     <string name="add_to_savings">ናብ ቁጠባ ወስኹ</string>
     <string name="add_to_the_pot">ናብ ኣኼባ ገንዘብ ወስኽ</string>
     <string name="added">%1$s ወሰኸ</string>
+    <string name="added_by_bank_transfer">ብናይ ባንኪ ምሕላፍ ተወሲኹ</string>
+    <string name="added_by_card">ብካርድ ተወሲኹ</string>
     <string name="added_to_savings">%1$s ናብ ቁጠባ ተወሲኹ</string>
     <string name="airtime">ኤርታይም</string>
     <string name="all">ኩሉ</string>
@@ -71,6 +73,7 @@
     <string name="continue_action">ቀጽል</string>
     <string name="convert_more">ተወሳኺ ቀይር</string>
     <string name="convert_to">ናብ %1$s ቀይር</string>
+    <string name="converted">%1$s ተቐይሩ</string>
     <string name="converting">ይቕየር ኣሎ</string>
     <string name="couldn_t_complete">ክውዳእ ኣይተኻእለን</string>
     <string name="create_a_passcode">ናይ ምሕላፍ ኮድ ፍጠር</string>
@@ -99,6 +102,7 @@
     <string name="every_fee_shown_before_you_pay_follow_ev">ቅድሚ ምኽፋልካ ኩሉ ክፍሊት ይረአ። ነፍሲ ወከፍ ምስዳድ ብቐጥታ ተኸታተል።</string>
     <string name="exchange_rate">ናይ ምቕያር ዋጋ</string>
     <string name="family_pot">ናይ ቤተሰብ ኣኼባ ገንዘብ</string>
+    <string name="family_received">ቤተሰብ ዝተቐበሎ</string>
     <string name="family_support">ደገፍ ቤተሰብ</string>
     <string name="fee">ክፍሊት</string>
     <string name="first_name">ቀዳማይ ስም</string>
@@ -146,6 +150,7 @@
     <string name="money_you_move_here_earns_a_variable_rat">ናብዚ ዘእትዎ ገንዘብ ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ይረክብ። ኣብ ዝኾነ ግዜ ናብ ሚዛንኩም መልሱዎ።</string>
     <string name="monthly_on_the">ኣብ ወርሒ ብ%1$s</string>
     <string name="more_ways_to_send">ተወሳኺ መገዲ መስደዲ</string>
+    <string name="moved_to_savings">ናብ ቁጠባ ተሓሊፉ</string>
     <string name="moves_from_your_balance_you_can_take_it">ካብ ሚዛንኩም ይሕልፍ። ኣብ ዝኾነ ግዜ ክትመልስዎ ትኽእሉ።</string>
     <string name="name">ስም</string>
     <string name="name_on_the_account">ኣብ ሕሳብ ዘሎ ስም</string>
@@ -180,6 +185,7 @@
     <string name="preferences">ምርጫታት</string>
     <string name="pressure_to_act_right_now_is_a_warning_s">ሕጂ ግበር ዝብል ጸቕጢ ምልክት መጠንቀቕታ እዩ። ሓቀኛ ምሕላፍ ክሳብ ትኸዉንዎ ክጽበ ይኽእል።</string>
     <string name="privacy_policy">ፖሊሲ ብሕትውና</string>
+    <string name="purpose">ዕላማ</string>
     <string name="put_idle_money_to_work">ዘይሰርሕ ገንዘብኩም ኣሰርሑ</string>
     <string name="rate">ዋጋ</string>
     <string name="rate_alerts">መጠንቀቕታ ዋጋ</string>
@@ -187,6 +193,7 @@
     <string name="recipients">ተቐበልቲ</string>
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ምጥቃስ</string>
+    <string name="refund_to_your_balance">ናብ ቀሪ ሒሳብኩም ምምላስ</string>
     <string name="refunded">ተመሊሱ</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeats">ይደጋገም</string>
@@ -220,6 +227,7 @@
     <string name="send_to_lld_people">ናብ %1$d ሰባት ስደድ</string>
     <string name="sending_and_adding_money_are_paused">ምስዳድን ገንዘብ ምውሳኽን ተሓጺሩ።</string>
     <string name="sending_to">ናብ %1$s ይስደድ ኣሎ</string>
+    <string name="sent_this_month">ኣብዚ ወርሒ ዝተላእከ</string>
     <string name="sent_to">%1$s ናብ %2$s ሰዲዱ</string>
     <string name="settings">ቅጥዒታት</string>
     <string name="several_people_one_send">ብዙሓት ሰባት፣ ሓደ ምስዳድ</string>
@@ -258,8 +266,10 @@
     <string name="the_rate_isn_t_available_right_now">እቲ ምጣኔ ሕጂ የለን።</string>
     <string name="their_name">ስሞም</string>
     <string name="they_receive">ዝበጽሖም</string>
+    <string name="they_received">ዝተቐበሉ</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">እዚ ዓቢ ምሕላፍ እዩ። ምስ ወጸ ክንመልሶ ኣይንኽእልን፣ ስለዚ መጠንን ንመን ምዃኑን ኣረጋግጹ።</string>
     <string name="this_is_your_first_transfer_to_only_send">እዚ ናብ %1$s ናይ መጀመርታ ምሕላፍኩም እዩ። ነቶም ዝፈልጥዎም ሰባት ጥራይ ስደዱ፣ ስሙ ምስ እቲ ትጽበይዎ ሰብ ምስ ዝሰማማዕ ኣረጋግጹ።</string>
+    <string name="this_month">ኣብዚ ወርሒ</string>
     <string name="this_takes_a_few_seconds_please_stay_on">እዚ ውሑድ ሰከንድ ይወስድ። በጃኹም ኣብዚ ስክሪን ጽንሑ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ ይወስድ። ምስ ወዳእና ከነሓብረካ ኢና።</string>
     <string name="to_label">ናብ</string>
@@ -307,6 +317,7 @@
     <string name="withdraw">ኣውጽኡ</string>
     <string name="withdraw_more">ተወሳኺ ኣውጽኡ</string>
     <string name="withdrawn">%1$s ወጺኡ</string>
+    <string name="withdrawn_from_savings">ካብ ቁጠባ ወጺኡ</string>
     <string name="write_a_message">መልእኽቲ ጽሓፉ</string>
     <string name="wrong_amount">ጌጋ መጠን</string>
     <string name="yes">እወ</string>
@@ -321,6 +332,7 @@
     <string name="you_re_all_set_to_send">ንምስዳድ ድሉዋት ኢኹም።</string>
     <string name="you_re_verified">ተኣሚንካ</string>
     <string name="you_send">እትሰድዶ</string>
+    <string name="you_sent">ዝሰደድኩም</string>
     <string name="you_ve_already_saved_this_account_as">እዚ ኣካውንት ቀደም ከም %1$s ተቐሚጡ ኣሎ።</string>
     <string name="your_account">ኣካውንትኩም</string>
     <string name="your_account_is_on_hold_so_nothing_can_m">ሕሳብኩም ተሓዚ ስለዘሎ ሕጂ ዋላ ሓንቲ ክሰጋገር ኣይከኣልን።</string>

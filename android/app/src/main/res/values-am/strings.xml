@@ -21,6 +21,8 @@
     <string name="add_to_savings">ወደ ቁጠባ ያክሉ</string>
     <string name="add_to_the_pot">ወደ ማሰባሰቢያው ጨምር</string>
     <string name="added">%1$s ጨመረ</string>
+    <string name="added_by_bank_transfer">በባንክ ዝውውር ተጨምሯል</string>
+    <string name="added_by_card">በካርድ ተጨምሯል</string>
     <string name="added_to_savings">%1$s ወደ ቁጠባ ተጨምሯል</string>
     <string name="airtime">የአየር ሰዓት</string>
     <string name="all">ሁሉም</string>
@@ -71,6 +73,7 @@
     <string name="continue_action">ቀጥል</string>
     <string name="convert_more">ተጨማሪ ቀይር</string>
     <string name="convert_to">ወደ %1$s ቀይር</string>
+    <string name="converted">%1$s ተቀይሯል</string>
     <string name="converting">በመቀየር ላይ</string>
     <string name="couldn_t_complete">ማጠናቀቅ አልተቻለም</string>
     <string name="create_a_passcode">የይለፍ ኮድ ይፍጠሩ</string>
@@ -99,6 +102,7 @@
     <string name="every_fee_shown_before_you_pay_follow_ev">ከመክፈልዎ በፊት ሁሉም ክፍያ ይታያል። እያንዳንዱን ዝውውር በቀጥታ ይከታተሉ።</string>
     <string name="exchange_rate">የመለወጫ ተመን</string>
     <string name="family_pot">የቤተሰብ ገንዘብ ማሰባሰቢያ</string>
+    <string name="family_received">ቤተሰብ የተቀበለው</string>
     <string name="family_support">የቤተሰብ ድጋፍ</string>
     <string name="fee">ክፍያ</string>
     <string name="first_name">ስም</string>
@@ -146,6 +150,7 @@
     <string name="money_you_move_here_earns_a_variable_rat">ወደዚህ የሚያስተላልፉት ገንዘብ ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል። በማንኛውም ጊዜ ወደ ሂሳብዎ ይመልሱት።</string>
     <string name="monthly_on_the">በየወሩ በ%1$s</string>
     <string name="more_ways_to_send">ተጨማሪ የመላኪያ መንገዶች</string>
+    <string name="moved_to_savings">ወደ ቁጠባ ተላልፏል</string>
     <string name="moves_from_your_balance_you_can_take_it">ከሂሳብዎ ይተላለፋል። በማንኛውም ጊዜ መልሰው ማውጣት ይችላሉ።</string>
     <string name="name">ስም</string>
     <string name="name_on_the_account">በሂሳቡ ላይ ያለ ስም</string>
@@ -180,6 +185,7 @@
     <string name="preferences">ምርጫዎች</string>
     <string name="pressure_to_act_right_now_is_a_warning_s">አሁኑኑ እርምጃ እንዲወስዱ ግፊት የማስጠንቀቂያ ምልክት ነው። እውነተኛ ዝውውር እርስዎ እስኪያረጋግጡ መጠበቅ ይችላል።</string>
     <string name="privacy_policy">የግላዊነት ፖሊሲ</string>
+    <string name="purpose">ዓላማ</string>
     <string name="put_idle_money_to_work">ስራ ፈት ገንዘብዎን ያሰሩ</string>
     <string name="rate">ዋጋ</string>
     <string name="rate_alerts">የዋጋ ማስጠንቀቂያዎች</string>
@@ -187,6 +193,7 @@
     <string name="recipients">ተቀባዮች</string>
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ማጣቀሻ</string>
+    <string name="refund_to_your_balance">ወደ ቀሪ ሂሳብዎ ተመላሽ</string>
     <string name="refunded">ተመልሷል</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeats">ይደገማል</string>
@@ -220,6 +227,7 @@
     <string name="send_to_lld_people">ወደ %1$d ሰዎች ላክ</string>
     <string name="sending_and_adding_money_are_paused">መላክ እና ገንዘብ መጨመር ቆሟል።</string>
     <string name="sending_to">ወደ %1$s በመላክ ላይ</string>
+    <string name="sent_this_month">በዚህ ወር የተላከ</string>
     <string name="sent_to">%1$s ወደ %2$s ላከ</string>
     <string name="settings">ቅንብሮች</string>
     <string name="several_people_one_send">ብዙ ሰዎች፣ አንድ ላኪ</string>
@@ -258,8 +266,10 @@
     <string name="the_rate_isn_t_available_right_now">ዋጋው አሁን አይገኝም።</string>
     <string name="their_name">ስማቸው</string>
     <string name="they_receive">የሚደርሳቸው</string>
+    <string name="they_received">የተቀበሉት</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">ይህ ትልቅ ዝውውር ነው። አንዴ ከተከፈለ መመለስ አንችልም፣ ስለዚህ መጠኑን እና ለማን እንደሆነ ያረጋግጡ።</string>
     <string name="this_is_your_first_transfer_to_only_send">ይህ ወደ %1$s የመጀመሪያ ዝውውርዎ ነው። ለሚያውቋቸው ሰዎች ብቻ ይላኩ፣ እና ስሙ የሚጠብቁትን ሰው እንደሚመሳሰል ያረጋግጡ።</string>
+    <string name="this_month">በዚህ ወር</string>
     <string name="this_takes_a_few_seconds_please_stay_on">ይህ ጥቂት ሰከንዶች ይወስዳል። እባክዎ በዚህ ማያ ገጽ ላይ ይቆዩ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙውን ጊዜ እስከ አንድ ቀን ይወስዳል። እንደጨረስን እናሳውቅዎታለን።</string>
     <string name="to_label">ለ</string>
@@ -307,6 +317,7 @@
     <string name="withdraw">ያውጡ</string>
     <string name="withdraw_more">ተጨማሪ ያውጡ</string>
     <string name="withdrawn">%1$s ወጥቷል</string>
+    <string name="withdrawn_from_savings">ከቁጠባ ወጥቷል</string>
     <string name="write_a_message">መልዕክት ይጻፉ</string>
     <string name="wrong_amount">የተሳሳተ መጠን</string>
     <string name="yes">አዎ</string>
@@ -321,6 +332,7 @@
     <string name="you_re_all_set_to_send">ለመላክ ዝግጁ ነዎት።</string>
     <string name="you_re_verified">ተረጋግጠዋል</string>
     <string name="you_send">የሚልኩት</string>
+    <string name="you_sent">የላኩት</string>
     <string name="you_ve_already_saved_this_account_as">ይህን መለያ አስቀድመው እንደ %1$s አስቀምጠዋል።</string>
     <string name="your_account">መለያዎ</string>
     <string name="your_account_is_on_hold_so_nothing_can_m">መለያዎ ተይዟል፣ ስለዚህ አሁን ምንም ማንቀሳቀስ አይቻልም።</string>
