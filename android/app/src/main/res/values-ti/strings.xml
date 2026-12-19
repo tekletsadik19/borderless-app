@@ -88,6 +88,7 @@
     <string name="delivered">በጺሑ</string>
     <string name="description">መግለጺ</string>
     <string name="done">ተወዲኡ</string>
+    <string name="earn_a_variable_rate_while_it_waits_take">ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ርከቡ። ኣብ ዝኾነ ግዜ ተመሊስኩም ውሰዱ።</string>
     <string name="earn_while_it_waits">ገንዘብኩም ኣብ ዝጽበየሉ እዋን ረብሓ ርከቡ</string>
     <string name="earn_while_your_money_waits">ገንዘብኩም ኣብ ዝጽበየሉ እዋን ረብሓ ርከቡ።</string>
     <string name="earned_this_month">ኣብዚ ወርሒ ዝተረኽበ</string>
@@ -270,6 +271,7 @@
     <string name="this_is_a_large_transfer_once_it_s_paid">እዚ ዓቢ ምሕላፍ እዩ። ምስ ወጸ ክንመልሶ ኣይንኽእልን፣ ስለዚ መጠንን ንመን ምዃኑን ኣረጋግጹ።</string>
     <string name="this_is_your_first_transfer_to_only_send">እዚ ናብ %1$s ናይ መጀመርታ ምሕላፍኩም እዩ። ነቶም ዝፈልጥዎም ሰባት ጥራይ ስደዱ፣ ስሙ ምስ እቲ ትጽበይዎ ሰብ ምስ ዝሰማማዕ ኣረጋግጹ።</string>
     <string name="this_month">ኣብዚ ወርሒ</string>
+    <string name="this_month_2">%1$s ኣብዚ ወርሒ</string>
     <string name="this_takes_a_few_seconds_please_stay_on">እዚ ውሑድ ሰከንድ ይወስድ። በጃኹም ኣብዚ ስክሪን ጽንሑ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ ይወስድ። ምስ ወዳእና ከነሓብረካ ኢና።</string>
     <string name="to_label">ናብ</string>

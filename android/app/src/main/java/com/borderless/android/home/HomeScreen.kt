@@ -68,7 +68,11 @@ import com.borderless.android.design.pressable
 
 /** Home, in the order a sender's attention runs: how much, how to send, who, what else, what happened. */
 @Composable
-fun HomeScreen(data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit, onAction: (HomeAction) -> Unit) {
+fun HomeScreen(
+    data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit,
+    savings: com.borderless.android.savings.SavingsOverview? = null, savingsInvitationDismissed: Boolean = true, onDismissSavingsInvitation: () -> Unit = {},
+    onAction: (HomeAction) -> Unit,
+) {
     var selected by rememberSaveable { mutableStateOf(0) }
     Column(
         Modifier.fillMaxSize().background(BTheme.colors.background).statusBarsPadding()
@@ -77,10 +81,12 @@ fun HomeScreen(data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit, onAc
     ) {
         TopBar(data.firstName, onHelp = { onAction(HomeAction.Help) }, onNotifications = { onAction(HomeAction.Notifications) })
         WalletCard(data, selected, { selected = it }, hidden, onToggleHidden, onAction)
+        com.borderless.android.savings.SavingsHomeCard(savings, hidden, onOpen = { onAction(HomeAction.Service(HomeService.Savings)) }, onAdd = { onAction(HomeAction.SavingsAdd) })
         VerificationBanner(data.verification) { onAction(HomeAction.Verify) }
         RecipientsStrip(data.recipients, onAction)
         ServicesStrip(onAction)
         Activity(data.transfers) { onAction(HomeAction.AllActivity) }
+        if (!savingsInvitationDismissed) com.borderless.android.savings.SavingsInvitation(savings, onOpen = { onAction(HomeAction.Service(HomeService.Savings)) }, onDismiss = onDismissSavingsInvitation)
     }
 }
 
@@ -92,6 +98,8 @@ sealed interface HomeAction {
     data object Notifications : HomeAction
     data object Verify : HomeAction
     data object AllActivity : HomeAction
+    /** The plus on the Savings card: opens Savings straight on the add page. */
+    data object SavingsAdd : HomeAction
     data object AddRecipient : HomeAction
     data object AddCurrency : HomeAction
     data class Service(val service: HomeService) : HomeAction

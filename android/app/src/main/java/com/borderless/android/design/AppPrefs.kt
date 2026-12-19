@@ -36,6 +36,8 @@ class AppPrefs(context: Context) {
         private set
     var offers by mutableStateOf(sp.getBoolean("pref.offers", false))
         private set
+    var savingsPromoDismissed by mutableStateOf(sp.getBoolean("savings.promo.dismissed", false))
+        private set
 
     fun changeHideBalances(v: Boolean) { hideBalances = v; sp.edit().putBoolean("hideBalances", v).apply() }
     fun changeAppearance(v: Appearance) { appearance = v; sp.edit().putString("pref.appearance", v.name).apply() }
@@ -45,5 +47,6 @@ class AppPrefs(context: Context) {
     fun changeTransferUpdates(v: Boolean) { transferUpdates = v; sp.edit().putBoolean("pref.transferUpdates", v).apply() }
     fun changeRateAlerts(v: Boolean) { rateAlerts = v; sp.edit().putBoolean("pref.rateAlerts", v).apply() }
     fun changePremium(v: Boolean) { premium = v; sp.edit().putBoolean("pref.premium", v).apply() }
+    fun dismissSavingsPromo() { savingsPromoDismissed = true; sp.edit().putBoolean("savings.promo.dismissed", true).apply() }
     fun changeOffers(v: Boolean) { offers = v; sp.edit().putBoolean("pref.offers", v).apply() }
 }

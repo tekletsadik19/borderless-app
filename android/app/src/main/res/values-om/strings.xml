@@ -88,6 +88,7 @@
     <string name="delivered">Ga\'eera</string>
     <string name="description">Ibsa</string>
     <string name="done">Xumurameera</string>
+    <string name="earn_a_variable_rate_while_it_waits_take">Utuu eegaa jiruu gatii jijjiiramuu danda\'u argadhu. Yeroo kamiyyuu deebisii fudhadhu.</string>
     <string name="earn_while_it_waits">Utuu eegaa jiruu argadhu</string>
     <string name="earn_while_your_money_waits">Maallaqni kee utuu eegaa jiruu argadhu.</string>
     <string name="earned_this_month">Ji\'a kana keessatti argame</string>
@@ -270,6 +271,7 @@
     <string name="this_is_a_large_transfer_once_it_s_paid">Kun dabarsa guddaa dha. Yeroo bahe deebisuu hin dandeenyu, kanaaf hamma fi eenyuuf akka ta\'e mirkaneessi.</string>
     <string name="this_is_your_first_transfer_to_only_send">Kun dabarsa keessan isa jalqabaa %1$s tti. Namoota beektanitti qofa ergaa, maqaan nama eeggattan waliin wal simuu mirkaneessaa.</string>
     <string name="this_month">Ji\'a kana</string>
+    <string name="this_month_2">%1$s ji\'a kana</string>
     <string name="this_takes_a_few_seconds_please_stay_on">Kun sekondii muraasa fudhata. Maaloo suuraa kana irra turi.</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">Baayyee yeroo guyyaa tokko hanga fudhata. Yeroo xumurru sitti beeksifna.</string>
     <string name="to_label">Gara</string>

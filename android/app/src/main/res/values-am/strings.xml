@@ -88,6 +88,7 @@
     <string name="delivered">ደርሷል</string>
     <string name="description">መግለጫ</string>
     <string name="done">ተጠናቋል</string>
+    <string name="earn_a_variable_rate_while_it_waits_take">ገንዘብዎ ሲጠብቅ ተለዋዋጭ ትርፍ ያግኙ። በማንኛውም ጊዜ መልሰው ይውሰዱት።</string>
     <string name="earn_while_it_waits">ገንዘብዎ ሲጠብቅ ያትርፉ</string>
     <string name="earn_while_your_money_waits">ገንዘብዎ ሲጠብቅ ያትርፉ።</string>
     <string name="earned_this_month">በዚህ ወር የተገኘ</string>
@@ -270,6 +271,7 @@
     <string name="this_is_a_large_transfer_once_it_s_paid">ይህ ትልቅ ዝውውር ነው። አንዴ ከተከፈለ መመለስ አንችልም፣ ስለዚህ መጠኑን እና ለማን እንደሆነ ያረጋግጡ።</string>
     <string name="this_is_your_first_transfer_to_only_send">ይህ ወደ %1$s የመጀመሪያ ዝውውርዎ ነው። ለሚያውቋቸው ሰዎች ብቻ ይላኩ፣ እና ስሙ የሚጠብቁትን ሰው እንደሚመሳሰል ያረጋግጡ።</string>
     <string name="this_month">በዚህ ወር</string>
+    <string name="this_month_2">%1$s በዚህ ወር</string>
     <string name="this_takes_a_few_seconds_please_stay_on">ይህ ጥቂት ሰከንዶች ይወስዳል። እባክዎ በዚህ ማያ ገጽ ላይ ይቆዩ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙውን ጊዜ እስከ አንድ ቀን ይወስዳል። እንደጨረስን እናሳውቅዎታለን።</string>
     <string name="to_label">ለ</string>

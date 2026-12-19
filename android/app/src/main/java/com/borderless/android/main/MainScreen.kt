@@ -136,6 +136,10 @@ fun MainScreen(
     val rateAlerts = remember { PreviewRateAlertsRepository() }
     val pot = remember { PreviewFamilyPotRepository() }
     val savingsRepo = remember { PreviewSavingsRepository.demo() }
+    var savingsStart by rememberSaveable { mutableStateOf<Int?>(null) }
+    var savingsOverview by remember { mutableStateOf<com.borderless.android.savings.SavingsOverview?>(null) }
+    // Home hears Savings once, and again whenever a service page closes (a move changes the balance).
+    LaunchedEffect(service) { if (service == null) savingsOverview = runCatching { savingsRepo.overview() }.getOrNull() }
     val billRepo = remember { PreviewBillPayRepository() }
     val splitRepo = remember { PreviewSplitRepository() }
     val cardRepo = remember { PreviewCardRepository(wallet) }
@@ -164,7 +168,10 @@ fun MainScreen(
                 when (t) {
                     Tab.Home -> data?.let { d ->
                         val shown = if (saved.loaded && !saved.loadFailed) d.copy(recipients = saved.recipients.map { RecipientItem(it.id, it.displayName) }) else d
-                        HomeScreen(shown, prefs.hideBalances, { prefs.changeHideBalances(!prefs.hideBalances) }) { action ->
+                        HomeScreen(
+                            shown, prefs.hideBalances, { prefs.changeHideBalances(!prefs.hideBalances) },
+                            savings = savingsOverview, savingsInvitationDismissed = prefs.savingsPromoDismissed, onDismissSavingsInvitation = prefs::dismissSavingsPromo,
+                        ) { action ->
                             when (action) {
                                 HomeAction.Send -> openSend(null)
                                 is HomeAction.Recipient -> openSend(action.id)
@@ -176,6 +183,7 @@ fun MainScreen(
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> activityOpen = true
+                                HomeAction.SavingsAdd -> { savingsStart = 0; service = HomeService.Savings.name }
                                 is HomeAction.Service -> when (action.service) {
                                     HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills, HomeService.Savings -> service = action.service.name
                                     else -> comingSoon = action.service.title
@@ -262,7 +270,7 @@ fun MainScreen(
         HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }
         HomeService.RateAlerts -> RateAlertsFlow(rateAlerts) { service = null }
         HomeService.FamilyPot -> FamilyPotFlow(pot, wallet) { service = null }
-        HomeService.Savings -> SavingsFlow(savingsRepo, wallet, prefs.frozen, prefs.biometrics) { service = null }
+        HomeService.Savings -> SavingsFlow(savingsRepo, wallet, prefs.frozen, prefs.biometrics, startAdding = savingsStart) { service = null; savingsStart = null }
         HomeService.Bills -> BillPayFlow(billRepo, wallet, prefs.frozen) { service = null }
         HomeService.Split -> SplitFlow(splitRepo, wallet, saved.recipients, prefs.frozen) { service = null }
         HomeService.Card -> CardFlow(cardRepo, wallet) { service = null }
