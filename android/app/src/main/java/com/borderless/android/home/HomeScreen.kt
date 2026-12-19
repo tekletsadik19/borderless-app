@@ -1,6 +1,7 @@
 package com.borderless.android.home
 
 import com.borderless.android.R
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -84,14 +85,14 @@ sealed interface HomeAction {
     data class Recipient(val id: String) : HomeAction
 }
 
-enum class HomeService(val title: String, val subtitle: String, val icon: PhIcon) {
-    Bills("Pay a bill", "School, medical, utilities", PhIcon.fileText),
-    FamilyPot("Family pot", "Chip in together", PhIcon.users),
-    Recurring("Recurring", "Send on a schedule", PhIcon.clock),
-    RateAlerts("Rate alerts", "Send at your rate", PhIcon.bellRinging),
-    Split("Split a send", "Several people, one send", PhIcon.arrowsSplit),
-    Card("Card", "Spend from your wallet", PhIcon.creditCard),
-    Savings("Savings", "Earn while it waits", PhIcon.piggyBank),
+enum class HomeService(@StringRes val title: Int, @StringRes val subtitle: Int, val icon: PhIcon) {
+    Bills(R.string.pay_a_bill, R.string.school_medical_utilities, PhIcon.fileText),
+    FamilyPot(R.string.family_pot, R.string.chip_in_together, PhIcon.users),
+    Recurring(R.string.recurring, R.string.send_on_a_schedule, PhIcon.clock),
+    RateAlerts(R.string.rate_alerts, R.string.send_at_your_rate, PhIcon.bellRinging),
+    Split(R.string.split_a_send, R.string.several_people_one_send, PhIcon.arrowsSplit),
+    Card(R.string.card, R.string.spend_from_your_wallet, PhIcon.creditCard),
+    Savings(R.string.savings, R.string.earn_while_it_waits, PhIcon.piggyBank),
 }
 
 @Composable
@@ -239,8 +240,8 @@ private fun ServicesStrip(onAction: (HomeAction) -> Unit) {
                     Box(Modifier.size(36.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                         Ph(s.icon, PhWeight.Regular, 20.dp, c.accent)
                     }
-                    Text(s.title, style = bType(BTypography.headline), color = c.textPrimary, maxLines = 1)
-                    Text(s.subtitle, style = bType(BTypography.caption), color = c.textSecondary, minLines = 2, maxLines = 2)
+                    Text(stringResource(s.title), style = bType(BTypography.headline), color = c.textPrimary, maxLines = 1)
+                    Text(stringResource(s.subtitle), style = bType(BTypography.caption), color = c.textSecondary, minLines = 2, maxLines = 2)
                 }
             }
         }

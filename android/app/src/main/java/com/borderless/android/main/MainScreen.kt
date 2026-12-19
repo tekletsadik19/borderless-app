@@ -1,6 +1,7 @@
 package com.borderless.android.main
 
 import com.borderless.android.R
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -67,9 +68,9 @@ import com.borderless.android.send.SendMvi
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 
-private enum class Tab(val title: String, val icon: PhIcon) {
-    Home("Home", PhIcon.house), Send("Send", PhIcon.paperPlaneTilt),
-    Recipients("Recipients", PhIcon.addressBook), Settings("Settings", PhIcon.gear),
+private enum class Tab(@StringRes val title: Int, val icon: PhIcon) {
+    Home(R.string.home, PhIcon.house), Send(R.string.send, PhIcon.paperPlaneTilt),
+    Recipients(R.string.recipients, PhIcon.addressBook), Settings(R.string.settings, PhIcon.gear),
 }
 
 /** The signed-in shell: four tabs, filled glyph + accent for the selected one, hairline on top. */
@@ -88,7 +89,7 @@ fun MainScreen(
     var sendKey by rememberSaveable { mutableStateOf(0) }
     var preferredId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddRecipient by rememberSaveable { mutableStateOf(false) }
-    var comingSoon by rememberSaveable { mutableStateOf<String?>(null) }
+    var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
     val sendRepo = remember { PreviewSendRepository(store.repository) }
@@ -109,10 +110,10 @@ fun MainScreen(
                                 HomeAction.Send -> openSend(null)
                                 is HomeAction.Recipient -> openSend(action.id)
                                 HomeAction.AddRecipient -> { showAddRecipient = true; tab = Tab.Recipients }
-                                HomeAction.AddMoney -> comingSoon = "Add money"
-                                HomeAction.Convert -> comingSoon = "Convert"
-                                HomeAction.AddCurrency -> comingSoon = "Add a currency"
-                                HomeAction.Help -> comingSoon = "Help"
+                                HomeAction.AddMoney -> comingSoon = R.string.add_money
+                                HomeAction.Convert -> comingSoon = R.string.convert
+                                HomeAction.AddCurrency -> comingSoon = R.string.add_a_currency
+                                HomeAction.Help -> comingSoon = R.string.help
                                 is HomeAction.Service -> comingSoon = action.service.title
                             }
                         }
@@ -152,7 +153,7 @@ fun MainScreen(
             Tab.entries.forEach { t -> TabItem(t, t == tab, Modifier.weight(1f)) { tab = t } }
         }
     }
-    comingSoon?.let { title -> BPage({ comingSoon = null }, title = title) {
+    comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {
         Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
     } }
     if (locked.value) LockedScreen(locked)
@@ -185,6 +186,6 @@ private fun TabItem(tab: Tab, selected: Boolean, modifier: Modifier, onClick: ()
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Ph(tab.icon, if (selected) PhWeight.Fill else PhWeight.Regular, 24.dp, tint)
-        Text(tab.title, style = bType(BTypography.caption, FontWeight.SemiBold).copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)), color = tint, modifier = Modifier.padding(top = 3.dp))
+        Text(stringResource(tab.title), style = bType(BTypography.caption, FontWeight.SemiBold).copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)), color = tint, modifier = Modifier.padding(top = 3.dp))
     }
 }

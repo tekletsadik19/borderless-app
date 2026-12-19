@@ -1,6 +1,8 @@
 package com.borderless.android.onboarding
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.borderless.android.design.UiText
+import com.borderless.android.R
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -14,7 +16,7 @@ data class OnboardingUiState(
     val otp: String = "",
     val pin: String = "",
     val confirmation: String = "",
-    val error: String? = null,
+    val error: UiText? = null,
     /** Preview builds only: set when the passcode is confirmed, until account creation is wired. */
     val completed: Boolean = false,
 ) {
@@ -61,7 +63,7 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             OnboardingAction.SubmitPhone -> if (current.phone.length in 6..12) {
                 current.copy(step = OnboardingStep.Otp, error = null)
             } else {
-                current.copy(error = "Enter a valid phone number.")
+                current.copy(error = UiText(R.string.enter_a_valid_phone_number))
             }
 
             is OnboardingAction.OtpChanged -> current.copy(
@@ -72,7 +74,7 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             OnboardingAction.SubmitOtp -> if (current.otp.length == 6) {
                 current.copy(step = OnboardingStep.CreatePasscode, error = null)
             } else {
-                current.copy(error = "Enter the 6-digit code.")
+                current.copy(error = UiText(R.string.enter_the_6_digit_code))
             }
 
             is OnboardingAction.PinChanged -> current.copy(
@@ -83,7 +85,7 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             OnboardingAction.ContinueToConfirmation -> if (current.pin.length == 6) {
                 current.copy(step = OnboardingStep.ConfirmPasscode, error = null)
             } else {
-                current.copy(error = "Choose a 6-digit passcode.")
+                current.copy(error = UiText(R.string.choose_a_6_digit_passcode))
             }
 
             is OnboardingAction.ConfirmationChanged -> current.copy(
@@ -92,10 +94,10 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             )
 
             OnboardingAction.SubmitConfirmation -> when {
-                current.pin.length != 6 -> current.copy(error = "Choose a 6-digit passcode.")
-                current.pin != current.confirmation -> current.copy(error = "The passcodes do not match.")
+                current.pin.length != 6 -> current.copy(error = UiText(R.string.choose_a_6_digit_passcode))
+                current.pin != current.confirmation -> current.copy(error = UiText(R.string.the_passcodes_do_not_match))
                 previewCompletion -> current.copy(completed = true, error = null)
-                else -> current.copy(error = "Identity transport is ready; account creation is next.")
+                else -> current.copy(error = UiText(R.string.identity_transport_is_ready_account_crea))
             }
 
             OnboardingAction.ResetConfirmation -> current.copy(confirmation = "")

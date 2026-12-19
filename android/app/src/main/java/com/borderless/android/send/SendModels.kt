@@ -1,6 +1,8 @@
 package com.borderless.android.send
 
 import com.borderless.android.home.Money
+import com.borderless.android.R
+import androidx.annotation.StringRes
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlinx.coroutines.delay
@@ -31,18 +33,18 @@ data class Recipient(
             ?: "${rail.label} •••${accountReference.takeLast(4)}"
 }
 
-enum class TransferPurpose(val title: String) {
-    Family("Family support"), Education("School fees"), Medical("Medical"), Housing("Housing"),
-    Gift("A gift"), Savings("Savings"), Business("Business"), Other("Something else"),
+enum class TransferPurpose(@StringRes val title: Int) {
+    Family(R.string.family_support), Education(R.string.school_fees), Medical(R.string.medical), Housing(R.string.housing),
+    Gift(R.string.a_gift), Savings(R.string.savings), Business(R.string.business), Other(R.string.something_else),
 }
 
-enum class TransferStatus(val label: String, val canCancel: Boolean) {
-    Created("Transfer created", true),
-    Paid("Payment received", true),
-    Sending("On its way", false),
-    Delivered("Delivered", false),
-    Cancelled("Cancelled", false),
-    Failed("Couldn't complete", false),
+enum class TransferStatus(@StringRes val label: Int, val canCancel: Boolean) {
+    Created(R.string.transfer_created, true),
+    Paid(R.string.payment_received, true),
+    Sending(R.string.on_its_way, false),
+    Delivered(R.string.delivered, false),
+    Cancelled(R.string.cancelled, false),
+    Failed(R.string.couldn_t_complete, false),
 }
 
 data class Transfer(val id: String, val recipientName: String, val send: Money, val receive: Money, val status: TransferStatus)

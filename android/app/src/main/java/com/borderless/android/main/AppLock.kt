@@ -54,7 +54,8 @@ fun rememberAppLock(prefs: AppPrefs): MutableState<Boolean> {
 fun LockedScreen(locked: MutableState<Boolean>) {
     val c = BTheme.colors
     val activity = LocalContext.current as? FragmentActivity
-    fun prompt() { activity?.let { a -> BiometricGate.authenticate(a, "Unlock Borderless") { ok -> if (ok) locked.value = false } } }
+    val unlock = stringResource(R.string.unlock_borderless)
+    fun prompt() { activity?.let { a -> BiometricGate.authenticate(a, unlock) { ok -> if (ok) locked.value = false } } }
     LaunchedEffect(Unit) { prompt() }
     Column(
         Modifier.fillMaxSize().background(c.background).statusBarsPadding().navigationBarsPadding().padding(horizontal = BSpacing.lg),

@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import com.borderless.android.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -61,7 +62,7 @@ class PasscodeAndOnboardingTest {
         repeat(2) {
             m.enter("999111"); m.enter("135792"); m.enter("135792"); m.awaitIdle()
             assertEquals(PasscodeStep.Current, m.state.value.step)
-            assertTrue(m.state.value.error!!.contains("tr"))
+            assertEquals(R.string.passcode_wrong_current, m.state.value.error!!.id)
         }
         m.enter("999111"); m.enter("135792"); m.enter("135792"); m.awaitIdle()
         assertTrue(m.state.value.locked)
@@ -81,14 +82,14 @@ class PasscodeAndOnboardingTest {
         assertEquals(OnboardingStep.Phone, o.state.value.step)
         o.dispatch(OnboardingAction.PhoneChanged("abc12"))
         o.dispatch(OnboardingAction.SubmitPhone)
-        assertEquals("Enter a valid phone number.", o.state.value.error)
+        assertEquals(R.string.enter_a_valid_phone_number, o.state.value.error!!.id)
         o.dispatch(OnboardingAction.PhoneChanged("911223344"))
         o.dispatch(OnboardingAction.SubmitPhone)
         assertEquals(OnboardingStep.Otp, o.state.value.step)
         o.dispatch(OnboardingAction.OtpChanged("123456")); o.dispatch(OnboardingAction.SubmitOtp)
         o.dispatch(OnboardingAction.PinChanged("482916")); o.dispatch(OnboardingAction.ContinueToConfirmation)
         o.dispatch(OnboardingAction.ConfirmationChanged("482917")); o.dispatch(OnboardingAction.SubmitConfirmation)
-        assertEquals("The passcodes do not match.", o.state.value.error)
+        assertEquals(R.string.the_passcodes_do_not_match, o.state.value.error!!.id)
         assertFalse(o.state.value.completed)
         o.dispatch(OnboardingAction.ConfirmationChanged("482916")); o.dispatch(OnboardingAction.SubmitConfirmation)
         assertTrue(o.state.value.completed)

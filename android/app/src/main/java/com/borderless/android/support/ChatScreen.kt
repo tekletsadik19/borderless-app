@@ -70,7 +70,7 @@ fun ChatScreen(model: ChatViewModel, onClose: () -> Unit) {
         }
         Row(Modifier.padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.xs), horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
             Ph(PhIcon.clock, PhWeight.Regular, 16.dp, c.textSecondary)
-            Text(ChatViewModel.RESPONSE_TIME, style = bType(BTypography.caption), color = c.textSecondary)
+            Text(stringResource(R.string.a_person_usually_replies_within_5_minute), style = bType(BTypography.caption), color = c.textSecondary)
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = list,

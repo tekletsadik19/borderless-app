@@ -1,6 +1,8 @@
 package com.borderless.android.settings
 
 import kotlinx.coroutines.CancellationException
+import com.borderless.android.design.UiText
+import com.borderless.android.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +58,7 @@ data class ChangePasscodeState(
     val entry: String = "",
     val current: String = "",
     val new: String = "",
-    val error: String? = null,
+    val error: UiText? = null,
     val working: Boolean = false,
     val done: Boolean = false,
     val locked: Boolean = false,
@@ -80,11 +82,11 @@ class ChangePasscodeModel(private val repository: PasscodeRepository, private va
         val s = mutable.value
         when (s.step) {
             PasscodeStep.Current -> mutable.value = s.copy(step = PasscodeStep.New, current = s.entry, entry = "")
-            PasscodeStep.New -> mutable.value = if (PasscodeRules.isWeak(s.entry)) s.copy(entry = "", error = "That passcode is too easy to guess. Choose another.")
-            else if (s.entry == s.current) s.copy(entry = "", error = "Choose a passcode different from your current one.")
+            PasscodeStep.New -> mutable.value = if (PasscodeRules.isWeak(s.entry)) s.copy(entry = "", error = UiText(R.string.that_passcode_is_too_easy_to_guess_don_t))
+            else if (s.entry == s.current) s.copy(entry = "", error = UiText(R.string.your_new_passcode_must_be_different_from))
             else s.copy(step = PasscodeStep.Confirm, new = s.entry, entry = "")
             PasscodeStep.Confirm -> if (s.entry != s.new) {
-                mutable.value = s.copy(step = PasscodeStep.New, entry = "", new = "", error = "The passcodes don't match. Start again.")
+                mutable.value = s.copy(step = PasscodeStep.New, entry = "", new = "", error = UiText(R.string.the_passcodes_didn_t_match_create_your_n))
             } else submit(s)
         }
     }
@@ -95,11 +97,11 @@ class ChangePasscodeModel(private val repository: PasscodeRepository, private va
             val result = try { repository.change(s.current, s.new) } catch (e: CancellationException) { throw e } catch (_: Exception) { PasscodeResult.Network }
             mutable.value = when (result) {
                 PasscodeResult.Changed -> s.copy(working = false, done = true, entry = "")
-                is PasscodeResult.WrongCurrent -> ChangePasscodeState(error = "That passcode isn't right. ${result.attemptsLeft} ${if (result.attemptsLeft == 1) "try" else "tries"} left.")
-                is PasscodeResult.LockedOut -> ChangePasscodeState(locked = true, error = "Too many attempts. Try again in ${result.retryAfterMinutes} minutes.")
-                PasscodeResult.WeakNew -> ChangePasscodeState(step = PasscodeStep.New, current = s.current, error = "That passcode is too easy to guess. Choose another.")
-                PasscodeResult.SameAsCurrent -> ChangePasscodeState(step = PasscodeStep.New, current = s.current, error = "Choose a passcode different from your current one.")
-                PasscodeResult.Network -> ChangePasscodeState(step = PasscodeStep.Confirm, current = s.current, new = s.new, error = "Something went wrong. Check your connection and try again.")
+                is PasscodeResult.WrongCurrent -> ChangePasscodeState(error = UiText(R.string.passcode_wrong_current, result.attemptsLeft))
+                is PasscodeResult.LockedOut -> ChangePasscodeState(locked = true, error = UiText(R.string.passcode_locked_out, result.retryAfterMinutes))
+                PasscodeResult.WeakNew -> ChangePasscodeState(step = PasscodeStep.New, current = s.current, error = UiText(R.string.that_passcode_is_too_easy_to_guess_don_t))
+                PasscodeResult.SameAsCurrent -> ChangePasscodeState(step = PasscodeStep.New, current = s.current, error = UiText(R.string.your_new_passcode_must_be_different_from))
+                PasscodeResult.Network -> ChangePasscodeState(step = PasscodeStep.Confirm, current = s.current, new = s.new, error = UiText(R.string.something_went_wrong_check_your_connecti))
             }
         }
     }

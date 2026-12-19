@@ -1,11 +1,13 @@
 package com.borderless.android.design
 
 import android.content.Context
+import com.borderless.android.R
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class Appearance(val title: String) { System("System"), Light("Light"), Dark("Dark") }
+enum class Appearance(@StringRes val title: Int) { System(R.string.system), Light(R.string.light), Dark(R.string.dark) }
 
 /** Languages the app offers, each in its own script (iOS `AppLanguage`). */
 enum class AppLanguage(val code: String, val nativeName: String) {

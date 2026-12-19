@@ -115,7 +115,7 @@ fun RecipientsScreen(
                 SearchField(search, { search = it }, stringResource(R.string.search_recipients))
                 if (search.isEmpty()) SendAgain(state.recipients, transfers, onSend)
                 if (rows.isEmpty()) Text(
-                    "No one matches \"$search\".", style = bType(BTypography.callout), color = c.textSecondary,
+                    stringResource(R.string.no_one_matches, search), style = bType(BTypography.callout), color = c.textSecondary,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = BSpacing.lg),
                 ) else Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface)) {
                     rows.forEachIndexed { i, r ->
@@ -173,8 +173,9 @@ private fun SendAgain(recipients: List<Recipient>, transfers: List<RecipientTran
         Text(stringResource(R.string.send_again), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.textSecondary)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             people.forEach { r ->
+                val sendDesc = stringResource(R.string.send_money_to, r.displayName)
                 Column(
-                    Modifier.width(64.dp).pressable({ onSend(r) }).semantics { contentDescription = "Send money to ${r.displayName}" },
+                    Modifier.width(64.dp).pressable({ onSend(r) }).semantics { contentDescription = sendDesc },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.xs),
                 ) {
                     Avatar(r, 56.dp)
@@ -242,7 +243,7 @@ private fun RecipientDetailSheet(
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(horizontal = BSpacing.md)) {
             DetailRow(stringResource(R.string.name_on_the_account), r.resolvedName)
             DetailRow(stringResource(R.string.paid_to), r.maskedAccount)
-            DetailRow("Last sent", stats.last?.let { "${it.send.formatted()} · ${it.whenLabel}" } ?: "Not yet", last = true)
+            DetailRow(stringResource(R.string.last_sent), stats.last?.let { "${it.send.formatted()} · ${it.whenLabel}" } ?: stringResource(R.string.not_yet), last = true)
         }
         if (failed) Text(stringResource(R.string.that_didn_t_work_check_your_connection_a), style = bType(BTypography.callout), color = c.danger)
         when (mode) {
@@ -261,7 +262,7 @@ private fun RecipientDetailSheet(
                 PrimaryButton(stringResource(R.string.cancel), style = ButtonStyle.Outline) { mode = DetailMode.Actions }
             }
             DetailMode.ConfirmDelete -> Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                Text("Delete ${r.displayName}?", style = bType(BTypography.headline), color = c.textPrimary)
+                Text(stringResource(R.string.delete_recipient_title, r.displayName), style = bType(BTypography.headline), color = c.textPrimary)
                 Text(stringResource(R.string.your_past_transfers_and_receipts_are_kep), style = bType(BTypography.callout), color = c.textSecondary)
                 PrimaryButton(stringResource(R.string.delete_recipient), style = ButtonStyle.Ink, loading = working) { run(onDelete) }
                 PrimaryButton(stringResource(R.string.cancel), style = ButtonStyle.Outline) { mode = DetailMode.Actions }
@@ -361,7 +362,7 @@ private fun FailureNote(f: EditorFailure?) = when (f) {
     null -> Unit
     EditorFailure.Network -> Note(stringResource(R.string.something_went_wrong_check_your_connecti))
     EditorFailure.NameChanged -> Note(stringResource(R.string.the_name_on_the_account_changed_check_th))
-    is EditorFailure.Duplicate -> Note("You've already saved this account as ${f.savedAs}.")
+    is EditorFailure.Duplicate -> Note(stringResource(R.string.you_ve_already_saved_this_account_as, f.savedAs))
 }
 
 @Composable

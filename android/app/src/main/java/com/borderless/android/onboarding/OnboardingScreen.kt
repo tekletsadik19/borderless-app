@@ -244,7 +244,7 @@ private fun CountrySheet(selection: Country, onDismiss: () -> Unit, onSelect: (C
     }
     BPage(onDismiss, title = stringResource(R.string.choose_your_country)) {
         SearchField(query, { query = it }, stringResource(R.string.search_countries))
-        if (matches.isEmpty()) Text("No country matches \"$query\".", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(vertical = BSpacing.md))
+        if (matches.isEmpty()) Text(stringResource(R.string.no_country_matches, query), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(vertical = BSpacing.md))
         matches.forEach { country ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable({ onSelect(country) }), verticalAlignment = Alignment.CenterVertically) {
                 FlagIcon(country.regionCode, 32.dp)
@@ -271,7 +271,7 @@ private fun Otp(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) 
     ScreenScaffold(
         onBack = { dispatch(OnboardingAction.Back) },
         title = stringResource(R.string.enter_the_code),
-        subtitle = "We sent a code to ${state.displayPhone}.",
+        subtitle = stringResource(R.string.we_sent_a_code_to, state.displayPhone),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             Box {

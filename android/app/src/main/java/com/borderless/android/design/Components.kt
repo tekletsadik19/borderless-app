@@ -274,8 +274,8 @@ private fun Key(text: String, size: Dp, label: String? = null, onClick: () -> Un
 }
 
 @Composable
-fun ErrorLine(error: String?) {
-    if (error != null) Text(error, style = bType(BTypography.callout), color = BTheme.colors.danger, modifier = Modifier.padding(top = BSpacing.xs))
+fun ErrorLine(error: UiText?) {
+    if (error != null) Text(error.resolve(), style = bType(BTypography.callout), color = BTheme.colors.danger, modifier = Modifier.padding(top = BSpacing.xs))
 }
 
 @Composable

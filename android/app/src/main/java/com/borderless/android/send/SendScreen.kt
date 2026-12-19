@@ -173,8 +173,9 @@ private fun FundingNote(s: SendState) {
     if (s.sendMinor == null) return
     val c = BTheme.colors
     val ok = s.canFund
-    val text = if (ok) "Paid from your ${s.currency} balance (${Money(s.balanceMinor, s.currency).formatted()})"
-    else "Not enough ${s.currency}. You have ${Money(s.balanceMinor, s.currency).formatted()}."
+    val balance = Money(s.balanceMinor, s.currency).formatted()
+    val text = if (ok) stringResource(R.string.paid_from_your_balance, s.currency, balance)
+    else stringResource(R.string.not_enough_you_have, s.currency, balance)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
         Ph(if (ok) PhIcon.check else PhIcon.warningCircle, PhWeight.Fill, 16.dp, if (ok) c.textSecondary else c.danger)
         Text(text, style = bType(BTypography.callout), color = if (ok) c.textSecondary else c.danger)
@@ -272,14 +273,14 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
     ScreenScaffold(
         onBack = { send(SendAction.Back) }, title = stringResource(R.string.review_your_transfer),
         footer = {
-            PrimaryButton(if (s.isBusy) "Sending…" else "Send ${q?.send?.formatted() ?: ""}", enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
+            PrimaryButton(if (s.isBusy) stringResource(R.string.sending) else stringResource(R.string.send_amount, q?.send?.formatted() ?: ""), enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
         },
     ) {
         if (q == null || r == null) return@ScreenScaffold
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             Column(Modifier.fillMaxWidth().padding(vertical = BSpacing.xs), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
                 Avatar(r, 56.dp)
-                Text("${r.displayName} receives", style = bType(BTypography.callout), color = c.textSecondary)
+                Text(stringResource(R.string.receives, r.displayName), style = bType(BTypography.callout), color = c.textSecondary)
                 Text(q.receive.formatted(), style = bType(BTypography.display), color = c.textPrimary, maxLines = 1)
             }
             if (s.riskReasons.isNotEmpty()) RiskCard(s, r, send)
@@ -313,14 +314,14 @@ private fun PurposeRow(purpose: TransferPurpose?, onPick: (TransferPurpose) -> U
     Box {
         Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).pressable({ open = true }, Role.DropdownList), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.why_are_you_sending), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
-            if (purpose != null) Text(purpose.title, style = bType(BTypography.callout), color = c.textPrimary)
+            if (purpose != null) Text(stringResource(purpose.title), style = bType(BTypography.callout), color = c.textPrimary)
             else Text(stringResource(R.string.choose), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.accent)
             Spacer(Modifier.width(BSpacing.xxs))
             Ph(PhIcon.caretDown, PhWeight.Bold, 10.dp, if (purpose == null) c.accent else c.textSecondary, null)
         }
         DropdownMenu(open, { open = false }, containerColor = c.background, shadowElevation = 8.dp, tonalElevation = 0.dp) {
             TransferPurpose.entries.forEach { p ->
-                DropdownMenuItem(text = { Text(p.title, style = bType(BTypography.body), color = c.textPrimary) }, onClick = { open = false; onPick(p) })
+                DropdownMenuItem(text = { Text(stringResource(p.title), style = bType(BTypography.body), color = c.textPrimary) }, onClick = { open = false; onPick(p) })
             }
         }
     }
@@ -341,7 +342,7 @@ private fun RiskCard(s: SendState, r: Recipient, send: (SendAction) -> Unit) {
         s.riskReasons.forEach {
             Text(
                 when (it) {
-                    SendState.Risk.FirstTime -> "This is your first transfer to ${r.displayName}. Only send to people you know, and check the name matches who you expect."
+                    SendState.Risk.FirstTime -> stringResource(R.string.this_is_your_first_transfer_to_only_send, r.displayName)
                     SendState.Risk.Large -> stringResource(R.string.this_is_a_large_transfer_once_it_s_paid)
                 },
                 style = bType(BTypography.callout), color = c.textSecondary,
@@ -402,7 +403,7 @@ private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () ->
                     },
                     style = bType(BTypography.largeTitle), color = c.textPrimary,
                 )
-                Text("${t.send.formatted()} to ${t.recipientName}", style = bType(BTypography.body), color = c.textSecondary)
+                Text(stringResource(R.string.to, t.send.formatted(), t.recipientName), style = bType(BTypography.body), color = c.textSecondary)
                 Text(t.receive.formatted(), style = bType(BTypography.display), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.xs))
             }
             Timeline(t.status)
@@ -412,10 +413,10 @@ private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () ->
 }
 
 private val steps = listOf(
-    TransferStatus.Created to "Transfer created",
-    TransferStatus.Paid to "Payment received",
-    TransferStatus.Sending to "Sent to their account",
-    TransferStatus.Delivered to "Delivered",
+    TransferStatus.Created to R.string.transfer_created,
+    TransferStatus.Paid to R.string.payment_received,
+    TransferStatus.Sending to R.string.sent_to_their_account,
+    TransferStatus.Delivered to R.string.delivered,
 )
 
 @Composable
@@ -423,7 +424,8 @@ private fun Timeline(status: TransferStatus) {
     val c = BTheme.colors
     val reached = steps.indexOfFirst { it.first == status }.let { if (status == TransferStatus.Cancelled || status == TransferStatus.Failed) 0 else it }
     Column {
-        steps.forEachIndexed { i, (_, label) ->
+        steps.forEachIndexed { i, (_, labelRes) ->
+            val label = stringResource(labelRes)
             val done = i <= reached
             val current = i == reached
             Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "$label, ${if (done) "done" else "pending"}" }, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
