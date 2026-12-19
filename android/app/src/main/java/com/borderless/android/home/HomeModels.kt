@@ -44,6 +44,7 @@ data class RecipientItem(val id: String, val name: String)
 
 data class HomeData(
     val firstName: String,
+    val lastName: String = "",
     val verification: VerificationStatus = VerificationStatus.Verified,
     val totalEuro: Money,
     val balances: List<Balance>,
@@ -60,6 +61,7 @@ interface HomeRepository {
 class PreviewHomeRepository : HomeRepository {
     override suspend fun load() = HomeData(
         firstName = "Dawit",
+        lastName = "Bekele",
         verification = VerificationStatus.NotStarted,
         totalEuro = Money.eur(1_452_00 + 48_20),
         balances = listOf(

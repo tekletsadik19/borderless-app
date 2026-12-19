@@ -1,6 +1,11 @@
 package com.borderless.android.main
 
 import com.borderless.android.R
+import com.borderless.android.help.ProblemTransfer
+import com.borderless.android.profile.PreviewKycRepository
+import com.borderless.android.profile.ProfilePage
+import com.borderless.android.profile.VerifyFlow
+import com.borderless.android.profile.VerifyModel
 import com.borderless.android.home.Balance
 import com.borderless.android.design.BFlow
 import com.borderless.android.wallet.*
@@ -102,12 +107,23 @@ fun MainScreen(
     var sendKey by rememberSaveable { mutableStateOf(0) }
     var preferredId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddRecipient by rememberSaveable { mutableStateOf(false) }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
+    var verifying by rememberSaveable { mutableStateOf(false) }
+    var nameFirst by rememberSaveable { mutableStateOf<String?>(null) }
+    var nameLast by rememberSaveable { mutableStateOf<String?>(null) }
+    var statusName by rememberSaveable { mutableStateOf<String?>(null) }
+    val kyc = remember { PreviewKycRepository() }
+    var chatOpen by rememberSaveable { mutableStateOf(false) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
     val sendRepo = remember { PreviewSendRepository(store.repository) }
     val saved by store.state.collectAsState()
     val locked = rememberAppLock(prefs)
+
+    val shownFirst = nameFirst ?: data?.firstName
+    val shownLast = nameLast ?: data?.lastName?.takeIf { it.isNotBlank() }
+    val shownStatus = statusName?.let { VerificationStatus.valueOf(it) } ?: data?.verification ?: VerificationStatus.Verified
 
     fun openSend(id: String?) { preferredId = id; sendKey++; tab = Tab.Send }
 
@@ -126,9 +142,9 @@ fun MainScreen(
                                 is HomeAction.AddMoney -> addMoneyFor = action.currency
                                 is HomeAction.Convert -> convertFrom = action.currency
                                 HomeAction.AddCurrency -> addingCurrency = true
-                                HomeAction.Help -> comingSoon = R.string.help
+                                HomeAction.Help -> chatOpen = true
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
-                                HomeAction.Verify -> comingSoon = R.string.verify_your_identity
+                                HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> comingSoon = R.string.activity
                                 is HomeAction.Service -> comingSoon = action.service.title
                             }
@@ -159,7 +175,9 @@ fun MainScreen(
                         onSend = { openSend(it.id) },
                     )
                     Tab.Settings -> SettingsScreen(
-                        prefs, SettingsProfile(data?.firstName ?: stringResource(R.string.your_account), profilePhone, data?.verification ?: VerificationStatus.Verified), passcodes, onSignOut,
+                        prefs, SettingsProfile(listOfNotNull(shownFirst, shownLast).joinToString(" ").ifBlank { stringResource(R.string.your_account) }, profilePhone, shownStatus), passcodes, onSignOut,
+                        onOpenProfile = { profileOpen = true },
+                        problemTransfers = data?.transfers.orEmpty().map { ProblemTransfer(it.id, "${it.recipientName}, ${it.send.formatted()}") },
                     )
                 }
             }
@@ -184,6 +202,15 @@ fun MainScreen(
     if (addingCurrency) BPage({ addingCurrency = false }, title = stringResource(R.string.add_a_currency)) {
         AddCurrencyList(walletBalances.keys) { cur -> addingCurrency = false; addMoneyFor = cur.code }
     }
+    if (profileOpen) ProfilePage(
+        shownFirst.orEmpty(), shownLast.orEmpty(), shownStatus,
+        onSaveName = { f, l -> nameFirst = f; nameLast = l },
+        onVerify = { verifying = true }, onDismiss = { profileOpen = false },
+    )
+    if (verifying) BFlow({ verifying = false }) { close ->
+        VerifyFlow(remember { VerifyModel(kyc, scope) }, close) { status -> status?.let { statusName = it.name } }
+    }
+    if (chatOpen) com.borderless.android.settings.SupportChatDialog { chatOpen = false }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {
         Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
     } }

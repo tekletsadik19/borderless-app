@@ -76,6 +76,9 @@ private sealed interface SettingsSheet {
     data object ConfirmFreeze : SettingsSheet
     data object ConfirmSignOut : SettingsSheet
     data object Chat : SettingsSheet
+    data object Premium : SettingsSheet
+    data object Help : SettingsSheet
+    data object Report : SettingsSheet
     data class ComingSoon(@StringRes val title: Int) : SettingsSheet
 }
 
@@ -86,6 +89,9 @@ fun SettingsScreen(
     profile: SettingsProfile,
     passcodes: PasscodeRepository,
     onSignOut: () -> Unit,
+    onOpenProfile: () -> Unit = {},
+    problemTransfers: List<com.borderless.android.help.ProblemTransfer> = emptyList(),
+    support: com.borderless.android.help.SupportRepository = remember { com.borderless.android.help.PreviewSupportRepository() },
 ) {
     val c = BTheme.colors
     val context = LocalContext.current
@@ -103,10 +109,10 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(BSpacing.lg),
     ) {
         Text(stringResource(R.string.settings), style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.xs))
-        ProfileHeader(profile.name, profile.phone, profile.verification) { sheet = SettingsSheet.ComingSoon(R.string.verify_your_identity) }
+        ProfileHeader(profile.name, profile.phone, profile.verification, onOpenProfile)
 
         SettingsGroup(stringResource(R.string.plan)) {
-            SettingsRow(PhIcon.star, stringResource(R.string.borderless_premium), stringResource(R.string.free), isLast = true) { sheet = SettingsSheet.ComingSoon(R.string.borderless_premium) }
+            SettingsRow(PhIcon.star, stringResource(R.string.borderless_premium), stringResource(if (prefs.premium) R.string.premium else R.string.free), isLast = true) { sheet = SettingsSheet.Premium }
         }
         SettingsGroup(stringResource(R.string.security)) {
             SettingsToggleRow(
@@ -136,8 +142,8 @@ fun SettingsScreen(
         }
         SettingsGroup(stringResource(R.string.help_and_safety)) {
             SettingsRow(PhIcon.users, stringResource(R.string.chat_with_support)) { sheet = SettingsSheet.Chat }
-            SettingsRow(PhIcon.fileText, stringResource(R.string.help_center)) { sheet = SettingsSheet.ComingSoon(R.string.help_center) }
-            SettingsRow(PhIcon.warningCircle, stringResource(R.string.report_a_problem)) { sheet = SettingsSheet.ComingSoon(R.string.report_a_problem) }
+            SettingsRow(PhIcon.fileText, stringResource(R.string.help_center)) { sheet = SettingsSheet.Help }
+            SettingsRow(PhIcon.warningCircle, stringResource(R.string.report_a_problem)) { sheet = SettingsSheet.Report }
             SettingsRow(PhIcon.shieldCheck, stringResource(R.string.avoid_scams), isLast = true) { sheet = SettingsSheet.ScamTips }
         }
         SettingsGroup(stringResource(R.string.legal_and_data)) {
@@ -176,6 +182,9 @@ fun SettingsScreen(
         ) { prefs.changeFrozen(true); close() }
         SettingsSheet.ConfirmSignOut -> BDialog(stringResource(R.string.sign_out_of_borderless), null, stringResource(R.string.sign_out), close, destructive = true) { close(); onSignOut() }
         SettingsSheet.Chat -> SupportChatDialog(close)
+        SettingsSheet.Premium -> PremiumPage(prefs.premium, prefs::changePremium, close)
+        SettingsSheet.Help -> com.borderless.android.help.HelpCenterFlow(close)
+        SettingsSheet.Report -> com.borderless.android.help.ReportProblemPage(problemTransfers, null, support, close)
         is SettingsSheet.ComingSoon -> BPage(close, title = stringResource(s.title)) {
             Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
         }
@@ -321,7 +330,7 @@ private fun ChangePasscodeSheet(repository: PasscodeRepository, onDismiss: () ->
 }
 
 @Composable
-private fun SupportChatDialog(onDismiss: () -> Unit) {
+fun SupportChatDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val model = remember { com.borderless.android.support.ChatViewModel(com.borderless.android.support.StubChatClient(), com.borderless.android.support.PrefsChatStore(context), scope) }

@@ -64,7 +64,7 @@ import com.borderless.android.send.SelectionMark
 // MARK: Shared pieces (iOS `WalletComponents`)
 
 @Composable
-private fun WalletTopBar(onClose: () -> Unit) {
+internal fun WalletTopBar(onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(BSize.topBar), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.offset(x = (-12).dp).size(44.dp).pressable(onClose, Role.Button), contentAlignment = Alignment.Center) {
             Ph(PhIcon.x, PhWeight.Bold, 20.dp, BTheme.colors.textPrimary, stringResource(R.string.close))
@@ -130,7 +130,7 @@ private fun AmountText(symbol: String, display: String, empty: Boolean, modifier
 private fun symbolOf(c: Currency) = com.borderless.android.home.Money.symbols[c.code] ?: c.code
 
 @Composable
-private fun WalletProcessing(title: String, detail: String) {
+internal fun WalletProcessing(title: String, detail: String) {
     val c = BTheme.colors
     Column(
         Modifier.fillMaxSize().padding(horizontal = BSpacing.lg).semantics(mergeDescendants = true) {},

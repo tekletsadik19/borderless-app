@@ -458,8 +458,11 @@ private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () ->
         confirmLabel = stringResource(R.string.cancel_transfer), dismissLabel = stringResource(R.string.keep_sending), destructive = true,
         onDismiss = { confirmsCancel = false },
     ) { confirmsCancel = false; send(SendAction.CancelTransfer) }
-    if (reporting) BPage({ reporting = false }, title = stringResource(R.string.report_a_problem)) {
-        Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
+    if (reporting) {
+        val support = remember { com.borderless.android.help.PreviewSupportRepository() }
+        com.borderless.android.help.ReportProblemPage(
+            listOf(com.borderless.android.help.ProblemTransfer(t.id, t.recipientName)), t.id, support, { reporting = false },
+        )
     }
 }
 

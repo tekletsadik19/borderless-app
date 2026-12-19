@@ -32,6 +32,8 @@ class AppPrefs(context: Context) {
         private set
     var rateAlerts by mutableStateOf(sp.getBoolean("pref.rateAlerts", true))
         private set
+    var premium by mutableStateOf(sp.getBoolean("pref.premium", false))
+        private set
     var offers by mutableStateOf(sp.getBoolean("pref.offers", false))
         private set
 
@@ -42,5 +44,6 @@ class AppPrefs(context: Context) {
     fun changeFrozen(v: Boolean) { frozen = v; sp.edit().putBoolean("pref.frozen", v).apply() }
     fun changeTransferUpdates(v: Boolean) { transferUpdates = v; sp.edit().putBoolean("pref.transferUpdates", v).apply() }
     fun changeRateAlerts(v: Boolean) { rateAlerts = v; sp.edit().putBoolean("pref.rateAlerts", v).apply() }
+    fun changePremium(v: Boolean) { premium = v; sp.edit().putBoolean("pref.premium", v).apply() }
     fun changeOffers(v: Boolean) { offers = v; sp.edit().putBoolean("pref.offers", v).apply() }
 }

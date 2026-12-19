@@ -38,6 +38,9 @@ jobs:
       - name: icons are up to date
         run: python3 tools/icons/generate.py --check
 
+      - name: help articles match iOS
+        run: python3 tools/help/generate.py --check
+
       - uses: bufbuild/buf-setup-action@v1
 
       # proto/gen is gitignored; the app compiles against the generated Kotlin.
