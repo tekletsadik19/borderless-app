@@ -45,6 +45,10 @@ public enum PhIcon: String, CaseIterable, Sendable {
     case warning = "warning"
     case warningCircle = "warning-circle"
     case x = "x"
+    case eyeSlash = "eye-slash"
+    case receipt = "receipt"
+    case arrowDownLeft = "arrow-down-left"
+    case arrowUpRight = "arrow-up-right"
 }
 
 public enum PhWeight: String, Sendable {
@@ -96,6 +100,10 @@ extension PhIcon {
         (.warning, [.fill]),
         (.warningCircle, [.bold]),
         (.x, [.bold]),
+        (.eyeSlash, [.regular]),
+        (.receipt, [.regular, .fill]),
+        (.arrowDownLeft, [.bold]),
+        (.arrowUpRight, [.bold]),
     ]
 
     func assetName(_ weight: PhWeight) -> String { "ph-\(rawValue)-\(weight.rawValue)" }

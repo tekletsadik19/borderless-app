@@ -43,6 +43,10 @@
     "users":               ["regular", "fill"],
     "warning":             ["fill"],
     "warning-circle":      ["bold"],
-    "x":                   ["bold"]
+    "x":                   ["bold"],
+    "eye-slash":           ["regular"],
+    "receipt":             ["regular", "fill"],
+    "arrow-down-left":     ["bold"],
+    "arrow-up-right":      ["bold"]
   }
 }
