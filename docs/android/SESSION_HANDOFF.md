@@ -1,4 +1,4 @@
-# Android UI handoff (2026-12-19, updated after the parity pass)
+# Android UI handoff (2026-12-19, end of session 2)
 
 Start here in a new chat. It records what the Android Compose app is, how it was built, how to run it, and what is left.
 
@@ -8,15 +8,31 @@ The Android app looked "a million miles away" from iOS (stock Material3, no toke
 
 ## State
 
-Committed on branch `android-ui-parity` (local, not pushed):
+Everything is committed on local branch `android-ui-parity` (off `main`), **not pushed**. `git log --oneline` shows, oldest first:
 
-1. `feat(design): add flag pipeline, new Phosphor icons and Android token/icon output`
-2. `feat(android): Compose UI on shared design tokens (onboarding, home, send)`
-3. The parity pass below, in a third commit.
+1. design pipeline: flags, new Phosphor icons, Android token/icon output
+2. Android UI on shared tokens (onboarding, home, send)
+3. recipients, settings, bottom sheet, biometric lock, unit tests
+4. fix: swipe-action label contrast in dark mode, handoff update
+5. `ci: add Android unit-test and build workflow`
+6. fix: recipient row subtitle wraps at large text
+7. support chat (Compose port of the iOS support chat) with tests
 
 The working tree still holds earlier edits that are not part of this work (backend `identity-auth`, `android/README.md`, `docs/architecture/ARCHITECTURE.md`, `ios/Borderless/App/BorderlessApp.swift`, `ios/BorderlessUITests/LiveAuthUITests.swift`, `proto/buf.gen.yaml`). Never stage those with Android work.
 
 GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of this has been through CI. The PR stack #124-#130 is held for the same reason.
+
+## Next steps (start here)
+
+Ask the user first: **push the branch and open a PR?** (CI will not run until billing is fixed.)
+
+Then, in this order unless told otherwise:
+
+1. **Extract hardcoded strings** into `res/values/strings.xml` so Amharic, Afaan Oromoo and Tigrinya can drop in (`values-am`, `values-om`, `values-ti`), and make the Language setting call `AppCompatDelegate.setApplicationLocales`. Translations themselves must come from the user. Reuse the iOS string catalog keys so both apps say the same thing.
+2. **Chat Pay threads and groups** on the Recipients tab (iOS `ChatPay/ChatPayThreadView.swift`, 631 lines, voice messages included, built on the SwiftUI-only ExyteChat). Reuse `support/ChatScreen` bubbles; the conversation list rows go on the Recipients tab as on iOS.
+3. **Real data**, once the user provides a running backend and a way to get a real session: replace the four `Preview*Repository` classes with Connect clients over `proto/borderless/{recipients,quotes,transfers,wallet,identity,chat}/v1`. Sign-up needs device attestation (Play Integrity); this was never tested.
+4. Delete-recipient and country-search checks on the emulator, a TalkBack pass, tablet widths.
+5. Identity verification (KYC), Premium, Help center, Report a problem, legal pages, Google sign-in (needs a Google Cloud client ID). All are "Coming soon" today.
 
 ## Design system pipeline (single source of truth)
 
@@ -81,6 +97,7 @@ Not exercised on screen: delete, the country sheet search, biometric enable and 
 
 1. **Real data.** `PreviewHomeRepository`, `PreviewSendRepository`, `PreviewRecipientsRepository` and `PreviewPasscodeRepository` are fixtures. Replace each with a Connect client over `proto/borderless/{recipients,quotes,transfers,wallet,identity}/v1`, and connect real sign-up and login to `identity/` (needs Play Integrity attestation on the device). This needs a running backend and could not be tested here, so it was not started. Rethrow `CancellationException` is already handled by `attempt {}` in `SendMvi`.
 2. **Languages.** The Language setting is stored and shown, but there are no Amharic, Afaan Oromoo or Tigrinya strings yet, so the UI stays English. The sheet says so.
+3. **Chat** is the Compose port of the iOS support chat with a stub desk (`StubChatClient`); it is not connected to `chat/v1`.
 3. **Biometric unlock** is real (`BiometricPrompt`, strong class, locks when the app leaves the foreground) but is unverified on a device with an enrolled biometric. Unlock is app-level only; payment confirmation does not yet ask for it.
 4. **Apple/Google sign-in** is not built. Android's equivalent is Google sign-in through Credential Manager and needs a Google Cloud client ID.
 5. **Coming-soon destinations** (same as iOS where iOS says so): Verify identity (KYC), Premium, Help center, Report a problem, Terms, Privacy, Your data, Add money, Convert, Add a currency, the services strip. Chat Pay threads and groups on the Recipients tab are not built.
