@@ -28,6 +28,7 @@
     <string name="all">Hunda</string>
     <string name="all_sent">Hundi ergameera</string>
     <string name="allow_notifications">Beeksisa hayyami</string>
+    <string name="almost_there_it_should_land_in_minutes">Xiqqoo hafeera. Daqiiqaa muraasa keessatti ga\'a.</string>
     <string name="always_on">Yeroo hunda banaa</string>
     <string name="amount_converted">Hanga jijjiirame</string>
     <string name="amount_in_euro">Hanga yuroodhaan</string>
@@ -44,6 +45,7 @@
     <string name="bill_paid">Kaffaltiin kaffalameera</string>
     <string name="borderless">Borderless</string>
     <string name="borderless_will_never_message_call_or_em">Borderless koodii darbii ykn koodii yeroo tokko gaafachuuf gonkaa ergaa, bilbila ykn imeelii siif hin erginu. Namni kana godhu nuti miti.</string>
+    <string name="bring_your_family_along">Maatii kee waliin fidi</string>
     <string name="business">Daldala</string>
     <string name="buy_voucher">Voucher bitadhu</string>
     <string name="by_continuing_you_agree_to_our_terms_and">Itti fufuudhaan Haalawwan fi Imaammata Iccitii keenya wajjin walii galta.</string>
@@ -96,6 +98,7 @@
     <string name="earned_this_month">Ji\'a kana keessatti argame</string>
     <string name="earns_a_variable_rate_while_it_waits">Utuu eegaa jiruu gatii jijjiiramuu danda\'u argata.</string>
     <string name="edit">Gulaali</string>
+    <string name="enkutatash_is_coming">Innkuutaataashiin dhufaa jira</string>
     <string name="enter_an_amount_to_see_exactly_what_arri">Maallaqa kan ga\'u sirriitti arguuf hanga galchi.</string>
     <string name="enter_it_once_more_to_confirm">Mirkaneessuuf irra deebi\'ii galchi.</string>
     <string name="enter_the_code">Koodii galchi</string>
@@ -107,6 +110,7 @@
     <string name="family_pot">Kuusaa maatii</string>
     <string name="family_received">Maatiin kan fudhate</string>
     <string name="family_support">Deggersa maatii</string>
+    <string name="fasika_is_coming">Faasikaan dhufaa jira</string>
     <string name="fee">Kaffaltii</string>
     <string name="first_name">Maqaa duraa</string>
     <string name="for_example_mom">Fakkeenyaaf: Haadha</string>
@@ -115,6 +119,7 @@
     <string name="freeze_account">Herrega cufi</string>
     <string name="freeze_your_account">Herrega kee cufta?</string>
     <string name="genna_fasika_meskel_and_rewards">Ganna, Faasikaa, Masqala fi badhaasawwan.</string>
+    <string name="genna_is_coming">Gannni dhufaa jira</string>
     <string name="get_notified_the_moment_your_money_arriv">Maallaqni kee yeroo ga\'u battalumatti beeksisa argadhu.</string>
     <string name="gift_vouchers">Voucher kennaa</string>
     <string name="goes_back_to_your_balance">Gara herrega keetii deebi\'a.</string>
@@ -130,6 +135,7 @@
     <string name="in_savings">Qusannoo keessa: %1$s</string>
     <string name="in_your_balance">Herrega kee keessa: %1$s</string>
     <string name="informal_transfers_can_get_a_family_s_ac">Dabarsi seera hin qabne herrega maatii dhorkuu danda\'a. Appiin hayyama qabu ragaa fi karaa gargaarsaa ni qaba.</string>
+    <string name="invite_family_and_friends_to_send_home_t">Maatii fi michoota karaa ifa ta\'een gara mana akka ergan affeeri.</string>
     <string name="it_must_be_valid_and_issued_in_your_name">Kan hojiirra jiruu fi maqaa keetiin kenname ta\'uu qaba.</string>
     <string name="it_s_back_in_your_balance_savings_now_ho">Gara herrega keetii deebi\'eera. Qusannoon amma %1$s qaba.</string>
     <string name="it_stops_earning_from_now">Amma irraa kaasee argachuu dhaabata.</string>
@@ -150,6 +156,7 @@
     <string name="max">Olaanaa</string>
     <string name="medical">Fayyaa</string>
     <string name="members">Miseensota</string>
+    <string name="meskel_is_coming">Masqalli dhufaa jira</string>
     <string name="money_not_received">Maallaqni hin ga\'in</string>
     <string name="money_you_move_here_earns_a_variable_rat">Maallaqni as galchitu utuu eegaa jiruu gatii jijjiiramuu danda\'u argata. Yeroo kamiyyuu gara herrega keetii deebisi.</string>
     <string name="monthly_on_the">Ji\'a ji\'aan guyyaa %1$s</string>
@@ -227,6 +234,7 @@
     <string name="send_money_home">Maallaqa gara mana ofii ergi.</string>
     <string name="send_on_a_schedule">Sagantaa keessatti ergi</string>
     <string name="send_report">Gabaasa ergi</string>
+    <string name="send_something_home_in_time_you_ll_see_t">Yeroo isaa mana wanta ergi. Osoo hin kaffalin dura hanga birrii sirrii ni argita.</string>
     <string name="send_to">%1$s tti ergi</string>
     <string name="send_to_lld_people">Namoota %1$d tti ergi</string>
     <string name="sending_and_adding_money_are_paused">Erguu fi maallaqa dabaluun addaan cite.</string>

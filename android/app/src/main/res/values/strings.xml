@@ -44,6 +44,7 @@
     <string name="all_recipients">All recipients</string>
     <string name="all_sent">All sent</string>
     <string name="allow_notifications">Allow notifications</string>
+    <string name="almost_there_it_should_land_in_minutes">Almost there. It should land in minutes.</string>
     <string name="always_on">Always on</string>
     <string name="amount">Amount</string>
     <string name="amount_converted">Amount converted</string>
@@ -71,6 +72,7 @@
     <string name="borderless_premium">Borderless Premium</string>
     <string name="borderless_receipt_sent_to_reference">Borderless receipt: %1$s sent, %2$s to %3$s. Reference %4$s.</string>
     <string name="borderless_will_never_message_call_or_em">Borderless will never message, call or email you for your passcode or a one-time code. Anyone who does is not us.</string>
+    <string name="bring_your_family_along">Bring your family along</string>
     <string name="business">Business</string>
     <string name="buy_voucher">Buy voucher</string>
     <string name="by_continuing_you_agree_to_our_terms_and">By continuing, you agree to our Terms and Privacy Policy.</string>
@@ -148,6 +150,7 @@
     <string name="edit">Edit</string>
     <string name="edit_alert">Edit alert</string>
     <string name="editing_your_name_requires_re_verificati">Editing your name requires re-verification</string>
+    <string name="enkutatash_is_coming">Enkutatash is coming</string>
     <string name="enter_a_valid_phone_number">Enter a valid phone number.</string>
     <string name="enter_an_amount_to_see_exactly_what_arri">Enter an amount to see exactly what arrives.</string>
     <string name="enter_it_once_more_to_confirm">Enter it once more to confirm.</string>
@@ -165,6 +168,7 @@
     <string name="family_pot">Family pot</string>
     <string name="family_received">Family received</string>
     <string name="family_support">Family support</string>
+    <string name="fasika_is_coming">Fasika is coming</string>
     <string name="fee">Fee</string>
     <string name="fee_1_50_rate_1_eur_165_00_etb">Fee €1.50 · Rate 1 EUR = 165.00 ETB</string>
     <string name="fee_free_transfers">Fee-free transfers</string>
@@ -183,6 +187,7 @@
     <string name="full_name">Full name</string>
     <string name="full_sending_limits_are_unlocked">Full sending limits are unlocked.</string>
     <string name="genna_fasika_meskel_and_rewards">Genna, Fasika, Meskel and rewards.</string>
+    <string name="genna_is_coming">Genna is coming</string>
     <string name="get_notified_the_moment_your_money_arriv">Get notified the moment your money arrives.</string>
     <string name="get_the_card">Get the card</string>
     <string name="get_your_borderless_card">Get your Borderless Card</string>
@@ -217,6 +222,7 @@
     <string name="informal_transfers_can_get_a_family_s_ac">Informal transfers can get a family\'s account restricted. Licensed apps keep a receipt and a way to get help.</string>
     <string name="invite">Invite</string>
     <string name="invite_family">Invite family</string>
+    <string name="invite_family_and_friends_to_send_home_t">Invite family and friends to send home the transparent way.</string>
     <string name="it_must_be_valid_and_issued_in_your_name">It must be valid and issued in your name.</string>
     <string name="it_s_back_in_your_balance_savings_now_ho">It\'s back in your balance. Savings now holds %1$s.</string>
     <string name="it_s_too_late_to_cancel_the_money_is_alr">It\'s too late to cancel. The money is already on its way.</string>
@@ -241,6 +247,7 @@
     <string name="max">Max</string>
     <string name="medical">Medical</string>
     <string name="members">Members</string>
+    <string name="meskel_is_coming">Meskel is coming</string>
     <string name="mid_market_rate_no_markup_your_rate_is_l">Mid-market rate, no markup. Your rate is locked once you confirm.</string>
     <string name="mom">Mom</string>
     <string name="mom_s_care">Mom\'s care</string>
@@ -287,6 +294,7 @@
     <string name="offers_and_holidays">Offers and holidays</string>
     <string name="on_day">On day %1$s</string>
     <string name="on_its_way">On its way</string>
+    <string name="on_its_way_to">On its way to %1$s</string>
     <string name="one_rate_is_locked_for_every_share_if_on">One rate is locked for every share. If one payout fails, only that share comes back to you.</string>
     <string name="one_shared_balance">One shared balance</string>
     <string name="only_continue_if_this_is_who_you_mean_to">Only continue if this is who you mean to pay.</string>
@@ -388,6 +396,7 @@
     <string name="send_on_a_schedule">Send on a schedule</string>
     <string name="send_one_amount_to_more_than_one_person">Send one amount to more than one person. Each gets their own share.</string>
     <string name="send_report">Send report</string>
+    <string name="send_something_home_in_time_you_ll_see_t">Send something home in time. You\'ll see the exact birr amount before you pay.</string>
     <string name="send_the_same_amount_on_a_schedule_the_r">Send the same amount on a schedule. The rate is set each time it runs, and we remind you the day before.</string>
     <string name="send_to">Send to %1$s</string>
     <string name="send_to_lld_people">Send to %1$d people</string>

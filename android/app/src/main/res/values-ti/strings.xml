@@ -28,6 +28,7 @@
     <string name="all">ኩሉ</string>
     <string name="all_sent">ኩሉ ተላኢኹ</string>
     <string name="allow_notifications">መተሓሳሰቢታት ፍቐድ</string>
+    <string name="almost_there_it_should_land_in_minutes">ቀሪቡ። ኣብ ደቓይቕ ክበጽሕ እዩ።</string>
     <string name="always_on">ኩሉ ግዜ ክፉት</string>
     <string name="amount_converted">ዝተቐየረ መጠን</string>
     <string name="amount_in_euro">መጠን ብዩሮ</string>
@@ -44,6 +45,7 @@
     <string name="bill_paid">ክፍሊት ተኸፊሉ</string>
     <string name="borderless">Borderless</string>
     <string name="borderless_will_never_message_call_or_em">Borderless ሕሉፍ ኮድ ወይ ናይ ሓደ ግዜ ኮድ ንምሕታት ከቶ መልእኽቲ፣ ጻውዒት ወይ ኢሜይል ኣይልእክን። እዚ ዝገብር ሰብ ንሕና ኣይኮንናን።</string>
+    <string name="bring_your_family_along">ቤተሰብኩም ኣምጽኡ</string>
     <string name="business">ንግዲ</string>
     <string name="buy_voucher">ቫውቸር ግዝእ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">ብምቕጻልካ ንውዕላትን ፖሊሲ ብሕትውናን ትሰማማዕ።</string>
@@ -96,6 +98,7 @@
     <string name="earned_this_month">ኣብዚ ወርሒ ዝተረኽበ</string>
     <string name="earns_a_variable_rate_while_it_waits">ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ይረክብ።</string>
     <string name="edit">ኣስተኻኽል</string>
+    <string name="enkutatash_is_coming">እንቍጣጣሽ ይመጽእ ኣሎ</string>
     <string name="enter_an_amount_to_see_exactly_what_arri">ዝበጽሕ ብልክዕ ንምርኣይ መጠን የእቱ።</string>
     <string name="enter_it_once_more_to_confirm">ንምርግጋጽ ደጊምካ የእቱ።</string>
     <string name="enter_the_code">ኮድ የእትው</string>
@@ -107,6 +110,7 @@
     <string name="family_pot">ናይ ቤተሰብ ኣኼባ ገንዘብ</string>
     <string name="family_received">ቤተሰብ ዝተቐበሎ</string>
     <string name="family_support">ደገፍ ቤተሰብ</string>
+    <string name="fasika_is_coming">ፋሲካ ይመጽእ ኣሎ</string>
     <string name="fee">ክፍሊት</string>
     <string name="first_name">ቀዳማይ ስም</string>
     <string name="for_example_mom">ንኣብነት፦ ኣደይ</string>
@@ -115,6 +119,7 @@
     <string name="freeze_account">ኣካውንት ዕጾ</string>
     <string name="freeze_your_account">ኣካውንትኩም ትዕጾ?</string>
     <string name="genna_fasika_meskel_and_rewards">ልደት፣ ፋሲካ፣ መስቀልን ሽልማታትን።</string>
+    <string name="genna_is_coming">ልደት ይመጽእ ኣሎ</string>
     <string name="get_notified_the_moment_your_money_arriv">ገንዘብካ ኣብ ዝበጽሓሉ ቅጽበት ሓበሬታ ረኸብ።</string>
     <string name="gift_vouchers">ናይ ህያብ ቫውቸራት</string>
     <string name="goes_back_to_your_balance">ናብ ሚዛንኩም ይምለስ።</string>
@@ -130,6 +135,7 @@
     <string name="in_savings">ኣብ ቁጠባ፦ %1$s</string>
     <string name="in_your_balance">ኣብ ሚዛንኩም፦ %1$s</string>
     <string name="informal_transfers_can_get_a_family_s_ac">ዘይመደባዊ ምሕላፋት ኣካውንት ቤተሰብ ክዕጾ ይኽእል። ፍቓድ ዘለዎም ኣፕታት ደረሰኝን መገዲ ሓገዝን ይሕዙ።</string>
+    <string name="invite_family_and_friends_to_send_home_t">ቤተሰብን ኣዕሩኽን ብንጹር መገዲ ናብ ገዛ ክሰዱ ዓድሙ።</string>
     <string name="it_must_be_valid_and_issued_in_your_name">ቅኑዕን ብስምካ ዝወጸን ክኸውን ኣለዎ።</string>
     <string name="it_s_back_in_your_balance_savings_now_ho">ናብ ሚዛንኩም ተመሊሱ። ቁጠባ ሕጂ %1$s ሒዙ።</string>
     <string name="it_stops_earning_from_now">ካብ ሕጂ ምርካብ የቋርጽ።</string>
@@ -150,6 +156,7 @@
     <string name="max">ልዑል</string>
     <string name="medical">ሕክምና</string>
     <string name="members">ኣባላት</string>
+    <string name="meskel_is_coming">መስቀል ይመጽእ ኣሎ</string>
     <string name="money_not_received">ገንዘብ ኣይበጽሐን</string>
     <string name="money_you_move_here_earns_a_variable_rat">ናብዚ ዘእትዎ ገንዘብ ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ይረክብ። ኣብ ዝኾነ ግዜ ናብ ሚዛንኩም መልሱዎ።</string>
     <string name="monthly_on_the">ኣብ ወርሒ ብ%1$s</string>
@@ -227,6 +234,7 @@
     <string name="send_money_home">ገንዘብ ናብ ዓዲ ስደድ።</string>
     <string name="send_on_a_schedule">ብመደብ ስደድ</string>
     <string name="send_report">ጸብጻብ ስደድ</string>
+    <string name="send_something_home_in_time_you_ll_see_t">ብጊዜ ናብ ገዛ ገለ ነገር ስደዱ። ቅድሚ ምኽፋልኩም ልክዕ መጠን ብር ክትርእዩ ኢኹም።</string>
     <string name="send_to">ናብ %1$s ስደድ</string>
     <string name="send_to_lld_people">ናብ %1$d ሰባት ስደድ</string>
     <string name="sending_and_adding_money_are_paused">ምስዳድን ገንዘብ ምውሳኽን ተሓጺሩ።</string>

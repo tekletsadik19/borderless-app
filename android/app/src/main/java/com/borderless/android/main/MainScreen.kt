@@ -144,6 +144,8 @@ fun MainScreen(
     val splitRepo = remember { PreviewSplitRepository() }
     val cardRepo = remember { PreviewCardRepository(wallet) }
     var activityOpen by rememberSaveable { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val inviteText = stringResource(R.string.invite_family_and_friends_to_send_home_t)
     var receiptId by rememberSaveable { mutableStateOf<String?>(null) }
     var reportId by rememberSaveable { mutableStateOf<String?>(null) }
     val support = remember { com.borderless.android.help.PreviewSupportRepository() }
@@ -183,6 +185,10 @@ fun MainScreen(
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> activityOpen = true
+                                is HomeAction.OpenTransfer -> receiptId = action.id
+                                HomeAction.Invite -> context.startActivity(android.content.Intent.createChooser(
+                                    android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                        .putExtra(android.content.Intent.EXTRA_TEXT, inviteText), null))
                                 HomeAction.SavingsAdd -> { savingsStart = 0; service = HomeService.Savings.name }
                                 is HomeAction.Service -> when (action.service) {
                                     HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills, HomeService.Savings -> service = action.service.name

@@ -71,9 +71,14 @@ import com.borderless.android.design.pressable
 fun HomeScreen(
     data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit,
     savings: com.borderless.android.savings.SavingsOverview? = null, savingsInvitationDismissed: Boolean = true, onDismissSavingsInvitation: () -> Unit = {},
+    today: java.time.LocalDate = java.time.LocalDate.now(),
     onAction: (HomeAction) -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(0) }
+    var dismissed by remember { mutableStateOf(emptySet<String>()) }
+    val blocked = data.verification != VerificationStatus.Verified
+    val live = if (blocked) null else liveTransfer(data.transfers)
+    val promo = HomePromo.next(!blocked, HomeCampaign.upcoming(today), dismissed)
     Column(
         Modifier.fillMaxSize().background(BTheme.colors.background).statusBarsPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.xl),
@@ -82,9 +87,13 @@ fun HomeScreen(
         TopBar(data.firstName, onHelp = { onAction(HomeAction.Help) }, onNotifications = { onAction(HomeAction.Notifications) })
         WalletCard(data, selected, { selected = it }, hidden, onToggleHidden, onAction)
         com.borderless.android.savings.SavingsHomeCard(savings, hidden, onOpen = { onAction(HomeAction.Service(HomeService.Savings)) }, onAdd = { onAction(HomeAction.SavingsAdd) })
+        // One thing needs attention at a time: what blocks sending, then a transfer in flight, then a nudge.
         VerificationBanner(data.verification) { onAction(HomeAction.Verify) }
+        if (live != null) LiveTransferCard(live) { onAction(HomeAction.OpenTransfer(live.id)) }
+        (promo as? HomePromo.Campaign)?.let { HomePromoCard(it, { onAction(HomeAction.Send) }) { dismissed = dismissed + it.id } }
         RecipientsStrip(data.recipients, onAction)
         ServicesStrip(onAction)
+        (promo as? HomePromo.Invite)?.let { HomePromoCard(it, { onAction(HomeAction.Invite) }) { dismissed = dismissed + it.id } }
         Activity(data.transfers) { onAction(HomeAction.AllActivity) }
         if (!savingsInvitationDismissed) com.borderless.android.savings.SavingsInvitation(savings, onOpen = { onAction(HomeAction.Service(HomeService.Savings)) }, onDismiss = onDismissSavingsInvitation)
     }
@@ -97,6 +106,8 @@ sealed interface HomeAction {
     data object Help : HomeAction
     data object Notifications : HomeAction
     data object Verify : HomeAction
+    data class OpenTransfer(val id: String) : HomeAction
+    data object Invite : HomeAction
     data object AllActivity : HomeAction
     /** The plus on the Savings card: opens Savings straight on the add page. */
     data object SavingsAdd : HomeAction

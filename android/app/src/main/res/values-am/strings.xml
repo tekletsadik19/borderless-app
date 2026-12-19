@@ -28,6 +28,7 @@
     <string name="all">ሁሉም</string>
     <string name="all_sent">ሁሉም ተልኳል</string>
     <string name="allow_notifications">ማሳወቂያዎችን ፍቀድ</string>
+    <string name="almost_there_it_should_land_in_minutes">ሊደርስ ትንሽ ቀርቷል። በደቂቃዎች ውስጥ ይደርሳል።</string>
     <string name="always_on">ሁልጊዜ በርቷል</string>
     <string name="amount_converted">የተለወጠ መጠን</string>
     <string name="amount_in_euro">በዩሮ የተገለጸ መጠን</string>
@@ -44,6 +45,7 @@
     <string name="bill_paid">ሂሳብ ተከፍሏል</string>
     <string name="borderless">Borderless</string>
     <string name="borderless_will_never_message_call_or_em">Borderless የይለፍ ኮድዎን ወይም የአንድ ጊዜ ኮድ ለመጠየቅ መልዕክት፣ ጥሪ ወይም ኢሜል አይልክም። ይህን የሚያደርግ ሰው እኛ አይደለንም።</string>
+    <string name="bring_your_family_along">ቤተሰብዎን ይጋብዙ</string>
     <string name="business">ንግድ</string>
     <string name="buy_voucher">ቫውቸር ይግዙ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">በመቀጠልዎ በውሎቻችን እና በግላዊነት ፖሊሲያችን ይስማማሉ።</string>
@@ -96,6 +98,7 @@
     <string name="earned_this_month">በዚህ ወር የተገኘ</string>
     <string name="earns_a_variable_rate_while_it_waits">ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል።</string>
     <string name="edit">አርትዕ</string>
+    <string name="enkutatash_is_coming">እንቁጣጣሽ እየመጣ ነው</string>
     <string name="enter_an_amount_to_see_exactly_what_arri">የሚደርሰውን በትክክል ለማየት መጠን ያስገቡ።</string>
     <string name="enter_it_once_more_to_confirm">እንደገና ያስገቡት፣ ለማረጋገጥ።</string>
     <string name="enter_the_code">ኮዱን ያስገቡ</string>
@@ -107,6 +110,7 @@
     <string name="family_pot">የቤተሰብ ገንዘብ ማሰባሰቢያ</string>
     <string name="family_received">ቤተሰብ የተቀበለው</string>
     <string name="family_support">የቤተሰብ ድጋፍ</string>
+    <string name="fasika_is_coming">ፋሲካ እየመጣ ነው</string>
     <string name="fee">ክፍያ</string>
     <string name="first_name">ስም</string>
     <string name="for_example_mom">ለምሳሌ፦ እማዬ</string>
@@ -115,6 +119,7 @@
     <string name="freeze_account">መለያ ቆልፍ</string>
     <string name="freeze_your_account">መለያዎን ይቆልፉ?</string>
     <string name="genna_fasika_meskel_and_rewards">ገና፣ ፋሲካ፣ መስቀል እና ሽልማቶች።</string>
+    <string name="genna_is_coming">ገና እየመጣ ነው</string>
     <string name="get_notified_the_moment_your_money_arriv">ገንዘብዎ ሲደርስ ወዲያውኑ ማሳወቂያ ያግኙ።</string>
     <string name="gift_vouchers">የስጦታ ቫውቸሮች</string>
     <string name="goes_back_to_your_balance">ወደ ሂሳብዎ ይመለሳል።</string>
@@ -130,6 +135,7 @@
     <string name="in_savings">በቁጠባ ውስጥ፦ %1$s</string>
     <string name="in_your_balance">በሂሳብዎ ውስጥ፦ %1$s</string>
     <string name="informal_transfers_can_get_a_family_s_ac">መደበኛ ያልሆኑ ዝውውሮች የቤተሰብን መለያ ሊያግዱ ይችላሉ። ፈቃድ ያላቸው መተግበሪያዎች ደረሰኝ እና እገዛ የሚገኝበት መንገድ ይይዛሉ።</string>
+    <string name="invite_family_and_friends_to_send_home_t">ቤተሰብና ጓደኞችን በግልጽ መንገድ ወደ ቤት እንዲልኩ ይጋብዙ።</string>
     <string name="it_must_be_valid_and_issued_in_your_name">ትክክለኛ እና በስምዎ የተሰጠ መሆን አለበት።</string>
     <string name="it_s_back_in_your_balance_savings_now_ho">ወደ ሂሳብዎ ተመልሷል። ቁጠባ አሁን %1$s ይዟል።</string>
     <string name="it_stops_earning_from_now">ከአሁን ጀምሮ መገኘቱን ያቆማል።</string>
@@ -150,6 +156,7 @@
     <string name="max">ከፍተኛ</string>
     <string name="medical">ሕክምና</string>
     <string name="members">አባላት</string>
+    <string name="meskel_is_coming">መስቀል እየመጣ ነው</string>
     <string name="money_not_received">ገንዘብ አልደረሰም</string>
     <string name="money_you_move_here_earns_a_variable_rat">ወደዚህ የሚያስተላልፉት ገንዘብ ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል። በማንኛውም ጊዜ ወደ ሂሳብዎ ይመልሱት።</string>
     <string name="monthly_on_the">በየወሩ በ%1$s</string>
@@ -227,6 +234,7 @@
     <string name="send_money_home">ገንዘብ ወደ ሀገር ቤት ይላኩ።</string>
     <string name="send_on_a_schedule">በጊዜ ሰሌዳ ላክ</string>
     <string name="send_report">ሪፖርት ላክ</string>
+    <string name="send_something_home_in_time_you_ll_see_t">በጊዜ ወደ ቤት የሆነ ነገር ይላኩ። ከመክፈልዎ በፊት ትክክለኛውን የብር መጠን ያያሉ።</string>
     <string name="send_to">ወደ %1$s ላክ</string>
     <string name="send_to_lld_people">ወደ %1$d ሰዎች ላክ</string>
     <string name="sending_and_adding_money_are_paused">መላክ እና ገንዘብ መጨመር ቆሟል።</string>
