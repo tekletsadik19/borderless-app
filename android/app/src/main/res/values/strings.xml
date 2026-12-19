@@ -3,8 +3,10 @@
 <resources>
     <string name="a_gift">A gift</string>
     <string name="a_person_usually_replies_within_5_minute">A person usually replies within 5 minutes, 8am to 10pm.</string>
+    <string name="a_photo_of_your_id_and_a_quick_selfie_en">A photo of your ID and a quick selfie. Encrypted, and only used to verify you.</string>
     <string name="about">About</string>
     <string name="account_number">Account number</string>
+    <string name="activity">Activity</string>
     <string name="add">Add</string>
     <string name="add_a_currency">Add a currency</string>
     <string name="add_a_recipient">Add a recipient</string>
@@ -100,6 +102,7 @@
     <string name="log_in">Log in</string>
     <string name="medical">Medical</string>
     <string name="more_ways_to_help">More ways to help</string>
+    <string name="more_ways_to_send">More ways to send</string>
     <string name="name">Name</string>
     <string name="name_on_the_account">Name on the account</string>
     <string name="needed_before_your_first_transfer">Needed before your first transfer.</string>
@@ -156,6 +159,7 @@
     <string name="security">Security</string>
     <string name="security_alerts">Security alerts</string>
     <string name="security_alerts_are_set_under_security_w">Security alerts are set under Security. We only ever use notifications to help you, never to pressure you.</string>
+    <string name="see_all">See all</string>
     <string name="selected">Selected</string>
     <string name="send">Send</string>
     <string name="send_again">Send again</string>
@@ -206,6 +210,7 @@
     <string name="this_is_your_first_transfer_to_only_send">This is your first transfer to %1$s. Only send to people you know, and check the name matches who you expect.</string>
     <string name="this_phone">This phone</string>
     <string name="this_transfer_was_cancelled_your_money_s">This transfer was cancelled. Your money stays in your balance.</string>
+    <string name="this_usually_takes_up_to_a_day_we_ll_not">This usually takes up to a day. We\'ll notify you as soon as it\'s done.</string>
     <string name="to">%1$s to %2$s</string>
     <string name="total_balance">Total balance</string>
     <string name="transfer_created">Transfer created</string>
@@ -224,6 +229,7 @@
     <string name="use_your_new_passcode_next_time_you_log">Use your new passcode next time you log in.</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">Usually up to a day. We\'ll notify you.</string>
     <string name="verification_in_review">Verification in review</string>
+    <string name="verify_now">Verify now</string>
     <string name="verify_your_identity">Verify your identity</string>
     <string name="version">Version</string>
     <string name="we_check_the_name_on_the_account_before">We check the name on the account before you can save it.</string>
@@ -231,6 +237,7 @@
     <string name="we_couldn_t_find_that_account_check_the">We couldn\'t find that account. Check the number and the provider.</string>
     <string name="we_couldn_t_reach_borderless_check_your">We couldn\'t reach Borderless. Check your connection and try again.</string>
     <string name="we_never_ask_for_your_passcode_or_a_code">We never ask for your passcode or a code</string>
+    <string name="we_re_reviewing_your_documents">We\'re reviewing your documents</string>
     <string name="we_sent_a_code_to">We sent a code to %1$s.</string>
     <string name="we_show_the_name_on_the_account_if_it_is">We show the name on the account. If it isn\'t who you expect, don\'t send.</string>
     <string name="welcome_back">Welcome back</string>

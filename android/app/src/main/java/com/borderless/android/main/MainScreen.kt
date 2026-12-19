@@ -114,6 +114,9 @@ fun MainScreen(
                                 HomeAction.Convert -> comingSoon = R.string.convert
                                 HomeAction.AddCurrency -> comingSoon = R.string.add_a_currency
                                 HomeAction.Help -> comingSoon = R.string.help
+                                HomeAction.Notifications -> comingSoon = R.string.notifications
+                                HomeAction.Verify -> comingSoon = R.string.verify_your_identity
+                                HomeAction.AllActivity -> comingSoon = R.string.activity
                                 is HomeAction.Service -> comingSoon = action.service.title
                             }
                         }
@@ -143,7 +146,7 @@ fun MainScreen(
                         onSend = { openSend(it.id) },
                     )
                     Tab.Settings -> SettingsScreen(
-                        prefs, SettingsProfile(data?.firstName ?: stringResource(R.string.your_account), profilePhone, VerificationStatus.Verified), passcodes, onSignOut,
+                        prefs, SettingsProfile(data?.firstName ?: stringResource(R.string.your_account), profilePhone, data?.verification ?: VerificationStatus.Verified), passcodes, onSignOut,
                     )
                 }
             }
