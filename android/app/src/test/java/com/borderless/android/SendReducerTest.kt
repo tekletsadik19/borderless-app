@@ -168,3 +168,24 @@ class SendReducerTest {
         assertEquals(SendError.CancelTooLate, failed.error)
     }
 }
+
+class SendSourceTest {
+    private val held = mapOf("EUR" to 100_000L, "USD" to 50_000L, "GBP" to 0L)
+
+    @Test fun listsEuroPlusFundedBalances() {
+        assertEquals(listOf("EUR", "USD"), SendState(balances = held).sourceCurrencies)
+        assertEquals(listOf("EUR"), SendState().sourceCurrencies)
+    }
+
+    @Test fun pickingASourceStartsTheAmountOver() {
+        var s = SendState(balanceMinor = 100_000, balances = held)
+        s = reduce(s, SendAction.Digit(5)).first
+        val (next, effect) = reduce(s, SendAction.SourceSelected("USD"))
+        assertEquals("USD", next.currency)
+        assertEquals(50_000L, next.balanceMinor)
+        assertEquals("", next.amountText)
+        assertEquals(null, next.quote)
+        assertEquals(null, effect)
+        assertEquals(next, reduce(next, SendAction.SourceSelected("GBP")).first)
+    }
+}

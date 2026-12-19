@@ -205,6 +205,7 @@ fun MainScreen(
                                 SendMvi(
                                     sendRepo, scope,
                                     balanceMinor = walletBalances[Currency.EUR] ?: 0,
+                                    balances = walletBalances.mapKeys { it.key.code },
                                     sentBefore = d.transfers.map { it.recipientName }.toSet(),
                                 )
                             }

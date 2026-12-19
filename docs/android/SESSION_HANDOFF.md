@@ -33,7 +33,6 @@ All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `Serv
 1. **Home extras**: done except the money-request notice (needs Chat Pay) and a frozen-account notice on Home. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the OS share sheet; iOS opens Rewards (not ported).
 2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
 4. **Chat Pay threads and groups** on Recipients (`ChatPay/ChatPayThreadView.swift`, 631 lines). Reuse `support/ChatScreen` bubbles.
-5. Rewards/Invite (flag-gated on iOS), Rate widget row, Trusted devices check, Send source-currency menu (chevron when several balances), Welcome "Continue with Apple/Google" (Google needs a Cloud client ID).
 6. **Real data**: replace the `Preview*Repository` classes with Connect clients over `proto/borderless/*/v1`. Needs a running backend and a real session; Play Integrity attestation was never tested.
 7. Checks never done: TalkBack pass, tablet widths, biometric lock and Savings confirm on a device with an enrolled fingerprint, the camera flow on a physical device (on the emulator `TakePicturePreview` killed the process and returned to Welcome, because state is not persisted across process death in this preview build).
 

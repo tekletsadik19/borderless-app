@@ -40,6 +40,7 @@
     <string name="back">Duubatti deebi\'i</string>
     <string name="back_in_your_balance_right_away">Battaluma gara herrega keetii deebi\'a.</string>
     <string name="bank_transfer">Dabarsa baankii</string>
+    <string name="bank_transfer_2">%1$s · dabarsa baankii</string>
     <string name="bank_transfer_sepa_instant">Dabarsa baankii (SEPA Instant)</string>
     <string name="bill_amount">Hanga kaffaltii</string>
     <string name="bill_paid">Kaffaltiin kaffalameera</string>

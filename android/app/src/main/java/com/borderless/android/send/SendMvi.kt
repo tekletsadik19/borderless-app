@@ -22,6 +22,8 @@ data class SendState(
     val currency: String = "EUR",
     /** What the wallet holds in [currency], in minor units. The server still decides at payment time. */
     val balanceMinor: Long = 0,
+    /** Every balance the wallet holds by currency code, for the source menu (iOS `sourceCurrencies`). */
+    val balances: Map<String, Long> = emptyMap(),
     val amountText: String = "",
     val quote: Quote? = null,
     val quoteSeq: Int = 0,
@@ -49,6 +51,9 @@ data class SendState(
             val cents = BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
             return cents.takeIf { it > 0 }
         }
+    /** Where the money can come from: EUR, plus any balance held. */
+    val sourceCurrencies: List<String> get() = listOf("EUR") + balances.filter { (code, minor) -> minor > 0 && code != "EUR" }.keys
+
     val sendMoney get() = sendMinor?.let { Money(it, currency) }
     val isAmountValid get() = (sendMinor ?: 0) >= MIN_MINOR
 
@@ -64,7 +69,8 @@ data class SendState(
             val amount = (lockedQuote ?: quote)?.send ?: return emptyList()
             return buildList {
                 if (r.displayName !in sentBefore) add(Risk.FirstTime)
-                if (amount.minorUnits >= LARGE_MINOR) add(Risk.Large)
+                val euros = amount.minorUnits * (com.borderless.android.wallet.Currency.of(amount.currency)?.etbRate ?: 165.0) / 165.0
+                if (euros >= LARGE_MINOR) add(Risk.Large)
             }
         }
 
@@ -89,6 +95,8 @@ sealed interface SendAction {
     data object Delete : SendAction
     data class QuoteLoaded(val result: Result<Quote>, val seq: Int) : SendAction
     data object ContinueFromAmount : SendAction
+    /** The sender picked another balance to send from; the amount starts over. */
+    data class SourceSelected(val code: String) : SendAction
     data class Prefer(val recipient: Recipient?) : SendAction
     data class RecipientsLoaded(val result: Result<List<Recipient>>) : SendAction
     data class Select(val recipient: Recipient) : SendAction
@@ -192,6 +200,9 @@ fun reduce(s: SendState, a: SendAction, newKey: () -> String = { UUID.randomUUID
         { s.copy(isBusy = false, error = if (errorOf(it) == SendError.CancelTooLate) SendError.CancelTooLate else SendError.Network) to null },
     )
 
+    is SendAction.SourceSelected -> if (s.step != SendStep.Amount || s.isBusy || a.code == s.currency || a.code !in s.sourceCurrencies) s to null
+    else s.copy(currency = a.code, balanceMinor = s.balances[a.code] ?: 0, amountText = "", quote = null, isQuoting = false, error = null, quoteSeq = s.quoteSeq + 1) to null
+
     SendAction.Back -> when {
         s.isBusy -> s to null
         s.step == SendStep.Recipients -> s.copy(step = SendStep.Amount, error = null) to null
@@ -222,11 +233,12 @@ class SendMvi(
     private val repo: SendRepository,
     private val scope: CoroutineScope,
     balanceMinor: Long,
+    balances: Map<String, Long> = mapOf("EUR" to balanceMinor),
     sentBefore: Set<String> = emptySet(),
     preferred: Recipient? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private val _state = MutableStateFlow(SendState(balanceMinor = balanceMinor, sentBefore = sentBefore, preferred = preferred))
+    private val _state = MutableStateFlow(SendState(balanceMinor = balanceMinor, balances = balances, sentBefore = sentBefore, preferred = preferred))
     val state: StateFlow<SendState> = _state.asStateFlow()
 
     fun send(action: SendAction) {

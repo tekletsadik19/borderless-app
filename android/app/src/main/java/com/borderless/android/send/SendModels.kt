@@ -76,6 +76,7 @@ class PreviewSendRepository(private val saved: com.borderless.android.recipients
         delay(280)
         if (send.minorUnits < 100) throw SendException(SendError.AmountTooSmall)
         val fee = BigDecimal(send.minorUnits).multiply(BigDecimal("0.015")).setScale(0, RoundingMode.HALF_UP).toLong()
+        val rate = com.borderless.android.wallet.Currency.of(send.currency)?.let { BigDecimal.valueOf(it.etbRate).setScale(2, RoundingMode.HALF_UP) } ?: rate
         val receive = BigDecimal(send.minorUnits - fee).multiply(rate).setScale(0, RoundingMode.HALF_DOWN).toLong()
         return Quote("q${++seq}", send, Money(fee, send.currency), rate, Money(receive, "ETB"), 15 * 60)
             .also { quotes[it.id] = it }

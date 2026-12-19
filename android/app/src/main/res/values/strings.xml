@@ -61,6 +61,7 @@
     <string name="back">Back</string>
     <string name="back_in_your_balance_right_away">Back in your balance right away.</string>
     <string name="bank_transfer">Bank transfer</string>
+    <string name="bank_transfer_2">%1$s · bank transfer</string>
     <string name="bank_transfer_sepa_instant">Bank transfer (SEPA Instant)</string>
     <string name="below_today_s_rate">%1$s below today\'s rate</string>
     <string name="better_rates">Better rates</string>
@@ -125,6 +126,7 @@
     <string name="create_account">Create account</string>
     <string name="create_pot">Create pot</string>
     <string name="create_your_account">Create your account</string>
+    <string name="currency_to_send_from">Currency to send from</string>
     <string name="current_rate">Current rate</string>
     <string name="daily_earnings">Daily earnings</string>
     <string name="dark">Dark</string>

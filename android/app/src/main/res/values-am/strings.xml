@@ -40,6 +40,7 @@
     <string name="back">ተመለስ</string>
     <string name="back_in_your_balance_right_away">ወዲያውኑ ወደ ሂሳብዎ ይመለሳል።</string>
     <string name="bank_transfer">የባንክ ዝውውር</string>
+    <string name="bank_transfer_2">%1$s · የባንክ ዝውውር</string>
     <string name="bank_transfer_sepa_instant">የባንክ ዝውውር (SEPA Instant)</string>
     <string name="bill_amount">የሂሳብ መጠን</string>
     <string name="bill_paid">ሂሳብ ተከፍሏል</string>

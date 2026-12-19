@@ -151,13 +151,7 @@ private fun AmountStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
                 val tint = if (s.amountText.isEmpty()) c.textSecondary.copy(alpha = 0.4f) else c.textPrimary
                 Text(Money.symbols[s.currency] ?: s.currency, style = bType(BTypography.largeTitle), color = tint, modifier = Modifier.padding(end = 6.dp, bottom = 14.dp))
                 Text(displayAmount(s.amountText), style = bType(BTypography.amount), color = tint, maxLines = 1, modifier = Modifier.weight(1f))
-                Row(
-                    Modifier.heightIn(min = 40.dp).clip(CircleShape).background(c.surface).padding(horizontal = BSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xxs),
-                ) {
-                    FlagIcon("EU", 24.dp)
-                    Text(s.currency, style = bType(BTypography.headline), color = c.textPrimary)
-                }
+                SourceMenu(s) { send(SendAction.SourceSelected(it)) }
             }
             QuoteCard(s)
             FundingNote(s)
@@ -585,5 +579,34 @@ private fun ErrorBanner(error: SendError?) {
     Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs), verticalAlignment = Alignment.Top) {
         Ph(PhIcon.warningCircle, PhWeight.Fill, 16.dp, c.danger)
         Text(message, style = bType(BTypography.callout), color = c.danger)
+    }
+}
+
+/** Pick which balance to send from. With only EUR there is nothing to pick (iOS `sourceMenu`). */
+@Composable
+private fun SourceMenu(s: SendState, onPick: (String) -> Unit) {
+    val c = BTheme.colors
+    val locale = Locale.getDefault()
+    var open by remember { mutableStateOf(false) }
+    val many = s.sourceCurrencies.size > 1
+    val label = stringResource(R.string.currency_to_send_from)
+    Box {
+        Row(
+            Modifier.heightIn(min = 40.dp).clip(CircleShape).background(c.surface)
+                .then(if (many) Modifier.pressable({ open = true }, Role.DropdownList) else Modifier)
+                .semantics { if (many) contentDescription = label }.padding(horizontal = BSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xxs),
+        ) {
+            FlagIcon(com.borderless.android.wallet.Currency.of(s.currency)?.region ?: "EU", 24.dp)
+            Text(s.currency, style = bType(BTypography.headline), color = c.textPrimary)
+            if (many) Ph(PhIcon.caretDown, PhWeight.Bold, 12.dp, c.textSecondary, null)
+        }
+        DropdownMenu(open, { open = false }, containerColor = c.background, shadowElevation = 8.dp, tonalElevation = 0.dp) {
+            s.sourceCurrencies.forEach { code ->
+                val held = s.balances[code] ?: 0
+                val text = if (held > 0) "$code · ${Money(held, code).formatted(locale)}" else stringResource(R.string.bank_transfer_2, code)
+                DropdownMenuItem(text = { Text(text, style = bType(BTypography.body), color = c.textPrimary) }, onClick = { open = false; onPick(code) })
+            }
+        }
     }
 }

@@ -40,6 +40,7 @@
     <string name="back">ተመለስ</string>
     <string name="back_in_your_balance_right_away">ቀልጢፉ ናብ ሚዛንኩም ይምለስ።</string>
     <string name="bank_transfer">ናይ ባንኪ ምሕላፍ</string>
+    <string name="bank_transfer_2">%1$s · ናይ ባንኪ ምሕላፍ</string>
     <string name="bank_transfer_sepa_instant">ናይ ባንኪ ምሕላፍ (SEPA Instant)</string>
     <string name="bill_amount">መጠን ክፍሊት</string>
     <string name="bill_paid">ክፍሊት ተኸፊሉ</string>
