@@ -93,6 +93,29 @@ fun BPage(
     }
 }
 
+/**
+ * A full-screen flow (add money, convert) that slides in from the right and has no header of its own:
+ * the content draws its own close button and calls the supplied `close` (iOS `fullScreenCover`).
+ */
+@Composable
+fun BFlow(onDismiss: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+    val c = BTheme.colors
+    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    fun close() { visible.targetState = false }
+    LaunchedEffect(visible.currentState, visible.targetState) {
+        if (!visible.targetState && !visible.currentState) onDismiss()
+    }
+    Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        AnimatedVisibility(
+            visible,
+            enter = slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(220)),
+            exit = slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(180)),
+        ) {
+            Box(Modifier.fillMaxSize().background(c.background)) { content(::close) }
+        }
+    }
+}
+
 /** A small centered confirmation (iOS `confirmationDialog` / alert). Tap outside or Back cancels. */
 @Composable
 fun BDialog(

@@ -398,7 +398,7 @@ private fun RiskCard(s: SendState, r: Recipient, onTips: () -> Unit, send: (Send
 }
 
 @Composable
-private fun SelectionMark(selected: Boolean, size: androidx.compose.ui.unit.Dp = 24.dp) {
+internal fun SelectionMark(selected: Boolean, size: androidx.compose.ui.unit.Dp = 24.dp) {
     val c = BTheme.colors
     if (selected) Ph(PhIcon.checkCircle, PhWeight.Fill, size, c.accent)
     else Box(Modifier.size(size).padding(1.dp).border(1.5.dp, c.textSecondary.copy(alpha = 0.5f), CircleShape))

@@ -260,15 +260,14 @@ fun NumberPad(
     val cellW = if (round) size else 110.dp
     val gap = if (round) 22.dp else 0.dp
     val rows = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))
-    val decimal = remember { (java.text.DecimalFormatSymbols.getInstance().decimalSeparator).toString() }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (round) rowSpacing else 0.dp)) {
         rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { d -> Key(cellW, size, round, onDigit.let { { it(d) } }) { KeyText(d.toString(), round) } } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             if (onDecimal != null) Key(cellW, size, round, onDecimal, label = stringResource(R.string.decimal_point)) {
-                // A bare "." is tiny and sits on the baseline: draw it large and centred.
-                Text(decimal, style = bType(BTypography.keypad).copy(fontSize = androidx.compose.ui.unit.TextUnit(44f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.Bold), color = BTheme.colors.textPrimary, modifier = Modifier.offset(y = (-16).dp))
+                // A bare "." glyph is tiny and clipped by its line box: draw the dot itself, as iOS does.
+                Box(Modifier.size(9.dp).background(BTheme.colors.textPrimary, CircleShape))
             } else Spacer(Modifier.size(cellW, size))
             Key(cellW, size, round, { onDigit(0) }) { KeyText("0", round) }
             // The delete key never has a fill, in either style.

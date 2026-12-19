@@ -1,6 +1,9 @@
 package com.borderless.android.main
 
 import com.borderless.android.R
+import com.borderless.android.home.Balance
+import com.borderless.android.design.BFlow
+import com.borderless.android.wallet.*
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
@@ -83,7 +86,17 @@ fun MainScreen(
     onSignOut: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    val data: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
+    val loaded: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
+    // The wallet is the source of truth for balances, so a top-up or conversion shows on Home straight away.
+    val wallet = remember { PreviewWalletRepository() }
+    val walletBalances by wallet.balances.collectAsState()
+    val data = loaded?.copy(
+        totalEuro = walletBalances.totalInEuro(),
+        balances = Currency.entries.mapNotNull { cur -> walletBalances[cur]?.let { Balance(cur.money(it), cur.region) } },
+    )
+    var addMoneyFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var convertFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var addingCurrency by rememberSaveable { mutableStateOf(false) }
     val c = BTheme.colors
     // A fresh flow per visit: bumped when a send finishes or is abandoned from Home.
     var sendKey by rememberSaveable { mutableStateOf(0) }
@@ -110,9 +123,9 @@ fun MainScreen(
                                 HomeAction.Send -> openSend(null)
                                 is HomeAction.Recipient -> openSend(action.id)
                                 HomeAction.AddRecipient -> { showAddRecipient = true; tab = Tab.Recipients }
-                                HomeAction.AddMoney -> comingSoon = R.string.add_money
-                                HomeAction.Convert -> comingSoon = R.string.convert
-                                HomeAction.AddCurrency -> comingSoon = R.string.add_a_currency
+                                is HomeAction.AddMoney -> addMoneyFor = action.currency
+                                is HomeAction.Convert -> convertFrom = action.currency
+                                HomeAction.AddCurrency -> addingCurrency = true
                                 HomeAction.Help -> comingSoon = R.string.help
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
                                 HomeAction.Verify -> comingSoon = R.string.verify_your_identity
@@ -128,7 +141,7 @@ fun MainScreen(
                             val mvi = remember {
                                 SendMvi(
                                     sendRepo, scope,
-                                    balanceMinor = d.balances.firstOrNull { it.code == "EUR" }?.money?.minorUnits ?: 0,
+                                    balanceMinor = walletBalances[Currency.EUR] ?: 0,
                                     sentBefore = d.transfers.map { it.recipientName }.toSet(),
                                 )
                             }
@@ -158,6 +171,18 @@ fun MainScreen(
                 Tab.entries.forEach { t -> TabItem(t, t == tab, Modifier.weight(1f)) { tab = t } }
             }
         }
+    }
+    addMoneyFor?.let { code ->
+        val cur = Currency.of(code) ?: Currency.EUR
+        BFlow({ addMoneyFor = null }) { close -> AddMoneyFlow(remember { AddMoneyModel(wallet, scope, cur) }, close) }
+    }
+    convertFrom?.let { code ->
+        // Convert from something you hold: fall back to the first balance with money in it.
+        val cur = Currency.of(code)?.takeIf { (walletBalances[it] ?: 0) > 0 } ?: walletBalances.entries.firstOrNull { it.value > 0 }?.key ?: Currency.EUR
+        BFlow({ convertFrom = null }) { close -> ConvertFlow(remember { ConvertModel(wallet, scope, cur) }, close) }
+    }
+    if (addingCurrency) BPage({ addingCurrency = false }, title = stringResource(R.string.add_a_currency)) {
+        AddCurrencyList(walletBalances.keys) { cur -> addingCurrency = false; addMoneyFor = cur.code }
     }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {
         Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)

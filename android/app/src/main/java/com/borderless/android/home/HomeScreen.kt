@@ -86,8 +86,8 @@ fun HomeScreen(data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit, onAc
 
 sealed interface HomeAction {
     data object Send : HomeAction
-    data object AddMoney : HomeAction
-    data object Convert : HomeAction
+    data class AddMoney(val currency: String) : HomeAction
+    data class Convert(val currency: String) : HomeAction
     data object Help : HomeAction
     data object Notifications : HomeAction
     data object Verify : HomeAction
@@ -169,8 +169,8 @@ private fun WalletCard(
                 Text(stringResource(R.string.send_money), style = bType(BTypography.headline), color = c.onAccent)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                ActionTile(stringResource(R.string.add_money), PhIcon.plus, Modifier.weight(1f)) { onAction(HomeAction.AddMoney) }
-                ActionTile(stringResource(R.string.convert), PhIcon.globe, Modifier.weight(1f)) { onAction(HomeAction.Convert) }
+                ActionTile(stringResource(R.string.add_money), PhIcon.plus, Modifier.weight(1f)) { onAction(HomeAction.AddMoney(data.balances.getOrNull(selected)?.code ?: "EUR")) }
+                ActionTile(stringResource(R.string.convert), PhIcon.globe, Modifier.weight(1f)) { onAction(HomeAction.Convert(data.balances.getOrNull(selected)?.code ?: "EUR")) }
             }
         }
     }
