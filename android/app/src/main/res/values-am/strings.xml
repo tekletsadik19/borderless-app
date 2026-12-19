@@ -15,6 +15,7 @@
     <string name="add_recipient">ተቀባይ ያክሉ</string>
     <string name="add_to_the_pot">ወደ ማሰባሰቢያው ጨምር</string>
     <string name="added">%1$s ጨመረ</string>
+    <string name="all_sent">ሁሉም ተልኳል</string>
     <string name="always_on">ሁልጊዜ በርቷል</string>
     <string name="amount_converted">የተለወጠ መጠን</string>
     <string name="amount_in_euro">በዩሮ የተገለጸ መጠን</string>
@@ -103,6 +104,9 @@
     <string name="last_sent">መጨረሻ የተላከ</string>
     <string name="legal_and_data">ሕጋዊ እና ውሂብ</string>
     <string name="light">ብርሃን</string>
+    <string name="lld_left_to_assign">%1$d%2$s ለመመደብ ቀርቷል</string>
+    <string name="lld_of_lld_sent">%1$d ከ%2$d ተልኳል</string>
+    <string name="lld_too_much">%1$d%2$s ብዙ ነው</string>
     <string name="locking_in_your_rate_this_takes_a_moment">ዋጋዎን በመቆለፍ ላይ። ይህ ትንሽ ጊዜ ይወስዳል።</string>
     <string name="log_in">ግባ</string>
     <string name="look_straight_at_the_camera_in_good_ligh">በጥሩ ብርሃን ካሜራውን ቀጥታ ይመልከቱ። መነጽርና ኮፍያ ያውልቁ።</string>
@@ -124,6 +128,7 @@
     <string name="only_send_to_people_you_know">ለሚያውቋቸው ሰዎች ብቻ ይላኩ</string>
     <string name="owner">ባለቤት</string>
     <string name="paid_by">የከፈለው</string>
+    <string name="paid_from">የተከፈለው ከ</string>
     <string name="paid_from_your_balance">ከ%1$s ቀሪ ሂሳብዎ ተከፍሏል (%2$s)</string>
     <string name="paid_to">የተከፈለለት</string>
     <string name="passcode_changed">የይለፍ ኮድ ተቀይሯል</string>
@@ -148,11 +153,13 @@
     <string name="recipients">ተቀባዮች</string>
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ማጣቀሻ</string>
+    <string name="refunded">ተመልሷል</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeats">ይደገማል</string>
     <string name="resend_code">ኮዱን እንደገና ላክ</string>
     <string name="residence_permit">የመኖሪያ ፈቃድ</string>
     <string name="resume">ቀጥል</string>
+    <string name="review_split">ክፍፍሉን ይገምግሙ</string>
     <string name="review_your_transfer">ዝውውርዎን ይመልከቱ</string>
     <string name="safety_check">የደህንነት ፍተሻ</string>
     <string name="save">አስቀምጥ</string>
@@ -172,6 +179,7 @@
     <string name="send_on_a_schedule">በጊዜ ሰሌዳ ላክ</string>
     <string name="send_report">ሪፖርት ላክ</string>
     <string name="send_to">ወደ %1$s ላክ</string>
+    <string name="send_to_lld_people">ወደ %1$d ሰዎች ላክ</string>
     <string name="sending_and_adding_money_are_paused">መላክ እና ገንዘብ መጨመር ቆሟል።</string>
     <string name="sending_to">ወደ %1$s በመላክ ላይ</string>
     <string name="sent_to">%1$s ወደ %2$s ላከ</string>
@@ -211,6 +219,7 @@
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙውን ጊዜ እስከ አንድ ቀን ይወስዳል። እንደጨረስን እናሳውቅዎታለን።</string>
     <string name="to_label">ለ</string>
     <string name="today">ዛሬ</string>
+    <string name="total_fees">ጠቅላላ ክፍያዎች</string>
     <string name="transfer_cancelled">ዝውውር ተሰርዟል</string>
     <string name="transfer_updates">የዝውውር ዝማኔዎች</string>
     <string name="trusted_devices">የታመኑ መሣሪያዎች</string>
@@ -261,6 +270,8 @@
     <string name="your_account">መለያዎ</string>
     <string name="your_balance">ቀሪ ሂሳብዎ</string>
     <string name="your_data">ውሂብዎ</string>
+    <string name="your_euro_balance">የዩሮ ቀሪ ሂሳብዎ</string>
+    <string name="your_euro_balance_not_enough">የዩሮ ቀሪ ሂሳብዎ (በቂ አይደለም)</string>
     <string name="your_money_is_being_paid_out_now">ገንዘብዎ አሁን እየተከፈለ ነው።</string>
     <string name="your_money_is_on_its_way">ገንዘብዎ በመንገድ ላይ ነው።</string>
     <string name="your_new_passcode_must_be_different_from">አዲሱ የይለፍ ኮድዎ ከአሁኑ የተለየ መሆን አለበት።</string>

@@ -15,6 +15,7 @@
     <string name="add_recipient">ተቐባሊ ወስኽ</string>
     <string name="add_to_the_pot">ናብ ኣኼባ ገንዘብ ወስኽ</string>
     <string name="added">%1$s ወሰኸ</string>
+    <string name="all_sent">ኩሉ ተላኢኹ</string>
     <string name="always_on">ኩሉ ግዜ ክፉት</string>
     <string name="amount_converted">ዝተቐየረ መጠን</string>
     <string name="amount_in_euro">መጠን ብዩሮ</string>
@@ -103,6 +104,9 @@
     <string name="last_sent">ናይ መወዳእታ ዝተላእከ</string>
     <string name="legal_and_data">ሕጋውን ዳታን</string>
     <string name="light">ብርሃን</string>
+    <string name="lld_left_to_assign">%1$d%2$s ንምምዳብ ተሪፉ</string>
+    <string name="lld_of_lld_sent">%1$d ካብ %2$d ተላኢኹ</string>
+    <string name="lld_too_much">%1$d%2$s ብዙሕ እዩ</string>
     <string name="locking_in_your_rate_this_takes_a_moment">ዋጋኹም ይሕጸር ኣሎ። እዚ ቁሩብ ግዜ ይወስድ።</string>
     <string name="log_in">እቶ</string>
     <string name="look_straight_at_the_camera_in_good_ligh">ብጽቡቕ ብርሃን ነቲ ካሜራ ብቀጥታ ርአዮ። መነጽርን ቆብዕን ኣውጽእ።</string>
@@ -124,6 +128,7 @@
     <string name="only_send_to_people_you_know">ነቶም ዝፈልጥዎም ሰባት ጥራይ ስደዱ</string>
     <string name="owner">ናይ ባዕሉ</string>
     <string name="paid_by">ዝኸፈለ</string>
+    <string name="paid_from">ዝተኸፍለ ካብ</string>
     <string name="paid_from_your_balance">ካብ %1$s ቀሪ ሒሳብኩም ተኸፊሉ (%2$s)</string>
     <string name="paid_to">ዝተኸፍለሉ</string>
     <string name="passcode_changed">ሕሉፍ ኮድ ተቐይሩ</string>
@@ -148,11 +153,13 @@
     <string name="recipients">ተቐበልቲ</string>
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ምጥቃስ</string>
+    <string name="refunded">ተመሊሱ</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeats">ይደጋገም</string>
     <string name="resend_code">ኮድ ዳግም ስደድ</string>
     <string name="residence_permit">ፍቓድ ምንባር</string>
     <string name="resume">ቀጽል</string>
+    <string name="review_split">ክፍፍል ገምግሙ</string>
     <string name="review_your_transfer">ምስዳድካ ገምግም</string>
     <string name="safety_check">ምርመራ ድሕንነት</string>
     <string name="save">ኣቐምጥ</string>
@@ -172,6 +179,7 @@
     <string name="send_on_a_schedule">ብመደብ ስደድ</string>
     <string name="send_report">ጸብጻብ ስደድ</string>
     <string name="send_to">ናብ %1$s ስደድ</string>
+    <string name="send_to_lld_people">ናብ %1$d ሰባት ስደድ</string>
     <string name="sending_and_adding_money_are_paused">ምስዳድን ገንዘብ ምውሳኽን ተሓጺሩ።</string>
     <string name="sending_to">ናብ %1$s ይስደድ ኣሎ</string>
     <string name="sent_to">%1$s ናብ %2$s ሰዲዱ</string>
@@ -211,6 +219,7 @@
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ ይወስድ። ምስ ወዳእና ከነሓብረካ ኢና።</string>
     <string name="to_label">ናብ</string>
     <string name="today">ሎሚ</string>
+    <string name="total_fees">ጠቕላላ ክፍሊታት</string>
     <string name="transfer_cancelled">ምሕላፍ ተሰሪዙ</string>
     <string name="transfer_updates">ሓድሽ ሓበሬታ ምሕላፍ</string>
     <string name="trusted_devices">እሙናት መሳርሕታት</string>
@@ -261,6 +270,8 @@
     <string name="your_account">ኣካውንትኩም</string>
     <string name="your_balance">ቀሪ ሒሳብኩም</string>
     <string name="your_data">ዳታኹም</string>
+    <string name="your_euro_balance">ናይ ዩሮ ቀሪ ሒሳብኩም</string>
+    <string name="your_euro_balance_not_enough">ናይ ዩሮ ቀሪ ሒሳብኩም (ኣይኣኽልን)</string>
     <string name="your_money_is_being_paid_out_now">ገንዘብካ ሕጂ ይኽፈል ኣሎ።</string>
     <string name="your_money_is_on_its_way">ገንዘብካ ኣብ መገዲ ኣሎ።</string>
     <string name="your_new_passcode_must_be_different_from">ሓድሽ ሕሉፍ ኮድኩም ካብ ናይ ሕጂ ዝተፈለየ ክኸውን ኣለዎ።</string>

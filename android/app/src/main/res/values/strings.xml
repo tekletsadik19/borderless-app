@@ -24,12 +24,16 @@
     <string name="add_money">Add money</string>
     <string name="add_more">Add more</string>
     <string name="add_recipient">Add recipient</string>
+    <string name="add_the_people_you_send_to_then_split_be">Add the people you send to, then split between them.</string>
     <string name="add_to_the_pot">Add to the pot</string>
     <string name="added">%1$s added</string>
     <string name="alert_me_when_the_rate_reaches">Alert me when the rate reaches</string>
     <string name="alert_options">Alert options</string>
+    <string name="all_assigned">All assigned</string>
     <string name="all_recipients">All recipients</string>
+    <string name="all_sent">All sent</string>
     <string name="always_on">Always on</string>
+    <string name="amount">Amount</string>
     <string name="amount_converted">Amount converted</string>
     <string name="amount_in_euro">Amount in euro</string>
     <string name="app_problem">App problem</string>
@@ -74,6 +78,7 @@
     <string name="choose">Choose</string>
     <string name="choose_a_6_digit_passcode">Choose a 6-digit passcode.</string>
     <string name="choose_a_new_passcode">Choose a new passcode</string>
+    <string name="choose_at_least_two_people">Choose at least two people.</string>
     <string name="choose_your_country">Choose your country</string>
     <string name="choose_your_document">Choose your document</string>
     <string name="clear_search">Clear search</string>
@@ -124,6 +129,7 @@
     <string name="every_fee_shown_before_you_pay_follow_ev">Every fee shown before you pay. Follow every transfer live.</string>
     <string name="every_transfer_fee_is_waived_while_your">Every transfer fee is waived while your plan is active.</string>
     <string name="everyone_in_the_pot_will_see_it">Everyone in the pot will see it.</string>
+    <string name="everyone_s_share_is_on_its_way">Everyone\'s share is on its way.</string>
     <string name="exchange_rate">Exchange rate</string>
     <string name="family_pot">Family pot</string>
     <string name="family_support">Family support</string>
@@ -183,6 +189,9 @@
     <string name="learn_more">Learn more</string>
     <string name="legal_and_data">Legal and data</string>
     <string name="light">Light</string>
+    <string name="lld_left_to_assign">%1$d%2$s left to assign</string>
+    <string name="lld_of_lld_sent">%1$d of %2$d sent</string>
+    <string name="lld_too_much">%1$d%2$s too much</string>
     <string name="locking_in_your_rate_this_takes_a_moment">Locking in your rate. This takes a moment.</string>
     <string name="log_in">Log in</string>
     <string name="look_straight_at_the_camera_in_good_ligh">Look straight at the camera in good light. Take off glasses and hats.</string>
@@ -220,12 +229,15 @@
     <string name="not_now">Not now</string>
     <string name="not_verified_yet">Not verified yet</string>
     <string name="not_yet">Not yet</string>
+    <string name="nothing_left_your_balance">Nothing left your balance.</string>
     <string name="nothing_scheduled_yet">Nothing scheduled yet</string>
+    <string name="nothing_was_sent">Nothing was sent</string>
     <string name="nothing_yet">Nothing yet</string>
     <string name="notifications">Notifications</string>
     <string name="offers_and_holidays">Offers and holidays</string>
     <string name="on_day">On day %1$s</string>
     <string name="on_its_way">On its way</string>
+    <string name="one_rate_is_locked_for_every_share_if_on">One rate is locked for every share. If one payout fails, only that share comes back to you.</string>
     <string name="one_shared_balance">One shared balance</string>
     <string name="only_phones_you_ve_signed_in_on_can_appr">Only phones you\'ve signed in on can approve payments.</string>
     <string name="only_send_to_people_you_know">Only send to people you know</string>
@@ -235,6 +247,7 @@
     <string name="otherwise_they_can_only_add_money">Otherwise they can only add money.</string>
     <string name="owner">Owner</string>
     <string name="paid_by">Paid by</string>
+    <string name="paid_from">Paid from</string>
     <string name="paid_from_your_balance">Paid from your %1$s balance (%2$s)</string>
     <string name="paid_out_from_the_pot_s_balance">Paid out from the pot\'s balance.</string>
     <string name="paid_to">Paid to</string>
@@ -250,11 +263,13 @@
     <string name="pay_a_bill">Pay a bill</string>
     <string name="paying_with">Paying with</string>
     <string name="payment_received">Payment received</string>
+    <string name="percent">Percent</string>
     <string name="phone_number">Phone number</string>
     <string name="photograph_your_document">Photograph your document</string>
     <string name="pickup_location">Pickup location</string>
     <string name="place_it_inside_the_frame_all_four_corne">Place it inside the frame. All four corners and the text must be clear.</string>
     <string name="plan">Plan</string>
+    <string name="please_stay_on_this_screen">Please stay on this screen.</string>
     <string name="pot_name">Pot name</string>
     <string name="preferences">Preferences</string>
     <string name="premium">Premium</string>
@@ -271,6 +286,7 @@
     <string name="recipients">Recipients</string>
     <string name="recurring">Recurring</string>
     <string name="reference">Reference</string>
+    <string name="refunded">Refunded</string>
     <string name="rename">Rename</string>
     <string name="rent_school_fees_or_a_monthly_gift_set_i">Rent, school fees, or a monthly gift: set it once.</string>
     <string name="repeats">Repeats</string>
@@ -279,6 +295,8 @@
     <string name="resend_code_in_d_02d">Resend code in %1$d:%02d</string>
     <string name="residence_permit">Residence permit</string>
     <string name="resume">Resume</string>
+    <string name="review">Review</string>
+    <string name="review_split">Review split</string>
     <string name="review_your_transfer">Review your transfer</string>
     <string name="safety_check">Safety check</string>
     <string name="save">Save</string>
@@ -306,9 +324,11 @@
     <string name="send_money_home">Send money home.</string>
     <string name="send_money_to">Send money to %1$s</string>
     <string name="send_on_a_schedule">Send on a schedule</string>
+    <string name="send_one_amount_to_more_than_one_person">Send one amount to more than one person. Each gets their own share.</string>
     <string name="send_report">Send report</string>
     <string name="send_the_same_amount_on_a_schedule_the_r">Send the same amount on a schedule. The rate is set each time it runs, and we remind you the day before.</string>
     <string name="send_to">Send to %1$s</string>
+    <string name="send_to_lld_people">Send to %1$d people</string>
     <string name="sending">Sending…</string>
     <string name="sending_and_adding_money_are_paused">Sending and adding money are paused.</string>
     <string name="sending_and_adding_money_are_paused_unfr">Sending and adding money are paused. Unfreeze it in Settings when you\'re ready.</string>
@@ -334,6 +354,7 @@
     <string name="skip_next">Skip next</string>
     <string name="something_else">Something else</string>
     <string name="something_went_wrong">Something went wrong</string>
+    <string name="something_went_wrong_before_any_money_le">Something went wrong before any money left. Your balance is unchanged.</string>
     <string name="something_went_wrong_check_your_connecti">Something went wrong. Check your connection and try again.</string>
     <string name="something_went_wrong_try_again">Something went wrong. Try again.</string>
     <string name="spend_from_your_wallet">Spend from your wallet</string>
@@ -390,6 +411,8 @@
     <string name="today">Today</string>
     <string name="today_s_rate_is">Today\'s rate is %1$s</string>
     <string name="total_balance">Total balance</string>
+    <string name="total_fees">Total fees</string>
+    <string name="total_in_euro">Total in euro</string>
     <string name="transfer_cancelled">Transfer cancelled</string>
     <string name="transfer_created">Transfer created</string>
     <string name="transfer_updates">Transfer updates</string>
@@ -419,6 +442,7 @@
     <string name="waiting">Waiting</string>
     <string name="waiting_for_your_bank">Waiting for your bank</string>
     <string name="was_converted_to">%1$s was converted to %2$s.</string>
+    <string name="was_returned_to_your_balance_for_the_sha">%1$s was returned to your balance for the share that didn\'t go through. The rest is on its way.</string>
     <string name="was_this_helpful">Was this helpful?</string>
     <string name="we_check_the_name_on_the_account_before">We check the name on the account before you can save it.</string>
     <string name="we_could_not_send_your_report_check_your">We could not send your report. Check your connection and try again.</string>
@@ -446,6 +470,7 @@
     <string name="when_money_is_sent_delayed_or_delivered">When money is sent, delayed or delivered.</string>
     <string name="when_the_rate_reaches_a_level_you_set">When the rate reaches a level you set.</string>
     <string name="which_transfer_optional">Which transfer? (optional)</string>
+    <string name="who">Who</string>
     <string name="who_are_you_sending_to">Who are you sending to?</string>
     <string name="who_it_is_for">Who it is for</string>
     <string name="why_are_you_sending">Why are you sending?</string>
@@ -468,6 +493,7 @@
     <string name="you_re_verified">You\'re verified</string>
     <string name="you_re_verified_as_changing_your_name_me">You\'re verified as %1$s. Changing your name means we need to check your ID again before you can send.</string>
     <string name="you_send">You send</string>
+    <string name="you_send_fee">You send %1$s · fee %2$s</string>
     <string name="you_ve_already_saved_this_account_as">You\'ve already saved this account as %1$s.</string>
     <string name="your_account">Your account</string>
     <string name="your_account_is_frozen">Your account is frozen</string>
@@ -477,10 +503,13 @@
     <string name="your_balance_is_now">Your %1$s balance is now %2$s.</string>
     <string name="your_data">Your data</string>
     <string name="your_details">Your details</string>
+    <string name="your_euro_balance">Your euro balance</string>
+    <string name="your_euro_balance_not_enough">Your euro balance (not enough)</string>
     <string name="your_message_and_the_article_are_attache">Your message and the article are attached to the support conversation.</string>
     <string name="your_messages_route_to_the_front_of_the">Your messages route to the front of the queue.</string>
     <string name="your_money_is_being_paid_out_now">Your money is being paid out now.</string>
     <string name="your_money_is_on_its_way">Your money is on its way.</string>
+    <string name="your_money_is_safe">Your money is safe</string>
     <string name="your_new_passcode_must_be_different_from">Your new passcode must be different from your current one.</string>
     <string name="your_past_transfers_and_receipts_are_kep">Your past transfers and receipts are kept.</string>
     <string name="your_photos_are_encrypted_and_only_used">Your photos are encrypted and only used to verify you</string>

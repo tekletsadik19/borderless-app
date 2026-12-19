@@ -9,6 +9,8 @@ import com.borderless.android.rates.RateAlertsFlow
 import com.borderless.android.card.CardFlow
 import com.borderless.android.card.PreviewCardRepository
 import com.borderless.android.pot.FamilyPotFlow
+import com.borderless.android.split.PreviewSplitRepository
+import com.borderless.android.split.SplitFlow
 import com.borderless.android.pot.PreviewFamilyPotRepository
 import com.borderless.android.help.ProblemTransfer
 import com.borderless.android.profile.PreviewKycRepository
@@ -126,6 +128,7 @@ fun MainScreen(
     val recurring = remember { PreviewRecurringRepository() }
     val rateAlerts = remember { PreviewRateAlertsRepository() }
     val pot = remember { PreviewFamilyPotRepository() }
+    val splitRepo = remember { PreviewSplitRepository() }
     val cardRepo = remember { PreviewCardRepository(wallet) }
     var chatOpen by rememberSaveable { mutableStateOf(false) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -161,7 +164,7 @@ fun MainScreen(
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> comingSoon = R.string.activity
                                 is HomeAction.Service -> when (action.service) {
-                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card -> service = action.service.name
+                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split -> service = action.service.name
                                     else -> comingSoon = action.service.title
                                 }
                             }
@@ -231,6 +234,7 @@ fun MainScreen(
         HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }
         HomeService.RateAlerts -> RateAlertsFlow(rateAlerts) { service = null }
         HomeService.FamilyPot -> FamilyPotFlow(pot, wallet) { service = null }
+        HomeService.Split -> SplitFlow(splitRepo, wallet, saved.recipients, prefs.frozen) { service = null }
         HomeService.Card -> CardFlow(cardRepo, wallet) { service = null }
         else -> Unit
     }

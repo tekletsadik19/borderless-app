@@ -15,6 +15,7 @@
     <string name="add_recipient">Simataa dabali</string>
     <string name="add_to_the_pot">Kuusaatti dabali</string>
     <string name="added">%1$s dabale</string>
+    <string name="all_sent">Hundi ergameera</string>
     <string name="always_on">Yeroo hunda banaa</string>
     <string name="amount_converted">Hanga jijjiirame</string>
     <string name="amount_in_euro">Hanga yuroodhaan</string>
@@ -103,6 +104,9 @@
     <string name="last_sent">Dhumarratti kan ergame</string>
     <string name="legal_and_data">Seeraa fi daataa</string>
     <string name="light">Ifaa</string>
+    <string name="lld_left_to_assign">%1$d%2$s ramaduuf hafeera</string>
+    <string name="lld_of_lld_sent">%1$d kan %2$d ergameera</string>
+    <string name="lld_too_much">%1$d%2$s baay\'ee dha</string>
     <string name="locking_in_your_rate_this_takes_a_moment">Gatii kee cufaa jira. Kun yeroo xiqqoo fudhata.</string>
     <string name="log_in">Seeni</string>
     <string name="look_straight_at_the_camera_in_good_ligh">Ifa gaariitti kaameraa kallattiin ilaali. Ispeektaraa fi kophee baasi.</string>
@@ -124,6 +128,7 @@
     <string name="only_send_to_people_you_know">Namoota beektuu qofatti ergi</string>
     <string name="owner">Abbaa qabeenyaa</string>
     <string name="paid_by">Kan kaffale</string>
+    <string name="paid_from">Kan irraa kaffalame</string>
     <string name="paid_from_your_balance">Hambaa %1$s kee irraa kaffalameera (%2$s)</string>
     <string name="paid_to">Kan itti kaffalame</string>
     <string name="passcode_changed">Koodiin darbii jijjiirameera</string>
@@ -148,11 +153,13 @@
     <string name="recipients">Simattoota</string>
     <string name="recurring">Irra deddeebi\'aa</string>
     <string name="reference">Wabii</string>
+    <string name="refunded">Deebi\'eera</string>
     <string name="rename">Maqaa jijjiiri</string>
     <string name="repeats">Ni irra deddeebi\'a</string>
     <string name="resend_code">Koodii deebisii ergi</string>
     <string name="residence_permit">Hayyama jireenyaa</string>
     <string name="resume">Itti fufi</string>
+    <string name="review_split">Qoqqoodinsa sakatta\'i</string>
     <string name="review_your_transfer">Dabarsa kee ilaali</string>
     <string name="safety_check">Sakatta\'iinsa nageenyaa</string>
     <string name="save">Olkaa\'i</string>
@@ -172,6 +179,7 @@
     <string name="send_on_a_schedule">Sagantaa keessatti ergi</string>
     <string name="send_report">Gabaasa ergi</string>
     <string name="send_to">%1$s tti ergi</string>
+    <string name="send_to_lld_people">Namoota %1$d tti ergi</string>
     <string name="sending_and_adding_money_are_paused">Erguu fi maallaqa dabaluun addaan cite.</string>
     <string name="sending_to">Gara %1$s ergaa jira</string>
     <string name="sent_to">%1$s gara %2$s ergeera</string>
@@ -211,6 +219,7 @@
     <string name="this_usually_takes_up_to_a_day_we_ll_not">Baayyee yeroo guyyaa tokko hanga fudhata. Yeroo xumurru sitti beeksifna.</string>
     <string name="to_label">Gara</string>
     <string name="today">Har\'a</string>
+    <string name="total_fees">Kaffaltii waliigalaa</string>
     <string name="transfer_cancelled">Dabarsi haqameera</string>
     <string name="transfer_updates">Odeeffannoo dabarsaa</string>
     <string name="trusted_devices">Meeshaalee amanamoo</string>
@@ -261,6 +270,8 @@
     <string name="your_account">Herrega kee</string>
     <string name="your_balance">Hambaa kee</string>
     <string name="your_data">Daataa kee</string>
+    <string name="your_euro_balance">Hambaa yuuroo kee</string>
+    <string name="your_euro_balance_not_enough">Hambaa yuuroo kee (gahaa miti)</string>
     <string name="your_money_is_being_paid_out_now">Maallaqni kee amma kaffalamaa jira.</string>
     <string name="your_money_is_on_its_way">Maallaqni kee karaarra jira.</string>
     <string name="your_new_passcode_must_be_different_from">Koodiin darbii haaraan kee kan ammaa irraa adda ta\'uu qaba.</string>
