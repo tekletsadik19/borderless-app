@@ -23,7 +23,9 @@
     <string name="add_2">Add %1$s</string>
     <string name="add_a_currency">Add a currency</string>
     <string name="add_a_message_optional">Add a message (optional)</string>
+    <string name="add_a_reason_optional">Add a reason (optional)</string>
     <string name="add_a_recipient">Add a recipient</string>
+    <string name="add_a_recipient_to_start_a_conversation">Add a recipient to start a conversation.</string>
     <string name="add_between_and_at_a_time">Add between %1$s and %2$s at a time.</string>
     <string name="add_member">Add member</string>
     <string name="add_money">Add money</string>
@@ -52,6 +54,10 @@
     <string name="amount_in_euro">Amount in euro</string>
     <string name="app_problem">App problem</string>
     <string name="appearance">Appearance</string>
+    <string name="approved">Approved</string>
+    <string name="asked_for">Asked for %1$s</string>
+    <string name="asked_for_2">%1$s asked for</string>
+    <string name="asked_for_3">%1$s asked for %2$s</string>
     <string name="at_least_characters_do_not_include_passc">At least %1$s characters. Do not include passcodes or ID documents.</string>
     <string name="at_today_s_rate_it_can_change">At today\'s rate. It can change.</string>
     <string name="attach_a_screenshot_optional">Attach a screenshot (optional)</string>
@@ -124,6 +130,7 @@
     <string name="couldn_t_send_tap_to_try_again">Couldn\'t send. Tap to try again</string>
     <string name="create_a_passcode">Create a passcode</string>
     <string name="create_account">Create account</string>
+    <string name="create_group">Create group</string>
     <string name="create_pot">Create pot</string>
     <string name="create_your_account">Create your account</string>
     <string name="currency_to_send_from">Currency to send from</string>
@@ -135,6 +142,10 @@
     <string name="days_after_the_28th_are_left_out_so_ever">Days after the 28th are left out so every month has your day.</string>
     <string name="debit_or_credit_card">Debit or credit card</string>
     <string name="decimal_point">Decimal point</string>
+    <string name="decline">Decline %1$s?</string>
+    <string name="decline_2">Decline</string>
+    <string name="decline_request">Decline request</string>
+    <string name="declined">Declined</string>
     <string name="delete">Delete</string>
     <string name="delete_recipient">Delete recipient</string>
     <string name="delete_recipient_title">Delete %1$s?</string>
@@ -185,6 +196,7 @@
     <string name="freeze_account">Freeze account</string>
     <string name="freeze_card">Freeze card</string>
     <string name="freeze_your_account">Freeze your account?</string>
+    <string name="from">From %1$s</string>
     <string name="frozen">Frozen</string>
     <string name="full_name">Full name</string>
     <string name="full_sending_limits_are_unlocked">Full sending limits are unlocked.</string>
@@ -196,6 +208,7 @@
     <string name="gift_vouchers">Gift vouchers</string>
     <string name="go_premium">Go Premium</string>
     <string name="goes_back_to_your_balance">Goes back to your balance.</string>
+    <string name="group_name_optional">Group name (optional)</string>
     <string name="hana_is_typing">Hana is typing…</string>
     <string name="has_received">%1$s has received %2$s.</string>
     <string name="held_on_its_own_separate_from_anyone_s_b">Held on its own, separate from anyone\'s balance.</string>
@@ -213,6 +226,7 @@
     <string name="how_often">How often</string>
     <string name="how_to_avoid_scams">How to avoid scams</string>
     <string name="i_know_this_person_and_i_ve_checked_the">I know this person and I\'ve checked the details.</string>
+    <string name="i_ll_call_you">I\'ll call you</string>
     <string name="id_card">ID card</string>
     <string name="identity_transport_is_ready_account_crea">Identity transport is ready; account creation is next.</string>
     <string name="identity_verified">Identity verified</string>
@@ -240,6 +254,7 @@
     <string name="light">Light</string>
     <string name="lld_left_to_assign">%1$d%2$s left to assign</string>
     <string name="lld_of_lld_sent">%1$d of %2$d sent</string>
+    <string name="lld_people">%1$d people</string>
     <string name="lld_too_much">%1$d%2$s too much</string>
     <string name="locking_in_your_rate_this_takes_a_moment">Locking in your rate. This takes a moment.</string>
     <string name="log_in">Log in</string>
@@ -250,10 +265,13 @@
     <string name="medical">Medical</string>
     <string name="members">Members</string>
     <string name="meskel_is_coming">Meskel is coming</string>
+    <string name="messages">Messages</string>
+    <string name="messages_and_transfers_with_show_up_here">Messages and transfers with %1$s show up here.</string>
     <string name="mid_market_rate_no_markup_your_rate_is_l">Mid-market rate, no markup. Your rate is locked once you confirm.</string>
     <string name="mom">Mom</string>
     <string name="mom_s_care">Mom\'s care</string>
     <string name="money_not_received">Money not received</string>
+    <string name="money_request">Money request</string>
     <string name="money_you_move_here_earns_a_variable_rat">Money you move here earns a variable rate while it waits. Move it back to your balance any time.</string>
     <string name="monthly">Monthly</string>
     <string name="monthly_on_the">Monthly on the %1$s</string>
@@ -266,6 +284,7 @@
     <string name="name_on_the_account">Name on the account</string>
     <string name="needed_before_your_first_transfer">Needed before your first transfer.</string>
     <string name="new_balance">New balance</string>
+    <string name="new_group">New group</string>
     <string name="new_rate_alert">New rate alert</string>
     <string name="new_recurring_transfer">New recurring transfer</string>
     <string name="next_about_at_today_s_rate">Next: %1$s. About %2$s at today\'s rate.</string>
@@ -276,6 +295,7 @@
     <string name="no_billers_yet">No billers yet</string>
     <string name="no_country_matches">No country matches \"%1$s\".</string>
     <string name="no_match">No match</string>
+    <string name="no_messages_yet">No messages yet</string>
     <string name="no_monthly_fee_pay_in_shops_and_online_f">No monthly fee. Pay in shops and online from the money you already hold.</string>
     <string name="no_one_matches">No one matches \"%1$s\".</string>
     <string name="no_recipients_yet">No recipients yet.</string>
@@ -303,6 +323,7 @@
     <string name="only_phones_you_ve_signed_in_on_can_appr">Only phones you\'ve signed in on can approve payments.</string>
     <string name="only_send_to_people_you_know">Only send to people you know</string>
     <string name="only_send_to_people_you_know_and_trust">Only send to people you know and trust.</string>
+    <string name="open">Open</string>
     <string name="open_settings">Open Settings</string>
     <string name="or_add_them_by_name">Or add them by name</string>
     <string name="otherwise_they_can_only_add_money">Otherwise they can only add money.</string>
@@ -321,6 +342,7 @@
     <string name="pause_payments_instantly">Pause payments instantly.</string>
     <string name="paused">Paused</string>
     <string name="paused_nothing_will_be_sent_until_you_re">Paused. Nothing will be sent until you resume.</string>
+    <string name="pay">Pay %1$s</string>
     <string name="pay_a_bill">Pay a bill</string>
     <string name="pay_bill">Pay bill</string>
     <string name="pay_it_directly_so_you_know_exactly_what">Pay it directly, so you know exactly what your money did.</string>
@@ -348,6 +370,7 @@
     <string name="rate_locked_for_d_02d">Rate locked for %1$d:%02d</string>
     <string name="reached">Reached!</string>
     <string name="receives">%1$s receives</string>
+    <string name="receives_2">%1$s receives %2$s</string>
     <string name="recipient_s_full_name_as_shown_on_their">Recipient\'s full name, as shown on their ID</string>
     <string name="recipients">Recipients</string>
     <string name="recurring">Recurring</string>
@@ -359,6 +382,8 @@
     <string name="rent_school_fees_or_a_monthly_gift_set_i">Rent, school fees, or a monthly gift: set it once.</string>
     <string name="repeats">Repeats</string>
     <string name="report_a_problem">Report a problem</string>
+    <string name="request">Request %1$s</string>
+    <string name="request_money">Request money</string>
     <string name="resend_code">Resend code</string>
     <string name="resend_code_in_d_02d">Resend code in %1$d:%02d</string>
     <string name="residence_permit">Residence permit</string>
@@ -374,6 +399,7 @@
     <string name="savings_balance">Savings balance</string>
     <string name="savings_doesn_t_hold_that_much">Savings doesn\'t hold that much.</string>
     <string name="savings_is_busy_right_now_your_money_has">Savings is busy right now. Your money hasn\'t moved. Try again in a moment.</string>
+    <string name="say_hello_to">Say hello to %1$s</string>
     <string name="school_fees">School fees</string>
     <string name="school_medical_utilities">School, medical, utilities</string>
     <string name="screenshot_attached">Screenshot attached</string>
@@ -506,6 +532,7 @@
     <string name="total_balance">Total balance</string>
     <string name="total_fees">Total fees</string>
     <string name="total_in_euro">Total in euro</string>
+    <string name="transfer">Transfer</string>
     <string name="transfer_cancelled">Transfer cancelled</string>
     <string name="transfer_created">Transfer created</string>
     <string name="transfer_updates">Transfer updates</string>
@@ -572,6 +599,7 @@
     <string name="what_do_you_call_them">What do you call them?</string>
     <string name="what_do_you_need_help_with">What do you need help with?</string>
     <string name="what_happens_next">What happens next</string>
+    <string name="what_s_it_for">What\'s it for?</string>
     <string name="what_went_wrong">What went wrong?</string>
     <string name="when_money_is_sent_delayed_or_delivered">When money is sent, delayed or delivered.</string>
     <string name="when_the_rate_reaches_a_level_you_set">When the rate reaches a level you set.</string>
@@ -580,6 +608,7 @@
     <string name="who_are_you_sending_to">Who are you sending to?</string>
     <string name="who_it_is_for">Who it is for</string>
     <string name="why_are_you_sending">Why are you sending?</string>
+    <string name="will_see_that_you_declined">%1$s will see that you declined.</string>
     <string name="withdraw">Withdraw</string>
     <string name="withdraw_more">Withdraw more</string>
     <string name="withdrawn">%1$s withdrawn</string>
@@ -589,6 +618,8 @@
     <string name="yes">Yes</string>
     <string name="yes_that_s_right">Yes, that\'s right</string>
     <string name="yesterday">Yesterday</string>
+    <string name="you">You: %1$s</string>
+    <string name="you_asked_for">You asked for</string>
     <string name="you_can_add_money_only_members_with_perm">You can add money. Only members with permission can send from the pot.</string>
     <string name="you_can_add_up_to_at_a_time">You can add up to %1$s at a time.</string>
     <string name="you_can_now_send_money_with_full_limits">You can now send money with full limits.</string>

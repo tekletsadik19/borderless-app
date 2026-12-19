@@ -15,6 +15,7 @@
     <string name="add_2">%1$s ወስኽ</string>
     <string name="add_a_message_optional">መልእኽቲ ወስኹ (ኣማራጺ)</string>
     <string name="add_a_recipient">ተቐባሊ ወስኹ</string>
+    <string name="add_a_recipient_to_start_a_conversation">ዝርርብ ንምጅማር ተቐባሊ ወስኽ።</string>
     <string name="add_member">ኣባል ወስኽ</string>
     <string name="add_more">ተወሳኺ ወስኽ</string>
     <string name="add_recipient">ተቐባሊ ወስኽ</string>
@@ -33,6 +34,8 @@
     <string name="amount_converted">ዝተቐየረ መጠን</string>
     <string name="amount_in_euro">መጠን ብዩሮ</string>
     <string name="app_problem">ጸገም ኣፕ</string>
+    <string name="approved">ጸዲቑ</string>
+    <string name="asked_for_3">%1$s %2$s ሓቲቱ</string>
     <string name="at_today_s_rate_it_can_change">ብናይ ሎሚ ምጣኔ። ክቕየር ይኽእል።</string>
     <string name="attach_a_screenshot_optional">ስክሪንሾት ኣተሓሕዙ (ኣማራጺ)</string>
     <string name="authorising_your_card">ካርድኩም ንምርግጋጽ ኣለና</string>
@@ -82,6 +85,7 @@
     <string name="couldn_t_complete">ክውዳእ ኣይተኻእለን</string>
     <string name="create_a_passcode">ናይ ምሕላፍ ኮድ ፍጠር</string>
     <string name="create_account">ሕሳብ ክፈት</string>
+    <string name="create_group">ጉጅለ ፍጠር</string>
     <string name="create_pot">ኣኼባ ገንዘብ ፍጠር</string>
     <string name="create_your_account">ሕሳብካ ፍጠር</string>
     <string name="daily_earnings">ዕለታዊ ኣታዊ</string>
@@ -89,6 +93,10 @@
     <string name="date">ዕለት</string>
     <string name="date_of_birth">ዕለተ ልደት</string>
     <string name="debit_or_credit_card">ዴቢት ወይ ክሬዲት ካርድ</string>
+    <string name="decline">%1$s ይንጸግ?</string>
+    <string name="decline_2">ኣይትቕበል</string>
+    <string name="decline_request">ሕቶ ኣይትቕበል</string>
+    <string name="declined">ተነጺጉ</string>
     <string name="delete_recipient_title">%1$s ይጥፋእ?</string>
     <string name="delivered">በጺሑ</string>
     <string name="description">መግለጺ</string>
@@ -150,6 +158,7 @@
     <string name="light">ብርሃን</string>
     <string name="lld_left_to_assign">%1$d%2$s ንምምዳብ ተሪፉ</string>
     <string name="lld_of_lld_sent">%1$d ካብ %2$d ተላኢኹ</string>
+    <string name="lld_people">%1$d ሰባት</string>
     <string name="lld_too_much">%1$d%2$s ብዙሕ እዩ</string>
     <string name="locking_in_your_rate_this_takes_a_moment">ዋጋኹም ይሕጸር ኣሎ። እዚ ቁሩብ ግዜ ይወስድ።</string>
     <string name="log_in">እቶ</string>
@@ -158,6 +167,7 @@
     <string name="medical">ሕክምና</string>
     <string name="members">ኣባላት</string>
     <string name="meskel_is_coming">መስቀል ይመጽእ ኣሎ</string>
+    <string name="messages_and_transfers_with_show_up_here">መልእኽትታትን ምስግጋራትን ምስ %1$s ኣብዚ ይረኣዩ።</string>
     <string name="money_not_received">ገንዘብ ኣይበጽሐን</string>
     <string name="money_you_move_here_earns_a_variable_rat">ናብዚ ዘእትዎ ገንዘብ ኣብ ዝጽበየሉ እዋን ተለዋዋጢ ረብሓ ይረክብ። ኣብ ዝኾነ ግዜ ናብ ሚዛንኩም መልሱዎ።</string>
     <string name="monthly_on_the">ኣብ ወርሒ ብ%1$s</string>
@@ -168,6 +178,7 @@
     <string name="name_on_the_account">ኣብ ሕሳብ ዘሎ ስም</string>
     <string name="needed_before_your_first_transfer">ቅድሚ ቀዳማይ ምሕላፍኩም የድልየኩም።</string>
     <string name="new_balance">ሓድሽ ቀሪ ሒሳብ</string>
+    <string name="new_group">ሓድሽ ጉጅለ</string>
     <string name="no">ኣይፋል</string>
     <string name="not_enough_you_have">%1$s ኣይኣኽልን። %2$s ኣለኩም።</string>
     <string name="not_now">ሕጂ ኣይኮነን</string>
@@ -186,6 +197,7 @@
     <string name="passport">ፓስፖርት</string>
     <string name="pause">ኣቋርጽ</string>
     <string name="pause_everything_if_you_lose_your_phone">ተሌፎንኩም እንተ ጠፊኡ ኩሉ ኣቋርጹ።</string>
+    <string name="pay">%1$s ክፈል</string>
     <string name="pay_a_bill">ክፍሊት ክፈል</string>
     <string name="pay_bill">ክፍሊት ክፈል</string>
     <string name="paying_with">ዝኸፍሉሉ</string>
@@ -209,6 +221,7 @@
     <string name="refunded">ተመሊሱ</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeats">ይደጋገም</string>
+    <string name="request_money">ገንዘብ ሕተት</string>
     <string name="resend_code">ኮድ ዳግም ስደድ</string>
     <string name="residence_permit">ፍቓድ ምንባር</string>
     <string name="resume">ቀጽል</string>
@@ -221,6 +234,7 @@
     <string name="savings_balance">ናይ ቁጠባ ሚዛን</string>
     <string name="savings_doesn_t_hold_that_much">ቁጠባ ከምኡ ዝኣክል የብሉን።</string>
     <string name="savings_is_busy_right_now_your_money_has">ቁጠባ ሕጂ ተጸሚዱ ኣሎ። ገንዘብኩም ኣይተሰጋገረን። ድሕሪ ቁሩብ ከም ብሓድሽ ፈትኑ።</string>
+    <string name="say_hello_to">ን%1$s ሰላም በል</string>
     <string name="school_fees">ክፍሊት ቤት ትምህርቲ</string>
     <string name="school_medical_utilities">ቤት ትምህርቲ፣ ሕክምና፣ ኣገልግሎታት</string>
     <string name="screenshot_attached">ስክሪንሾት ተተሓሒዙ</string>
@@ -292,6 +306,7 @@
     <string name="to_label">ናብ</string>
     <string name="today">ሎሚ</string>
     <string name="total_fees">ጠቕላላ ክፍሊታት</string>
+    <string name="transfer">ምሕላፍ</string>
     <string name="transfer_cancelled">ምሕላፍ ተሰሪዙ</string>
     <string name="transfer_updates">ሓድሽ ሓበሬታ ምሕላፍ</string>
     <string name="trusted_devices">እሙናት መሳርሕታት</string>
@@ -333,6 +348,7 @@
     <string name="which_transfer_optional">ኣየናይ ምሕላፍ? (ኣማራጺ)</string>
     <string name="who_are_you_sending_to">ንመን ትሰድድ?</string>
     <string name="who_it_is_for">ንመን እዩ</string>
+    <string name="will_see_that_you_declined">ንስኻ ከም ዝነጸግካ %1$s ክርኢ እዩ።</string>
     <string name="withdraw">ኣውጽኡ</string>
     <string name="withdraw_more">ተወሳኺ ኣውጽኡ</string>
     <string name="withdrawn">%1$s ወጺኡ</string>

@@ -71,6 +71,7 @@ import com.borderless.android.design.pressable
 fun HomeScreen(
     data: HomeData, hidden: Boolean, onToggleHidden: () -> Unit,
     savings: com.borderless.android.savings.SavingsOverview? = null, savingsInvitationDismissed: Boolean = true, onDismissSavingsInvitation: () -> Unit = {},
+    pendingRequest: com.borderless.android.chatpay.PendingMoneyRequest? = null,
     today: java.time.LocalDate = java.time.LocalDate.now(),
     onAction: (HomeAction) -> Unit,
 ) {
@@ -89,7 +90,9 @@ fun HomeScreen(
         com.borderless.android.savings.SavingsHomeCard(savings, hidden, onOpen = { onAction(HomeAction.Service(HomeService.Savings)) }, onAdd = { onAction(HomeAction.SavingsAdd) })
         // One thing needs attention at a time: what blocks sending, then a transfer in flight, then a nudge.
         VerificationBanner(data.verification) { onAction(HomeAction.Verify) }
-        if (live != null) LiveTransferCard(live) { onAction(HomeAction.OpenTransfer(live.id)) }
+        // A family request outranks a transfer in flight, but never what blocks sending.
+        if (!blocked && pendingRequest != null) MoneyRequestNotice(pendingRequest) { onAction(HomeAction.OpenThread(pendingRequest.recipientId)) }
+        else if (live != null) LiveTransferCard(live) { onAction(HomeAction.OpenTransfer(live.id)) }
         (promo as? HomePromo.Campaign)?.let { HomePromoCard(it, { onAction(HomeAction.Send) }) { dismissed = dismissed + it.id } }
         RecipientsStrip(data.recipients, onAction)
         ServicesStrip(onAction)
@@ -107,6 +110,7 @@ sealed interface HomeAction {
     data object Notifications : HomeAction
     data object Verify : HomeAction
     data class OpenTransfer(val id: String) : HomeAction
+    data class OpenThread(val recipientId: String) : HomeAction
     data object Invite : HomeAction
     data object AllActivity : HomeAction
     /** The plus on the Savings card: opens Savings straight on the add page. */

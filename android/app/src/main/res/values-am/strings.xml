@@ -15,6 +15,7 @@
     <string name="add_2">%1$s ጨምር</string>
     <string name="add_a_message_optional">መልዕክት ያክሉ (አማራጭ)</string>
     <string name="add_a_recipient">ተቀባይ ያክሉ</string>
+    <string name="add_a_recipient_to_start_a_conversation">ውይይት ለመጀመር ተቀባይ ይጨምሩ።</string>
     <string name="add_member">አባል ጨምር</string>
     <string name="add_more">ተጨማሪ ጨምር</string>
     <string name="add_recipient">ተቀባይ ያክሉ</string>
@@ -33,6 +34,8 @@
     <string name="amount_converted">የተለወጠ መጠን</string>
     <string name="amount_in_euro">በዩሮ የተገለጸ መጠን</string>
     <string name="app_problem">የመተግበሪያ ችግር</string>
+    <string name="approved">ጸድቋል</string>
+    <string name="asked_for_3">%1$s %2$s ጠይቋል</string>
     <string name="at_today_s_rate_it_can_change">በዛሬው ዋጋ። ሊቀየር ይችላል።</string>
     <string name="attach_a_screenshot_optional">ቅጽበታዊ ገጽ እይታ ያያይዙ (አማራጭ)</string>
     <string name="authorising_your_card">ካርድዎን በማረጋገጥ ላይ</string>
@@ -82,6 +85,7 @@
     <string name="couldn_t_complete">ማጠናቀቅ አልተቻለም</string>
     <string name="create_a_passcode">የይለፍ ኮድ ይፍጠሩ</string>
     <string name="create_account">መለያ ይክፈቱ</string>
+    <string name="create_group">ቡድን ፍጠር</string>
     <string name="create_pot">ማሰባሰቢያ ፍጠር</string>
     <string name="create_your_account">መለያዎን ይፍጠሩ</string>
     <string name="daily_earnings">የየቀኑ ገቢ</string>
@@ -89,6 +93,10 @@
     <string name="date">ቀን</string>
     <string name="date_of_birth">የትውልድ ቀን</string>
     <string name="debit_or_credit_card">ዴቢት ወይም ክሬዲት ካርድ</string>
+    <string name="decline">%1$s ውድቅ ይደረግ?</string>
+    <string name="decline_2">አትቀበል</string>
+    <string name="decline_request">ጥያቄ አትቀበል</string>
+    <string name="declined">ተቀባይነት አላገኘም</string>
     <string name="delete_recipient_title">%1$s ይሰረዝ?</string>
     <string name="delivered">ደርሷል</string>
     <string name="description">መግለጫ</string>
@@ -150,6 +158,7 @@
     <string name="light">ብርሃን</string>
     <string name="lld_left_to_assign">%1$d%2$s ለመመደብ ቀርቷል</string>
     <string name="lld_of_lld_sent">%1$d ከ%2$d ተልኳል</string>
+    <string name="lld_people">%1$d ሰዎች</string>
     <string name="lld_too_much">%1$d%2$s ብዙ ነው</string>
     <string name="locking_in_your_rate_this_takes_a_moment">ዋጋዎን በመቆለፍ ላይ። ይህ ትንሽ ጊዜ ይወስዳል።</string>
     <string name="log_in">ግባ</string>
@@ -158,6 +167,7 @@
     <string name="medical">ሕክምና</string>
     <string name="members">አባላት</string>
     <string name="meskel_is_coming">መስቀል እየመጣ ነው</string>
+    <string name="messages_and_transfers_with_show_up_here">ከ%1$s ጋር ያሉ መልዕክቶች እና ዝውውሮች እዚህ ይታያሉ።</string>
     <string name="money_not_received">ገንዘብ አልደረሰም</string>
     <string name="money_you_move_here_earns_a_variable_rat">ወደዚህ የሚያስተላልፉት ገንዘብ ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል። በማንኛውም ጊዜ ወደ ሂሳብዎ ይመልሱት።</string>
     <string name="monthly_on_the">በየወሩ በ%1$s</string>
@@ -168,6 +178,7 @@
     <string name="name_on_the_account">በሂሳቡ ላይ ያለ ስም</string>
     <string name="needed_before_your_first_transfer">ከመጀመሪያ ዝውውርዎ በፊት ያስፈልጋል።</string>
     <string name="new_balance">አዲስ ቀሪ ሂሳብ</string>
+    <string name="new_group">አዲስ ቡድን</string>
     <string name="no">አይ</string>
     <string name="not_enough_you_have">%1$s በቂ አይደለም። %2$s አለዎት።</string>
     <string name="not_now">አሁን አይደለም</string>
@@ -186,6 +197,7 @@
     <string name="passport">ፓስፖርት</string>
     <string name="pause">አቁም</string>
     <string name="pause_everything_if_you_lose_your_phone">ስልክዎ ከጠፋ ሁሉንም ያቁሙ።</string>
+    <string name="pay">%1$s ክፈል</string>
     <string name="pay_a_bill">ሂሳብ ክፈል</string>
     <string name="pay_bill">ሂሳብ ይክፈሉ</string>
     <string name="paying_with">የሚከፍሉበት</string>
@@ -209,6 +221,7 @@
     <string name="refunded">ተመልሷል</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeats">ይደገማል</string>
+    <string name="request_money">ገንዘብ ጠይቅ</string>
     <string name="resend_code">ኮዱን እንደገና ላክ</string>
     <string name="residence_permit">የመኖሪያ ፈቃድ</string>
     <string name="resume">ቀጥል</string>
@@ -221,6 +234,7 @@
     <string name="savings_balance">የቁጠባ ሂሳብ</string>
     <string name="savings_doesn_t_hold_that_much">ቁጠባ ያን ያህል የለውም።</string>
     <string name="savings_is_busy_right_now_your_money_has">ቁጠባ አሁን ስራ በዝቶበታል። ገንዘብዎ አልተንቀሳቀሰም። ከትንሽ ጊዜ በኋላ እንደገና ይሞክሩ።</string>
+    <string name="say_hello_to">ለ%1$s ሰላም በል</string>
     <string name="school_fees">የትምህርት ቤት ክፍያ</string>
     <string name="school_medical_utilities">ትምህርት ቤት፣ ሕክምና፣ አገልግሎቶች</string>
     <string name="screenshot_attached">ቅጽበታዊ ገጽ እይታ ተያይዟል</string>
@@ -292,6 +306,7 @@
     <string name="to_label">ለ</string>
     <string name="today">ዛሬ</string>
     <string name="total_fees">ጠቅላላ ክፍያዎች</string>
+    <string name="transfer">ዝውውር</string>
     <string name="transfer_cancelled">ዝውውር ተሰርዟል</string>
     <string name="transfer_updates">የዝውውር ዝማኔዎች</string>
     <string name="trusted_devices">የታመኑ መሣሪያዎች</string>
@@ -333,6 +348,7 @@
     <string name="which_transfer_optional">የትኛው ዝውውር? (አማራጭ)</string>
     <string name="who_are_you_sending_to">ለማን ይልካሉ?</string>
     <string name="who_it_is_for">ለማን ነው</string>
+    <string name="will_see_that_you_declined">እርስዎ ውድቅ እንዳደረጉት %1$s ያያል።</string>
     <string name="withdraw">ያውጡ</string>
     <string name="withdraw_more">ተጨማሪ ያውጡ</string>
     <string name="withdrawn">%1$s ወጥቷል</string>

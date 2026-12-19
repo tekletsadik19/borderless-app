@@ -150,10 +150,16 @@ fun MainScreen(
     var reportId by rememberSaveable { mutableStateOf<String?>(null) }
     val support = remember { com.borderless.android.help.PreviewSupportRepository() }
     var chatOpen by rememberSaveable { mutableStateOf(false) }
+    // Chat Pay: "" opens the list, "r:<id>" a recipient's thread, "t:<id>" a thread by id.
+    var chatPayStart by rememberSaveable { mutableStateOf<String?>(null) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
     val sendRepo = remember { PreviewSendRepository(store.repository) }
+    val chatPay = remember { com.borderless.android.chatpay.PreviewChatPayRepository(store.repository) }
+    var pendingRequest by remember { mutableStateOf<com.borderless.android.chatpay.PendingMoneyRequest?>(null) }
+    // Home hears a money request once, and again whenever Chat Pay closes (an answer clears it).
+    LaunchedEffect(chatPayStart) { if (chatPayStart == null) pendingRequest = runCatching { chatPay.pendingRequests().firstOrNull() }.getOrNull() }
     val saved by store.state.collectAsState()
     val locked = rememberAppLock(prefs)
 
@@ -172,7 +178,7 @@ fun MainScreen(
                         val shown = if (saved.loaded && !saved.loadFailed) d.copy(recipients = saved.recipients.map { RecipientItem(it.id, it.displayName) }) else d
                         HomeScreen(
                             shown, prefs.hideBalances, { prefs.changeHideBalances(!prefs.hideBalances) },
-                            savings = savingsOverview, savingsInvitationDismissed = prefs.savingsPromoDismissed, onDismissSavingsInvitation = prefs::dismissSavingsPromo,
+                            pendingRequest = pendingRequest, savings = savingsOverview, savingsInvitationDismissed = prefs.savingsPromoDismissed, onDismissSavingsInvitation = prefs::dismissSavingsPromo,
                         ) { action ->
                             when (action) {
                                 HomeAction.Send -> openSend(null)
@@ -186,6 +192,7 @@ fun MainScreen(
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> activityOpen = true
                                 is HomeAction.OpenTransfer -> receiptId = action.id
+                                is HomeAction.OpenThread -> chatPayStart = "r:${action.recipientId}"
                                 HomeAction.Invite -> context.startActivity(android.content.Intent.createChooser(
                                     android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                                         .putExtra(android.content.Intent.EXTRA_TEXT, inviteText), null))
@@ -221,6 +228,7 @@ fun MainScreen(
                         transfers = data?.transfers.orEmpty().map { RecipientTransfer(it.recipientName, it.send, dayLabel(it.createdAt), it.tone == TransferTone.Done) },
                         showAdd = showAddRecipient, onShowAdd = { showAddRecipient = it },
                         onSend = { openSend(it.id) },
+                        onMessages = { chatPayStart = "" },
                     )
                     Tab.Settings -> SettingsScreen(
                         prefs, SettingsProfile(listOfNotNull(shownFirst, shownLast).joinToString(" ").ifBlank { stringResource(R.string.your_account) }, profilePhone, shownStatus), passcodes, onSignOut,
@@ -259,6 +267,15 @@ fun MainScreen(
         VerifyFlow(remember { VerifyModel(kyc, scope) }, close) { status -> status?.let { statusName = it.name } }
     }
     if (activityOpen && data != null) ActivityFlow(data.transfers, wallet, onOpen = { receiptId = it.id }, onDismiss = { activityOpen = false })
+    chatPayStart?.let { start ->
+        com.borderless.android.chatpay.ChatPayFlow(
+            chatPay, saved.recipients, data?.transfers.orEmpty(),
+            start = when { start.startsWith("r:") -> com.borderless.android.chatpay.ChatPayOrigin.Recipient(start.drop(2)); start.startsWith("t:") -> com.borderless.android.chatpay.ChatPayOrigin.Thread(start.drop(2)); else -> null },
+            onSendTo = { chatPayStart = null; openSend(it.id) },
+            onOpenTransfer = { receiptId = it.id },
+            onDismiss = { chatPayStart = null },
+        )
+    }
     data?.transfers?.firstOrNull { it.id == receiptId }?.let { t ->
         TransferReceipt(
             t,

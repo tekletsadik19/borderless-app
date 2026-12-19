@@ -45,7 +45,12 @@ class MainActivity : FragmentActivity() {
                 }
                 base.createConfigurationContext(cfg)
             }
-            CompositionLocalProvider(LocalContext provides localized, LocalConfiguration provides localized.resources.configuration) {
+            // The localized context is not an Activity, so Compose cannot find the result registry through it:
+            // without this, any permission or picker launcher (notifications, camera, photos) crashes.
+            CompositionLocalProvider(
+                LocalContext provides localized, LocalConfiguration provides localized.resources.configuration,
+                androidx.activity.compose.LocalActivityResultRegistryOwner provides this,
+            ) {
             BorderlessTheme(dark = dark) {
                 val preview = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
                 // Signing out starts a fresh onboarding; nothing from the old session survives in memory.

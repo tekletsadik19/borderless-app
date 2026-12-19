@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +82,7 @@ fun RecipientsScreen(
     showAdd: Boolean,
     onShowAdd: (Boolean) -> Unit,
     onSend: (Recipient) -> Unit,
+    onMessages: () -> Unit = {},
 ) {
     val c = BTheme.colors
     val state by store.state.collectAsState()
@@ -102,6 +104,11 @@ fun RecipientsScreen(
     ) {
         Row(Modifier.fillMaxWidth().padding(top = BSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.recipients), style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(BSize.avatar).clip(CircleShape).background(c.surface).pressable(onMessages, Role.Button),
+                contentAlignment = Alignment.Center,
+            ) { Ph(PhIcon.chatCircleDots, PhWeight.Regular, 22.dp, c.textPrimary, stringResource(R.string.messages)) }
+            androidx.compose.foundation.layout.Spacer(Modifier.width(BSpacing.xs))
             Box(
                 Modifier.size(BSize.avatar).clip(CircleShape).background(BGradient.accent(c)).pressable({ onShowAdd(true) }),
                 contentAlignment = Alignment.Center,

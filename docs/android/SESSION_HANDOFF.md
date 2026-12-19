@@ -30,9 +30,9 @@ All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `Serv
 
 ## Next steps (start here)
 
-1. **Home extras**: done except the money-request notice (needs Chat Pay) and a frozen-account notice on Home. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the OS share sheet; iOS opens Rewards (not ported).
+1. **Home extras**: done except a frozen-account notice on Home. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the OS share sheet; iOS opens Rewards (not ported).
 2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
-4. **Chat Pay threads and groups** on Recipients (`ChatPay/ChatPayThreadView.swift`, 631 lines). Reuse `support/ChatScreen` bubbles.
+4. **Chat Pay** is ported in `chatpay/` (list, threads, groups, transfer and request cards, request money, decline; Home money-request notice; Recipients messages button). Missing vs iOS: bill photos and voice notes, posting a transfer card after a send, typing indicator is a static dots row, real `chatpay` Connect client.
 6. **Real data**: replace the `Preview*Repository` classes with Connect clients over `proto/borderless/*/v1`. Needs a running backend and a real session; Play Integrity attestation was never tested.
 7. Checks never done: TalkBack pass, tablet widths, biometric lock and Savings confirm on a device with an enrolled fingerprint, the camera flow on a physical device (on the emulator `TakePicturePreview` killed the process and returned to Welcome, because state is not persisted across process death in this preview build).
 
@@ -70,7 +70,7 @@ Tips:
 - `send/`: `SendModels` (domain, `SendRepository`, `PreviewSendRepository`), `Rails.kt` (all seven iOS rails plus cash-pickup locations), `SendMvi` (pure `reduce` plus effects), `SendScreen`.
 - `recipients/`: `RecipientsRepository` (interface, `PreviewRecipientsRepository`), `RecipientsStore` (the list Home, Recipients and Send share), `RecipientEditorModel` (rail, account, name check, nickname, mirrors iOS), `RecipientsScreen` (search, Send again, swipe rows, detail sheet with rename and delete, add sheet).
 - `settings/`: `SettingsScreen` (groups as on iOS), `SettingsComponents`, `ChangePasscode` (rules, model, `PasscodeRepository`, `PreviewPasscodeRepository`).
-- `support/`: support chat (`ChatModels` with `StubChatClient` and `PrefsChatStore`, `ChatViewModel`, `ChatScreen`), opened from Settings > Chat with support. iOS builds its Chat Pay thread UI on the SwiftUI-only ExyteChat package, which cannot run on Android, so the bubbles, composer, delivery notes and retry are a Compose port of the same behaviour. Chat Pay threads and groups on the Recipients tab are still not built.
+- `support/`: support chat (`ChatModels` with `StubChatClient` and `PrefsChatStore`, `ChatViewModel`, `ChatScreen`), opened from Settings > Chat with support. iOS builds its Chat Pay thread UI on the SwiftUI-only ExyteChat package, which cannot run on Android, so the bubbles, composer, delivery notes and retry are a Compose port of the same behaviour. Chat Pay lives in `chatpay/` (own Compose UI, no chat library: ExyteChat is SwiftUI-only).
 - `services/`, `wallet/`, `profile/`, `help/`, `recurring/`, `rates/`, `pot/`, `card/`, `split/`, `bills/`, `savings/`: the iOS service flows (see the table under State).
 - `main/`: `MainScreen` (four tabs, frozen notice, coming-soon sheet) and `AppLock.kt` (biometric lock when the app leaves the foreground).
 - `security/`: `BiometricGate` (new), plus the pre-existing Keystore device key and encrypted session store.
@@ -124,3 +124,5 @@ Not exercised on screen: delete, the country sheet search, biometric enable and 
 ## iOS references used for parity
 
 `ios/Borderless/Features/{Send,Main,Onboarding,Recipients,Settings}`, `Features/Settings/SettingsComponents.swift`, `Recipients/RecipientEditorModel.swift`, `RecipientsClient.swift` (`PayoutRail`, `CashPickupLocation`), and the `BorderlessUI` package.
+
+- `MainActivity` provides `LocalActivityResultRegistryOwner` explicitly: the localized `LocalContext` is not an Activity, so without it any permission/picker launcher crashed (found on the notifications onboarding step).

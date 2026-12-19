@@ -148,3 +148,22 @@ fun LiveTransferCard(transfer: TransferItem, onOpen: () -> Unit) {
         Text(stringResource(R.string.almost_there_it_should_land_in_minutes), style = bType(BTypography.callout), color = c.onInk.copy(alpha = 0.75f))
     }
 }
+
+/** A family member asked for a specific amount. Tapping opens the thread, where approving still opens Send for an explicit confirm (iOS `moneyRequestNotice`). */
+@Composable
+fun MoneyRequestNotice(pending: com.borderless.android.chatpay.PendingMoneyRequest, onOpen: () -> Unit) {
+    val c = BTheme.colors
+    val locale = java.util.Locale.getDefault()
+    val r = pending.request
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.lg)).background(c.surface).pressable(onOpen).padding(BSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(BSpacing.sm), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HomeChip(PhIcon.arrowUUpLeft, c.gold, PhWeight.Fill)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BSpacing.xxs)) {
+            Text(stringResource(R.string.asked_for_3, r.requesterName, r.amount.formatted(locale)), style = bType(BTypography.headline), color = c.textPrimary)
+            Text(stringResource(r.purpose.title), style = bType(BTypography.callout), color = c.textSecondary)
+        }
+        Ph(PhIcon.caretRight, PhWeight.Bold, 14.dp, c.textSecondary)
+    }
+}
