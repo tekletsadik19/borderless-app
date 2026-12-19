@@ -1,6 +1,7 @@
 package com.borderless.android.send
 
 import com.borderless.android.R
+import com.borderless.android.design.PadStyle
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -106,7 +107,7 @@ private fun AmountStep(s: SendState, send: (SendAction) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
             NumberPad(
                 onDigit = { send(SendAction.Digit(it)) }, onDelete = { send(SendAction.Delete) },
-                onDecimal = { send(SendAction.Decimal) }, keySize = 54.dp, rowSpacing = 10.dp,
+                onDecimal = { send(SendAction.Decimal) }, keySize = 54.dp, style = PadStyle.Plain,
             )
             PrimaryButton(stringResource(R.string.continue_action), enabled = s.canContinueFromAmount) { send(SendAction.ContinueFromAmount) }
         }

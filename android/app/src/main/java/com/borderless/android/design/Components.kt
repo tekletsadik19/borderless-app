@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -241,36 +242,62 @@ fun PinDots(filled: Int, length: Int = 6, hasError: Boolean = false) {
     }
 }
 
-/** Our own keypad so a PIN never touches the system keyboard (no autocorrect, cache or third-party IME). */
+enum class PadStyle { Round, Plain }
+
+/**
+ * Our own keypad so a PIN never touches the system keyboard (no autocorrect, cache or third-party IME).
+ * Round: circular keys on a soft fill, for PINs. Plain: large bare digits on a tight grid, for money (iOS `NumberPad`).
+ * [keySize] is the diameter (round) or row height (plain), never below the 44dp touch minimum.
+ */
 @Composable
-fun NumberPad(onDigit: (Int) -> Unit, onDelete: () -> Unit, keySize: Dp = 76.dp, onDecimal: (() -> Unit)? = null, rowSpacing: Dp = 14.dp) {
+fun NumberPad(
+    onDigit: (Int) -> Unit, onDelete: () -> Unit, keySize: Dp = 76.dp, onDecimal: (() -> Unit)? = null,
+    rowSpacing: Dp = 14.dp, style: PadStyle = PadStyle.Round,
+) {
+    val round = style == PadStyle.Round
+    val size = maxOf(44.dp, keySize)
+    val cellW = if (round) size else 110.dp
+    val gap = if (round) 22.dp else 0.dp
     val rows = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
+    val decimal = remember { (java.text.DecimalFormatSymbols.getInstance().decimalSeparator).toString() }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (round) rowSpacing else 0.dp)) {
         rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) { row.forEach { d -> Key(d.toString(), keySize) { onDigit(d) } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { d -> Key(cellW, size, round, onDigit.let { { it(d) } }) { KeyText(d.toString(), round) } } }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            if (onDecimal != null) Key(".", keySize, label = stringResource(R.string.decimal_point), onClick = onDecimal) else Spacer(Modifier.size(keySize))
-            Key("0", keySize) { onDigit(0) }
-            Key("⌫", keySize, label = stringResource(R.string.delete), onClick = onDelete)
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            if (onDecimal != null) Key(cellW, size, round, onDecimal, label = stringResource(R.string.decimal_point)) {
+                // A bare "." is tiny and sits on the baseline: draw it large and centred.
+                Text(decimal, style = bType(BTypography.keypad).copy(fontSize = androidx.compose.ui.unit.TextUnit(44f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.Bold), color = BTheme.colors.textPrimary, modifier = Modifier.offset(y = (-16).dp))
+            } else Spacer(Modifier.size(cellW, size))
+            Key(cellW, size, round, { onDigit(0) }) { KeyText("0", round) }
+            // The delete key never has a fill, in either style.
+            Key(cellW, size, false, onDelete, label = stringResource(R.string.delete), pressTint = false) { Ph(PhIcon.backspace, PhWeight.Regular, 28.dp, BTheme.colors.textPrimary) }
         }
     }
 }
 
 @Composable
-private fun Key(text: String, size: Dp, label: String? = null, onClick: () -> Unit) {
+private fun KeyText(text: String, round: Boolean) {
+    Text(text, style = bType(BTypography.keypad, if (round) FontWeight.Normal else FontWeight.Medium), color = BTheme.colors.textPrimary, textAlign = TextAlign.Center)
+}
+
+/** A key that visibly responds: it dips and, when round, tints with the accent while held. */
+@Composable
+private fun Key(width: Dp, height: Dp, round: Boolean, onClick: () -> Unit, label: String? = null, pressTint: Boolean = true, content: @Composable () -> Unit) {
     val c = BTheme.colors
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(90), label = "key")
+    val scale by animateFloatAsState(if (pressed) 0.93f else 1f, tween(100), label = "key")
     val haptic = LocalHapticFeedback.current
+    val shape = if (round) CircleShape else RoundedCornerShape(0.dp)
     Box(
-        Modifier.size(size).scale(scale).clip(CircleShape)
-            .background(if (pressed) c.separator else c.surface)
+        Modifier.size(width, height).scale(scale).clip(shape)
+            .then(if (round) Modifier.background(c.surface) else Modifier)
+            .then(if (round && pressTint && pressed) Modifier.background(c.accent.copy(alpha = 0.16f)) else Modifier)
             .clickable(source, indication = null, role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
             .semantics { if (label != null) contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = bType(BTypography.keypad), color = c.textPrimary, textAlign = TextAlign.Center) }
+    ) { content() }
 }
 
 @Composable
