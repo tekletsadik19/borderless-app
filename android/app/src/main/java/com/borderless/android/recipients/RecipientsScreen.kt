@@ -154,7 +154,7 @@ private fun PersonRow(r: Recipient, onSend: () -> Unit, onDetails: () -> Unit, o
             Spacer(Modifier.width(BSpacing.sm))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(r.displayName, style = bType(BTypography.headline), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${r.resolvedName} · ${r.maskedAccount}".masked(), style = bType(BTypography.callout), color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${r.resolvedName} · ${r.maskedAccount}".masked(), style = bType(BTypography.callout), color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
