@@ -1,6 +1,7 @@
 package com.borderless.android.send
 
 import com.borderless.android.R
+import androidx.compose.foundation.layout.offset
 import com.borderless.android.settings.ScamTipsPage
 import com.borderless.android.design.SuccessBadge
 import com.borderless.android.design.Spinner
@@ -88,6 +89,7 @@ import kotlinx.coroutines.delay
 fun SendFlow(mvi: SendMvi, onDone: () -> Unit) {
     val state by mvi.state.collectAsState()
     val send = mvi::send
+    val bar: @Composable () -> Unit = { SendTopBar(state.step, onClose = onDone, onBack = { send(SendAction.Back) }) }
     BackHandler(enabled = state.step == SendStep.Recipients || state.step == SendStep.Review) { send(SendAction.Back) }
     AnimatedContent(
         targetState = state.step,
@@ -99,10 +101,31 @@ fun SendFlow(mvi: SendMvi, onDone: () -> Unit) {
         label = "send-step",
     ) { step ->
         when (step) {
-            SendStep.Amount -> AmountStep(state, send)
-            SendStep.Recipients -> RecipientsStep(state, send)
-            SendStep.Review -> ReviewStep(state, send)
-            SendStep.Tracking -> TrackingStep(state, send, onDone)
+            SendStep.Amount -> AmountStep(state, send, bar)
+            SendStep.Recipients -> RecipientsStep(state, send, bar)
+            SendStep.Review -> ReviewStep(state, send, bar)
+            SendStep.Tracking -> TrackingStep(state, send, onDone, bar)
+        }
+    }
+}
+
+/** Close (X) on the first and last steps, back chevron between, and three progress segments (iOS `SendFlowView.topBar`). */
+@Composable
+private fun SendTopBar(step: SendStep, onClose: () -> Unit, onBack: () -> Unit) {
+    val c = BTheme.colors
+    val closes = step == SendStep.Amount || step == SendStep.Tracking
+    val index = when (step) { SendStep.Amount -> 0; SendStep.Recipients -> 1; SendStep.Review -> 2; SendStep.Tracking -> -1 }
+    Row(Modifier.fillMaxWidth().height(BSize.topBar), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.offset(x = (-12).dp).size(44.dp).pressable(if (closes) onClose else onBack, Role.Button),
+            contentAlignment = Alignment.Center,
+        ) { Ph(if (closes) PhIcon.x else PhIcon.caretLeft, PhWeight.Bold, 20.dp, c.textPrimary, stringResource(if (closes) R.string.close else R.string.back)) }
+        Spacer(Modifier.weight(1f))
+        if (index >= 0) Row(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "${index + 1} / 3" },
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            repeat(3) { i -> Box(Modifier.size(28.dp, 4.dp).clip(CircleShape).background(if (i <= index) c.accent else c.separator)) }
         }
     }
 }
@@ -110,9 +133,9 @@ fun SendFlow(mvi: SendMvi, onDone: () -> Unit) {
 // MARK: Amount
 
 @Composable
-private fun AmountStep(s: SendState, send: (SendAction) -> Unit) {
+private fun AmountStep(s: SendState, send: (SendAction) -> Unit, bar: @Composable () -> Unit) {
     val c = BTheme.colors
-    ScreenScaffold(footer = {
+    ScreenScaffold(topBar = bar, footer = {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
             NumberPad(
                 onDigit = { send(SendAction.Digit(it)) }, onDelete = { send(SendAction.Delete) },
@@ -195,9 +218,9 @@ private fun FundingNote(s: SendState) {
 // MARK: Recipients
 
 @Composable
-private fun RecipientsStep(s: SendState, send: (SendAction) -> Unit) {
+private fun RecipientsStep(s: SendState, send: (SendAction) -> Unit, bar: @Composable () -> Unit) {
     val c = BTheme.colors
-    ScreenScaffold(onBack = { send(SendAction.Back) }, title = stringResource(R.string.who_are_you_sending_to)) {
+    ScreenScaffold(topBar = bar, title = stringResource(R.string.who_are_you_sending_to)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
             SummaryPill(s)
             when {
@@ -273,7 +296,7 @@ private fun SkeletonRow() {
 // MARK: Review
 
 @Composable
-private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
+private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composable () -> Unit) {
     val c = BTheme.colors
     val q = s.lockedQuote
     val r = s.selected
@@ -283,7 +306,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
     var showTips by remember { mutableStateOf(false) }
     if (showTips) ScamTipsPage { showTips = false }
     ScreenScaffold(
-        onBack = { send(SendAction.Back) }, title = stringResource(R.string.review_your_transfer),
+        topBar = bar, title = stringResource(R.string.review_your_transfer),
         footer = {
             PrimaryButton(if (s.isBusy) stringResource(R.string.sending) else stringResource(R.string.send_amount, q?.send?.formatted() ?: ""), enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
         },
@@ -395,14 +418,14 @@ private fun LockBanner(remaining: Long) {
 
 /** Live transfer status in plain language: what is happening now, and a four-step timeline (iOS `TrackerView`). */
 @Composable
-private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () -> Unit) {
+private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () -> Unit, bar: @Composable () -> Unit) {
     val c = BTheme.colors
     val t = s.transfer ?: return
     val terminal = t.status == TransferStatus.Delivered || t.status == TransferStatus.Cancelled || t.status == TransferStatus.Failed
     var confirmsCancel by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     BackHandler(enabled = true) { if (terminal) onDone() }
-    ScreenScaffold(footer = {
+    ScreenScaffold(topBar = bar, footer = {
         Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xxs)) {
             if (s.error == SendError.CancelTooLate) ErrorBanner(s.error)
             PrimaryButton(stringResource(R.string.done), enabled = true, style = if (terminal) ButtonStyle.Primary else ButtonStyle.Secondary) { onDone() }

@@ -161,6 +161,7 @@ fun ScreenScaffold(
     title: String? = null,
     subtitle: String? = null,
     footer: @Composable () -> Unit = {},
+    topBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val c = BTheme.colors
@@ -170,7 +171,7 @@ fun ScreenScaffold(
                 .statusBarsPadding().navigationBarsPadding().imePadding()
                 .padding(horizontal = BSpacing.lg),
         ) {
-            if (onBack != null) BackBar(onBack) else Spacer(Modifier.height(BSize.topBar))
+            if (topBar != null) topBar() else if (onBack != null) BackBar(onBack) else Spacer(Modifier.height(BSize.topBar))
             if (title != null) {
                 Spacer(Modifier.height(BSpacing.xs))
                 ScreenHeading(title, subtitle)

@@ -151,9 +151,12 @@ fun MainScreen(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
-        Row(Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().height(64.dp)) {
-            Tab.entries.forEach { t -> TabItem(t, t == tab, Modifier.weight(1f)) { tab = t } }
+        // Sending is a full-screen flow with its own close and back, as on iOS; the bar returns when the account is frozen.
+        if (tab != Tab.Send || prefs.frozen) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
+            Row(Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().height(64.dp)) {
+                Tab.entries.forEach { t -> TabItem(t, t == tab, Modifier.weight(1f)) { tab = t } }
+            }
         }
     }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {
