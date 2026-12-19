@@ -1,6 +1,15 @@
 package com.borderless.android.send
 
 import com.borderless.android.R
+import com.borderless.android.settings.ScamTipsPage
+import com.borderless.android.design.SuccessBadge
+import com.borderless.android.design.Spinner
+import com.borderless.android.design.BPage
+import com.borderless.android.design.BDialog
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.borderless.android.design.PadStyle
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -271,6 +280,8 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(s.lockedAtMillis) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val remaining = s.lockRemainingSeconds(now)
+    var showTips by remember { mutableStateOf(false) }
+    if (showTips) ScamTipsPage { showTips = false }
     ScreenScaffold(
         onBack = { send(SendAction.Back) }, title = stringResource(R.string.review_your_transfer),
         footer = {
@@ -284,7 +295,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
                 Text(stringResource(R.string.receives, r.displayName), style = bType(BTypography.callout), color = c.textSecondary)
                 Text(q.receive.formatted(), style = bType(BTypography.display), color = c.textPrimary, maxLines = 1)
             }
-            if (s.riskReasons.isNotEmpty()) RiskCard(s, r, send)
+            if (s.riskReasons.isNotEmpty()) RiskCard(s, r, { showTips = true }, send)
             Card {
                 DetailRow(stringResource(R.string.you_send), q.send.formatted(), emphasized = true)
                 DetailRow(stringResource(R.string.fee), q.fee.formatted())
@@ -292,7 +303,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
                 DetailRow(stringResource(R.string.exchange_rate), rateText(q))
             }
             Card {
-                DetailRow("To", "${r.resolvedName} · ${r.maskedAccount}")
+                DetailRow(stringResource(R.string.to_label), "${r.resolvedName} · ${r.maskedAccount}")
                 PurposeRow(s.purpose) { send(SendAction.PurposeSelected(it)) }
                 DetailRow(stringResource(R.string.paying_with), stringResource(R.string.your_balance))
             }
@@ -300,6 +311,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
                     Ph(PhIcon.shieldCheck, PhWeight.Fill, 16.dp, c.textSecondary)
                     Text(stringResource(R.string.only_send_to_people_you_know_and_trust), style = bType(BTypography.caption), color = c.textSecondary)
+                    Text(stringResource(R.string.learn_more), style = bType(BTypography.caption, FontWeight.SemiBold), color = c.accent, modifier = Modifier.pressable({ showTips = true }, Role.Button))
                 }
             }
             LockBanner(remaining)
@@ -329,7 +341,7 @@ private fun PurposeRow(purpose: TransferPurpose?, onPick: (TransferPurpose) -> U
 }
 
 @Composable
-private fun RiskCard(s: SendState, r: Recipient, send: (SendAction) -> Unit) {
+private fun RiskCard(s: SendState, r: Recipient, onTips: () -> Unit, send: (SendAction) -> Unit) {
     val c = BTheme.colors
     val shape = RoundedCornerShape(BRadius.md)
     Column(
@@ -358,6 +370,7 @@ private fun RiskCard(s: SendState, r: Recipient, send: (SendAction) -> Unit) {
             SelectionMark(s.acknowledgedRisk)
             Text(stringResource(R.string.i_know_this_person_and_i_ve_checked_the), style = bType(BTypography.callout), color = c.textPrimary)
         }
+        Text(stringResource(R.string.how_to_avoid_scams), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.accent, modifier = Modifier.heightIn(min = 32.dp).pressable(onTips, Role.Button))
     }
 }
 
@@ -380,70 +393,136 @@ private fun LockBanner(remaining: Long) {
 
 // MARK: Tracking
 
+/** Live transfer status in plain language: what is happening now, and a four-step timeline (iOS `TrackerView`). */
 @Composable
 private fun TrackingStep(s: SendState, send: (SendAction) -> Unit, onDone: () -> Unit) {
     val c = BTheme.colors
     val t = s.transfer ?: return
     val terminal = t.status == TransferStatus.Delivered || t.status == TransferStatus.Cancelled || t.status == TransferStatus.Failed
+    var confirmsCancel by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
     BackHandler(enabled = true) { if (terminal) onDone() }
     ScreenScaffold(footer = {
-        Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-            if (t.status.canCancel) PrimaryButton(if (s.isBusy) stringResource(R.string.cancelling) else stringResource(R.string.cancel_transfer), style = ButtonStyle.Outline, enabled = !s.isBusy) { send(SendAction.CancelTransfer) }
-            PrimaryButton(stringResource(R.string.done), enabled = true, style = if (t.status.canCancel) ButtonStyle.Secondary else ButtonStyle.Primary) { onDone() }
+        Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xxs)) {
+            if (s.error == SendError.CancelTooLate) ErrorBanner(s.error)
+            PrimaryButton(stringResource(R.string.done), enabled = true, style = if (terminal) ButtonStyle.Primary else ButtonStyle.Secondary) { onDone() }
+            if (t.status.canCancel) QuietButton(stringResource(R.string.cancel_transfer), c.danger, loading = s.isBusy) { confirmsCancel = true }
+            else if (t.status == TransferStatus.Failed) QuietButton(stringResource(R.string.report_a_problem), c.accent) { reporting = true }
         }
     }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BSpacing.lg)) {
-            Spacer(Modifier.height(BSpacing.sm))
-            Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-                Text(
-                    when (t.status) {
-                        TransferStatus.Delivered -> stringResource(R.string.delivered)
-                        TransferStatus.Cancelled -> stringResource(R.string.cancelled)
-                        TransferStatus.Failed -> stringResource(R.string.couldn_t_complete)
-                        else -> stringResource(R.string.on_its_way)
-                    },
-                    style = bType(BTypography.largeTitle), color = c.textPrimary,
-                )
-                Text(stringResource(R.string.to, t.send.formatted(), t.recipientName), style = bType(BTypography.body), color = c.textSecondary)
-                Text(t.receive.formatted(), style = bType(BTypography.display), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.xs))
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.lg)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
+                StatusIcon(t.status)
+                Column(
+                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.xs),
+                ) {
+                    Text(trackerHeadline(t), style = bType(BTypography.largeTitle), color = c.textPrimary, textAlign = TextAlign.Center)
+                    Text(trackerDetail(t), style = bType(BTypography.body), color = c.textSecondary, textAlign = TextAlign.Center)
+                }
             }
-            Timeline(t.status)
-            ErrorBanner(s.error)
+            Card {
+                DetailRow(stringResource(R.string.to_label), t.recipientName, semibold = true)
+                DetailRow(stringResource(R.string.you_send), t.send.formatted(), semibold = true)
+                DetailRow(stringResource(R.string.they_receive), t.receive.formatted(), semibold = true)
+            }
+            Timeline(t)
+            Spacer(Modifier.height(BSpacing.sm))
         }
+    }
+    if (confirmsCancel) BDialog(
+        title = stringResource(R.string.cancel_this_transfer), message = stringResource(R.string.you_ll_get_the_full_amount_back_in_your),
+        confirmLabel = stringResource(R.string.cancel_transfer), dismissLabel = stringResource(R.string.keep_sending), destructive = true,
+        onDismiss = { confirmsCancel = false },
+    ) { confirmsCancel = false; send(SendAction.CancelTransfer) }
+    if (reporting) BPage({ reporting = false }, title = stringResource(R.string.report_a_problem)) {
+        Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)
     }
 }
 
-private val steps = listOf(
-    TransferStatus.Created to R.string.transfer_created,
-    TransferStatus.Paid to R.string.payment_received,
-    TransferStatus.Sending to R.string.sent_to_their_account,
-    TransferStatus.Delivered to R.string.delivered,
-)
+@Composable
+private fun trackerHeadline(t: Transfer): String = when (t.status) {
+    TransferStatus.Created -> stringResource(R.string.collecting_your_payment)
+    TransferStatus.Paid -> stringResource(R.string.payment_received)
+    TransferStatus.Sending -> stringResource(R.string.sending_to, t.recipientName)
+    TransferStatus.Delivered -> stringResource(R.string.delivered)
+    TransferStatus.Cancelled -> stringResource(R.string.transfer_cancelled)
+    TransferStatus.Failed -> stringResource(R.string.couldn_t_complete)
+}
 
 @Composable
-private fun Timeline(status: TransferStatus) {
+private fun trackerDetail(t: Transfer): String = when (t.status) {
+    TransferStatus.Created -> stringResource(R.string.we_re_taking_the_money_from_your_account)
+    TransferStatus.Paid -> stringResource(R.string.your_money_is_on_its_way)
+    TransferStatus.Sending -> stringResource(R.string.your_money_is_being_paid_out_now)
+    TransferStatus.Delivered -> stringResource(R.string.has_received, t.recipientName, t.receive.formatted())
+    TransferStatus.Cancelled -> stringResource(R.string.you_ll_get_the_full_amount_back_in_your)
+    TransferStatus.Failed -> stringResource(R.string.the_payout_didn_t_go_through_your_money)
+}
+
+@Composable
+private fun StatusIcon(status: TransferStatus) {
     val c = BTheme.colors
-    val reached = steps.indexOfFirst { it.first == status }.let { if (status == TransferStatus.Cancelled || status == TransferStatus.Failed) 0 else it }
-    Column {
-        steps.forEachIndexed { i, (_, labelRes) ->
-            val label = stringResource(labelRes)
-            val done = i <= reached
-            val current = i == reached
-            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "$label, ${if (done) "done" else "pending"}" }, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
+    if (status == TransferStatus.Delivered) { SuccessBadge(72.dp); return }
+    val terminal = status == TransferStatus.Cancelled || status == TransferStatus.Failed
+    val (icon, color) = when (status) {
+        TransferStatus.Failed -> PhIcon.arrowUUpLeft to c.danger
+        TransferStatus.Cancelled -> PhIcon.x to c.textSecondary
+        else -> PhIcon.paperPlaneTilt to c.accent
+    }
+    Box(Modifier.size(88.dp).clip(CircleShape).background(color.copy(alpha = 0.12f)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+        if (terminal) Ph(icon, PhWeight.Bold, 36.dp, color) else Spinner(c.accent, 36.dp)
+    }
+}
+
+@Composable
+private fun QuietButton(title: String, tint: Color, loading: Boolean = false, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).pressable(onClick, Role.Button), contentAlignment = Alignment.Center) {
+        if (loading) Spinner(BTheme.colors.accent, 22.dp) else Text(title, style = bType(BTypography.headline), color = tint)
+    }
+}
+
+@Composable
+private fun Timeline(t: Transfer) {
+    val c = BTheme.colors
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(BSpacing.md)) {
+        TrackerStage.entries.forEach { stage ->
+            val mark = TrackerTimeline.mark(stage, t.status)
+            val last = stage == TrackerStage.entries.last()
+            val label = when (stage) {
+                TrackerStage.Safety -> stringResource(R.string.safety_check)
+                TrackerStage.Collecting -> stringResource(R.string.collecting_your_payment)
+                TrackerStage.Sending -> stringResource(R.string.sending_to, t.recipientName)
+                TrackerStage.Delivered -> stringResource(R.string.delivered)
+            }
+            val state = when (mark) {
+                TrackerMark.Done -> stringResource(R.string.done)
+                TrackerMark.Active -> stringResource(R.string.in_progress)
+                TrackerMark.Pending -> stringResource(R.string.waiting)
+                TrackerMark.Failed -> stringResource(R.string.didn_t_go_through)
+            }
+            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = label; stateDescription = state }, horizontalArrangement = Arrangement.spacedBy(BSpacing.md)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
-                        Modifier.size(24.dp).clip(CircleShape).background(if (done) BGradient.accent(c) else androidx.compose.ui.graphics.Brush.linearGradient(listOf(c.surface, c.surface))),
+                        Modifier.size(28.dp).clip(CircleShape)
+                            .background(when (mark) { TrackerMark.Done, TrackerMark.Active -> c.accent; TrackerMark.Failed -> c.danger; TrackerMark.Pending -> Color.Transparent })
+                            .then(if (mark == TrackerMark.Pending) Modifier.border(2.dp, c.separator, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center,
-                    ) { if (done) Ph(PhIcon.check, PhWeight.Bold, 14.dp, c.onAccent) }
-                    if (i != steps.lastIndex) Box(Modifier.width(2.dp).height(28.dp).background(if (i < reached) c.accent else c.separator))
+                    ) {
+                        when (mark) {
+                            TrackerMark.Done -> Ph(PhIcon.check, PhWeight.Bold, 14.dp, c.onAccent)
+                            TrackerMark.Failed -> Ph(PhIcon.x, PhWeight.Bold, 14.dp, c.onInk)
+                            TrackerMark.Active -> Box(Modifier.size(8.dp).clip(CircleShape).background(c.onAccent))
+                            TrackerMark.Pending -> Unit
+                        }
+                    }
+                    if (!last) Box(Modifier.width(2.dp).height(28.dp).background(if (mark == TrackerMark.Done) c.accent else c.separator))
                 }
-                Text(
-                    label, style = bType(BTypography.headline, if (current) FontWeight.Bold else FontWeight.Medium),
-                    color = if (done) c.textPrimary else c.textSecondary, modifier = Modifier.padding(top = 2.dp),
-                )
+                Box(Modifier.heightIn(min = 28.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(label, style = bType(if (mark == TrackerMark.Active) BTypography.headline else BTypography.body), color = if (mark == TrackerMark.Pending) c.textSecondary else c.textPrimary)
+                }
             }
         }
-        if (status == TransferStatus.Cancelled) Text(stringResource(R.string.this_transfer_was_cancelled_your_money_s), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(top = BSpacing.md))
     }
 }
 
@@ -458,12 +537,12 @@ private fun Card(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun DetailRow(title: String, value: String, emphasized: Boolean = false) {
+private fun DetailRow(title: String, value: String, emphasized: Boolean = false, semibold: Boolean = false) {
     val c = BTheme.colors
     val token = if (emphasized) BTypography.headline else BTypography.callout
     Row(Modifier.fillMaxWidth()) {
         Text(title, style = bType(token), color = if (emphasized) c.textPrimary else c.textSecondary, modifier = Modifier.padding(end = BSpacing.sm))
-        Text(value.masked(), style = bType(token), color = c.textPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        Text(value.masked(), style = (if (semibold) bType(token, FontWeight.SemiBold) else bType(token)), color = c.textPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 

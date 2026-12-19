@@ -101,6 +101,7 @@ fun BDialog(
     confirmLabel: String,
     onDismiss: () -> Unit,
     destructive: Boolean = false,
+    dismissLabel: String? = null,
     onConfirm: () -> Unit,
 ) {
     val c = BTheme.colors
@@ -116,7 +117,7 @@ fun BDialog(
                 if (message != null) Text(message, style = bType(BTypography.body), color = c.textSecondary)
                 Box(Modifier.size(BSpacing.xxs))
                 PrimaryButton(confirmLabel, style = if (destructive) ButtonStyle.Ink else ButtonStyle.Primary, onClick = onConfirm)
-                PrimaryButton(stringResource(R.string.cancel), style = ButtonStyle.Outline, onClick = onDismiss)
+                PrimaryButton(dismissLabel ?: stringResource(R.string.cancel), style = ButtonStyle.Outline, onClick = onDismiss)
             }
         }
     }

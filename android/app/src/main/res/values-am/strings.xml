@@ -15,6 +15,7 @@
     <string name="business">ንግድ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">በመቀጠልዎ በውሎቻችን እና በግላዊነት ፖሊሲያችን ይስማማሉ።</string>
     <string name="cancel">ሰርዝ</string>
+    <string name="cancel_this_transfer">ይህ ዝውውር ይሰረዝ?</string>
     <string name="cancel_transfer">ዝውውር ሰርዝ</string>
     <string name="cancelled">ተሰርዟል</string>
     <string name="card">ካርድ</string>
@@ -26,6 +27,7 @@
     <string name="chip_in_together">በአንድ ላይ ያዋጡ</string>
     <string name="choose_your_country">አገርዎን ይምረጡ</string>
     <string name="close">ዝጋ</string>
+    <string name="collecting_your_payment">ክፍያዎን እየሰበሰብን ነው</string>
     <string name="coming_soon">በቅርቡ ይመጣል</string>
     <string name="confirm_your_new_passcode">አዲሱን የይለፍ ኮድዎን ያረጋግጡ</string>
     <string name="confirm_your_passcode">የይለፍ ኮድዎን ያረጋግጡ</string>
@@ -54,6 +56,7 @@
     <string name="freeze_account">መለያ ቆልፍ</string>
     <string name="freeze_your_account">መለያዎን ይቆልፉ?</string>
     <string name="genna_fasika_meskel_and_rewards">ገና፣ ፋሲካ፣ መስቀል እና ሽልማቶች።</string>
+    <string name="has_received">%1$s %2$s ተቀብለዋል።</string>
     <string name="help_and_safety">እገዛ እና ደህንነት</string>
     <string name="hide_balances">ቀሪ ሂሳብ ደብቅ</string>
     <string name="home">መነሻ</string>
@@ -61,6 +64,7 @@
     <string name="identity_verified">ማንነት ተረጋግጧል</string>
     <string name="if_someone_you_haven_t_met_asks_for_mone">ያላገኙት ሰው ገንዘብ ከጠየቀ ወይም ስምምነቱ በጣም ጥሩ ከመሰለ፣ አቁመው መጀመሪያ ቤተሰብን ይጠይቁ።</string>
     <string name="informal_transfers_can_get_a_family_s_ac">መደበኛ ያልሆኑ ዝውውሮች የቤተሰብን መለያ ሊያግዱ ይችላሉ። ፈቃድ ያላቸው መተግበሪያዎች ደረሰኝ እና እገዛ የሚገኝበት መንገድ ይይዛሉ።</string>
+    <string name="keep_sending">መላክ ቀጥል</string>
     <string name="language">ቋንቋ</string>
     <string name="last_sent">መጨረሻ የተላከ</string>
     <string name="legal_and_data">ሕጋዊ እና ውሂብ</string>
@@ -96,6 +100,7 @@
     <string name="rename">ስም ቀይር</string>
     <string name="resend_code">ኮዱን እንደገና ላክ</string>
     <string name="review_your_transfer">ዝውውርዎን ይመልከቱ</string>
+    <string name="safety_check">የደህንነት ፍተሻ</string>
     <string name="save">አስቀምጥ</string>
     <string name="save_recipient">ተቀባይ አስቀምጥ</string>
     <string name="savings">ቁጠባ</string>
@@ -111,6 +116,7 @@
     <string name="send_money_home">ገንዘብ ወደ ሀገር ቤት ይላኩ።</string>
     <string name="send_on_a_schedule">በጊዜ ሰሌዳ ላክ</string>
     <string name="sending_and_adding_money_are_paused">መላክ እና ገንዘብ መጨመር ቆሟል።</string>
+    <string name="sending_to">ወደ %1$s በመላክ ላይ</string>
     <string name="settings">ቅንብሮች</string>
     <string name="several_people_one_send">ብዙ ሰዎች፣ አንድ ላኪ</string>
     <string name="show_balances">ቀሪ ሂሳብ አሳይ</string>
@@ -125,10 +131,13 @@
     <string name="that_passcode_is_too_easy_to_guess_don_t">ያ የይለፍ ኮድ ለመገመት በጣም ቀላል ነው። አንድ አይነት አሃዝ የተደጋገመ ወይም እንደ 123456 ያለ ተከታታይ አይጠቀሙ።</string>
     <string name="the_name_on_the_account_changed_check_th">በሂሳቡ ላይ ያለው ስም ተቀይሯል። ዝርዝሩን ያረጋግጡና እንደገና ይሞክሩ።</string>
     <string name="the_passcodes_didn_t_match_create_your_n">የይለፍ ኮዶቹ አልተመሳሰሉም። አዲሱን የይለፍ ኮድዎን እንደገና ይፍጠሩ።</string>
+    <string name="the_payout_didn_t_go_through_your_money">ክፍያው አልተሳካም። ገንዘብዎ ተመልሶልዎታል።</string>
     <string name="they_receive">የሚደርሳቸው</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">ይህ ትልቅ ዝውውር ነው። አንዴ ከተከፈለ መመለስ አንችልም፣ ስለዚህ መጠኑን እና ለማን እንደሆነ ያረጋግጡ።</string>
     <string name="this_is_your_first_transfer_to_only_send">ይህ ወደ %1$s የመጀመሪያ ዝውውርዎ ነው። ለሚያውቋቸው ሰዎች ብቻ ይላኩ፣ እና ስሙ የሚጠብቁትን ሰው እንደሚመሳሰል ያረጋግጡ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙውን ጊዜ እስከ አንድ ቀን ይወስዳል። እንደጨረስን እናሳውቅዎታለን።</string>
+    <string name="to_label">ለ</string>
+    <string name="transfer_cancelled">ዝውውር ተሰርዟል</string>
     <string name="transfer_updates">የዝውውር ዝማኔዎች</string>
     <string name="trusted_devices">የታመኑ መሣሪያዎች</string>
     <string name="try_again">እንደገና ይሞክሩ</string>
@@ -146,6 +155,7 @@
     <string name="we_couldn_t_find_that_account_check_the">ያንን መለያ ማግኘት አልቻልንም። ቁጥሩን እና አቅራቢውን ያረጋግጡ።</string>
     <string name="we_never_ask_for_your_passcode_or_a_code">የይለፍ ኮድዎን ወይም ኮድ በጭራሽ አንጠይቅም</string>
     <string name="we_re_reviewing_your_documents">ሰነዶችዎን እየገመገምን ነው</string>
+    <string name="we_re_taking_the_money_from_your_account">ገንዘቡን ከሂሳብዎ እየወሰድን ነው።</string>
     <string name="we_sent_a_code_to">ወደ %1$s ኮድ ልከናል።</string>
     <string name="we_show_the_name_on_the_account_if_it_is">በመለያው ላይ ያለውን ስም እናሳያለን። የሚጠብቁት ሰው ካልሆነ አይላኩ።</string>
     <string name="welcome_back">እንኳን ደህና መጡ</string>
@@ -154,6 +164,7 @@
     <string name="when_the_rate_reaches_a_level_you_set">ዋጋው ያስቀመጡት ደረጃ ላይ ሲደርስ።</string>
     <string name="who_are_you_sending_to">ለማን ይልካሉ?</string>
     <string name="write_a_message">መልዕክት ይጻፉ</string>
+    <string name="you_ll_get_the_full_amount_back_in_your">ሙሉውን መጠን ወዲያውኑ ወደ ቀሪ ሂሳብዎ ያገኛሉ።</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">በአዲስ መሣሪያ ለመግባት ይጠቀሙበታል። 123456 ወይም 111111 አይጠቀሙ።</string>
     <string name="you_re_all_set_to_send">ለመላክ ዝግጁ ነዎት።</string>
     <string name="you_send">የሚልኩት</string>
@@ -161,5 +172,7 @@
     <string name="your_account">መለያዎ</string>
     <string name="your_balance">ቀሪ ሂሳብዎ</string>
     <string name="your_data">ውሂብዎ</string>
+    <string name="your_money_is_being_paid_out_now">ገንዘብዎ አሁን እየተከፈለ ነው።</string>
+    <string name="your_money_is_on_its_way">ገንዘብዎ በመንገድ ላይ ነው።</string>
     <string name="your_new_passcode_must_be_different_from">አዲሱ የይለፍ ኮድዎ ከአሁኑ የተለየ መሆን አለበት።</string>
 </resources>

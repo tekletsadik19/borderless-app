@@ -15,6 +15,7 @@
     <string name="business">ንግዲ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">ብምቕጻልካ ንውዕላትን ፖሊሲ ብሕትውናን ትሰማማዕ።</string>
     <string name="cancel">ሰርዝ</string>
+    <string name="cancel_this_transfer">እዚ ምሕላፍ ይሰረዝ?</string>
     <string name="cancel_transfer">ምሕላፍ ሰርዝ</string>
     <string name="cancelled">ተሰሪዙ</string>
     <string name="card">ካርድ</string>
@@ -26,6 +27,7 @@
     <string name="chip_in_together">ብሓባር ኣዋጽኡ</string>
     <string name="choose_your_country">ሃገርካ ምረጽ</string>
     <string name="close">ዕጸው</string>
+    <string name="collecting_your_payment">ክፍሊትካ ንእክብ ኣለና</string>
     <string name="coming_soon">ኣብ ቀረባ ይመጽእ</string>
     <string name="confirm_your_new_passcode">ሓድሽ ሕሉፍ ኮድኩም ኣረጋግጹ</string>
     <string name="confirm_your_passcode">ናይ ምሕላፍ ኮድካ ኣረጋግጽ</string>
@@ -54,6 +56,7 @@
     <string name="freeze_account">ኣካውንት ዕጾ</string>
     <string name="freeze_your_account">ኣካውንትኩም ትዕጾ?</string>
     <string name="genna_fasika_meskel_and_rewards">ልደት፣ ፋሲካ፣ መስቀልን ሽልማታትን።</string>
+    <string name="has_received">%1$s %2$s ተቐቢሉ።</string>
     <string name="help_and_safety">ሓገዝን ውሕስነትን</string>
     <string name="hide_balances">ቀሪ ሒሳብ ሓባእ</string>
     <string name="home">መበገሲ</string>
@@ -61,6 +64,7 @@
     <string name="identity_verified">ማንነት ተረጋጊጹ</string>
     <string name="if_someone_you_haven_t_met_asks_for_mone">ዘይተራኸብኩሞ ሰብ ገንዘብ እንተ ሓቲቱ፣ ወይ ስምምዕ ኣዝዩ ጽቡቕ እንተ መሲሉ፣ ደው ኢልኩም ቅድም ቤተሰብ ሕተቱ።</string>
     <string name="informal_transfers_can_get_a_family_s_ac">ዘይመደባዊ ምሕላፋት ኣካውንት ቤተሰብ ክዕጾ ይኽእል። ፍቓድ ዘለዎም ኣፕታት ደረሰኝን መገዲ ሓገዝን ይሕዙ።</string>
+    <string name="keep_sending">ምስዳድ ቀጽል</string>
     <string name="language">ቋንቋ</string>
     <string name="last_sent">ናይ መወዳእታ ዝተላእከ</string>
     <string name="legal_and_data">ሕጋውን ዳታን</string>
@@ -96,6 +100,7 @@
     <string name="rename">ስም ቀይር</string>
     <string name="resend_code">ኮድ ዳግም ስደድ</string>
     <string name="review_your_transfer">ምስዳድካ ገምግም</string>
+    <string name="safety_check">ምርመራ ድሕንነት</string>
     <string name="save">ኣቐምጥ</string>
     <string name="save_recipient">ተቐባሊ ኣቐምጥ</string>
     <string name="savings">ቁጠባ</string>
@@ -111,6 +116,7 @@
     <string name="send_money_home">ገንዘብ ናብ ዓዲ ስደድ።</string>
     <string name="send_on_a_schedule">ብመደብ ስደድ</string>
     <string name="sending_and_adding_money_are_paused">ምስዳድን ገንዘብ ምውሳኽን ተሓጺሩ።</string>
+    <string name="sending_to">ናብ %1$s ይስደድ ኣሎ</string>
     <string name="settings">ቅጥዒታት</string>
     <string name="several_people_one_send">ብዙሓት ሰባት፣ ሓደ ምስዳድ</string>
     <string name="show_balances">ቀሪ ሒሳብ ኣርኢ</string>
@@ -125,10 +131,13 @@
     <string name="that_passcode_is_too_easy_to_guess_don_t">እቲ ሕሉፍ ኮድ ንምግማት ቀሊል እዩ። ሓደ ዓይነት ኣሃዝ ዝተደገመ ወይ ከም 123456 ዝኣመሰለ ተኸታታሊ ኣይትጠቐሙ።</string>
     <string name="the_name_on_the_account_changed_check_th">ኣብ ሕሳብ ዘሎ ስም ተቐይሩ። ዝርዝር ኣረጋግጽካ ደጊምካ ፈትን።</string>
     <string name="the_passcodes_didn_t_match_create_your_n">ሕሉፍ ኮዳት ኣይተሰማምዑን። ሓድሽ ሕሉፍ ኮድኩም እንደገና ፍጠሩ።</string>
+    <string name="the_payout_didn_t_go_through_your_money">እቲ ክፍሊት ኣይሰለጠን። ገንዘብካ ተመሊሱልካ።</string>
     <string name="they_receive">ዝበጽሖም</string>
     <string name="this_is_a_large_transfer_once_it_s_paid">እዚ ዓቢ ምሕላፍ እዩ። ምስ ወጸ ክንመልሶ ኣይንኽእልን፣ ስለዚ መጠንን ንመን ምዃኑን ኣረጋግጹ።</string>
     <string name="this_is_your_first_transfer_to_only_send">እዚ ናብ %1$s ናይ መጀመርታ ምሕላፍኩም እዩ። ነቶም ዝፈልጥዎም ሰባት ጥራይ ስደዱ፣ ስሙ ምስ እቲ ትጽበይዎ ሰብ ምስ ዝሰማማዕ ኣረጋግጹ።</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ ይወስድ። ምስ ወዳእና ከነሓብረካ ኢና።</string>
+    <string name="to_label">ናብ</string>
+    <string name="transfer_cancelled">ምሕላፍ ተሰሪዙ</string>
     <string name="transfer_updates">ሓድሽ ሓበሬታ ምሕላፍ</string>
     <string name="trusted_devices">እሙናት መሳርሕታት</string>
     <string name="try_again">ደጊምካ ፈትን</string>
@@ -146,6 +155,7 @@
     <string name="we_couldn_t_find_that_account_check_the">ነቲ ኣካውንት ክንረኽቦ ኣይከኣልናን። ቁጽሪን ኣቕራቢን ኣረጋግጹ።</string>
     <string name="we_never_ask_for_your_passcode_or_a_code">ሕሉፍ ኮድ ወይ ኮድ ከቶ ኣይንሓትትን</string>
     <string name="we_re_reviewing_your_documents">ሰነዳትካ ንገምግም ኣለና</string>
+    <string name="we_re_taking_the_money_from_your_account">ገንዘብ ካብ ሕሳብካ ንወስድ ኣለና።</string>
     <string name="we_sent_a_code_to">ናብ %1$s ኮድ ሰዲድና።</string>
     <string name="we_show_the_name_on_the_account_if_it_is">ኣብ ኣካውንት ዘሎ ስም የርእየኩም። እቲ ትጽበይዎ ሰብ እንተ ዘይኮነ ኣይትስደዱ።</string>
     <string name="welcome_back">እንቋዕ ብደሓን መጻእኩም</string>
@@ -154,6 +164,7 @@
     <string name="when_the_rate_reaches_a_level_you_set">ዋጋ ናብ ዘቐመጥክዎ ደረጃ ምስ በጽሔ።</string>
     <string name="who_are_you_sending_to">ንመን ትሰድድ?</string>
     <string name="write_a_message">መልእኽቲ ጽሓፉ</string>
+    <string name="you_ll_get_the_full_amount_back_in_your">ምሉእ መጠን ብቕጽበት ኣብ ቀሪ ሒሳብኩም ትረኽቡ።</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">ኣብ ሓድሽ መሳርሒ ንምእታው ትጥቀመሉ። 123456 ወይ 111111 ኣይትጠቐም።</string>
     <string name="you_re_all_set_to_send">ንምስዳድ ድሉዋት ኢኹም።</string>
     <string name="you_send">እትሰድዶ</string>
@@ -161,5 +172,7 @@
     <string name="your_account">ኣካውንትኩም</string>
     <string name="your_balance">ቀሪ ሒሳብኩም</string>
     <string name="your_data">ዳታኹም</string>
+    <string name="your_money_is_being_paid_out_now">ገንዘብካ ሕጂ ይኽፈል ኣሎ።</string>
+    <string name="your_money_is_on_its_way">ገንዘብካ ኣብ መገዲ ኣሎ።</string>
     <string name="your_new_passcode_must_be_different_from">ሓድሽ ሕሉፍ ኮድኩም ካብ ናይ ሕጂ ዝተፈለየ ክኸውን ኣለዎ።</string>
 </resources>

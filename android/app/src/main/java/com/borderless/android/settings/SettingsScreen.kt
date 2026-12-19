@@ -168,7 +168,7 @@ fun SettingsScreen(
         SettingsSheet.Language -> LanguageSheet(prefs, close)
         SettingsSheet.Appearance -> AppearanceSheet(prefs, close)
         SettingsSheet.Notifications -> NotificationsSheet(prefs, close)
-        SettingsSheet.ScamTips -> ScamTipsSheet(close)
+        SettingsSheet.ScamTips -> ScamTipsPage(close)
         SettingsSheet.Devices -> DevicesSheet(close)
         SettingsSheet.ChangePasscode -> ChangePasscodeSheet(passcodes, close)
         SettingsSheet.ConfirmFreeze -> BDialog(
@@ -255,7 +255,7 @@ private val scamTips = listOf(
 
 /** Feature #22: the warnings that matter for this corridor. */
 @Composable
-private fun ScamTipsSheet(onDismiss: () -> Unit) {
+fun ScamTipsPage(onDismiss: () -> Unit) {
     val c = BTheme.colors
     BPage(onDismiss, title = stringResource(R.string.avoid_scams)) {
         Text(stringResource(R.string.five_things_to_check_before_you_send_mon), style = bType(BTypography.body), color = c.textSecondary)
