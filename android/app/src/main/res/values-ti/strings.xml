@@ -5,6 +5,7 @@
     <string name="a_photo_of_your_id">ፎቶ መንነትካ</string>
     <string name="a_quick_selfie">ቅልጡፍ ሰልፊ</string>
     <string name="about">ብዛዕባ</string>
+    <string name="account">ኣካውንት</string>
     <string name="account_number">ቁጽሪ ሕሳብ</string>
     <string name="add">ወስኹ</string>
     <string name="add_2">%1$s ወስኽ</string>
@@ -15,6 +16,8 @@
     <string name="add_recipient">ተቐባሊ ወስኽ</string>
     <string name="add_to_the_pot">ናብ ኣኼባ ገንዘብ ወስኽ</string>
     <string name="added">%1$s ወሰኸ</string>
+    <string name="airtime">ኤርታይም</string>
+    <string name="all">ኩሉ</string>
     <string name="all_sent">ኩሉ ተላኢኹ</string>
     <string name="always_on">ኩሉ ግዜ ክፉት</string>
     <string name="amount_converted">ዝተቐየረ መጠን</string>
@@ -26,9 +29,12 @@
     <string name="back">ተመለስ</string>
     <string name="bank_transfer">ናይ ባንኪ ምሕላፍ</string>
     <string name="bank_transfer_sepa_instant">ናይ ባንኪ ምሕላፍ (SEPA Instant)</string>
+    <string name="bill_amount">መጠን ክፍሊት</string>
+    <string name="bill_paid">ክፍሊት ተኸፊሉ</string>
     <string name="borderless">Borderless</string>
     <string name="borderless_will_never_message_call_or_em">Borderless ሕሉፍ ኮድ ወይ ናይ ሓደ ግዜ ኮድ ንምሕታት ከቶ መልእኽቲ፣ ጻውዒት ወይ ኢሜይል ኣይልእክን። እዚ ዝገብር ሰብ ንሕና ኣይኮንናን።</string>
     <string name="business">ንግዲ</string>
+    <string name="buy_voucher">ቫውቸር ግዝእ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">ብምቕጻልካ ንውዕላትን ፖሊሲ ብሕትውናን ትሰማማዕ።</string>
     <string name="can_only_add_money">ገንዘብ ምውሳኽ ጥራይ ይኽእል</string>
     <string name="can_send">ክሰድድ ይኽእል</string>
@@ -40,6 +46,7 @@
     <string name="card_fee_instant">1%% ክፍሊት · ቅልጡፍ</string>
     <string name="change_passcode">ሕሉፍ ኮድ ቀይር</string>
     <string name="chat_with_support">ምስ ደገፍ ተዘራረብ</string>
+    <string name="check_name">ስም ኣረጋግጽ</string>
     <string name="check_the_name_before_you_pay">ቅድሚ ምኽፋልኩም ስሙ ኣረጋግጹ</string>
     <string name="check_your_connection_and_try_again">ግንኙነትካ ኣረጋግጽካ ደጊምካ ፈትን።</string>
     <string name="checking">ይመርመር ኣሎ…</string>
@@ -61,6 +68,7 @@
     <string name="create_pot">ኣኼባ ገንዘብ ፍጠር</string>
     <string name="create_your_account">ሕሳብካ ፍጠር</string>
     <string name="dark">ጸላም</string>
+    <string name="date">ዕለት</string>
     <string name="debit_or_credit_card">ዴቢት ወይ ክሬዲት ካርድ</string>
     <string name="delete_recipient_title">%1$s ይጥፋእ?</string>
     <string name="delivered">በጺሑ</string>
@@ -86,6 +94,7 @@
     <string name="freeze_account">ኣካውንት ዕጾ</string>
     <string name="freeze_your_account">ኣካውንትኩም ትዕጾ?</string>
     <string name="genna_fasika_meskel_and_rewards">ልደት፣ ፋሲካ፣ መስቀልን ሽልማታትን።</string>
+    <string name="gift_vouchers">ናይ ህያብ ቫውቸራት</string>
     <string name="has_received">%1$s %2$s ተቐቢሉ።</string>
     <string name="help_and_safety">ሓገዝን ውሕስነትን</string>
     <string name="hide_balances">ቀሪ ሒሳብ ሓባእ</string>
@@ -138,6 +147,7 @@
     <string name="pause">ኣቋርጽ</string>
     <string name="pause_everything_if_you_lose_your_phone">ተሌፎንኩም እንተ ጠፊኡ ኩሉ ኣቋርጹ።</string>
     <string name="pay_a_bill">ክፍሊት ክፈል</string>
+    <string name="pay_bill">ክፍሊት ክፈል</string>
     <string name="paying_with">ዝኸፍሉሉ</string>
     <string name="payment_received">ክፍሊት ተቐቢልና</string>
     <string name="phone_number">ቁጽሪ ስልኪ</string>
@@ -168,6 +178,7 @@
     <string name="school_fees">ክፍሊት ቤት ትምህርቲ</string>
     <string name="school_medical_utilities">ቤት ትምህርቲ፣ ሕክምና፣ ኣገልግሎታት</string>
     <string name="screenshot_attached">ስክሪንሾት ተተሓሒዙ</string>
+    <string name="search_billers">ኣቕርቢ ክፍሊት ድለዩ</string>
     <string name="security">ውሕስነት</string>
     <string name="security_alerts">መጠንቀቕታ ውሕስነት</string>
     <string name="send">ስደድ</string>
@@ -207,6 +218,7 @@
     <string name="that_passcode_is_too_easy_to_guess_don_t">እቲ ሕሉፍ ኮድ ንምግማት ቀሊል እዩ። ሓደ ዓይነት ኣሃዝ ዝተደገመ ወይ ከም 123456 ዝኣመሰለ ተኸታታሊ ኣይትጠቐሙ።</string>
     <string name="the_name_on_the_account_changed_check_th">ኣብ ሕሳብ ዘሎ ስም ተቐይሩ። ዝርዝር ኣረጋግጽካ ደጊምካ ፈትን።</string>
     <string name="the_passcodes_didn_t_match_create_your_n">ሕሉፍ ኮዳት ኣይተሰማምዑን። ሓድሽ ሕሉፍ ኮድኩም እንደገና ፍጠሩ።</string>
+    <string name="the_payment_didn_t_go_through_your_balan">እቲ ክፍሊት ኣይተዓወተን። ቀሪ ሒሳብኩም ኣይተቐየረን።</string>
     <string name="the_payout_didn_t_go_through_your_money">እቲ ክፍሊት ኣይሰለጠን። ገንዘብካ ተመሊሱልካ።</string>
     <string name="the_photos_weren_t_clear_enough_try_agai">እቲ ፎቶታት ብቑዕ ንጹር ኣይነበሩን። ኣብ ብርሃናዊ ቦታ ደጊምካ ፈትን።</string>
     <string name="the_pot_didn_t_get_it_so_your_balance_is">እቲ ኣኼባ ገንዘብ ኣይተቐበሎን፣ ስለዚ ቀሪ ሒሳብኩም ኣይተቐየረን።</string>
@@ -231,9 +243,11 @@
     <string name="urgent_means_suspicious">ህጹጽ ማለት ጥርጣረ ማለት እዩ</string>
     <string name="use_licensed_channels">ፍቓድ ዘለዎም መስመራት ተጠቐሙ</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ። ነሓብረኩም።</string>
+    <string name="utilities">ኣገልግሎታት</string>
     <string name="verification_in_review">ምርግጋጽ ኣብ ምምርማር</string>
     <string name="verify_now">ሕጂ ኣረጋግጽ</string>
     <string name="verify_your_identity">መንነትካ ኣረጋግጽ</string>
+    <string name="voucher_ready">ቫውቸር ድሉው እዩ</string>
     <string name="waiting_for_your_bank">ባንክኹም ንጽበ ኣለና</string>
     <string name="we_check_the_name_on_the_account_before">ቅድሚ ምቕማጥኩም ስም ኣብ ኣካውንት ንምርምር።</string>
     <string name="we_couldn_t_check_that_account_check_you">ነቲ ኣካውንት ክንምርምሮ ኣይከኣልናን። ኣተሓሕዙኹም ኣረጋግጹ እሞ እንደገና ፈትኑ።</string>
@@ -257,11 +271,13 @@
     <string name="write_a_message">መልእኽቲ ጽሓፉ</string>
     <string name="wrong_amount">ጌጋ መጠን</string>
     <string name="yes">እወ</string>
+    <string name="yes_that_s_right">እወ፣ ልክዕ እዩ</string>
     <string name="yesterday">ትማሊ</string>
     <string name="you_can_now_send_money_with_full_limits">ሕጂ ብምሉእ ገደብ ገንዘብ ክትሰድድ ትኽእል።</string>
     <string name="you_don_t_have_permission_to_send_from_t">ካብዚ ኣኼባ ገንዘብ ንምስዳድ ፍቓድ የብልኩምን።</string>
     <string name="you_ll_get_the_full_amount_back_in_your">ምሉእ መጠን ብቕጽበት ኣብ ቀሪ ሒሳብኩም ትረኽቡ።</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">ኣብ ሓድሽ መሳርሒ ንምእታው ትጥቀመሉ። 123456 ወይ 111111 ኣይትጠቐም።</string>
+    <string name="you_paid">ዝኸፈልኩም</string>
     <string name="you_pay">ዝኸፍሉ</string>
     <string name="you_re_all_set_to_send">ንምስዳድ ድሉዋት ኢኹም።</string>
     <string name="you_re_verified">ተኣሚንካ</string>

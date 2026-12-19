@@ -208,3 +208,24 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) { Text(symbol, style = bType(BTypography.title), color = if (enabled) c.textPrimary else c.textSecondary.copy(alpha = 0.4f)) }
 }
+
+/** One "title … value" line of a summary card (iOS `SummaryLine`). */
+@Composable
+fun ServiceSummaryLine(title: String, value: String, emphasized: Boolean = false, tint: androidx.compose.ui.graphics.Color? = null) {
+    val c = BTheme.colors
+    val token = if (emphasized) BTypography.headline else BTypography.callout
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = bType(token), color = if (emphasized) c.textPrimary else c.textSecondary, modifier = Modifier.weight(1f).padding(end = BSpacing.sm))
+        Text(value, style = bType(token).copy(fontFeatureSettings = "tnum"), color = tint ?: c.textPrimary, textAlign = TextAlign.End)
+    }
+}
+
+/** The soft card that holds summary lines (iOS `.cardStyle()`). */
+@Composable
+fun ServiceSummaryCard(content: @Composable ColumnScope.() -> Unit) {
+    val c = BTheme.colors
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(BSpacing.md), verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) { content() }
+}
+
+@Composable
+fun ServiceHairline() { Box(Modifier.fillMaxWidth().height(1.dp).background(BTheme.colors.separator)) }

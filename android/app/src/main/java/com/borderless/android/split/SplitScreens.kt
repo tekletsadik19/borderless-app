@@ -56,6 +56,9 @@ import com.borderless.android.services.ServiceChip
 import com.borderless.android.services.ServiceDivider
 import com.borderless.android.services.ServiceEmpty
 import com.borderless.android.services.ServiceGroup
+import com.borderless.android.services.ServiceHairline
+import com.borderless.android.services.ServiceSummaryCard
+import com.borderless.android.services.ServiceSummaryLine
 import com.borderless.android.services.ServicePage
 import com.borderless.android.services.ServiceTile
 import com.borderless.android.wallet.WalletRepository
@@ -181,27 +184,17 @@ private fun Review(model: SplitModel, plan: SplitPlan, enough: Boolean, locale: 
                 if (i != plan.shares.lastIndex) ServiceDivider()
             }
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(BSpacing.md), verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
-            Line(stringResource(R.string.you_send), plan.total.formatted(locale))
-            Line(stringResource(R.string.total_fees), plan.totalFee.formatted(locale))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
-            Line(stringResource(R.string.they_receive), plan.totalReceive.formatted(locale), emphasized = true)
-            Line(stringResource(R.string.paid_from), if (enough) stringResource(R.string.your_euro_balance) else stringResource(R.string.your_euro_balance_not_enough), tint = if (enough) null else c.danger)
+        ServiceSummaryCard {
+            ServiceSummaryLine(stringResource(R.string.you_send), plan.total.formatted(locale))
+            ServiceSummaryLine(stringResource(R.string.total_fees), plan.totalFee.formatted(locale))
+            ServiceHairline()
+            ServiceSummaryLine(stringResource(R.string.they_receive), plan.totalReceive.formatted(locale), emphasized = true)
+            ServiceSummaryLine(stringResource(R.string.paid_from), if (enough) stringResource(R.string.your_euro_balance) else stringResource(R.string.your_euro_balance_not_enough), tint = if (enough) null else c.danger)
         }
     }
 }
 
 private fun initials(name: String) = name.split(' ').take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
-
-@Composable
-private fun Line(title: String, value: String, emphasized: Boolean = false, tint: Color? = null) {
-    val c = BTheme.colors
-    val token = if (emphasized) BTypography.headline else BTypography.callout
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = bType(token), color = if (emphasized) c.textPrimary else c.textSecondary, modifier = Modifier.weight(1f).padding(end = BSpacing.sm))
-        Text(value, style = bType(token).copy(fontFeatureSettings = "tnum"), color = tint ?: c.textPrimary, textAlign = TextAlign.End)
-    }
-}
 
 @Composable
 private fun Done(outcome: SplitOutcome, locale: java.util.Locale, close: () -> Unit) {

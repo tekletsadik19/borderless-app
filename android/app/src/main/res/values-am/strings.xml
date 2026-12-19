@@ -5,6 +5,7 @@
     <string name="a_photo_of_your_id">የመታወቂያዎ ፎቶ</string>
     <string name="a_quick_selfie">ፈጣን ሰልፊ</string>
     <string name="about">ስለ መተግበሪያው</string>
+    <string name="account">መለያ</string>
     <string name="account_number">የሂሳብ ቁጥር</string>
     <string name="add">ያክሉ</string>
     <string name="add_2">%1$s ጨምር</string>
@@ -15,6 +16,8 @@
     <string name="add_recipient">ተቀባይ ያክሉ</string>
     <string name="add_to_the_pot">ወደ ማሰባሰቢያው ጨምር</string>
     <string name="added">%1$s ጨመረ</string>
+    <string name="airtime">የአየር ሰዓት</string>
+    <string name="all">ሁሉም</string>
     <string name="all_sent">ሁሉም ተልኳል</string>
     <string name="always_on">ሁልጊዜ በርቷል</string>
     <string name="amount_converted">የተለወጠ መጠን</string>
@@ -26,9 +29,12 @@
     <string name="back">ተመለስ</string>
     <string name="bank_transfer">የባንክ ዝውውር</string>
     <string name="bank_transfer_sepa_instant">የባንክ ዝውውር (SEPA Instant)</string>
+    <string name="bill_amount">የሂሳብ መጠን</string>
+    <string name="bill_paid">ሂሳብ ተከፍሏል</string>
     <string name="borderless">Borderless</string>
     <string name="borderless_will_never_message_call_or_em">Borderless የይለፍ ኮድዎን ወይም የአንድ ጊዜ ኮድ ለመጠየቅ መልዕክት፣ ጥሪ ወይም ኢሜል አይልክም። ይህን የሚያደርግ ሰው እኛ አይደለንም።</string>
     <string name="business">ንግድ</string>
+    <string name="buy_voucher">ቫውቸር ይግዙ</string>
     <string name="by_continuing_you_agree_to_our_terms_and">በመቀጠልዎ በውሎቻችን እና በግላዊነት ፖሊሲያችን ይስማማሉ።</string>
     <string name="can_only_add_money">ገንዘብ መጨመር ብቻ ይችላል</string>
     <string name="can_send">መላክ ይችላል</string>
@@ -40,6 +46,7 @@
     <string name="card_fee_instant">1%% ክፍያ · ፈጣን</string>
     <string name="change_passcode">የይለፍ ኮድ ቀይር</string>
     <string name="chat_with_support">ከድጋፍ ጋር ይወያዩ</string>
+    <string name="check_name">ስም ያረጋግጡ</string>
     <string name="check_the_name_before_you_pay">ከመክፈልዎ በፊት ስሙን ያረጋግጡ</string>
     <string name="check_your_connection_and_try_again">ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።</string>
     <string name="checking">በመፈተሽ ላይ…</string>
@@ -61,6 +68,7 @@
     <string name="create_pot">ማሰባሰቢያ ፍጠር</string>
     <string name="create_your_account">መለያዎን ይፍጠሩ</string>
     <string name="dark">ጨለማ</string>
+    <string name="date">ቀን</string>
     <string name="debit_or_credit_card">ዴቢት ወይም ክሬዲት ካርድ</string>
     <string name="delete_recipient_title">%1$s ይሰረዝ?</string>
     <string name="delivered">ደርሷል</string>
@@ -86,6 +94,7 @@
     <string name="freeze_account">መለያ ቆልፍ</string>
     <string name="freeze_your_account">መለያዎን ይቆልፉ?</string>
     <string name="genna_fasika_meskel_and_rewards">ገና፣ ፋሲካ፣ መስቀል እና ሽልማቶች።</string>
+    <string name="gift_vouchers">የስጦታ ቫውቸሮች</string>
     <string name="has_received">%1$s %2$s ተቀብለዋል።</string>
     <string name="help_and_safety">እገዛ እና ደህንነት</string>
     <string name="hide_balances">ቀሪ ሂሳብ ደብቅ</string>
@@ -138,6 +147,7 @@
     <string name="pause">አቁም</string>
     <string name="pause_everything_if_you_lose_your_phone">ስልክዎ ከጠፋ ሁሉንም ያቁሙ።</string>
     <string name="pay_a_bill">ሂሳብ ክፈል</string>
+    <string name="pay_bill">ሂሳብ ይክፈሉ</string>
     <string name="paying_with">የሚከፍሉበት</string>
     <string name="payment_received">ክፍያ ተቀብለናል</string>
     <string name="phone_number">ስልክ ቁጥር</string>
@@ -168,6 +178,7 @@
     <string name="school_fees">የትምህርት ቤት ክፍያ</string>
     <string name="school_medical_utilities">ትምህርት ቤት፣ ሕክምና፣ አገልግሎቶች</string>
     <string name="screenshot_attached">ቅጽበታዊ ገጽ እይታ ተያይዟል</string>
+    <string name="search_billers">ከፋዮችን ይፈልጉ</string>
     <string name="security">ደህንነት</string>
     <string name="security_alerts">የደህንነት ማስጠንቀቂያዎች</string>
     <string name="send">ላክ</string>
@@ -207,6 +218,7 @@
     <string name="that_passcode_is_too_easy_to_guess_don_t">ያ የይለፍ ኮድ ለመገመት በጣም ቀላል ነው። አንድ አይነት አሃዝ የተደጋገመ ወይም እንደ 123456 ያለ ተከታታይ አይጠቀሙ።</string>
     <string name="the_name_on_the_account_changed_check_th">በሂሳቡ ላይ ያለው ስም ተቀይሯል። ዝርዝሩን ያረጋግጡና እንደገና ይሞክሩ።</string>
     <string name="the_passcodes_didn_t_match_create_your_n">የይለፍ ኮዶቹ አልተመሳሰሉም። አዲሱን የይለፍ ኮድዎን እንደገና ይፍጠሩ።</string>
+    <string name="the_payment_didn_t_go_through_your_balan">ክፍያው አልተሳካም። ቀሪ ሂሳብዎ አልተለወጠም።</string>
     <string name="the_payout_didn_t_go_through_your_money">ክፍያው አልተሳካም። ገንዘብዎ ተመልሶልዎታል።</string>
     <string name="the_photos_weren_t_clear_enough_try_agai">ፎቶዎቹ በቂ ግልጽ አልነበሩም። ብርሃን ባለበት ቦታ እንደገና ይሞክሩ።</string>
     <string name="the_pot_didn_t_get_it_so_your_balance_is">ማሰባሰቢያው አልተቀበለውም፣ ስለዚህ ቀሪ ሂሳብዎ አልተለወጠም።</string>
@@ -231,9 +243,11 @@
     <string name="urgent_means_suspicious">አስቸኳይ ማለት አጠራጣሪ ማለት ነው</string>
     <string name="use_licensed_channels">ፈቃድ ያላቸውን መንገዶች ይጠቀሙ</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">ብዙውን ጊዜ እስከ አንድ ቀን። እናሳውቅዎታለን።</string>
+    <string name="utilities">አገልግሎቶች</string>
     <string name="verification_in_review">ማረጋገጫ በመገምገም ላይ</string>
     <string name="verify_now">አሁን ያረጋግጡ</string>
     <string name="verify_your_identity">ማንነትዎን ያረጋግጡ</string>
+    <string name="voucher_ready">ቫውቸር ዝግጁ ነው</string>
     <string name="waiting_for_your_bank">ባንክዎን በመጠበቅ ላይ</string>
     <string name="we_check_the_name_on_the_account_before">ከማስቀመጥዎ በፊት በመለያው ላይ ያለውን ስም እንፈትሻለን።</string>
     <string name="we_couldn_t_check_that_account_check_you">ያንን መለያ መፈተሽ አልቻልንም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።</string>
@@ -257,11 +271,13 @@
     <string name="write_a_message">መልዕክት ይጻፉ</string>
     <string name="wrong_amount">የተሳሳተ መጠን</string>
     <string name="yes">አዎ</string>
+    <string name="yes_that_s_right">አዎ፣ ትክክል ነው</string>
     <string name="yesterday">ትናንት</string>
     <string name="you_can_now_send_money_with_full_limits">አሁን ያለ ገደብ ገንዘብ መላክ ይችላሉ።</string>
     <string name="you_don_t_have_permission_to_send_from_t">ከዚህ ማሰባሰቢያ ለመላክ ፈቃድ የለዎትም።</string>
     <string name="you_ll_get_the_full_amount_back_in_your">ሙሉውን መጠን ወዲያውኑ ወደ ቀሪ ሂሳብዎ ያገኛሉ።</string>
     <string name="you_ll_use_it_to_log_in_on_a_new_device">በአዲስ መሣሪያ ለመግባት ይጠቀሙበታል። 123456 ወይም 111111 አይጠቀሙ።</string>
+    <string name="you_paid">የከፈሉት</string>
     <string name="you_pay">የሚከፍሉት</string>
     <string name="you_re_all_set_to_send">ለመላክ ዝግጁ ነዎት።</string>
     <string name="you_re_verified">ተረጋግጠዋል</string>
