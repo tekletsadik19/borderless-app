@@ -1,0 +1,68 @@
+package com.borderless.android.identity
+
+import com.borderless.android.security.EncryptedSessionStore
+
+/**
+ * Coordinates identity calls and the encrypted session boundary.
+ *
+ * Pre-auth tokens are deliberately kept only in the caller's memory. Session
+ * tokens are persisted only after a successful server response.
+ */
+class AuthRepository(
+    private val identityClient: IdentityClient,
+    private val sessionStore: EncryptedSessionStore,
+) {
+    suspend fun requestOtp(identifier: String): OtpRequest {
+        require(identifier.isNotBlank()) { "Identifier cannot be empty" }
+        return identityClient.requestOtp(identifier.trim())
+    }
+
+    suspend fun verifyOtp(requestId: String, code: String): OtpVerification {
+        require(requestId.isNotBlank()) { "OTP request ID cannot be empty" }
+        require(code.length in 4..8) { "OTP code has an invalid length" }
+        return identityClient.verifyOtp(requestId, code)
+    }
+
+    suspend fun completeSignup(
+        verification: OtpVerification,
+        pin: String,
+        preferredLanguage: Int,
+        deviceAttestation: DeviceAttestation,
+    ): AuthSession {
+        check(verification.isNewUser) { "Signup requires a new-user verification" }
+        val session = identityClient.setPin(
+            preAuthToken = verification.preAuthToken,
+            pin = pin,
+            preferredLanguage = preferredLanguage,
+            deviceAttestation = deviceAttestation,
+        )
+        sessionStore.save(session)
+        return session
+    }
+
+    suspend fun login(
+        verification: OtpVerification,
+        pin: String,
+    ): AuthSession {
+        check(!verification.isNewUser) { "Login requires an existing-user verification" }
+        val session = identityClient.loginWithPin(verification.preAuthToken, pin)
+        sessionStore.save(session)
+        return session
+    }
+
+    suspend fun refresh(): AuthSession? {
+        val current = sessionStore.load() ?: return null
+        return try {
+            identityClient.refresh(current.refreshToken).also(sessionStore::save)
+        } catch (_: SessionRefreshRejected) {
+            sessionStore.clear()
+            null
+        }
+    }
+
+    fun currentSession(): AuthSession? = sessionStore.load()
+
+    fun logout() = sessionStore.clear()
+}
+
+class SessionRefreshRejected : Exception()

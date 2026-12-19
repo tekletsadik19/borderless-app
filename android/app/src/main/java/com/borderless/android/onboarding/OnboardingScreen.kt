@@ -1,0 +1,329 @@
+package com.borderless.android.onboarding
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.borderless.android.design.Ph
+import com.borderless.android.design.PhIcon
+import com.borderless.android.design.PhWeight
+import com.borderless.android.design.pressable
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.mutableLongStateOf
+import com.borderless.android.design.FlagIcon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.borderless.android.design.BGradient
+import com.borderless.android.design.BRadius
+import com.borderless.android.design.BSize
+import com.borderless.android.design.BSpacing
+import com.borderless.android.design.BTheme
+import com.borderless.android.design.BTypography
+import com.borderless.android.design.BorderlessMark
+import com.borderless.android.design.ButtonStyle
+import com.borderless.android.design.ErrorLine
+import com.borderless.android.design.NumberPad
+import com.borderless.android.design.OtpBoxes
+import com.borderless.android.design.PinDots
+import com.borderless.android.design.PrimaryButton
+import com.borderless.android.design.ScreenScaffold
+import com.borderless.android.design.SurfaceCard
+import com.borderless.android.design.bType
+import com.borderless.android.design.brandGlow
+import kotlinx.coroutines.delay
+
+@Composable
+fun OnboardingScreen(model: OnboardingMvi) {
+    val state by model.state.collectAsState()
+    val dispatch = model::dispatch
+    AnimatedContent(
+        targetState = state.step,
+        transitionSpec = {
+            val forward = targetState.ordinal > initialState.ordinal
+            (slideInHorizontally(slide()) { if (forward) it / 4 else -it / 4 } + fadeIn(androidx.compose.animation.core.tween(220)))
+                .togetherWith(slideOutHorizontally(slide()) { if (forward) -it / 4 else it / 4 } + fadeOut(androidx.compose.animation.core.tween(160)))
+        },
+        modifier = Modifier.fillMaxSize().background(BTheme.colors.background),
+        label = "onboarding",
+    ) { step ->
+        when (step) {
+            OnboardingStep.Welcome -> Welcome(dispatch)
+            OnboardingStep.Phone -> Phone(state, dispatch)
+            OnboardingStep.Otp -> Otp(state, dispatch)
+            OnboardingStep.CreatePasscode -> Passcode(state, dispatch, confirmation = false)
+            OnboardingStep.ConfirmPasscode -> Passcode(state, dispatch, confirmation = true)
+        }
+    }
+}
+
+private fun <T> slide(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+    androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+
+@Composable
+private fun Welcome(dispatch: (OnboardingAction) -> Unit) {
+    val c = BTheme.colors
+    Box(Modifier.fillMaxSize().brandGlow(c)) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                .padding(horizontal = BSpacing.lg),
+        ) {
+            Row(Modifier.fillMaxWidth().height(BSize.topBar), verticalAlignment = Alignment.CenterVertically) {
+                BorderlessMark(30.dp)
+                Spacer(Modifier.size(BSpacing.xs))
+                Text("Borderless", style = bType(BTypography.title), color = c.textPrimary)
+                Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier.heightIn(min = 40.dp).clip(CircleShape).background(c.surface).pressable({ }).padding(horizontal = BSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Ph(PhIcon.globe, PhWeight.Bold, 16.dp, c.textPrimary)
+                    Spacer(Modifier.width(BSpacing.xxs))
+                    Text("English", style = bType(BTypography.headline), color = c.textPrimary)
+                    Spacer(Modifier.width(BSpacing.xxs))
+                    Ph(PhIcon.caretDown, PhWeight.Bold, 12.dp, c.textPrimary)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text("Selam", style = bType(BTypography.headline), color = c.accent)
+            Spacer(Modifier.height(BSpacing.sm))
+            Text("Send money home.", style = bType(BTypography.hero), color = c.textPrimary)
+            Spacer(Modifier.height(BSpacing.sm))
+            Text(
+                "Every fee shown before you pay. Follow every transfer live.",
+                style = bType(BTypography.body), color = c.textSecondary,
+            )
+            Spacer(Modifier.height(BSpacing.lg))
+            SampleQuoteCard()
+            Spacer(Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs), modifier = Modifier.padding(bottom = BSpacing.md)) {
+                PrimaryButton("Create account") { dispatch(OnboardingAction.CreateAccount) }
+                PrimaryButton("Log in", style = ButtonStyle.Outline) { dispatch(OnboardingAction.LogIn) }
+            }
+        }
+    }
+}
+
+/** Same illustrative arithmetic as iOS: fee first (1.5%), then the rate, then what arrives. */
+@Composable
+private fun SampleQuoteCard() {
+    val c = BTheme.colors
+    SurfaceCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FlagIcon("EU", 26.dp)
+            Spacer(Modifier.width(BSpacing.xs))
+            Text("You send", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            Text("€100.00", style = bType(BTypography.headline), color = c.textPrimary)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FlagIcon("ET", 26.dp)
+            Spacer(Modifier.width(BSpacing.xs))
+            Text("They receive", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            Text("ETB 16,252.50", style = bType(BTypography.title).copy(brush = BGradient.accent(c)))
+        }
+        Text("Fee €1.50 · Rate 1 EUR = 165.00 ETB", style = bType(BTypography.caption), color = c.textSecondary)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) {
+    val c = BTheme.colors
+    val focus = remember { FocusRequester() }
+    var showCountries by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    ScreenScaffold(
+        onBack = { dispatch(OnboardingAction.Back) },
+        title = if (state.logIn) "Welcome back" else "Create your account",
+        subtitle = "Enter your phone number. We'll text you a code.",
+        footer = {
+            Column(verticalArrangement = Arrangement.spacedBy(BSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "By continuing, you agree to our Terms and Privacy Policy.",
+                    style = bType(BTypography.caption), color = c.textSecondary, textAlign = TextAlign.Center,
+                )
+                PrimaryButton("Continue", enabled = state.phone.length in 6..12) { dispatch(OnboardingAction.SubmitPhone) }
+            }
+        },
+    ) {
+        Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+                // Country chip: flag, dial code, caret, on its own surface.
+                Row(
+                    Modifier.height(BSize.field).clip(RoundedCornerShape(BRadius.md)).background(c.surface)
+                        .pressable({ showCountries = true }).padding(horizontal = BSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FlagIcon(state.country.regionCode, 28.dp)
+                    Spacer(Modifier.width(BSpacing.xxs))
+                    Text("+${state.country.dialCode}", style = bType(BTypography.headline), color = c.textPrimary)
+                    Spacer(Modifier.width(BSpacing.xxs))
+                    Ph(PhIcon.caretDown, PhWeight.Bold, 12.dp, c.textSecondary)
+                }
+                // Number field: placeholder, tabular digits, red ring only on error (like iOS).
+                Box(
+                    Modifier.weight(1f).height(BSize.field).clip(RoundedCornerShape(BRadius.md)).background(c.surface)
+                        .border(2.dp, if (state.error != null) c.danger else Color.Transparent, RoundedCornerShape(BRadius.md))
+                        .padding(horizontal = BSpacing.md),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (state.phone.isEmpty()) Text("Phone number", style = bType(BTypography.body), color = c.textSecondary.copy(alpha = 0.7f))
+                    BasicTextField(
+                        value = state.phone,
+                        onValueChange = { dispatch(OnboardingAction.PhoneChanged(it)) },
+                        singleLine = true,
+                        textStyle = bType(BTypography.body).copy(color = c.textPrimary, fontFeatureSettings = "tnum"),
+                        cursorBrush = SolidColor(c.accent),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    )
+                }
+            }
+            ErrorLine(state.error)
+        }
+    }
+    if (showCountries) CountrySheet(state.country, onDismiss = { showCountries = false }) {
+        dispatch(OnboardingAction.SelectCountry(it)); showCountries = false
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CountrySheet(selection: Country, onDismiss: () -> Unit, onSelect: (Country) -> Unit) {
+    val c = BTheme.colors
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.background, shape = RoundedCornerShape(topStart = BRadius.lg, topEnd = BRadius.lg)) {
+        Column(Modifier.padding(horizontal = BSpacing.lg).padding(bottom = BSpacing.lg)) {
+            Text("Choose your country", style = bType(BTypography.title), color = c.textPrimary, modifier = Modifier.padding(bottom = BSpacing.xs))
+            Country.all.forEach { country ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable({ onSelect(country) }), verticalAlignment = Alignment.CenterVertically) {
+                    FlagIcon(country.regionCode, 32.dp)
+                    Spacer(Modifier.width(BSpacing.sm))
+                    Text(country.name, style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.weight(1f))
+                    Text("+${country.dialCode}", style = bType(BTypography.body), color = c.textSecondary)
+                    if (country == selection) { Spacer(Modifier.width(BSpacing.xs)); Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.accent) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Otp(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) {
+    val c = BTheme.colors
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    // The sixth digit submits by itself, like iOS: no Continue button.
+    LaunchedEffect(state.otp) { if (state.otp.length == 6) dispatch(OnboardingAction.SubmitOtp) }
+    var sentAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(sentAt) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
+    val remaining = (45_000 - (now - sentAt)).coerceAtLeast(0)
+    ScreenScaffold(
+        onBack = { dispatch(OnboardingAction.Back) },
+        title = "Enter the code",
+        subtitle = "We sent a code to ${state.displayPhone}.",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(BSpacing.md)) {
+            Box {
+                OtpBoxes(state.otp, hasError = state.error != null)
+                // The boxes only render; this invisible field owns the keyboard and one-time-code autofill.
+                BasicTextField(
+                    value = state.otp,
+                    onValueChange = { dispatch(OnboardingAction.OtpChanged(it)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.matchParentSizeCompat().alpha(0f).focusRequester(focus),
+                )
+            }
+            ErrorLine(state.error)
+            if (remaining == 0L) {
+                Text(
+                    "Resend code", style = bType(BTypography.headline), color = c.textPrimary,
+                    modifier = Modifier.heightIn(min = 44.dp).pressable({ sentAt = System.currentTimeMillis() }).wrapContentHeight(Alignment.CenterVertically),
+                )
+            } else {
+                val s = ((remaining + 999) / 1000).toInt()
+                Text("Resend code in %d:%02d".format(s / 60, s % 60), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically))
+            }
+        }
+    }
+}
+
+private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().height(BSize.field + 4.dp)
+
+@Composable
+private fun Passcode(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit, confirmation: Boolean) {
+    val value = if (confirmation) state.confirmation else state.pin
+    val change = { v: String -> dispatch(if (confirmation) OnboardingAction.ConfirmationChanged(v) else OnboardingAction.PinChanged(v)) }
+    // The sixth digit moves on by itself, like iOS: no Continue button to hunt for.
+    LaunchedEffect(value, confirmation) {
+        if (value.length == 6) {
+            delay(180)
+            if (confirmation) dispatch(OnboardingAction.SubmitConfirmation) else dispatch(OnboardingAction.ContinueToConfirmation)
+        }
+    }
+    LaunchedEffect(state.error, confirmation) {
+        if (confirmation && state.error != null && state.confirmation.length == 6) {
+            delay(650)
+            dispatch(OnboardingAction.ResetConfirmation)
+        }
+    }
+    ScreenScaffold(
+        onBack = { dispatch(OnboardingAction.Back) },
+        title = if (confirmation) "Confirm your passcode" else "Create a passcode",
+        subtitle = if (confirmation) "Enter it once more to confirm." else "You'll use it to log in on a new device. Avoid 123456 or 111111.",
+        footer = {
+            NumberPad(
+                onDigit = { if (value.length < 6) change(value + it) },
+                onDelete = { change(value.dropLast(1)) },
+            )
+        },
+    ) {
+        // Dots sit in the middle of the free space above the keypad; the error line has reserved room.
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            PinDots(filled = value.length, hasError = state.error != null && confirmation)
+            Box(Modifier.heightIn(min = 44.dp).padding(top = BSpacing.md), contentAlignment = Alignment.TopCenter) { ErrorLine(state.error) }
+        }
+    }
+}
