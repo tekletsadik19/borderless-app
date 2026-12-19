@@ -43,7 +43,8 @@ import com.borderless.android.design.AppLanguage
 import com.borderless.android.design.AppPrefs
 import com.borderless.android.design.Appearance
 import com.borderless.android.design.BRadius
-import com.borderless.android.design.BSheet
+import com.borderless.android.design.BDialog
+import com.borderless.android.design.BPage
 import com.borderless.android.design.BSize
 import com.borderless.android.design.BSpacing
 import com.borderless.android.design.BTheme
@@ -164,25 +165,14 @@ fun SettingsScreen(
         SettingsSheet.ScamTips -> ScamTipsSheet(close)
         SettingsSheet.Devices -> DevicesSheet(close)
         SettingsSheet.ChangePasscode -> ChangePasscodeSheet(passcodes, close)
-        SettingsSheet.ConfirmFreeze -> ConfirmSheet(
-            "Freeze your account?", "Sending and adding money pause until you unfreeze. Your balance stays safe.", "Freeze account", close,
+        SettingsSheet.ConfirmFreeze -> BDialog(
+            "Freeze your account?", "Sending and adding money pause until you unfreeze. Your balance stays safe.", "Freeze account", close, destructive = true,
         ) { prefs.changeFrozen(true); close() }
-        SettingsSheet.ConfirmSignOut -> ConfirmSheet("Sign out of Borderless?", null, "Sign out", close) { close(); onSignOut() }
+        SettingsSheet.ConfirmSignOut -> BDialog("Sign out of Borderless?", null, "Sign out", close, destructive = true) { close(); onSignOut() }
         SettingsSheet.Chat -> SupportChatDialog(close)
-        is SettingsSheet.ComingSoon -> BSheet(close, title = s.title) {
+        is SettingsSheet.ComingSoon -> BPage(close, title = s.title) {
             Text("Coming soon", style = bType(BTypography.body), color = c.textSecondary)
         }
-    }
-}
-
-@Composable
-private fun ConfirmSheet(title: String, message: String?, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val c = BTheme.colors
-    BSheet(onDismiss) {
-        Text(title, style = bType(BTypography.title), color = c.textPrimary)
-        if (message != null) Text(message, style = bType(BTypography.body), color = c.textSecondary)
-        PrimaryButton(action, style = ButtonStyle.Ink, onClick = onConfirm)
-        PrimaryButton("Cancel", style = ButtonStyle.Outline, onClick = onDismiss)
     }
 }
 
@@ -207,7 +197,7 @@ private fun OptionRow(title: String, subtitle: String? = null, selected: Boolean
 @Composable
 fun LanguageSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BSheet(onDismiss, title = "Language") {
+    BPage(onDismiss, title = "Language") {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface)) {
             AppLanguage.entries.forEachIndexed { i, l ->
                 OptionRow(l.nativeName, selected = prefs.language == l, isLast = i == AppLanguage.entries.lastIndex) { prefs.changeLanguage(l); onDismiss() }
@@ -222,7 +212,7 @@ fun LanguageSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
 @Composable
 private fun AppearanceSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BSheet(onDismiss, title = "Appearance") {
+    BPage(onDismiss, title = "Appearance") {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(BRadius.md)).background(c.surface)) {
             Appearance.entries.forEachIndexed { i, a ->
                 OptionRow(a.title, selected = prefs.appearance == a, isLast = i == Appearance.entries.lastIndex) { prefs.changeAppearance(a); onDismiss() }
@@ -234,7 +224,7 @@ private fun AppearanceSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
 @Composable
 private fun NotificationsSheet(prefs: AppPrefs, onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BSheet(onDismiss, title = "Notifications") {
+    BPage(onDismiss, title = "Notifications") {
         SettingsGroup("Tell me about") {
             SettingsToggleRow(PhIcon.paperPlaneTilt, "Transfer updates", prefs.transferUpdates, subtitle = "When money is sent, delayed or delivered.", onChange = prefs::changeTransferUpdates)
             SettingsToggleRow(PhIcon.bellRinging, "Rate alerts", prefs.rateAlerts, subtitle = "When the rate reaches a level you set.", onChange = prefs::changeRateAlerts)
@@ -261,7 +251,7 @@ private val scamTips = listOf(
 @Composable
 private fun ScamTipsSheet(onDismiss: () -> Unit) {
     val c = BTheme.colors
-    BSheet(onDismiss, title = "Avoid scams") {
+    BPage(onDismiss, title = "Avoid scams") {
         Text("Five things to check before you send money.", style = bType(BTypography.body), color = c.textSecondary)
         SettingsGroup("Stay safe") {
             scamTips.forEachIndexed { i, tip ->
@@ -282,7 +272,7 @@ private fun ScamTipsSheet(onDismiss: () -> Unit) {
 private fun DevicesSheet(onDismiss: () -> Unit) {
     val c = BTheme.colors
     val name = remember { listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").replaceFirstChar { it.uppercase() } }
-    BSheet(onDismiss, title = "Trusted devices") {
+    BPage(onDismiss, title = "Trusted devices") {
         Text("Only phones you've signed in on can approve payments.", style = bType(BTypography.body), color = c.textSecondary)
         SettingsGroup("Signed in") {
             SettingsRow(PhIcon.shieldCheck, name, "This phone", isLast = true, showsChevron = false) {}
@@ -303,7 +293,7 @@ private fun ChangePasscodeSheet(repository: PasscodeRepository, onDismiss: () ->
         PasscodeStep.New -> "Choose a new passcode"
         PasscodeStep.Confirm -> "Confirm your new passcode"
     }
-    BSheet(onDismiss, title = "Change passcode") {
+    BPage(onDismiss, title = "Change passcode") {
         if (s.done) {
             Column(Modifier.fillMaxWidth().padding(vertical = BSpacing.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.sm)) {
                 Ph(PhIcon.checkCircle, PhWeight.Fill, 56.dp, c.success)

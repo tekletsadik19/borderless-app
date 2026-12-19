@@ -43,7 +43,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.collectAsState
 import com.borderless.android.design.BGradient
 import com.borderless.android.design.BRadius
-import com.borderless.android.design.BSheet
+import com.borderless.android.design.BPage
 import com.borderless.android.design.BSize
 import com.borderless.android.design.BSpacing
 import com.borderless.android.design.BTextField
@@ -231,7 +231,7 @@ private fun RecipientDetailSheet(
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun run(block: suspend () -> Boolean) { working = true; scope.launch { val ok = block(); working = false; failed = !ok; if (ok) onDismiss() } }
-    BSheet(onDismiss) {
+    BPage(onDismiss) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
             InitialsAvatar(r.initials, 72.dp, dark = false)
             Text(r.displayName, style = bType(BTypography.largeTitle), color = c.textPrimary, textAlign = TextAlign.Center)
@@ -293,7 +293,17 @@ private fun AddRecipientSheet(store: RecipientsStore, onDismiss: () -> Unit) {
     val s by model.state.collectAsState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    BSheet(onDismiss, title = "Add recipient", fullHeight = true) {
+    BPage(
+        onDismiss, title = "Add recipient",
+        footer = {
+            PrimaryButton("Save recipient", enabled = s.canSave, loading = s.isSaving) {
+                scope.launch {
+                    model.settle()
+                    if (model.save() != null) { store.load(force = true); onDismiss() }
+                }
+            }
+        },
+    ) {
         Text("We check the name on the account before you can save it.", style = bType(BTypography.body), color = c.textSecondary)
         ChoiceRow { PayoutRail.entries.forEach { ChoicePill(it.label, s.rail == it) { model.selectRail(it) } } }
         if (s.rail == PayoutRail.CashPickup) {
@@ -314,12 +324,6 @@ private fun AddRecipientSheet(store: RecipientsStore, onDismiss: () -> Unit) {
             BTextField(s.displayName, model::setDisplayName, "For example: Mom", keyboardOptions = WordsKeyboard)
         }
         FailureNote(s.failure)
-        PrimaryButton("Save recipient", enabled = s.canSave, loading = s.isSaving) {
-            scope.launch {
-                model.settle()
-                if (model.save() != null) { store.load(force = true); onDismiss() }
-            }
-        }
     }
 }
 

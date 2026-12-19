@@ -45,7 +45,7 @@ import com.borderless.android.home.HomeRepository
 import com.borderless.android.home.HomeAction
 import com.borderless.android.home.HomeScreen
 import com.borderless.android.design.AppPrefs
-import com.borderless.android.design.BSheet
+import com.borderless.android.design.BPage
 import com.borderless.android.design.PrimaryButton
 import com.borderless.android.home.RecipientItem
 import com.borderless.android.home.TransferTone
@@ -150,7 +150,7 @@ fun MainScreen(
             Tab.entries.forEach { t -> TabItem(t, t == tab, Modifier.weight(1f)) { tab = t } }
         }
     }
-    comingSoon?.let { title -> BSheet({ comingSoon = null }, title = title) {
+    comingSoon?.let { title -> BPage({ comingSoon = null }, title = title) {
         Text("Coming soon", style = bType(BTypography.body), color = c.textSecondary)
     } }
     if (locked.value) LockedScreen(locked)

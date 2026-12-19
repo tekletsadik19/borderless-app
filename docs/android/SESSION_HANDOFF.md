@@ -50,7 +50,7 @@ Then, in this order unless told otherwise:
 
 ## Android layout (`android/app/src/main/java/com/borderless/android/`)
 
-- `design/`: `BorderlessTheme.kt` (`BTheme.colors`, `bType`), `Components.kt` (buttons, OTP/PIN, `NumberPad`, avatars, flags, `Spinner`, `String.masked()`), `Fields.kt` (`BTextField`, `SearchField`, `ChoicePill`, `BSwitch`, `SwipeableRow`, `SkeletonBlock`), `Sheet.kt` (`BSheet`, the one bottom sheet; built on a bare `Dialog`, never Material's `ModalBottomSheet`), `AppPrefs.kt` (device preferences: hide balances, appearance, language, biometrics, freeze, notifications). Generated: `Tokens.generated.kt`, `PhIcons.generated.kt`.
+- `design/`: `BorderlessTheme.kt` (`BTheme.colors`, `bType`), `Components.kt` (buttons, OTP/PIN, `NumberPad`, avatars, flags, `Spinner`, `String.masked()`), `Fields.kt` (`BTextField`, `SearchField`, `ChoicePill`, `BSwitch`, `SwipeableRow`, `SkeletonBlock`), `Sheet.kt` (`BPage`: full-screen slide-in page with a back button and optional pinned footer; `BDialog`: small centered confirmation), `AppPrefs.kt` (device preferences: hide balances, appearance, language, biometrics, freeze, notifications). Generated: `Tokens.generated.kt`, `PhIcons.generated.kt`.
 - `onboarding/`: Welcome (language chip opens the language sheet), Phone (country sheet with search), OTP, Passcode. `OnboardingMvi` is the reducer.
 - `home/`: `HomeScreen`, `HomeModels`, `PreviewHomeRepository`. Add money, Convert, Add a currency, Help and the service cards open a "Coming soon" sheet, as on iOS. The "New" tile opens Add recipient.
 - `send/`: `SendModels` (domain, `SendRepository`, `PreviewSendRepository`), `Rails.kt` (all seven iOS rails plus cash-pickup locations), `SendMvi` (pure `reduce` plus effects), `SendScreen`.
@@ -64,6 +64,8 @@ Then, in this order unless told otherwise:
 - Tests: `app/src/test/.../` has 38 JVM tests (adds `ChatViewModelTest`) (Send reducer, recipient editor, passcode rules and change flow, onboarding, money formatting). Run `gradle :app:testDebugUnitTest`.
 
 ## Rules the code follows (keep them)
+
+- **No bottom sheets, ever.** The user hates them. Content screens are `BPage` (full screen, back button, pinned footer), confirmations are `BDialog`. Never add `ModalBottomSheet` or a bottom-anchored panel. (iOS still uses `.sheet`; that is iOS's call.)
 
 - Money is integer minor units. The client never computes fees, rates or balances. The fee and rate maths in `PreviewSendRepository` is fixture-only.
 - The passcode uses the custom `NumberPad`, never the system keyboard.

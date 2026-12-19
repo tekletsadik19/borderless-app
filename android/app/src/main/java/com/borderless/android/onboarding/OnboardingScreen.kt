@@ -56,7 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.borderless.android.design.AppPrefs
 import com.borderless.android.design.BGradient
-import com.borderless.android.design.BSheet
+import com.borderless.android.design.BPage
 import com.borderless.android.design.SearchField
 import com.borderless.android.settings.LanguageSheet
 import com.borderless.android.design.BRadius
@@ -240,7 +240,7 @@ private fun CountrySheet(selection: Country, onDismiss: () -> Unit, onSelect: (C
         val q = query.trim().removePrefix("+")
         Country.all.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.dialCode.startsWith(q) }
     }
-    BSheet(onDismiss, title = "Choose your country", fullHeight = true) {
+    BPage(onDismiss, title = "Choose your country") {
         SearchField(query, { query = it }, "Search countries")
         if (matches.isEmpty()) Text("No country matches \"$query\".", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(vertical = BSpacing.md))
         matches.forEach { country ->
