@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -204,12 +205,13 @@ fun SwipeableRow(
 
 @Composable
 private fun ActionCell(a: SwipeAction, width: Dp, onClick: () -> Unit) {
+    val fg = if (a.tint.luminance() > 0.35f) Color(0xFF0B1220) else Color.White
     Column(
         Modifier.width(width).fillMaxHeight().background(a.tint).clickable(role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Ph(a.icon, PhWeight.Bold, 20.dp, Color.White)
-        Text(a.title, style = bType(BTypography.caption, FontWeight.SemiBold), color = Color.White, modifier = Modifier.padding(top = 2.dp))
+        Ph(a.icon, PhWeight.Bold, 20.dp, fg)
+        Text(a.title, style = bType(BTypography.caption, FontWeight.SemiBold), color = fg, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

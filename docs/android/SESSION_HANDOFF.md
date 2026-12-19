@@ -72,7 +72,9 @@ GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of 
 
 Welcome, Phone, OTP, Passcode, Home, the Send flow, Recipients (list, Send again, Add recipient with live name check and save), Settings (all groups, Change passcode through to "Passcode changed", Appearance sheet, dark mode on Home, Sign out back to Welcome).
 
-Not exercised on screen: swipe actions and the detail sheet (rename, delete), the country sheet search, biometric enable and lock (the emulator has no enrolled biometric), the freeze notice on Send, the large or first-transfer warning card, rate expiry, Cancel, and error states. The reducers and models behind most of these are unit tested.
+Also verified: the recipient detail sheet and rename mode, swipe-to-reveal actions, and the frozen notice on Send.
+
+Not exercised on screen: delete, the country sheet search, biometric enable and lock (the emulator has no enrolled biometric), the large or first-transfer warning card, rate expiry, Cancel, and error states. The reducers and models behind most of these are unit tested.
 
 ## What is still not real
 
