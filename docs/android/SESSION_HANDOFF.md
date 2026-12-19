@@ -24,15 +24,19 @@ GitHub Actions has been blocked by a billing issue since 2026-12-07, so none of 
 
 ## Next steps (start here)
 
-Ask the user first: **push the branch and open a PR?** (CI will not run until billing is fixed.)
+PR #132 is open (branch `android-ui-parity`). CI will not run until billing is fixed, so run `gradle :app:testDebugUnitTest :app:assembleDebug` locally.
+
+Done: strings pipeline with live language switch, NumberPad (round + plain), Home, Send review/tracking screens now match iOS (compared against a booted iOS simulator build).
 
 Then, in this order unless told otherwise:
 
-1. **Extract hardcoded strings** into `res/values/strings.xml` so Amharic, Afaan Oromoo and Tigrinya can drop in (`values-am`, `values-om`, `values-ti`), and make the Language setting call `AppCompatDelegate.setApplicationLocales`. Translations themselves must come from the user. Reuse the iOS string catalog keys so both apps say the same thing.
-2. **Chat Pay threads and groups** on the Recipients tab (iOS `ChatPay/ChatPayThreadView.swift`, 631 lines, voice messages included, built on the SwiftUI-only ExyteChat). Reuse `support/ChatScreen` bubbles; the conversation list rows go on the Recipients tab as on iOS.
+1. **Finish the iOS comparison** for screens not yet checked side by side: Recipients, Settings, onboarding phone/code/passcode, Send recipients step. Known gaps: no "Continue with Apple/Google" button on Welcome (Google needs a Cloud client ID); Home lacks the live-transfer card, money-request notice, savings card and promo banners.
+2. **Chat Pay threads and groups** on the Recipients tab (iOS `ChatPay/ChatPayThreadView.swift`, 631 lines, voice messages included, built on the SwiftUI-only ExyteChat). Reuse `support/ChatScreen` bubbles.
 3. **Real data**, once the user provides a running backend and a way to get a real session: replace the four `Preview*Repository` classes with Connect clients over `proto/borderless/{recipients,quotes,transfers,wallet,identity,chat}/v1`. Sign-up needs device attestation (Play Integrity); this was never tested.
 4. Delete-recipient and country-search checks on the emulator, a TalkBack pass, tablet widths.
-5. Identity verification (KYC), Premium, Help center, Report a problem, legal pages, Google sign-in (needs a Google Cloud client ID). All are "Coming soon" today.
+5. Identity verification (KYC), Premium, Help center, Report a problem, legal pages, Notifications, Add money, Convert. All are "Coming soon" today.
+
+Tip: to compare with iOS, build it with `xcodebuild -scheme Borderless -destination 'id=<sim>'`, install, and launch with `-DEBUG_SEED_SESSION` for a signed-in Home.
 
 ## Strings pipeline
 - Source: `android/tools/strings/keys.json` (resource name → English). Translations (am/om/ti) are read from the iOS catalog `Localizable.xcstrings` by English text.
