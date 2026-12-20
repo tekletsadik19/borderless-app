@@ -107,6 +107,9 @@ fun MainScreen(
     profilePhone: String?,
     passcodes: PasscodeRepository,
     onSignOut: () -> Unit,
+    /** The rate widget was tapped: go straight to Send (consumed once). */
+    openSend: Boolean = false,
+    onOpenSendHandled: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val loaded: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
@@ -153,6 +156,7 @@ fun MainScreen(
     // Chat Pay: "" opens the list, "r:<id>" a recipient's thread, "t:<id>" a thread by id.
     var chatPayStart by rememberSaveable { mutableStateOf<String?>(null) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
+    var widgetGuide by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
     val sendRepo = remember { PreviewSendRepository(store.repository) }
@@ -169,6 +173,16 @@ fun MainScreen(
 
     fun openSend(id: String?) { preferredId = id; sendKey++; tab = Tab.Send }
 
+    LaunchedEffect(openSend, loaded != null) { if (openSend && loaded != null && !prefs.frozen) { openSend(null); onOpenSendHandled() } else if (openSend && prefs.frozen) onOpenSendHandled() }
+    // Once Home has settled, suggest the rate widget if it isn't on the Home Screen yet.
+    LaunchedEffect(tab, loaded != null) {
+        if (tab != Tab.Home || loaded == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(2000)
+        if (service == null && chatPayStart == null && !profileOpen &&
+            com.borderless.android.widget.WidgetPromptPolicy.shouldPrompt(com.borderless.android.widget.RateWidget.isInstalled(context), prefs.widgetPromptShownAt, System.currentTimeMillis())) {
+            prefs.markWidgetPromptShown(); widgetGuide = true
+        }
+    }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(c.background)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -301,6 +315,7 @@ fun MainScreen(
         HomeService.Card -> CardFlow(cardRepo, wallet) { service = null }
         else -> Unit
     }
+    if (widgetGuide) com.borderless.android.widget.RateWidgetGuide { widgetGuide = false }
     if (chatOpen) com.borderless.android.settings.SupportChatDialog { chatOpen = false }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {
         Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)

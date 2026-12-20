@@ -79,6 +79,7 @@ private sealed interface SettingsSheet {
     data object Premium : SettingsSheet
     data object Help : SettingsSheet
     data object Report : SettingsSheet
+    data object RateWidget : SettingsSheet
     data class ComingSoon(@StringRes val title: Int) : SettingsSheet
 }
 
@@ -138,6 +139,7 @@ fun SettingsScreen(
             SettingsRow(PhIcon.globe, stringResource(R.string.language), prefs.language.nativeName) { sheet = SettingsSheet.Language }
             SettingsRow(if (prefs.appearance == Appearance.Light) PhIcon.sun else PhIcon.moon, stringResource(R.string.appearance), stringResource(prefs.appearance.title)) { sheet = SettingsSheet.Appearance }
             SettingsRow(PhIcon.bellRinging, stringResource(R.string.notifications)) { sheet = SettingsSheet.Notifications }
+            SettingsRow(PhIcon.globe, stringResource(R.string.rate_widget)) { sheet = SettingsSheet.RateWidget }
             SettingsToggleRow(PhIcon.eye, stringResource(R.string.hide_balances), prefs.hideBalances, subtitle = stringResource(R.string.show_instead_of_amounts_on_home), isLast = true, onChange = prefs::changeHideBalances)
         }
         SettingsGroup(stringResource(R.string.help_and_safety)) {
@@ -184,6 +186,7 @@ fun SettingsScreen(
         SettingsSheet.Chat -> SupportChatDialog(close)
         SettingsSheet.Premium -> PremiumPage(prefs.premium, prefs::changePremium, close)
         SettingsSheet.Help -> com.borderless.android.help.HelpCenterFlow(close)
+        SettingsSheet.RateWidget -> com.borderless.android.widget.RateWidgetGuide(close)
         SettingsSheet.Report -> com.borderless.android.help.ReportProblemPage(problemTransfers, null, support, close)
         is SettingsSheet.ComingSoon -> BPage(close, title = stringResource(s.title)) {
             Text(stringResource(R.string.coming_soon), style = bType(BTypography.body), color = c.textSecondary)

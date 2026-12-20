@@ -32,6 +32,7 @@
     <string name="add_more">Add more</string>
     <string name="add_recipient">Add recipient</string>
     <string name="add_the_people_you_send_to_then_split_be">Add the people you send to, then split between them.</string>
+    <string name="add_to_home_screen">Add to Home Screen</string>
     <string name="add_to_savings">Add to Savings</string>
     <string name="add_to_the_pot">Add to the pot</string>
     <string name="added">%1$s added</string>
@@ -210,6 +211,7 @@
     <string name="gift_vouchers">Gift vouchers</string>
     <string name="go_premium">Go Premium</string>
     <string name="goes_back_to_your_balance">Goes back to your balance.</string>
+    <string name="got_it">Got it</string>
     <string name="group_name_optional">Group name (optional)</string>
     <string name="hana_is_typing">Hana is typing…</string>
     <string name="has_received">%1$s has received %2$s.</string>
@@ -248,6 +250,7 @@
     <string name="it_takes_about_2_minutes_you_ll_need_you">It takes about 2 minutes. You\'ll need your passport or ID card. We must confirm who you are before you can send money.</string>
     <string name="keep_it">Keep it</string>
     <string name="keep_sending">Keep sending</string>
+    <string name="keep_the_rate_on_your_home_screen">Keep the rate on your Home Screen</string>
     <string name="language">Language</string>
     <string name="last_name">Last name</string>
     <string name="last_sent">Last sent</string>
@@ -370,6 +373,8 @@
     <string name="rate_alerts">Rate alerts</string>
     <string name="rate_expired">Rate expired</string>
     <string name="rate_locked_for_d_02d">Rate locked for %1$d:%02d</string>
+    <string name="rate_widget">Rate widget</string>
+    <string name="rate_widget_description">Today\'s euro to birr rate, and what a few common amounts become.</string>
     <string name="reached">Reached!</string>
     <string name="receives">%1$s receives</string>
     <string name="receives_2">%1$s receives %2$s</string>
@@ -414,6 +419,7 @@
     <string name="security_alerts_are_set_under_security_w">Security alerts are set under Security. We only ever use notifications to help you, never to pressure you.</string>
     <string name="see_all">See all</string>
     <string name="see_how_a_payment_shows_up_here">See how a payment shows up here.</string>
+    <string name="see_today_s_euro_to_birr_rate_without_op">See today\'s euro to birr rate without opening the app. Tap it to start a send.</string>
     <string name="selected">Selected</string>
     <string name="send">Send</string>
     <string name="send_again">Send again</string>
@@ -613,6 +619,11 @@
     <string name="who_are_you_sending_to">Who are you sending to?</string>
     <string name="who_it_is_for">Who it is for</string>
     <string name="why_are_you_sending">Why are you sending?</string>
+    <string name="widget_etb">ETB</string>
+    <string name="widget_one_eur">1 EUR</string>
+    <string name="widget_step_hold">Touch and hold an empty spot on your Home Screen.</string>
+    <string name="widget_step_pick">Pick Exchange rate, then tap or drag it onto your Home Screen.</string>
+    <string name="widget_step_widgets">Tap Widgets and search for Borderless.</string>
     <string name="will_see_that_you_declined">%1$s will see that you declined.</string>
     <string name="withdraw">Withdraw</string>
     <string name="withdraw_more">Withdraw more</string>

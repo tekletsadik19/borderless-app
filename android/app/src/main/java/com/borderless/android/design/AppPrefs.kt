@@ -39,6 +39,11 @@ class AppPrefs(context: Context) {
     var savingsPromoDismissed by mutableStateOf(sp.getBoolean("savings.promo.dismissed", false))
         private set
 
+    /** When the rate-widget suggestion last appeared, or null if never. */
+    var widgetPromptShownAt by mutableStateOf(sp.getLong("widget.prompt.shown", -1L).takeIf { it >= 0 })
+        private set
+    fun markWidgetPromptShown(now: Long = System.currentTimeMillis()) { widgetPromptShownAt = now; sp.edit().putLong("widget.prompt.shown", now).apply() }
+
     fun changeHideBalances(v: Boolean) { hideBalances = v; sp.edit().putBoolean("hideBalances", v).apply() }
     fun changeAppearance(v: Appearance) { appearance = v; sp.edit().putString("pref.appearance", v.name).apply() }
     fun changeLanguage(v: AppLanguage) { language = v; sp.edit().putString("pref.language", v.code).apply() }

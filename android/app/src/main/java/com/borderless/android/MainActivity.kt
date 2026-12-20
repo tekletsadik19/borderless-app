@@ -27,10 +27,20 @@ import com.borderless.android.settings.PreviewPasscodeRepository
 
 // FragmentActivity (still a ComponentActivity) so BiometricPrompt can attach to it.
 class MainActivity : FragmentActivity() {
+    /** The rate widget asks for Send; read from the launch intent and from a tap while already running. */
+    private var openSend by mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openSend = intent.getBooleanExtra(com.borderless.android.widget.RateWidget.OPEN_SEND, false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = AppPrefs(this)
+        if (savedInstanceState == null) openSend = intent.getBooleanExtra(com.borderless.android.widget.RateWidget.OPEN_SEND, false)
         setContent {
             val dark = when (prefs.appearance) {
                 Appearance.System -> isSystemInDarkTheme()
@@ -62,6 +72,7 @@ class MainActivity : FragmentActivity() {
                         prefs = prefs,
                         profilePhone = state.displayPhone,
                         passcodes = remember { PreviewPasscodeRepository(state.pin) },
+                        openSend = openSend, onOpenSendHandled = { openSend = false },
                         onSignOut = { onboarding = OnboardingMvi(previewCompletion = preview) },
                     )
                 } else OnboardingScreen(onboarding, prefs)
