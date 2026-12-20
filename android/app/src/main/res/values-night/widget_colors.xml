@@ -2,11 +2,13 @@
 <!-- Dark values of the rate widget colours (design/tokens.json). -->
 <resources>
     <color name="widget_background">#121316</color>
-    <color name="widget_glow">#387DB9FF</color>
+    <color name="widget_glow">#4D7DB9FF</color>
+    <color name="widget_glow_soft">#247DB9FF</color>
     <color name="widget_surface">#1C1E22</color>
     <color name="widget_text_primary">#EAF1FB</color>
     <color name="widget_text_secondary">#9AAEC8</color>
     <color name="widget_accent">#7DB9FF</color>
+    <color name="widget_accent_end">#4B95F5</color>
     <color name="widget_on_accent">#06152E</color>
     <color name="widget_separator">#2C2F35</color>
 </resources>

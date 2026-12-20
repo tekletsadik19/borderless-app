@@ -2,11 +2,13 @@
 <!-- Rate widget colours: RemoteViews cannot read the Compose theme, so these mirror design/tokens.json (light). -->
 <resources>
     <color name="widget_background">#F7F8FA</color>
-    <color name="widget_glow">#381B72E8</color>
+    <color name="widget_glow">#4D1B72E8</color>
+    <color name="widget_glow_soft">#2E1B72E8</color>
     <color name="widget_surface">#EDEFF3</color>
     <color name="widget_text_primary">#0A1B33</color>
     <color name="widget_text_secondary">#52637B</color>
     <color name="widget_accent">#1B72E8</color>
+    <color name="widget_accent_end">#0450B8</color>
     <color name="widget_on_accent">#FFFFFF</color>
     <color name="widget_separator">#DEE1E6</color>
 </resources>

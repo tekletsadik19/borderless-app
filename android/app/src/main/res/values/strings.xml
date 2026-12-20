@@ -391,7 +391,7 @@
     <string name="rate">Rate</string>
     <string name="rate_alerts">Rate alerts</string>
     <string name="rate_expired">Rate expired</string>
-    <string name="rate_locked_for_d_02d">Rate locked for %1$d:%02d</string>
+    <string name="rate_locked_for_d_02d">Rate locked for %1$d:%2$02d</string>
     <string name="rate_widget">Rate widget</string>
     <string name="rate_widget_description">Today\'s euro to birr rate, and what a few common amounts become.</string>
     <string name="reached">Reached!</string>
@@ -416,7 +416,7 @@
     <string name="request">Request %1$s</string>
     <string name="request_money">Request money</string>
     <string name="resend_code">Resend code</string>
-    <string name="resend_code_in_d_02d">Resend code in %1$d:%02d</string>
+    <string name="resend_code_in_d_02d">Resend code in %1$d:%2$02d</string>
     <string name="residence_permit">Residence permit</string>
     <string name="resume">Resume</string>
     <string name="review">Review</string>

@@ -1,7 +1,8 @@
 package com.borderless.android.widget
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,7 +96,17 @@ private fun Preview() {
     val two = remember { NumberFormat.getNumberInstance().apply { minimumFractionDigits = 2; maximumFractionDigits = 2 } }
     val none = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 0 } }
     Row(
-        Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(26.dp)).background(c.background).border(1.dp, c.separator, RoundedCornerShape(26.dp)).padding(16.dp),
+        Modifier.fillMaxWidth()
+            .height(132.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(c.accent.copy(alpha = 0.14f), c.background),
+                    center = Offset(900f, -100f),
+                    radius = 900f,
+                ),
+            )
+            .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(BSpacing.sm), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -56,7 +56,7 @@ to start unless `AUTH_ENV=development` (see "Configuration").
 | Opaque tokens (pre-auth, refresh) | 256-bit random, only the SHA-256 is stored; spends are one conditional `UPDATE` |
 | Access token | EdDSA JWT, 10 min, `alg` pinned, `iss`/`aud` validated, `kid` header |
 | Revocation | Access tokens are stateless but the interceptor and `IntrospectToken` also check session and account state, so a freeze is immediate, not "after expiry" |
-| Device binding | Ed25519 proof of possession over a server-issued single-use challenge; one public key can be bound once |
+| Device binding | iOS uses Ed25519; Android uses hardware-backed P-256 from Keystore/StrongBox. Both prove possession over a server-issued single-use challenge; one public key can be bound once |
 | Errors | Coarse on purpose: wrong/expired/unknown all return `Unauthenticated` |
 
 ## Transports

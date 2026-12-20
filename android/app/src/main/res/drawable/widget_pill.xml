@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app's accent gradient (accentStart to accentEnd), as on the primary buttons and the iOS Send pill. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/widget_accent" />
-    <corners android:radius="14dp" />
+    <gradient android:angle="0" android:endColor="@color/widget_accent_end" android:startColor="@color/widget_accent" />
+    <corners android:radius="16dp" />
 </shape>

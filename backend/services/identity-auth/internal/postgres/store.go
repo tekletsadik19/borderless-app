@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"crypto/ed25519"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -537,7 +536,7 @@ func scanDevice(row pgx.Row) (auth.Device, error) {
 	var d auth.Device
 	var pk []byte
 	err := row.Scan(&d.ID, &d.UserID, &d.Platform, &d.DisplayName, &pk, &d.LastSeenAt, &d.RevokedAt)
-	d.PublicKey = ed25519.PublicKey(pk)
+	d.PublicKey = pk
 	return d, err
 }
 

@@ -56,7 +56,13 @@ plugins:
     exclude_types: *internal_only
 
   # Kotlin: mobile client for Android, via Connect.
-  - remote: buf.build/connectrpc/kotlin
+  - remote: buf.build/protocolbuffers/java:v36.2
+    out: gen/kotlin
+    opt: lite
+  - remote: buf.build/protocolbuffers/kotlin:v36.2
+    out: gen/kotlin
+    opt: lite
+  - remote: buf.build/connectrpc/kotlin:v0.10.0
     out: gen/kotlin
     # Internal-only APIs never reach the apps.
     exclude_types: *internal_only

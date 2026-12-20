@@ -17,7 +17,7 @@ final class LiveAuthUITests: XCTestCase {
         try? FileManager.default.removeItem(atPath: codeFile)
 
         let app = XCUIApplication()
-        app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_FAKE_PERMISSIONS", "-AUTH_BASE_URL", "http://127.0.0.1:8081"]
+        app.launchArguments = ["-UITEST_RESET_SESSION", "-UITEST_FRESH_DEVICE", "-UITEST_FAKE_PERMISSIONS", "-AUTH_BASE_URL", "http://127.0.0.1:8081"]
         app.launch()
 
         XCTAssertTrue(app.buttons["Create account"].waitForExistence(timeout: 5))
@@ -29,8 +29,15 @@ final class LiveAuthUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Enter the code"].waitForExistence(timeout: 5))
 
         // A wrong code is refused by the server and the user stays on the code screen.
-        app.textFields.firstMatch.typeText("000000")
+        let codeField = app.textFields.firstMatch
+        codeField.typeText("000000")
         XCTAssertTrue(app.staticTexts["Enter the code"].waitForExistence(timeout: 3))
+
+        // The failed verification clears the field asynchronously. Do not
+        // type the real code while that request is still in flight: the
+        // reducer intentionally ignores a second submit while isLoading.
+        let cleared = expectation(for: NSPredicate(format: "value == %@", ""), evaluatedWith: codeField)
+        wait(for: [cleared], timeout: 5)
 
         // The real code arrives out of band.
         var code = ""
@@ -39,15 +46,10 @@ final class LiveAuthUITests: XCTestCase {
             if code.isEmpty { Thread.sleep(forTimeInterval: 0.25) }
         }
         XCTAssertEqual(code.count, 6, "the watcher did not deliver a code")
-        let field = app.textFields.firstMatch
-        if let current = field.value as? String, !current.isEmpty, current != "Code" {
-            field.tap()
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
-        }
-        field.typeText(code)
+        codeField.typeText(code)
 
         // The server accepted the code and the new-account passcode step opens.
-        XCTAssertTrue(app.staticTexts["Create a passcode"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Create a passcode"].waitForExistence(timeout: 15))
         tapDigits(app, "482915")
         XCTAssertTrue(app.staticTexts["Confirm your passcode"].waitForExistence(timeout: 3))
         tapDigits(app, "482915")

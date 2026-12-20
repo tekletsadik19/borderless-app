@@ -51,6 +51,11 @@ struct BorderlessApp: App {
     /// (`BorderlessAuthURL` / `-AUTH_BASE_URL`), else the in-memory stub.
     private static func makeIdentity() -> any IdentityClient {
         guard let url = backendURL(plistKey: "BorderlessAuthURL", defaultsKey: "AUTH_BASE_URL") else { return StubIdentityClient() }
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITEST_FRESH_DEVICE") {
+            return RealIdentityClient(client: ConnectTransport.client(baseURL: url), device: InMemoryDeviceIdentity())
+        }
+#endif
         return RealIdentityClient(client: ConnectTransport.client(baseURL: url))
     }
 
