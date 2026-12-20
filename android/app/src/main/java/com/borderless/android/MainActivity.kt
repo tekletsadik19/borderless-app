@@ -26,6 +26,9 @@ import com.borderless.android.identity.SimulatedDeviceAttester
 import com.borderless.android.onboarding.RealOnboardingBackend
 import com.borderless.android.security.EncryptedSessionStore
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.LaunchedEffect
 import com.borderless.android.main.MainScreen
 import com.borderless.android.onboarding.OnboardingMvi
 import com.borderless.android.onboarding.OnboardingScreen
@@ -72,16 +75,17 @@ class MainActivity : FragmentActivity() {
                 // Signing out starts a fresh onboarding; nothing from the old session survives in memory.
                 // A debug build given a backend URL signs in for real; without one it runs on the preview fixtures.
                 val scope = rememberCoroutineScope()
-                val backend = remember {
-                    if (preview && BuildConfig.BACKEND_URL.startsWith("https://")) {
-                        RealOnboardingBackend(
-                            AuthRepository(ConnectIdentityClient(BuildConfig.BACKEND_URL), EncryptedSessionStore(this@MainActivity)),
-                            SimulatedDeviceAttester(),
-                        ) { prefs.language.ordinal + 1 }
-                    } else null
+                val auth = remember {
+                    if (preview && BuildConfig.BACKEND_URL.startsWith("https://")) AuthRepository(ConnectIdentityClient(BuildConfig.BACKEND_URL), EncryptedSessionStore(this@MainActivity)) else null
                 }
+                val backend = remember { auth?.let { RealOnboardingBackend(it, SimulatedDeviceAttester()) { prefs.language.ordinal + 1 } } }
                 fun newOnboarding() = OnboardingMvi(previewCompletion = preview, backend = backend, scope = scope)
                 var onboarding by remember { mutableStateOf(newOnboarding()) }
+                // A saved session that the server still accepts skips sign-in. Offline or refused, the person signs in as usual.
+                LaunchedEffect(auth) {
+                    val session = auth?.let { runCatching { withContext(Dispatchers.IO) { it.refresh() } }.getOrNull() }
+                    if (session != null) onboarding.resume(session)
+                }
                 val state by onboarding.state.collectAsState()
                 if (state.completed) {
                     MainScreen(
@@ -90,7 +94,7 @@ class MainActivity : FragmentActivity() {
                         profilePhone = state.displayPhone,
                         passcodes = remember { PreviewPasscodeRepository(state.pin) },
                         openSend = openSend, onOpenSendHandled = { openSend = false },
-                        onSignOut = { onboarding = newOnboarding() },
+                        onSignOut = { auth?.logout(); onboarding = newOnboarding() },
                     )
                 } else OnboardingScreen(onboarding, prefs)
             }

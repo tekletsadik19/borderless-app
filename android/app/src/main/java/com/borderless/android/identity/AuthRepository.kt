@@ -59,6 +59,9 @@ class AuthRepository(
         val current = sessionStore.load() ?: return null
         return try {
             identityClient.refresh(current.refreshToken).also(sessionStore::save)
+        } catch (e: IdentityException) {
+            // The server refusing the token ends the session. Being offline does not: the session is kept for next time.
+            if (e.failure == IdentityFailure.InvalidCode) { sessionStore.clear(); null } else throw e
         } catch (_: SessionRefreshRejected) {
             sessionStore.clear()
             null

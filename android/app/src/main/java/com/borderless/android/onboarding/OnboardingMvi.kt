@@ -170,6 +170,9 @@ class OnboardingMvi(
         )
     }
 
+    /** A saved session was accepted on launch: skip sign-in and go straight into the app. */
+    fun resume(session: AuthSession) { mutableState.update { it.copy(session = session, completed = true) } }
+
     fun dispatch(action: OnboardingAction) {
         val current = mutableState.value
         // A call is out: nothing else is taken until it answers, so a double tap can't send it twice.
