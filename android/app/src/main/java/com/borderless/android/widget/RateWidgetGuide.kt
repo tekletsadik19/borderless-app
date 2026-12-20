@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ import com.borderless.android.design.BPage
 import com.borderless.android.design.ButtonStyle
 import com.borderless.android.design.PrimaryButton
 import com.borderless.android.design.bType
+import com.borderless.android.design.outfitType
 import com.borderless.android.wallet.Currency
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -93,25 +95,29 @@ private fun Preview() {
     val two = remember { NumberFormat.getNumberInstance().apply { minimumFractionDigits = 2; maximumFractionDigits = 2 } }
     val none = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 0 } }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.background).border(1.dp, c.separator, RoundedCornerShape(26.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(26.dp)).background(c.background).border(1.dp, c.separator, RoundedCornerShape(26.dp)).padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(BSpacing.sm), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.widget_one_eur), style = bType(BTypography.caption), color = c.textSecondary)
+            Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                com.borderless.android.design.FlagIcon("EU", 26.dp)
+                com.borderless.android.design.FlagIcon("ET", 26.dp)
+            }
+            Text(stringResource(R.string.widget_one_eur), style = outfitType(BTypography.caption), color = c.textSecondary)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(two.format(rate), style = bType(BTypography.hero).copy(fontSize = 32.sp), color = c.textPrimary, maxLines = 1, softWrap = false)
-                Text(stringResource(R.string.widget_etb), style = bType(BTypography.caption), color = c.textSecondary, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 6.dp))
+                Text(two.format(rate), style = outfitType(BTypography.hero, androidx.compose.ui.text.font.FontWeight.ExtraBold).copy(fontSize = 38.sp), color = c.textPrimary, maxLines = 1, softWrap = false)
+                Text(stringResource(R.string.widget_etb), style = outfitType(BTypography.caption, androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.textSecondary, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 6.dp))
             }
             Box(Modifier.padding(top = BSpacing.xs).clip(CircleShape).background(c.accent).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.send_money), style = bType(BTypography.caption), color = c.onAccent)
+                Text(stringResource(R.string.send_money), style = outfitType(BTypography.caption, androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.onAccent)
             }
         }
         Column(Modifier.weight(1f).clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(horizontal = BSpacing.sm, vertical = BSpacing.xs)) {
             intArrayOf(50, 100, 200).forEach { euros ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("€$euros", style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
-                    Text(none.format(euros * rate), style = bType(BTypography.callout), color = c.textPrimary)
-                    Text(" " + stringResource(R.string.widget_etb), style = bType(BTypography.caption), color = c.textSecondary)
+                    Text("€$euros", style = outfitType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+                    Text(none.format(euros * rate), style = outfitType(BTypography.callout, androidx.compose.ui.text.font.FontWeight.Bold), color = c.textPrimary)
+                    Text(" " + stringResource(R.string.widget_etb), style = outfitType(BTypography.caption), color = c.textSecondary)
                 }
             }
         }

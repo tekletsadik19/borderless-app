@@ -2,6 +2,7 @@
 <!-- Dark values of the rate widget colours (design/tokens.json). -->
 <resources>
     <color name="widget_background">#121316</color>
+    <color name="widget_glow">#387DB9FF</color>
     <color name="widget_surface">#1C1E22</color>
     <color name="widget_text_primary">#EAF1FB</color>
     <color name="widget_text_secondary">#9AAEC8</color>

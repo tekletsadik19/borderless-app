@@ -36,6 +36,9 @@ private val Display = FontFamily(
     Font(R.font.manrope_display_extrabold, FontWeight.ExtraBold),
 )
 
+/** Outfit is used by the launcher widget so its compact numbers stay open and readable. */
+private val Outfit = FontFamily(Font(R.font.outfit, FontWeight.Normal))
+
 fun bType(token: BTypeToken, weight: FontWeight = token.weight): TextStyle {
     val display = token.face == BFace.Display
     return TextStyle(
@@ -47,6 +50,13 @@ fun bType(token: BTypeToken, weight: FontWeight = token.weight): TextStyle {
         letterSpacing = if (display) (-token.size * 0.02f).sp else 0.sp,
     )
 }
+
+fun outfitType(token: BTypeToken, weight: FontWeight = token.weight): TextStyle = TextStyle(
+    fontFamily = Outfit,
+    fontWeight = weight,
+    fontSize = token.size.sp,
+    lineHeight = (token.size * 1.4f).sp,
+)
 
 @Composable
 fun BorderlessTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {

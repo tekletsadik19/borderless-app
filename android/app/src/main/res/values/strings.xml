@@ -526,6 +526,7 @@
     <string name="terms_of_service">Terms of service</string>
     <string name="thanks_for_your_feedback">Thanks for your feedback.</string>
     <string name="thanks_we_will_keep_improving_this_artic">Thanks. We will keep improving this article.</string>
+    <string name="that_code_isn_t_right_try_again">That code isn\'t right. Try again.</string>
     <string name="that_date_doesn_t_exist">That date doesn\'t exist.</string>
     <string name="that_didn_t_go_through_and_nothing_was_c">That didn\'t go through and nothing was converted. Check your connection and try again.</string>
     <string name="that_didn_t_go_through_and_you_haven_t_b">That didn\'t go through and you haven\'t been charged. Check your connection and try again.</string>
@@ -533,6 +534,7 @@
     <string name="that_didn_t_work_check_your_connection_a">That didn\'t work. Check your connection and try again.</string>
     <string name="that_move_was_declined_your_money_hasn_t">That move was declined. Your money hasn\'t moved.</string>
     <string name="that_passcode_is_too_easy_to_guess_don_t">That passcode is too easy to guess. Don\'t use the same digit repeated or a straight run like 123456.</string>
+    <string name="that_passcode_isn_t_right_try_again">That passcode isn\'t right. Try again.</string>
     <string name="that_rate_expired_we_ve_fetched_a_fresh">That rate expired. We\'ve fetched a fresh one.</string>
     <string name="that_wasn_t_confirmed_so_nothing_moved">That wasn\'t confirmed, so nothing moved.</string>
     <string name="the_account_is_in_the_name_of">The account is in the name of</string>
@@ -565,6 +567,7 @@
     <string name="this_month">This month</string>
     <string name="this_month_2">%1$s this month</string>
     <string name="this_phone">This phone</string>
+    <string name="this_phone_is_already_linked_to_another_a">This phone is already linked to another account. Sign in to that account, or use a different phone.</string>
     <string name="this_takes_a_few_seconds_please_stay_on">This takes a few seconds. Please stay on this screen.</string>
     <string name="this_usually_takes_up_to_a_day_we_ll_not">This usually takes up to a day. We\'ll notify you as soon as it\'s done.</string>
     <string name="to">To %1$s · %2$s</string>
@@ -572,6 +575,7 @@
     <string name="to_label">To</string>
     <string name="today">Today</string>
     <string name="today_s_rate_is">Today\'s rate is %1$s</string>
+    <string name="too_many_attempts_wait_a_bit_and_try_again">Too many attempts. Wait a bit and try again.</string>
     <string name="total_balance">Total balance</string>
     <string name="total_fees">Total fees</string>
     <string name="total_in_euro">Total in euro</string>

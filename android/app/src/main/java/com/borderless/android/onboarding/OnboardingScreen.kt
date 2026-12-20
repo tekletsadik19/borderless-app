@@ -204,7 +204,7 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
                     stringResource(R.string.by_continuing_you_agree_to_our_terms_and),
                     style = bType(BTypography.caption), color = c.textSecondary, textAlign = TextAlign.Center,
                 )
-                PrimaryButton(stringResource(R.string.continue_action), enabled = state.phone.length in 6..12) { dispatch(OnboardingAction.SubmitPhone) }
+                PrimaryButton(stringResource(R.string.continue_action), enabled = state.phone.length in 6..12, loading = state.busy) { dispatch(OnboardingAction.SubmitPhone) }
             }
         },
     ) {
@@ -303,7 +303,7 @@ private fun Otp(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) 
             if (remaining == 0L) {
                 Text(
                     stringResource(R.string.resend_code), style = bType(BTypography.headline), color = c.textPrimary,
-                    modifier = Modifier.heightIn(min = 44.dp).pressable({ sentAt = System.currentTimeMillis() }).wrapContentHeight(Alignment.CenterVertically),
+                    modifier = Modifier.heightIn(min = 44.dp).pressable({ sentAt = System.currentTimeMillis(); dispatch(OnboardingAction.ResendCode) }).wrapContentHeight(Alignment.CenterVertically),
                 )
             } else {
                 val s = ((remaining + 999) / 1000).toInt()

@@ -102,6 +102,21 @@ Tips:
 - The emulator has no soft keyboard, so typed digits only work through `adb shell input text`.
 - Do not touch the user's iOS Simulator (iPhone 18 Pro). I installed the prebuilt `Borderless.app` onto it once during the comparison.
 
+## Running against the real backend (identity works)
+
+A debug build given an HTTPS backend URL signs up and logs in for real; without one it keeps the preview fixtures.
+
+1. Start Docker Desktop, then from the repo root: `docker compose -f backend/docker-compose.yml -f backend/docker-compose.tunnel.yml --profile savings up --build -d`.
+2. Tunnel it: `cloudflared tunnel --url http://127.0.0.1:8180` and copy the `https://*.trycloudflare.com` URL (it changes on every restart; see `docs/partner-demo.md`).
+3. Build with it: `gradle :app:assembleDebug -PborderlessBackendUrl=https://<name>.trycloudflare.com` (or env `BORDERLESS_BACKEND_URL`). Release builds always have an empty URL.
+4. The OTP is printed by identity-auth: `docker logs borderless-identity-auth-1 2>&1 | grep "simulated OTP" | tail -1`.
+
+Verified on the emulator this way: new number to OTP to create passcode to account created (lands on "Tell us about you"), and the same number again to "Enter your passcode", wrong passcode refused with "That passcode isn't right. Try again.", right passcode to Biometrics. `OnboardingMvi` takes an `OnboardingBackend` (`RealOnboardingBackend` over `AuthRepository`); typed failures are `IdentityException(IdentityFailure)` as on iOS.
+
+- Device attestation is `SimulatedDeviceAttester`: an Android Keystore ECDSA P-256 key, X.509 public key, signature over the backend's dev statement. This matches the **uncommitted** `identity-auth/internal/attest/attest.go` (Android branch), so it only works against a backend built with that change. Play Integrity replaces it.
+- The app does not yet resume a stored session on launch (it starts at Welcome); `EncryptedSessionStore` saves it. Only identity is real: the rest of the app is still on fixtures after sign-in.
+- `backend/Caddyfile.demo` was returning 404 for every path (`respond 404` runs before `reverse_proxy`); it is now wrapped in `route {}`.
+
 ## Verified on screen
 
 Welcome, Phone, OTP, Passcode, Home, the Send flow, Recipients (list, Send again, Add recipient with live name check and save), Settings (all groups, Change passcode through to "Passcode changed", Appearance sheet, dark mode on Home, Sign out back to Welcome).
@@ -112,7 +127,7 @@ Not exercised on screen: delete, the country sheet search, biometric enable and 
 
 ## What is still not real
 
-1. **Real data.** `PreviewHomeRepository`, `PreviewSendRepository`, `PreviewRecipientsRepository` and `PreviewPasscodeRepository` are fixtures. Replace each with a Connect client over `proto/borderless/{recipients,quotes,transfers,wallet,identity}/v1`, and connect real sign-up and login to `identity/` (needs Play Integrity attestation on the device). This needs a running backend and could not be tested here, so it was not started. Rethrow `CancellationException` is already handled by `attempt {}` in `SendMvi`.
+1. **Real data.** `PreviewHomeRepository`, `PreviewSendRepository`, `PreviewRecipientsRepository` and `PreviewPasscodeRepository` are fixtures. Replace each with a Connect client over `proto/borderless/{recipients,quotes,transfers,wallet,identity}/v1`, and sign-up and login are now connected to `identity/` (see "Running against the real backend"); the other repositories still need clients, starting with recipients, then wallet, quotes and transfers (each needs the signed-in access token as a bearer header, as iOS `RealRecipientsClient` does). Rethrow `CancellationException` is already handled by `attempt {}` in `SendMvi`.
 2. **Languages.** The Language setting is stored and shown, but there are no Amharic, Afaan Oromoo or Tigrinya strings yet, so the UI stays English. The sheet says so.
 3. **Chat** is the Compose port of the iOS support chat with a stub desk (`StubChatClient`); it is not connected to `chat/v1`.
 3. **Biometric unlock** is real (`BiometricPrompt`, strong class, locks when the app leaves the foreground) but is unverified on a device with an enrolled biometric. Unlock is app-level only; payment confirmation does not yet ask for it.

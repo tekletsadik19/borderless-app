@@ -19,8 +19,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // The HTTPS base URL of a development backend (a tunnel to `docker compose`, see docs/partner-demo.md). Empty keeps
+            // the preview fixtures. Set with -PborderlessBackendUrl=https://... or BORDERLESS_BACKEND_URL.
+            val backend = (project.findProperty("borderlessBackendUrl") as String?) ?: System.getenv("BORDERLESS_BACKEND_URL") ?: ""
+            buildConfigField("String", "BACKEND_URL", "\"${backend.trimEnd('/')}\"")
         }
         release {
+            buildConfigField("String", "BACKEND_URL", "\"\"")
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -29,7 +34,7 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     sourceSets.named("main") {
         java.directories.add("../../proto/gen/kotlin")
         kotlin.directories.add("../../proto/gen/kotlin")

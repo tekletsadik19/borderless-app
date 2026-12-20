@@ -6,6 +6,7 @@ import com.borderless.identity.v1.deviceAttestation
 import com.borderless.identity.v1.loginRequest
 import com.borderless.identity.v1.pinCredential
 import com.borderless.identity.v1.refreshTokenRequest
+import com.borderless.identity.v1.resetPinRequest
 import com.borderless.identity.v1.requestOtpRequest
 import com.borderless.identity.v1.setPinRequest
 import com.borderless.identity.v1.verifyOtpRequest
@@ -42,7 +43,7 @@ class ConnectIdentityClient(
 
     override suspend fun requestOtp(identifier: String): OtpRequest {
         val response = service.requestOtp(requestOtpRequest { this.identifier = identifier })
-            .requireMessage()
+            .requireMessage(IdentityFailure.InvalidCode)
         return OtpRequest(response.otpRequestId, response.resendAfterSeconds)
     }
 
@@ -50,7 +51,7 @@ class ConnectIdentityClient(
         val response = service.verifyOtp(verifyOtpRequest {
             otpRequestId = requestId
             this.code = code
-        }).requireMessage()
+        }).requireMessage(IdentityFailure.InvalidCode)
         return OtpVerification(response.isNewUser, response.preAuthToken)
     }
 
@@ -69,7 +70,15 @@ class ConnectIdentityClient(
                 attestationObject = com.google.protobuf.ByteString.copyFrom(deviceAttestation.attestationObject)
                 publicKey = deviceAttestation.publicKeyBase64
             }
-        }).requireMessage()
+        }).requireMessage(IdentityFailure.InvalidCode, invalid = IdentityFailure.WeakPin)
+        return response.session.toDomain()
+    }
+
+    override suspend fun resetPin(preAuthToken: String, newPin: String): AuthSession {
+        val response = service.resetPin(resetPinRequest {
+            this.preAuthToken = preAuthToken
+            this.newPin = newPin
+        }).requireMessage(IdentityFailure.InvalidCode, invalid = IdentityFailure.WeakPin)
         return response.session.toDomain()
     }
 
@@ -79,14 +88,14 @@ class ConnectIdentityClient(
                 this.preAuthToken = preAuthToken
                 this.pin = pin
             }
-        }).requireMessage()
+        }).requireMessage(IdentityFailure.WrongPin)
         return response.session.toDomain()
     }
 
     override suspend fun refresh(refreshToken: String): AuthSession {
         val response = service.refreshToken(refreshTokenRequest {
             this.refreshToken = refreshToken
-        }).requireMessage()
+        }).requireMessage(IdentityFailure.InvalidCode)
         return response.session.toDomain()
     }
 
@@ -107,15 +116,25 @@ class ConnectIdentityClient(
     }
 }
 
-private fun <T : Any> ResponseMessage<T>.requireMessage(): T {
+/**
+ * `unauthenticated` is the server's single "that didn't check out", so each call says what it means there (iOS `unwrap`).
+ */
+private fun <T : Any> ResponseMessage<T>.requireMessage(unauthenticated: IdentityFailure, invalid: IdentityFailure = IdentityFailure.Network): T {
     var message: T? = null
     var failure: Throwable? = null
     success { message = it.message }
     failure { failure = it.cause }
-    failure?.let { throw IdentityTransportException(it) }
-    return message ?: throw IdentityTransportException(
-        IllegalStateException("Identity response contained no message"),
-    )
+    failure?.let { cause ->
+        throw IdentityException(
+            when ((cause as? com.connectrpc.ConnectException)?.code) {
+                com.connectrpc.Code.UNAUTHENTICATED, com.connectrpc.Code.PERMISSION_DENIED -> unauthenticated
+                com.connectrpc.Code.RESOURCE_EXHAUSTED -> IdentityFailure.TooManyAttempts
+                com.connectrpc.Code.FAILED_PRECONDITION -> IdentityFailure.DeviceAlreadyRegistered
+                com.connectrpc.Code.INVALID_ARGUMENT -> invalid
+                else -> IdentityFailure.Network
+            },
+            cause,
+        )
+    }
+    return message ?: throw IdentityException(IdentityFailure.Network)
 }
-
-class IdentityTransportException(cause: Throwable) : Exception("Identity request failed", cause)

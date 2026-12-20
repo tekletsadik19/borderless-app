@@ -5,7 +5,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import com.borderless.android.identity.AuthSession
 import java.security.KeyStore
-import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -29,9 +28,10 @@ class EncryptedSessionStore(context: Context) {
             .toString()
             .toByteArray(Charsets.UTF_8)
 
-        val nonce = ByteArray(GCM_NONCE_BYTES).also(SecureRandom()::nextBytes)
+        // The Keystore insists on choosing the IV itself (a caller-supplied one is refused), so read it back from the cipher.
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key(), GCMParameterSpec(GCM_TAG_BITS, nonce))
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val nonce = cipher.iv
         val encrypted = cipher.doFinal(json)
         val packed = ByteArray(nonce.size + encrypted.size)
         nonce.copyInto(packed)

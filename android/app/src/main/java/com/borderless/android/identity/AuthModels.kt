@@ -35,6 +35,8 @@ interface IdentityClient {
         deviceAttestation: DeviceAttestation,
     ): AuthSession
 
+    suspend fun resetPin(preAuthToken: String, newPin: String): AuthSession
+
     suspend fun loginWithPin(preAuthToken: String, pin: String): AuthSession
 
     suspend fun refresh(refreshToken: String): AuthSession

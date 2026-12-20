@@ -1,6 +1,13 @@
 package com.borderless.android.onboarding
 
+import com.borderless.android.identity.AuthSession
+import com.borderless.android.identity.IdentityException
+import com.borderless.android.identity.IdentityFailure
+import com.borderless.android.identity.OtpVerification
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import com.borderless.android.design.UiText
 import com.borderless.android.R
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +54,10 @@ data class OnboardingUiState(
     val biometrics: Boolean = false,
     /** Preview builds only: set when the passcode is confirmed, until account creation is wired. */
     val completed: Boolean = false,
+    /** A server call is in flight: the buttons wait and the digits don't take new input. */
+    val busy: Boolean = false,
+    /** Set once the account is signed in with a real backend. */
+    val session: AuthSession? = null,
 ) {
     /** "+31 612 345 678": grouped for reading, never for sending. */
     val displayPhone: String
@@ -61,6 +72,8 @@ sealed interface OnboardingAction {
     data object SubmitPhone : OnboardingAction
     data class OtpChanged(val value: String) : OnboardingAction
     data object SubmitOtp : OnboardingAction
+    /** "Resend code": asks the server for another one. */
+    data object ResendCode : OnboardingAction
     data class PinChanged(val value: String) : OnboardingAction
     data object ContinueToConfirmation : OnboardingAction
     /** A returning user typed all six digits of their passcode. */
@@ -79,14 +92,100 @@ sealed interface OnboardingAction {
     data object NotificationsResolved : OnboardingAction
 }
 
-/** Pure first-flow reducer boundary; transport effects are added next. */
-class OnboardingMvi(private val previewCompletion: Boolean = false) {
+/**
+ * First-flow reducer. With a [backend] the server steps (code, passcode, account) run on [scope] and their results are
+ * folded back in; without one (preview builds) the same screens run against nothing.
+ */
+class OnboardingMvi(
+    private val previewCompletion: Boolean = false,
+    private val backend: OnboardingBackend? = null,
+    private val scope: CoroutineScope? = null,
+) {
     private val mutableState = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = mutableState.asStateFlow()
+    private var otpRequestId: String? = null
+    private var verification: OtpVerification? = null
+
+    /** The server flow is on only when both a backend and somewhere to run it exist. */
+    private val live get() = backend != null && scope != null
+
+    private fun e164(s: OnboardingUiState) = "+${s.country.dialCode}${s.phone.trimStart('0')}"
+
+    private fun failureText(f: IdentityFailure) = UiText(when (f) {
+        IdentityFailure.InvalidCode -> R.string.that_code_isn_t_right_try_again
+        IdentityFailure.WeakPin -> R.string.that_passcode_is_too_easy_to_guess_don_t
+        IdentityFailure.WrongPin -> R.string.that_passcode_isn_t_right_try_again
+        IdentityFailure.TooManyAttempts -> R.string.too_many_attempts_wait_a_bit_and_try_again
+        IdentityFailure.DeviceAlreadyRegistered -> R.string.this_phone_is_already_linked_to_another_a
+        IdentityFailure.Network -> R.string.something_went_wrong_check_your_connecti
+    })
+
+    /** Runs one server call; [onSuccess] and [onFailure] edit the state it comes back to. */
+    private fun <T> call(work: suspend () -> T, onSuccess: (OnboardingUiState, T) -> OnboardingUiState, onFailure: (OnboardingUiState, IdentityFailure) -> OnboardingUiState) {
+        mutableState.update { it.copy(busy = true, error = null) }
+        scope!!.launch {
+            val result = try { Result.success(work()) } catch (e: IdentityException) { Result.failure(e) } catch (e: java.io.IOException) { Result.failure(IdentityException(IdentityFailure.Network, e)) }
+            mutableState.update { cur ->
+                val done = cur.copy(busy = false)
+                result.fold({ onSuccess(done, it) }, { onFailure(done, (it as? IdentityException)?.failure ?: IdentityFailure.Network) })
+            }
+        }
+    }
+
+    private fun requestOtp(current: OnboardingUiState) = call(
+        { backend!!.requestOtp(e164(current)) },
+        { s, r -> otpRequestId = r.requestId; s.copy(step = OnboardingStep.Otp, otp = "") },
+        { s, f -> s.copy(error = failureText(f)) },
+    )
+
+    private fun verifyOtp(current: OnboardingUiState) = call(
+        { backend!!.verifyOtp(otpRequestId ?: error("no code was requested"), current.otp) },
+        { s, v ->
+            verification = v
+            // The server decides: a number it knows logs in, a new one makes a passcode, whichever button was pressed first.
+            s.copy(step = if (v.isNewUser) OnboardingStep.CreatePasscode else OnboardingStep.EnterPasscode, logIn = !v.isNewUser, pin = "", confirmation = "", resetting = false)
+        },
+        { s, f -> s.copy(otp = "", error = failureText(f)) },
+    )
+
+    private fun createAccount(current: OnboardingUiState) {
+        val v = verification ?: return
+        if (current.resetting) call(
+            { backend!!.resetPin(v, current.pin) },
+            { s, session -> s.copy(step = OnboardingStep.Biometrics, session = session, resetting = false) },
+            { s, f -> s.copy(step = OnboardingStep.CreatePasscode, pin = "", confirmation = "", error = failureText(f)) },
+        ) else call(
+            { backend!!.createAccount(v, current.pin) },
+            { s, session -> s.copy(step = OnboardingStep.PersonalDetails, session = session) },
+            { s, f -> s.copy(step = OnboardingStep.CreatePasscode, pin = "", confirmation = "", error = failureText(f)) },
+        )
+    }
+
+    private fun logIn(current: OnboardingUiState) {
+        val v = verification ?: return
+        call(
+            { backend!!.logIn(v, current.pin) },
+            { s, session -> s.copy(step = OnboardingStep.Biometrics, session = session) },
+            { s, f -> s.copy(pin = "", error = failureText(f)) },
+        )
+    }
 
     fun dispatch(action: OnboardingAction) {
         val current = mutableState.value
-        mutableState.value = when (action) {
+        // A call is out: nothing else is taken until it answers, so a double tap can't send it twice.
+        if (current.busy) return
+        if (live) when {
+            action == OnboardingAction.SubmitPhone && current.phone.length in 6..12 -> return requestOtp(current)
+            action == OnboardingAction.SubmitOtp && current.otp.length == 6 -> return verifyOtp(current)
+            action == OnboardingAction.ResendCode && current.step == OnboardingStep.Otp -> return requestOtp(current)
+            action == OnboardingAction.SubmitConfirmation && current.pin.length == 6 && current.pin == current.confirmation -> return createAccount(current)
+            action == OnboardingAction.SubmitEntry && current.step == OnboardingStep.EnterPasscode && current.pin.length == 6 -> return logIn(current)
+        }
+        mutableState.value = reduce(current, action)
+    }
+
+    private fun reduce(current: OnboardingUiState, action: OnboardingAction): OnboardingUiState = when (action) {
+
             OnboardingAction.CreateAccount -> current.copy(step = OnboardingStep.Phone, logIn = false, error = null)
             OnboardingAction.LogIn -> current.copy(step = OnboardingStep.Phone, logIn = true, error = null)
 
@@ -102,6 +201,8 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             } else {
                 current.copy(error = UiText(R.string.enter_a_valid_phone_number))
             }
+
+            OnboardingAction.ResendCode -> current
 
             is OnboardingAction.OtpChanged -> current.copy(
                 otp = action.value.filter(Char::isDigit).take(6),
@@ -172,5 +273,4 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             is OnboardingAction.BiometricsResolved -> if (current.step == OnboardingStep.Biometrics) current.copy(step = OnboardingStep.Notifications, biometrics = action.enabled) else current
             OnboardingAction.NotificationsResolved -> if (current.step == OnboardingStep.Notifications) current.copy(completed = true) else current
         }
-    }
 }

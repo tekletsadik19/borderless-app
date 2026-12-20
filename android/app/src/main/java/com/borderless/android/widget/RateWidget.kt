@@ -28,6 +28,8 @@ class RateWidget : AppWidgetProvider() {
             val v = RemoteViews(context.packageName, R.layout.rate_widget)
             val two = NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }
             val none = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 0 }
+            v.setImageViewResource(R.id.widget_flag_eu, R.drawable.flag_eu)
+            v.setImageViewResource(R.id.widget_flag_et, R.drawable.flag_et)
             v.setTextViewText(R.id.widget_rate, two.format(rate))
             val from = intArrayOf(R.id.row_from_1, R.id.row_from_2, R.id.row_from_3)
             val to = intArrayOf(R.id.row_to_1, R.id.row_to_2, R.id.row_to_3)

@@ -50,6 +50,11 @@ class AuthRepository(
         return session
     }
 
+    suspend fun resetPin(verification: OtpVerification, newPin: String): AuthSession {
+        check(!verification.isNewUser) { "Reset requires an existing-user verification" }
+        return identityClient.resetPin(verification.preAuthToken, newPin).also(sessionStore::save)
+    }
+
     suspend fun refresh(): AuthSession? {
         val current = sessionStore.load() ?: return null
         return try {

@@ -20,6 +20,12 @@ import com.borderless.android.design.AppPrefs
 import com.borderless.android.design.Appearance
 import com.borderless.android.design.BorderlessTheme
 import com.borderless.android.home.PreviewHomeRepository
+import com.borderless.android.identity.AuthRepository
+import com.borderless.android.identity.ConnectIdentityClient
+import com.borderless.android.identity.SimulatedDeviceAttester
+import com.borderless.android.onboarding.RealOnboardingBackend
+import com.borderless.android.security.EncryptedSessionStore
+import androidx.compose.runtime.rememberCoroutineScope
 import com.borderless.android.main.MainScreen
 import com.borderless.android.onboarding.OnboardingMvi
 import com.borderless.android.onboarding.OnboardingScreen
@@ -64,7 +70,18 @@ class MainActivity : FragmentActivity() {
             BorderlessTheme(dark = dark) {
                 val preview = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
                 // Signing out starts a fresh onboarding; nothing from the old session survives in memory.
-                var onboarding by remember { mutableStateOf(OnboardingMvi(previewCompletion = preview)) }
+                // A debug build given a backend URL signs in for real; without one it runs on the preview fixtures.
+                val scope = rememberCoroutineScope()
+                val backend = remember {
+                    if (preview && BuildConfig.BACKEND_URL.startsWith("https://")) {
+                        RealOnboardingBackend(
+                            AuthRepository(ConnectIdentityClient(BuildConfig.BACKEND_URL), EncryptedSessionStore(this@MainActivity)),
+                            SimulatedDeviceAttester(),
+                        ) { prefs.language.ordinal + 1 }
+                    } else null
+                }
+                fun newOnboarding() = OnboardingMvi(previewCompletion = preview, backend = backend, scope = scope)
+                var onboarding by remember { mutableStateOf(newOnboarding()) }
                 val state by onboarding.state.collectAsState()
                 if (state.completed) {
                     MainScreen(
@@ -73,7 +90,7 @@ class MainActivity : FragmentActivity() {
                         profilePhone = state.displayPhone,
                         passcodes = remember { PreviewPasscodeRepository(state.pin) },
                         openSend = openSend, onOpenSendHandled = { openSend = false },
-                        onSignOut = { onboarding = OnboardingMvi(previewCompletion = preview) },
+                        onSignOut = { onboarding = newOnboarding() },
                     )
                 } else OnboardingScreen(onboarding, prefs)
             }
