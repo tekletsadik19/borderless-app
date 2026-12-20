@@ -100,6 +100,7 @@ class MainActivity : FragmentActivity() {
                         passcodes = remember { PreviewPasscodeRepository(state.pin) },
                         shortcut = shortcut, onShortcutHandled = { shortcut = null },
                         recipients = remember(auth) { auth?.let { ConnectRecipientsClient(BuildConfig.BACKEND_URL, token = { it.validAccessToken() }) } },
+                        walletRepository = remember(auth) { auth?.let { com.borderless.android.wallet.ConnectWalletClient(BuildConfig.BACKEND_URL, token = { it.validAccessToken() }) } },
                         onSignOut = { AppShortcuts.clear(this@MainActivity); auth?.logout(); onboarding = newOnboarding() },
                     )
                 } else OnboardingScreen(onboarding, prefs)

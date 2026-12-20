@@ -109,6 +109,8 @@ fun MainScreen(
     onSignOut: () -> Unit,
     /** Where saved recipients live: the real service when signed in for real, the preview fixtures otherwise. */
     recipients: com.borderless.android.recipients.RecipientsRepository? = null,
+    /** The ledger: the real service when signed in for real, a lived-in preview otherwise. */
+    walletRepository: WalletRepository? = null,
     /** A launcher shortcut or the rate widget asked for somewhere (consumed once). */
     shortcut: com.borderless.android.shortcuts.ShortcutTarget? = null,
     onShortcutHandled: () -> Unit = {},
@@ -116,7 +118,8 @@ fun MainScreen(
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val loaded: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
     // The wallet is the source of truth for balances, so a top-up or conversion shows on Home straight away.
-    val wallet = remember { PreviewWalletRepository() }
+    val wallet = remember { walletRepository ?: PreviewWalletRepository() }
+    LaunchedEffect(wallet) { (wallet as? ConnectWalletClient)?.refresh() }
     val walletBalances by wallet.balances.collectAsState()
     val data = loaded?.copy(
         totalEuro = walletBalances.totalInEuro(),

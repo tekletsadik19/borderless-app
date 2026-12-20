@@ -131,7 +131,7 @@ interface WalletRepository {
     suspend fun refund(money: Money, reference: String)
 }
 
-class WalletFailure : Exception()
+class WalletFailure(val insufficientFunds: Boolean = false) : Exception()
 
 /** Simulated wallet: a lived-in sender. Never real money. */
 class PreviewWalletRepository(
