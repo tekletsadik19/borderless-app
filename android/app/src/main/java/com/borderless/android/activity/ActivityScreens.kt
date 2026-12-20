@@ -199,7 +199,7 @@ private fun WalletRow(e: WalletEntry, now: LocalDateTime) {
 
 /** The receipt for one transfer: what left, what arrived, when, and what a sender wants next (iOS `TransferDetailView`). */
 @Composable
-fun TransferReceipt(t: TransferItem, onSendAgain: () -> Unit, onTalk: () -> Unit, onReport: () -> Unit, onDismiss: () -> Unit) {
+fun TransferReceipt(t: TransferItem, onSendAgain: () -> Unit, onTalk: () -> Unit, onReport: () -> Unit, onDismiss: () -> Unit, onRepeat: (() -> Unit)? = null) {
     val c = BTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     val context = LocalContext.current
@@ -244,6 +244,7 @@ fun TransferReceipt(t: TransferItem, onSendAgain: () -> Unit, onTalk: () -> Unit
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(BSpacing.xs), horizontalAlignment = Alignment.CenterHorizontally) {
                     PrimaryButton(stringResource(R.string.send_again), icon = PhIcon.paperPlaneTilt) { close(); onSendAgain() }
+                    if (onRepeat != null && t.tone == TransferTone.Done && !t.refunded) PrimaryButton(stringResource(R.string.repeat_this_transfer), style = ButtonStyle.Outline, icon = PhIcon.clock) { close(); onRepeat() }
                     PrimaryButton(stringResource(R.string.talk_to_a_person), style = ButtonStyle.Outline) { onTalk() }
                     Box(Modifier.heightIn(min = 44.dp).pressable({ onReport() }, Role.Button), contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.report_a_problem), style = bType(BTypography.callout), color = c.textSecondary)

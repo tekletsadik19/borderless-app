@@ -134,3 +134,10 @@ class RecurringModel(private val repo: RecurringRepository, private val scope: C
     fun skipNext(s: RecurringSchedule) = run { repo.skipNext(s.id) }
     fun cancel(s: RecurringSchedule) = run { repo.cancel(s.id) }
 }
+
+/** "Repeat this transfer": the person and whole-euro amount of a past send, to start a schedule from (iOS `prefill`). */
+data class RecurringPrefill(val recipientName: String, val euros: Long) {
+    companion object {
+        fun from(recipientName: String, send: com.borderless.android.home.Money) = RecurringPrefill(recipientName, send.minorUnits / 100)
+    }
+}

@@ -78,11 +78,12 @@ private fun frequencyTitle(f: RecurringFrequency): String {
 
 /** Standing transfers: what will run next, and the controls to skip, pause, change or stop each one (iOS `RecurringView`). */
 @Composable
-fun RecurringFlow(repo: RecurringRepository, recipients: List<Recipient>, onDismiss: () -> Unit) {
+fun RecurringFlow(repo: RecurringRepository, recipients: List<Recipient>, prefill: RecurringPrefill? = null, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val model = remember { RecurringModel(repo, scope).also { it.load() } }
     val s by model.state.collectAsState()
-    var creating by rememberSaveable { mutableStateOf(false) }
+    // Coming from a receipt, the editor opens straight away with that transfer filled in.
+    var creating by rememberSaveable { mutableStateOf(prefill != null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var cancellingId by rememberSaveable { mutableStateOf<String?>(null) }
     val locale = LocalConfiguration.current.locales[0]
@@ -108,7 +109,7 @@ fun RecurringFlow(repo: RecurringRepository, recipients: List<Recipient>, onDism
         }
     }
     if (creating) BFlow({ creating = false }) { close ->
-        RecurringEditor(recipients, close) { recipient, amount, frequency, key -> model.create(recipient.id, recipient.displayName, amount, frequency, key) }
+        RecurringEditor(recipients, close, prefill) { recipient, amount, frequency, key -> model.create(recipient.id, recipient.displayName, amount, frequency, key) }
     }
     s.schedules.firstOrNull { it.id == editingId }?.let { schedule ->
         BFlow({ editingId = null }) { close -> RecurringFrequencyPage(schedule.frequency, close) { model.update(schedule, it) } }
@@ -203,12 +204,12 @@ fun RecurringFrequencyPage(current: RecurringFrequency, onClose: () -> Unit, onS
 
 /** Create a schedule: who, how much, how often. Shows an estimate, never a promise (iOS `RecurringEditorView`). */
 @Composable
-private fun RecurringEditor(recipients: List<Recipient>, onClose: () -> Unit, onCreate: suspend (Recipient, Money, RecurringFrequency, String) -> Boolean) {
+private fun RecurringEditor(recipients: List<Recipient>, onClose: () -> Unit, prefill: RecurringPrefill?, onCreate: suspend (Recipient, Money, RecurringFrequency, String) -> Boolean) {
     val c = BTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     val scope = rememberCoroutineScope()
-    var recipientId by rememberSaveable { mutableStateOf<String?>(null) }
-    var amountText by rememberSaveable { mutableStateOf("") }
+    var recipientId by rememberSaveable { mutableStateOf(prefill?.let { p -> recipients.firstOrNull { it.displayName == p.recipientName }?.id }) }
+    var amountText by rememberSaveable { mutableStateOf(prefill?.euros?.toString() ?: "") }
     var frequency by remember { mutableStateOf<RecurringFrequency>(RecurringFrequency.Monthly(1)) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }

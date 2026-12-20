@@ -222,6 +222,7 @@
     <string name="refund_to_your_balance">ናብ ቀሪ ሒሳብኩም ምምላስ</string>
     <string name="refunded">ተመሊሱ</string>
     <string name="rename">ስም ቀይር</string>
+    <string name="repeat_this_transfer">እዚ ምሕላፍ ደግም</string>
     <string name="repeats">ይደጋገም</string>
     <string name="request_money">ገንዘብ ሕተት</string>
     <string name="resend_code">ኮድ ዳግም ስደድ</string>

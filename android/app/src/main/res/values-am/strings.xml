@@ -222,6 +222,7 @@
     <string name="refund_to_your_balance">ወደ ቀሪ ሂሳብዎ ተመላሽ</string>
     <string name="refunded">ተመልሷል</string>
     <string name="rename">ስም ቀይር</string>
+    <string name="repeat_this_transfer">ይህን ዝውውር ይድገሙ</string>
     <string name="repeats">ይደገማል</string>
     <string name="request_money">ገንዘብ ጠይቅ</string>
     <string name="resend_code">ኮዱን እንደገና ላክ</string>

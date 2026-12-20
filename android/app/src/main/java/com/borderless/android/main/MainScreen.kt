@@ -156,6 +156,8 @@ fun MainScreen(
     // Chat Pay: "" opens the list, "r:<id>" a recipient's thread, "t:<id>" a thread by id.
     var chatPayStart by rememberSaveable { mutableStateOf<String?>(null) }
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
+    var recurringPrefillName by rememberSaveable { mutableStateOf<String?>(null) }
+    var recurringPrefillEuros by rememberSaveable { mutableStateOf(0L) }
     var widgetGuide by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
@@ -297,6 +299,7 @@ fun MainScreen(
             onSendAgain = { activityOpen = false; openSend(saved.recipients.firstOrNull { it.displayName == t.recipientName }?.id) },
             onTalk = { chatOpen = true },
             onReport = { reportId = t.id },
+            onRepeat = { activityOpen = false; recurringPrefillName = t.recipientName; recurringPrefillEuros = t.send.minorUnits / 100; service = HomeService.Recurring.name },
             onDismiss = { receiptId = null },
         )
     }
@@ -306,7 +309,7 @@ fun MainScreen(
         )
     }
     when (service?.let { HomeService.valueOf(it) }) {
-        HomeService.Recurring -> RecurringFlow(recurring, saved.recipients) { service = null }
+        HomeService.Recurring -> RecurringFlow(recurring, saved.recipients, recurringPrefillName?.let { com.borderless.android.recurring.RecurringPrefill(it, recurringPrefillEuros) }) { service = null; recurringPrefillName = null }
         HomeService.RateAlerts -> RateAlertsFlow(rateAlerts) { service = null }
         HomeService.FamilyPot -> FamilyPotFlow(pot, wallet) { service = null }
         HomeService.Savings -> SavingsFlow(savingsRepo, wallet, prefs.frozen, prefs.biometrics, startAdding = savingsStart) { service = null; savingsStart = null }
