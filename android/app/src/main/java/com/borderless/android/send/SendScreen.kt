@@ -302,7 +302,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
     ScreenScaffold(
         topBar = bar, title = stringResource(R.string.review_your_transfer),
         footer = {
-            PrimaryButton(if (s.isBusy) stringResource(R.string.sending) else stringResource(R.string.send_amount, q?.send?.formatted() ?: ""), enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
+            PrimaryButton(if (s.isBusy) stringResource(R.string.sending) else if (s.purpose == null) stringResource(R.string.choose_why_you_re_sending) else stringResource(R.string.send_amount, q?.send?.formatted() ?: ""), enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
         },
     ) {
         if (q == null || r == null) return@ScreenScaffold
@@ -313,6 +313,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
                 Text(q.receive.formatted(), style = bType(BTypography.display), color = c.textPrimary, maxLines = 1)
             }
             if (s.riskReasons.isNotEmpty()) RiskCard(s, r, { showTips = true }, send)
+            PurposeCard(s.purpose) { send(SendAction.PurposeSelected(it)) }
             Card {
                 DetailRow(stringResource(R.string.you_send), q.send.formatted(), emphasized = true)
                 DetailRow(stringResource(R.string.fee), q.fee.formatted())
@@ -321,7 +322,6 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
             }
             Card {
                 DetailRow(stringResource(R.string.to_label), "${r.resolvedName} · ${r.maskedAccount}")
-                PurposeRow(s.purpose) { send(SendAction.PurposeSelected(it)) }
                 DetailRow(stringResource(R.string.paying_with), stringResource(R.string.your_balance))
             }
             if (s.riskReasons.isEmpty()) {
@@ -337,22 +337,23 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
     }
 }
 
+/**
+ * Why the money is going: asked for every transfer, so it is shown as plain choices (one tap, nothing hidden in a menu)
+ * with a line saying why we ask. Until one is picked the Send button says what is missing instead of looking broken.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PurposeRow(purpose: TransferPurpose?, onPick: (TransferPurpose) -> Unit) {
+private fun PurposeCard(purpose: TransferPurpose?, onPick: (TransferPurpose) -> Unit) {
     val c = BTheme.colors
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).pressable({ open = true }, Role.DropdownList), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.why_are_you_sending), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
-            if (purpose != null) Text(stringResource(purpose.title), style = bType(BTypography.callout), color = c.textPrimary)
-            else Text(stringResource(R.string.choose), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.accent)
-            Spacer(Modifier.width(BSpacing.xxs))
-            Ph(PhIcon.caretDown, PhWeight.Bold, 10.dp, if (purpose == null) c.accent else c.textSecondary, null)
-        }
-        DropdownMenu(open, { open = false }, containerColor = c.background, shadowElevation = 8.dp, tonalElevation = 0.dp) {
-            TransferPurpose.entries.forEach { p ->
-                DropdownMenuItem(text = { Text(stringResource(p.title), style = bType(BTypography.body), color = c.textPrimary) }, onClick = { open = false; onPick(p) })
-            }
+    val shape = RoundedCornerShape(BRadius.md)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(c.surface).then(if (purpose == null) Modifier.border(1.5.dp, c.accent, shape) else Modifier).padding(BSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(BSpacing.xs),
+    ) {
+        Text(stringResource(R.string.why_are_you_sending), style = bType(BTypography.headline), color = c.textPrimary)
+        Text(stringResource(R.string.we_ask_this_for_every_transfer_it_helps), style = bType(BTypography.caption), color = c.textSecondary)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs), verticalArrangement = Arrangement.spacedBy(BSpacing.xs), modifier = Modifier.padding(top = BSpacing.xxs)) {
+            TransferPurpose.entries.forEach { p -> com.borderless.android.services.ServiceChip(stringResource(p.title), p == purpose) { onPick(p) } }
         }
     }
 }
