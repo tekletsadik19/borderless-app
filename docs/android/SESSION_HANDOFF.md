@@ -1,4 +1,4 @@
-# Android UI handoff (2026-12-19, end of session 3)
+# Android UI handoff (2026-12-20, end of session 4)
 
 Start here in a new chat. It records what the Android Compose app is, how it was built, how to run it, and what is left.
 
@@ -10,7 +10,7 @@ The Android app looked "a million miles away" from iOS (stock Material3, no toke
 
 Branch `android-ui-parity`, **pushed**, PR #132 (https://github.com/tekletsadik19/borderless-app/pull/132). GitHub Actions is blocked by billing, so verify locally: `gradle :app:testDebugUnitTest :app:assembleDebug`, plus `python3 tools/strings/generate.py --check` and `python3 tools/help/generate.py --check`.
 
-The working tree still holds edits that are not part of this work (`android/README.md`, backend `identity-auth`, `ios/Borderless/App/BorderlessApp.swift`, `ios/BorderlessUITests/LiveAuthUITests.swift`, `proto/buf.gen.yaml`). Never stage those. Stage explicit paths only (`android/app/src`, `android/tools/strings`, `tools/help`, workflow, gradle files). An old `stash@{0}` is not ours.
+The working tree still holds the user's own edits that are not part of this work (`android/README.md`, `android/app/src/main/res/values/strings.xml` (hand-edited, so `tools/strings/generate.py --check` fails on it; do NOT run the generator), `widget/RateWidgetGuide.kt`, backend `identity-auth` (`README.md`, `internal/attest/*`, `auth/model.go`, `auth/service.go`, `postgres/store.go`), `ios/Borderless/App/BorderlessApp.swift`, `ios/BorderlessUITests/LiveAuthUITests.swift`, `proto/buf.gen.yaml`, `docs/architecture/ARCHITECTURE.md`). Never stage those. Stage explicit paths only (`android/app/src`, `android/tools/strings`, `tools/help`, workflow, gradle files). An old `stash@{0}` is not ours.
 
 ### Ported from iOS this session (each has a Preview repository, a model, screens, and JVM tests)
 
@@ -28,7 +28,30 @@ The working tree still holds edits that are not part of this work (`android/READ
 
 All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `ServiceAmountField`, `ServiceChip`, `ServiceTile`, `ServiceGroup`, `ServiceDivider`, `ServiceEmpty`, `ServiceCard`, `ServiceStepper`, `ServiceSummaryLine/Card`, `ServiceHairline`) inside a `BFlow`. `MainScreen` holds `service` (saved state) and a `when` that opens the flow for a `HomeService`.
 
+## Session 4: what changed (all pushed to `android-ui-parity`, latest `99e1d5c`)
+
+Real over Connect, with the signed-in bearer token (`AuthRepository.validAccessToken()` refreshes when under 60s are left; pass the lambda by name: `token = { ... }`):
+- **Recipients**: `recipients/ConnectRecipientsClient.kt` (list, name check, add, rename, remove). Verified on the emulator, persists across relaunch.
+- **Wallet**: `wallet/ConnectWalletClient.kt` (balances, history, top-up, convert, debit, refund; refreshes after every move; EUR and USD always shown, 0 for a new account). `MainScreen(walletRepository = ...)`, wired in `MainActivity`. Verified: new account shows 0, a 100 EUR bank top-up survives a relaunch. Convert, debit and refund were not run live. `WalletFailure(insufficientFunds)`.
+- Wiring pattern for the next client: copy `ConnectWalletClient` (https only, `ProtocolClient(ConnectOkHttpClient(okHttp), ProtocolClientConfig(host, GoogleJavaLiteProtobufStrategy(), NetworkProtocol.CONNECT, ioCoroutineContext = Dispatchers.IO))`, `unwrap()` via `success {}` / `failure {}`), take it as a nullable param on `MainScreen`, build it in `MainActivity` with `remember(auth)`.
+- Savings is still a preview, so a Savings move debits the real wallet while the Savings balance stays local (mismatch until Savings is real; iOS `RealWalletClient` leaves savings moves to the Savings service).
+
+Other work:
+- **Phone validation** with libphonenumber per country; **androidx.fragment pinned 1.8.9** (permission launchers crashed on notifications, camera, microphone).
+- **Rate widget** redesign: Manrope text drawn into bitmaps (`widget/TextBitmap.kt`, launchers cannot load app fonts), tinted in XML, one cell tall, 4 other currencies, gradient Send pill. Not checked in dark mode or on the Samsung.
+- **Launcher shortcuts** (`shortcuts/AppShortcuts.kt`, iOS App Intents equivalent): Send money, Add money, and the 2 latest recipients; a locked app drops the request; sign-out clears them. Assistant App Actions (voice) not built.
+- **Backend fix, separate PR #133** (`fix/compliance-screening-vault`, not merged): compliance `newScreeningService` used the plain store instead of the vault-backed one, so every recipient add failed with UNAVAILABLE. The live stack runs the fixed image; a stack built from `main` needs that PR.
+
 ## Next steps (start here)
+
+1. **Quotes and transfers over Connect** (mirror iOS `RealQuotesClient`, `RealTransfersClient` in `ios/Packages/BorderlessNetworking/Sources/BorderlessNetworking/`; generated clients in `proto/gen/kotlin/com/borderless/{quotes,transfers}/v1`). Replace `PreviewSendRepository` so Send uses live rates and posts a real transfer; then Home's transfer list.
+2. **Profile after sign-in**: Home still shows the preview user ("Selam Dawit") and no phone after a session resume. Load the real profile.
+3. **Real Savings client** (removes the wallet/Savings mismatch), then bills, split, card, pot, recurring, rates, KYC, chat (each is still a `Preview*Repository`).
+4. **Re-test on the user's Samsung `R5GYB4MP48H`** (was unplugged): notification Allow fix, new widget (also dark mode), sign-in and resume, camera, biometrics.
+5. The user mentioned an "appbar issue" on some screen and said to let it slide; ask which screen and for a screenshot if it comes up.
+6. Open items: `rate_widget_description` string is stale ("what a few common amounts become"; changing it means `keys.json`, which conflicts with the user's `strings.xml` edit); iOS widget still shows 50/100/200 EUR amounts; Play Integrity (needs a Google Cloud project number and a server verifier); real SMS delivery; Google sign-in; PR #133 awaits the user's merge decision.
+
+## Older next steps (from session 3)
 
 1. **Home extras**: done, including the frozen-account notice. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the Invite friends page (code, terms, share chooser); Settings has the Rewards group (Invite friends, Rewards) on preview data.
 2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
@@ -92,7 +115,8 @@ Tips:
 - No `gradlew`. Use the cached Gradle: `JAVA_HOME=$(/usr/libexec/java_home) ~/.gradle/wrapper/dists/gradle-9.8.1-bin/*/gradle-9.8.1/bin/gradle :app:assembleDebug`, then run `gradle --stop` afterwards. Do not pass `--offline` any more: adding `androidx.biometric` needs artifacts that are not in the local cache, so the first build must be online.
 - Run `gradle --stop` after builds. The host has been starved of CPU: load was 12-20, and the emulator showed ANRs when Gradle daemons were left running.
 - Package `com.borderless.android.debug`, activity `com.borderless.android.MainActivity`.
-- Last used device: `emulator-5558` (Pixel 9 AVD, 1080x2400). The adb binary is `~/Library/Android/sdk/platform-tools/adb`. Installing with `adb install -r` restarts the app at onboarding.
+- Emulator tips (session 4): Pixel AVD `emulator-5554`; adb `exec-out screencap -p > x.png` to look at the screen; `adb install -r` removes placed widgets and `adb uninstall` wipes the session (sign up again). The tunnel URL changes on every `cloudflared` restart, so rebuild with the new `-PborderlessBackendUrl`. If the emulator shows `device offline`, wait for `sys.boot_completed`.
+- Last used device (session 3): `emulator-5558` (Pixel 9 AVD, 1080x2400). The adb binary is `~/Library/Android/sdk/platform-tools/adb`. Installing with `adb install -r` restarts the app at onboarding.
 - Click-through to Send (screen coordinates):
   1. Tap Create account (540,2070), then the phone field (640,700).
   2. `input text 911223344`, then tap Continue (540,2230).
@@ -114,7 +138,7 @@ A debug build given an HTTPS backend URL signs up and logs in for real; without 
 Verified on the emulator this way: new number to OTP to create passcode to account created (lands on "Tell us about you"), and the same number again to "Enter your passcode", wrong passcode refused with "That passcode isn't right. Try again.", right passcode to Biometrics. `OnboardingMvi` takes an `OnboardingBackend` (`RealOnboardingBackend` over `AuthRepository`); typed failures are `IdentityException(IdentityFailure)` as on iOS.
 
 - Device attestation is `SimulatedDeviceAttester`: an Android Keystore ECDSA P-256 key, X.509 public key, signature over the backend's dev statement. This matches the **uncommitted** `identity-auth/internal/attest/attest.go` (Android branch), so it only works against a backend built with that change. Play Integrity replaces it.
-- The app does not yet resume a stored session on launch (it starts at Welcome); `EncryptedSessionStore` saves it. Only identity is real: the rest of the app is still on fixtures after sign-in.
+- A saved session resumes straight to Home on launch. Identity, recipients and the wallet are real; the rest is still on fixtures after sign-in.
 - `backend/Caddyfile.demo` was returning 404 for every path (`respond 404` runs before `reverse_proxy`); it is now wrapped in `route {}`.
 
 ## Verified on screen
