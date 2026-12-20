@@ -33,9 +33,9 @@ data class Recipient(
             ?: "${rail.label} •••${accountReference.takeLast(4)}"
 }
 
-enum class TransferPurpose(@StringRes val title: Int) {
-    Family(R.string.family_support), Education(R.string.school_fees), Medical(R.string.medical), Housing(R.string.housing),
-    Gift(R.string.a_gift), Savings(R.string.savings), Business(R.string.business), Other(R.string.something_else),
+enum class TransferPurpose(@StringRes val title: Int, @StringRes val example: Int) {
+    Family(R.string.family_support, R.string.purpose_example_family), Education(R.string.school_fees, R.string.purpose_example_education), Medical(R.string.medical, R.string.purpose_example_medical), Housing(R.string.housing, R.string.purpose_example_housing),
+    Gift(R.string.a_gift, R.string.purpose_example_gift), Savings(R.string.savings, R.string.purpose_example_savings), Business(R.string.business, R.string.purpose_example_business), Other(R.string.something_else, R.string.purpose_example_other),
 }
 
 enum class TransferStatus(@StringRes val label: Int, val canCancel: Boolean) {

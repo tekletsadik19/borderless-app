@@ -338,22 +338,53 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
 }
 
 /**
- * Why the money is going: asked for every transfer, so it is shown as plain choices (one tap, nothing hidden in a menu)
- * with a line saying why we ask. Until one is picked the Send button says what is missing instead of looking broken.
+ * Why the money is going. Like a bank's "reason for transfer": one row on the review that shows the answer (or asks for it),
+ * and opens a full-screen list of plain reasons with an example each. No silent default, because the answer is recorded.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PurposeCard(purpose: TransferPurpose?, onPick: (TransferPurpose) -> Unit) {
     val c = BTheme.colors
     val shape = RoundedCornerShape(BRadius.md)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(c.surface).then(if (purpose == null) Modifier.border(1.5.dp, c.accent, shape) else Modifier).padding(BSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(BSpacing.xs),
+    var open by remember { mutableStateOf(false) }
+    if (open) PurposePage(purpose, onPick = { onPick(it); open = false }, onDismiss = { open = false })
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(c.surface)
+            .then(if (purpose == null) Modifier.border(1.5.dp, c.accent, shape) else Modifier)
+            .pressable({ open = true }, Role.Button).padding(BSpacing.md),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm),
     ) {
-        Text(stringResource(R.string.why_are_you_sending), style = bType(BTypography.headline), color = c.textPrimary)
-        Text(stringResource(R.string.we_ask_this_for_every_transfer_it_helps), style = bType(BTypography.caption), color = c.textSecondary)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs), verticalArrangement = Arrangement.spacedBy(BSpacing.xs), modifier = Modifier.padding(top = BSpacing.xxs)) {
-            TransferPurpose.entries.forEach { p -> com.borderless.android.services.ServiceChip(stringResource(p.title), p == purpose) { onPick(p) } }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.reason_for_sending), style = bType(BTypography.caption), color = c.textSecondary)
+            Text(
+                if (purpose != null) stringResource(purpose.title) else stringResource(R.string.choose_a_reason),
+                style = bType(BTypography.headline), color = if (purpose != null) c.textPrimary else c.accent,
+            )
+        }
+        Ph(PhIcon.caretRight, PhWeight.Bold, 16.dp, c.textSecondary)
+    }
+}
+
+@Composable
+private fun PurposePage(selected: TransferPurpose?, onPick: (TransferPurpose) -> Unit, onDismiss: () -> Unit) {
+    val c = BTheme.colors
+    BPage(onDismiss = onDismiss, title = stringResource(R.string.reason_for_sending)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BSpacing.md), verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+            Text(stringResource(R.string.we_ask_this_for_every_transfer_it_helps), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(bottom = BSpacing.xs))
+            TransferPurpose.entries.forEach { p ->
+                val shape = RoundedCornerShape(BRadius.md)
+                Row(
+                    Modifier.fillMaxWidth().clip(shape).background(c.surface)
+                        .then(if (p == selected) Modifier.border(1.5.dp, c.accent, shape) else Modifier)
+                        .pressable({ onPick(p) }, Role.RadioButton).padding(BSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(p.title), style = bType(BTypography.headline), color = c.textPrimary)
+                        Text(stringResource(p.example), style = bType(BTypography.caption), color = c.textSecondary)
+                    }
+                    if (p == selected) Ph(PhIcon.checkCircle, PhWeight.Fill, 22.dp, c.accent)
+                }
+            }
         }
     }
 }

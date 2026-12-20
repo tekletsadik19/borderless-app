@@ -110,6 +110,7 @@
     <string name="choose">Choose</string>
     <string name="choose_a_6_digit_passcode">Choose a 6-digit passcode.</string>
     <string name="choose_a_new_passcode">Choose a new passcode</string>
+    <string name="choose_a_reason">Choose a reason</string>
     <string name="choose_at_least_two_people">Choose at least two people.</string>
     <string name="choose_why_you_re_sending">Choose why you\'re sending</string>
     <string name="choose_your_country">Choose your country</string>
@@ -388,6 +389,14 @@
     <string name="priority_support">Priority support</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="purpose">Purpose</string>
+    <string name="purpose_example_business">Stock, supplies or paying a partner</string>
+    <string name="purpose_example_education">Tuition, books or uniforms</string>
+    <string name="purpose_example_family">Help with everyday costs, food or bills</string>
+    <string name="purpose_example_gift">Birthday, holiday or celebration</string>
+    <string name="purpose_example_housing">Rent, repairs or building</string>
+    <string name="purpose_example_medical">Treatment, medicine or hospital bills</string>
+    <string name="purpose_example_other">Anything that doesn\'t fit above</string>
+    <string name="purpose_example_savings">Money to set aside for later</string>
     <string name="put_idle_money_to_work">Put idle money to work</string>
     <string name="rate">Rate</string>
     <string name="rate_alerts">Rate alerts</string>
@@ -396,6 +405,7 @@
     <string name="rate_widget">Rate widget</string>
     <string name="rate_widget_description">Today\'s euro to birr rate, and what a few common amounts become.</string>
     <string name="reached">Reached!</string>
+    <string name="reason_for_sending">Reason for sending</string>
     <string name="receives">%1$s receives</string>
     <string name="receives_2">%1$s receives %2$s</string>
     <string name="recipient_s_full_name_as_shown_on_their">Recipient\'s full name, as shown on their ID</string>
