@@ -21,6 +21,7 @@ import com.borderless.android.design.Appearance
 import com.borderless.android.design.BorderlessTheme
 import com.borderless.android.home.PreviewHomeRepository
 import com.borderless.android.identity.AuthRepository
+import com.borderless.android.recipients.ConnectRecipientsClient
 import com.borderless.android.identity.ConnectIdentityClient
 import com.borderless.android.identity.SimulatedDeviceAttester
 import com.borderless.android.onboarding.LibPhoneRules
@@ -96,6 +97,7 @@ class MainActivity : FragmentActivity() {
                         profilePhone = state.displayPhone,
                         passcodes = remember { PreviewPasscodeRepository(state.pin) },
                         openSend = openSend, onOpenSendHandled = { openSend = false },
+                        recipients = remember(auth) { auth?.let { ConnectRecipientsClient(BuildConfig.BACKEND_URL, token = { it.validAccessToken() }) } },
                         onSignOut = { auth?.logout(); onboarding = newOnboarding() },
                     )
                 } else OnboardingScreen(onboarding, prefs)

@@ -70,6 +70,13 @@ class AuthRepository(
 
     fun currentSession(): AuthSession? = sessionStore.load()
 
+    /** An access token good for at least a minute: the saved one, or a fresh one from the refresh token (iOS `validAccessToken`). */
+    suspend fun validAccessToken(): String {
+        val current = sessionStore.load() ?: throw IdentityException(IdentityFailure.WrongPin)
+        if (current.accessTokenExpiresAtEpochMs - System.currentTimeMillis() > 60_000) return current.accessToken
+        return (refresh() ?: throw IdentityException(IdentityFailure.WrongPin)).accessToken
+    }
+
     fun logout() = sessionStore.clear()
 }
 

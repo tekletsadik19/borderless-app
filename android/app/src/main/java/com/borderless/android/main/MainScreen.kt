@@ -107,6 +107,8 @@ fun MainScreen(
     profilePhone: String?,
     passcodes: PasscodeRepository,
     onSignOut: () -> Unit,
+    /** Where saved recipients live: the real service when signed in for real, the preview fixtures otherwise. */
+    recipients: com.borderless.android.recipients.RecipientsRepository? = null,
     /** The rate widget was tapped: go straight to Send (consumed once). */
     openSend: Boolean = false,
     onOpenSendHandled: () -> Unit = {},
@@ -161,7 +163,7 @@ fun MainScreen(
     val growth = remember { com.borderless.android.rewards.PreviewGrowthRepository() }
     var widgetGuide by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
+    val store = remember { RecipientsStore(recipients ?: PreviewRecipientsRepository(), scope).also { it.load() } }
     val sendRepo = remember { PreviewSendRepository(store.repository) }
     val chatPay = remember { com.borderless.android.chatpay.PreviewChatPayRepository(store.repository) }
     var pendingRequest by remember { mutableStateOf<com.borderless.android.chatpay.PendingMoneyRequest?>(null) }
