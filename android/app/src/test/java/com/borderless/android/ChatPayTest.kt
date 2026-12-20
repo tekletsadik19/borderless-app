@@ -1,5 +1,7 @@
 package com.borderless.android
 
+import com.borderless.android.chatpay.BillPhotoStatus
+import com.borderless.android.chatpay.Waveform
 import com.borderless.android.chatpay.ChatPayListModel
 import com.borderless.android.chatpay.ChatPayMessage
 import com.borderless.android.chatpay.ChatPayOrigin
@@ -122,5 +124,38 @@ class ChatPayTest {
         assertFalse(m.state.value.loading); assertEquals(4, m.state.value.threads.size)
         assertNotNull(m.createGroup("x", listOf("1", "2"))); scope.advanceUntilIdle()
         assertEquals(5, m.state.value.threads.size)
+    }
+
+    @Test fun `a bill photo attaches once, shows in the list and turns paid with the receipt reference`() = runTest {
+        val r = repo()
+        val scope = TestScope(StandardTestDispatcher(testScheduler))
+        val m = ChatPayThreadModel(r, ChatPayOrigin.Recipient("3"), scope)
+        m.load(); scope.advanceUntilIdle()
+        m.attachBillPhoto(); scope.advanceUntilIdle()
+        val photo = m.state.value.thread!!.messages.single() as ChatPayMessage.BillPhoto
+        assertTrue(photo.isMine); assertEquals(BillPhotoStatus.Attached, photo.status); assertTrue(photo.filename.startsWith("IMG_"))
+        m.markBillPaid(photo, "BP-1"); scope.advanceUntilIdle()
+        assertEquals(BillPhotoStatus.Paid("BP-1"), (m.state.value.thread!!.messages.single() as ChatPayMessage.BillPhoto).status)
+        // The same key never adds a second card.
+        r.attachBillPhoto(photo.let { m.state.value.thread!!.id }, photo.id)
+        assertEquals(1, r.threadById(m.state.value.thread!!.id).messages.size)
+    }
+
+    @Test fun `a voice note keeps its length and bars and moves the thread up`() = runTest {
+        val r = repo()
+        val scope = TestScope(StandardTestDispatcher(testScheduler))
+        val m = ChatPayThreadModel(r, ChatPayOrigin.Recipient("2"), scope)
+        m.load(); scope.advanceUntilIdle()
+        m.attachVoiceNote("/tmp/x.m4a", 4_200, List(Waveform.BARS) { 0.5f }); scope.advanceUntilIdle()
+        val note = m.state.value.thread!!.messages.single() as ChatPayMessage.VoiceNote
+        assertEquals(4_200L, note.durationMs); assertEquals(Waveform.BARS, note.waveform.size)
+        assertEquals("thread-2", r.threads().first().id)
+    }
+
+    @Test fun `waveform bars are scaled to the loudest slice and silence stays a quiet line`() {
+        val bars = Waveform.bars(List(80) { if (it < 40) 1000 else 4000 })
+        assertEquals(Waveform.BARS, bars.size); assertEquals(1f, bars.max(), 0f); assertEquals(0.25f, bars.first(), 0.001f)
+        assertTrue(Waveform.bars(emptyList()).all { it == 0.1f })
+        assertEquals(Waveform.BARS, Waveform.bars(listOf(3, 9)).size)
     }
 }

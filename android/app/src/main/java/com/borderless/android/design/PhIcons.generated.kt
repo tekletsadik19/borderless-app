@@ -7,6 +7,8 @@ import com.borderless.android.R
 /** Phosphor icons (MIT). Add icons in `design/icons/icons.json`, never by hand here. */
 enum class PhIcon(val regular: Int? = null, val bold: Int? = null, val fill: Int? = null) {
     addressBook(regular = R.drawable.ph_address_book_regular, fill = R.drawable.ph_address_book_fill),
+    play(fill = R.drawable.ph_play_fill),
+    pause(fill = R.drawable.ph_pause_fill),
     piggyBank(regular = R.drawable.ph_piggy_bank_regular, fill = R.drawable.ph_piggy_bank_fill),
     trendUp(bold = R.drawable.ph_trend_up_bold),
     arrowUUpLeft(bold = R.drawable.ph_arrow_u_up_left_bold),

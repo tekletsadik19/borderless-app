@@ -56,6 +56,7 @@
     <string name="can_only_add_money">ገንዘብ ምውሳኽ ጥራይ ይኽእል</string>
     <string name="can_send">ክሰድድ ይኽእል</string>
     <string name="cancel">ሰርዝ</string>
+    <string name="cancel_recording">ቀረጻ ሰርዝ</string>
     <string name="cancel_this_transfer">እዚ ምሕላፍ ይሰረዝ?</string>
     <string name="cancel_transfer">ምሕላፍ ሰርዝ</string>
     <string name="cancelled">ተሰሪዙ</string>
@@ -77,6 +78,7 @@
     <string name="confirm_withdrawing_from_savings">ካብ ቁጠባ ምውጻእ ኣረጋግጹ።</string>
     <string name="confirm_your_new_passcode">ሓድሽ ሕሉፍ ኮድኩም ኣረጋግጹ</string>
     <string name="confirm_your_passcode">ናይ ምሕላፍ ኮድካ ኣረጋግጽ</string>
+    <string name="confirmed">ተረጋጊጹ፦ %1$s</string>
     <string name="continue_action">ቀጽል</string>
     <string name="convert_more">ተወሳኺ ቀይር</string>
     <string name="convert_to">ናብ %1$s ቀይር</string>
@@ -195,6 +197,8 @@
     <string name="on_its_way">ኣብ መገዲ</string>
     <string name="only_send_to_people_you_know">ነቶም ዝፈልጥዎም ሰባት ጥራይ ስደዱ</string>
     <string name="owner">ናይ ባዕሉ</string>
+    <string name="paid">ተኸፊሉ · %1$s</string>
+    <string name="paid_2">ተኸፊሉ</string>
     <string name="paid_by">ዝኸፈለ</string>
     <string name="paid_from">ዝተኸፍለ ካብ</string>
     <string name="paid_from_your_balance">ካብ %1$s ቀሪ ሒሳብኩም ተኸፊሉ (%2$s)</string>
@@ -208,6 +212,7 @@
     <string name="pay">%1$s ክፈል</string>
     <string name="pay_a_bill">ክፍሊት ክፈል</string>
     <string name="pay_bill">ክፍሊት ክፈል</string>
+    <string name="pay_this_bill">እዚ ክፍሊት እዚ ክፈል</string>
     <string name="paying_with">ዝኸፍሉሉ</string>
     <string name="payment_received">ክፍሊት ተቐቢልና</string>
     <string name="phone_number">ቁጽሪ ስልኪ</string>
@@ -223,6 +228,7 @@
     <string name="rate_alerts">መጠንቀቕታ ዋጋ</string>
     <string name="rate_expired">ዋጋ ሓሊፉ</string>
     <string name="recipients">ተቐበልቲ</string>
+    <string name="record_a_voice_note">ድምጺ መልእኽቲ ቀርጽ</string>
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ምጥቃስ</string>
     <string name="refund_to_your_balance">ናብ ቀሪ ሒሳብኩም ምምላስ</string>

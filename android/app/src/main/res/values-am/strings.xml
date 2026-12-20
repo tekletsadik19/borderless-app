@@ -56,6 +56,7 @@
     <string name="can_only_add_money">ገንዘብ መጨመር ብቻ ይችላል</string>
     <string name="can_send">መላክ ይችላል</string>
     <string name="cancel">ሰርዝ</string>
+    <string name="cancel_recording">ቅረጻ ሰርዝ</string>
     <string name="cancel_this_transfer">ይህ ዝውውር ይሰረዝ?</string>
     <string name="cancel_transfer">ዝውውር ሰርዝ</string>
     <string name="cancelled">ተሰርዟል</string>
@@ -77,6 +78,7 @@
     <string name="confirm_withdrawing_from_savings">ከቁጠባ ማውጣቱን ያረጋግጡ።</string>
     <string name="confirm_your_new_passcode">አዲሱን የይለፍ ኮድዎን ያረጋግጡ</string>
     <string name="confirm_your_passcode">የይለፍ ኮድዎን ያረጋግጡ</string>
+    <string name="confirmed">ተረጋግጧል፦ %1$s</string>
     <string name="continue_action">ቀጥል</string>
     <string name="convert_more">ተጨማሪ ቀይር</string>
     <string name="convert_to">ወደ %1$s ቀይር</string>
@@ -195,6 +197,8 @@
     <string name="on_its_way">በመንገድ ላይ</string>
     <string name="only_send_to_people_you_know">ለሚያውቋቸው ሰዎች ብቻ ይላኩ</string>
     <string name="owner">ባለቤት</string>
+    <string name="paid">ተከፍሏል · %1$s</string>
+    <string name="paid_2">ተከፍሏል</string>
     <string name="paid_by">የከፈለው</string>
     <string name="paid_from">የተከፈለው ከ</string>
     <string name="paid_from_your_balance">ከ%1$s ቀሪ ሂሳብዎ ተከፍሏል (%2$s)</string>
@@ -208,6 +212,7 @@
     <string name="pay">%1$s ክፈል</string>
     <string name="pay_a_bill">ሂሳብ ክፈል</string>
     <string name="pay_bill">ሂሳብ ይክፈሉ</string>
+    <string name="pay_this_bill">ይህን ክፍያ ክፈል</string>
     <string name="paying_with">የሚከፍሉበት</string>
     <string name="payment_received">ክፍያ ተቀብለናል</string>
     <string name="phone_number">ስልክ ቁጥር</string>
@@ -223,6 +228,7 @@
     <string name="rate_alerts">የዋጋ ማስጠንቀቂያዎች</string>
     <string name="rate_expired">ተመኑ አልፏል</string>
     <string name="recipients">ተቀባዮች</string>
+    <string name="record_a_voice_note">የድምጽ መልዕክት ቅረጽ</string>
     <string name="recurring">ተደጋጋሚ</string>
     <string name="reference">ማጣቀሻ</string>
     <string name="refund_to_your_balance">ወደ ቀሪ ሂሳብዎ ተመላሽ</string>

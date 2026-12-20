@@ -285,7 +285,7 @@ fun MainScreen(
     if (activityOpen && data != null) ActivityFlow(data.transfers, wallet, onOpen = { receiptId = it.id }, onDismiss = { activityOpen = false })
     chatPayStart?.let { start ->
         com.borderless.android.chatpay.ChatPayFlow(
-            chatPay, saved.recipients, data?.transfers.orEmpty(),
+            chatPay, saved.recipients, data?.transfers.orEmpty(), billRepo,
             start = when { start.startsWith("r:") -> com.borderless.android.chatpay.ChatPayOrigin.Recipient(start.drop(2)); start.startsWith("t:") -> com.borderless.android.chatpay.ChatPayOrigin.Thread(start.drop(2)); else -> null },
             onSendTo = { chatPayStart = null; openSend(it.id) },
             onOpenTransfer = { receiptId = it.id },

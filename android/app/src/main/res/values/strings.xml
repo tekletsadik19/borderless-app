@@ -74,6 +74,7 @@
     <string name="better_rates">Better rates</string>
     <string name="bill_amount">Bill amount</string>
     <string name="bill_paid">Bill paid</string>
+    <string name="bill_photo">Bill photo</string>
     <string name="borderless">Borderless</string>
     <string name="borderless_card_ending">Borderless Card ending %1$s, %2$s</string>
     <string name="borderless_is_locked">Borderless is locked</string>
@@ -88,6 +89,7 @@
     <string name="can_send">Can send</string>
     <string name="cancel">Cancel</string>
     <string name="cancel_premium">Cancel Premium</string>
+    <string name="cancel_recording">Cancel recording</string>
     <string name="cancel_this_transfer">Cancel this transfer?</string>
     <string name="cancel_transfer">Cancel transfer</string>
     <string name="cancelled">Cancelled</string>
@@ -119,6 +121,7 @@
     <string name="confirm_withdrawing_from_savings">Confirm withdrawing from Savings.</string>
     <string name="confirm_your_new_passcode">Confirm your new passcode</string>
     <string name="confirm_your_passcode">Confirm your passcode</string>
+    <string name="confirmed">Confirmed: %1$s</string>
     <string name="continue_action">Continue</string>
     <string name="convert">Convert</string>
     <string name="convert_more">Convert more</string>
@@ -344,6 +347,8 @@
     <string name="or_add_them_by_name">Or add them by name</string>
     <string name="otherwise_they_can_only_add_money">Otherwise they can only add money.</string>
     <string name="owner">Owner</string>
+    <string name="paid">Paid · %1$s</string>
+    <string name="paid_2">Paid</string>
     <string name="paid_by">Paid by</string>
     <string name="paid_from">Paid from</string>
     <string name="paid_from_your_balance">Paid from your %1$s balance (%2$s)</string>
@@ -356,12 +361,14 @@
     <string name="pause">Pause</string>
     <string name="pause_everything_if_you_lose_your_phone">Pause everything if you lose your phone.</string>
     <string name="pause_payments_instantly">Pause payments instantly.</string>
+    <string name="pause_voice_note">Pause voice note</string>
     <string name="paused">Paused</string>
     <string name="paused_nothing_will_be_sent_until_you_re">Paused. Nothing will be sent until you resume.</string>
     <string name="pay">Pay %1$s</string>
     <string name="pay_a_bill">Pay a bill</string>
     <string name="pay_bill">Pay bill</string>
     <string name="pay_it_directly_so_you_know_exactly_what">Pay it directly, so you know exactly what your money did.</string>
+    <string name="pay_this_bill">Pay this bill</string>
     <string name="paying">Paying…</string>
     <string name="paying_with">Paying with</string>
     <string name="payment_received">Payment received</string>
@@ -371,6 +378,7 @@
     <string name="pickup_location">Pickup location</string>
     <string name="place_it_inside_the_frame_all_four_corne">Place it inside the frame. All four corners and the text must be clear.</string>
     <string name="plan">Plan</string>
+    <string name="play_voice_note">Play voice note</string>
     <string name="please_stay_on_this_screen">Please stay on this screen.</string>
     <string name="pot_name">Pot name</string>
     <string name="preferences">Preferences</string>
@@ -391,6 +399,7 @@
     <string name="receives_2">%1$s receives %2$s</string>
     <string name="recipient_s_full_name_as_shown_on_their">Recipient\'s full name, as shown on their ID</string>
     <string name="recipients">Recipients</string>
+    <string name="record_a_voice_note">Record a voice note</string>
     <string name="recurring">Recurring</string>
     <string name="redemption_code">Redemption code</string>
     <string name="reference">Reference</string>
@@ -453,6 +462,7 @@
     <string name="send_the_same_amount_on_a_schedule_the_r">Send the same amount on a schedule. The rate is set each time it runs, and we remind you the day before.</string>
     <string name="send_to">Send to %1$s</string>
     <string name="send_to_lld_people">Send to %1$d people</string>
+    <string name="send_voice_note">Send voice note</string>
     <string name="sending">Sending…</string>
     <string name="sending_and_adding_money_are_paused">Sending and adding money are paused.</string>
     <string name="sending_and_adding_money_are_paused_unfr">Sending and adding money are paused. Unfreeze it in Settings when you\'re ready.</string>
@@ -508,6 +518,7 @@
     <string name="take_a_selfie">Take a selfie</string>
     <string name="take_photo">Take photo</string>
     <string name="talk_to_a_person">Talk to a person</string>
+    <string name="tap_to_pay_this_bill">Tap to pay this bill</string>
     <string name="target">Target %1$s</string>
     <string name="tell_me_about">Tell me about</string>
     <string name="tell_us_about_you">Tell us about you</string>
@@ -583,6 +594,7 @@
     <string name="unlock_borderless_in_a_blink_and_keep_yo">Unlock Borderless in a blink and keep your money safe.</string>
     <string name="unlock_the_app_and_confirm_payments">Unlock the app and confirm payments.</string>
     <string name="unlock_to_see_your_money">Unlock to see your money.</string>
+    <string name="unpaid">Unpaid</string>
     <string name="update_alert">Update alert</string>
     <string name="updating">Updating…</string>
     <string name="upgrade_to_premium">Upgrade to Premium</string>
@@ -599,9 +611,11 @@
     <string name="verify_to_unlock_sending_takes_about_2_m">Verify to unlock sending. Takes about 2 minutes.</string>
     <string name="verify_your_identity">Verify your identity</string>
     <string name="version">Version</string>
+    <string name="voice_note">Voice note</string>
     <string name="voucher_ready">Voucher ready</string>
     <string name="waiting">Waiting</string>
     <string name="waiting_for_your_bank">Waiting for your bank</string>
+    <string name="waiting_to_be_paid">Waiting to be paid</string>
     <string name="wallet">Wallet</string>
     <string name="was_converted_to">%1$s was converted to %2$s.</string>
     <string name="was_returned_to_your_balance_for_the_sha">%1$s was returned to your balance for the share that didn\'t go through. The rest is on its way.</string>
@@ -611,6 +625,7 @@
     <string name="we_check_the_name_on_the_account_before_2">We check the name on the account before you pay.</string>
     <string name="we_could_not_send_your_report_check_your">We could not send your report. Check your connection and try again.</string>
     <string name="we_couldn_t_check_that_account_check_you">We couldn\'t check that account. Check your connection and try again.</string>
+    <string name="we_couldn_t_do_that_check_the_details_an">We couldn\'t do that. Check the details and try again.</string>
     <string name="we_couldn_t_find_that_account_check_the">We couldn\'t find that account. Check the number and the provider.</string>
     <string name="we_couldn_t_find_that_number_check_it_wi">We couldn\'t find that number. Check it with the biller and try again.</string>
     <string name="we_couldn_t_load_this_check_your_connect">We couldn\'t load this. Check your connection and try again.</string>

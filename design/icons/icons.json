@@ -3,6 +3,8 @@
   "source": "https://github.com/phosphor-icons/core",
   "icons": {
     "address-book":        ["regular", "fill"],
+    "play":                ["fill"],
+    "pause":               ["fill"],
     "piggy-bank":          ["regular", "fill"],
     "trend-up":            ["bold"],
     "arrow-u-up-left":     ["bold"],

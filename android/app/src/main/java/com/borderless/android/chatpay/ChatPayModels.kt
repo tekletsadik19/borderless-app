@@ -34,6 +34,23 @@ sealed interface ChatPayMessage {
         override val id: String = UUID.randomUUID().toString(), val requesterName: String, val amount: Money, val purpose: TransferPurpose,
         override val sentAt: LocalDateTime = LocalDateTime.now(), override val isMine: Boolean, val status: RequestStatus = RequestStatus.Pending,
     ) : ChatPayMessage
+
+    /** A photographed bill (#39). Attaching is simulated, as on iOS; paying it runs the real Pay a Bill rules. */
+    data class BillPhoto(
+        override val id: String = UUID.randomUUID().toString(), val filename: String,
+        override val sentAt: LocalDateTime = LocalDateTime.now(), override val isMine: Boolean, val status: BillPhotoStatus = BillPhotoStatus.Attached, val senderName: String? = null,
+    ) : ChatPayMessage
+
+    /** A recorded voice note: the file, how long it runs and the loudness bars drawn in its bubble. */
+    data class VoiceNote(
+        override val id: String = UUID.randomUUID().toString(), val filePath: String, val durationMs: Long, val waveform: List<Float>,
+        override val sentAt: LocalDateTime = LocalDateTime.now(), override val isMine: Boolean, val senderName: String? = null,
+    ) : ChatPayMessage
+}
+
+sealed interface BillPhotoStatus {
+    data object Attached : BillPhotoStatus
+    data class Paid(val reference: String) : BillPhotoStatus
 }
 
 sealed interface RequestStatus {
@@ -77,6 +94,12 @@ interface ChatPayRepository {
     suspend fun requestMoney(amount: Money, purpose: TransferPurpose, recipientId: String, key: String)
     suspend fun respond(requestId: String, recipientId: String, approve: Boolean, reason: String?)
     suspend fun pendingRequests(): List<PendingMoneyRequest>
+    /** Attaches a simulated bill photo to a thread. Idempotent per [key]. */
+    suspend fun attachBillPhoto(threadId: String, key: String)
+    /** Marks a bill photo as paid once it has gone through the real Pay a Bill flow. */
+    suspend fun markBillPhotoPaid(messageId: String, threadId: String, reference: String)
+    /** Attaches a recorded voice note. Idempotent per [key]. */
+    suspend fun attachVoiceNote(threadId: String, filePath: String, durationMs: Long, waveform: List<Float>, key: String)
 }
 
 /** Preview-only stand-in: a believable first request from the first recipient, and short simulated replies. */
@@ -180,6 +203,29 @@ class PreviewChatPayRepository(
         }.sortedBy { it.request.sentAt }
     }
 
+    override suspend fun attachBillPhoto(threadId: String, key: String) {
+        seed()
+        val thread = byId[threadId] ?: throw ChatPayException()
+        if (thread.messages.any { it.id == key }) return
+        val name = "IMG_%04d.jpg".format(Math.floorMod(key.hashCode(), 9000) + 1000)
+        update(threadId) { it.copy(messages = it.messages + ChatPayMessage.BillPhoto(id = key, filename = name, sentAt = now(), isMine = true)) }
+        promote(threadId)
+    }
+
+    override suspend fun markBillPhotoPaid(messageId: String, threadId: String, reference: String) {
+        seed()
+        if (byId[threadId]?.messages?.none { it.id == messageId && it is ChatPayMessage.BillPhoto } != false) throw ChatPayException()
+        update(threadId) { t -> t.copy(messages = t.messages.map { m -> if (m.id == messageId && m is ChatPayMessage.BillPhoto) m.copy(status = BillPhotoStatus.Paid(reference)) else m }) }
+    }
+
+    override suspend fun attachVoiceNote(threadId: String, filePath: String, durationMs: Long, waveform: List<Float>, key: String) {
+        seed()
+        val thread = byId[threadId] ?: throw ChatPayException()
+        if (thread.messages.any { it.id == key }) return
+        update(threadId) { it.copy(messages = it.messages + ChatPayMessage.VoiceNote(id = key, filePath = filePath, durationMs = durationMs, waveform = waveform, sentAt = now(), isMine = true)) }
+        promote(threadId)
+    }
+
     private companion object {
         val REPLIES = listOf("Thank you so much!", "Got it, I'll let you know when it arrives.", "Selam! Received your message.", "Beka, noted.")
     }
@@ -224,6 +270,31 @@ class ChatPayThreadModel(private val repo: ChatPayRepository, private val origin
         scope.launch {
             try { repo.send(text, thread.id, id) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
             mutable.update { it.copy(recipientIsTyping = false) }
+            reload()
+        }
+    }
+
+    fun attachBillPhoto() {
+        val thread = mutable.value.thread ?: return
+        scope.launch {
+            try { repo.attachBillPhoto(thread.id, UUID.randomUUID().toString()) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+            reload()
+        }
+    }
+
+    /** Called once the bill has been paid through Pay a Bill: the card turns to Paid with the receipt reference. */
+    fun markBillPaid(photo: ChatPayMessage.BillPhoto, reference: String) {
+        val thread = mutable.value.thread ?: return
+        scope.launch {
+            try { repo.markBillPhotoPaid(photo.id, thread.id, reference) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+            reload()
+        }
+    }
+
+    fun attachVoiceNote(filePath: String, durationMs: Long, waveform: List<Float>) {
+        val thread = mutable.value.thread ?: return
+        scope.launch {
+            try { repo.attachVoiceNote(thread.id, filePath, durationMs, waveform, UUID.randomUUID().toString()) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
             reload()
         }
     }

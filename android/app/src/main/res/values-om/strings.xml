@@ -56,6 +56,7 @@
     <string name="can_only_add_money">Maallaqa dabaluu qofa danda\'a</string>
     <string name="can_send">Erguu danda\'a</string>
     <string name="cancel">Haqi</string>
+    <string name="cancel_recording">Waraabbii haqi</string>
     <string name="cancel_this_transfer">Dabarsi kun haqamu?</string>
     <string name="cancel_transfer">Dabarsa haqi</string>
     <string name="cancelled">Haqameera</string>
@@ -77,6 +78,7 @@
     <string name="confirm_withdrawing_from_savings">Qusannoo keessaa baasuu mirkaneessi.</string>
     <string name="confirm_your_new_passcode">Koodii darbii haaraa kee mirkaneessi</string>
     <string name="confirm_your_passcode">Koodii iccitii kee mirkaneessi</string>
+    <string name="confirmed">Mirkanaa\'e: %1$s</string>
     <string name="continue_action">Itti fufi</string>
     <string name="convert_more">Dabalata jijjiiri</string>
     <string name="convert_to">Gara %1$s jijjiiri</string>
@@ -195,6 +197,8 @@
     <string name="on_its_way">Karaarra</string>
     <string name="only_send_to_people_you_know">Namoota beektuu qofatti ergi</string>
     <string name="owner">Abbaa qabeenyaa</string>
+    <string name="paid">Kaffalameera · %1$s</string>
+    <string name="paid_2">Kaffalameera</string>
     <string name="paid_by">Kan kaffale</string>
     <string name="paid_from">Kan irraa kaffalame</string>
     <string name="paid_from_your_balance">Hambaa %1$s kee irraa kaffalameera (%2$s)</string>
@@ -208,6 +212,7 @@
     <string name="pay">%1$s kaffali</string>
     <string name="pay_a_bill">Kaffaltii kaffali</string>
     <string name="pay_bill">Kaffaltii kaffali</string>
+    <string name="pay_this_bill">Herrega kana kaffali</string>
     <string name="paying_with">Kan ittiin kaffaltu</string>
     <string name="payment_received">Kaffaltiin nu qaqqabeera</string>
     <string name="phone_number">Lakkoofsa bilbilaa</string>
@@ -223,6 +228,7 @@
     <string name="rate_alerts">Beeksisa sadarkaa</string>
     <string name="rate_expired">Sadarkaan darbeera</string>
     <string name="recipients">Simattoota</string>
+    <string name="record_a_voice_note">Yaadannoo sagalee waraabi</string>
     <string name="recurring">Irra deddeebi\'aa</string>
     <string name="reference">Wabii</string>
     <string name="refund_to_your_balance">Hambaa keetti deebi\'a</string>

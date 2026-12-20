@@ -32,7 +32,7 @@ All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `Serv
 
 1. **Home extras**: done, including the frozen-account notice. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the Invite friends page (code, terms, share chooser); Settings has the Rewards group (Invite friends, Rewards) on preview data.
 2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
-4. **Chat Pay** is ported in `chatpay/` (list, threads, groups, transfer and request cards, request money, decline; Home money-request notice; Recipients messages button). Missing vs iOS: bill photos and voice notes, typing indicator is a static dots row, real `chatpay` Connect client.
+4. **Chat Pay** is ported in `chatpay/` (list, threads, groups, transfer, request, bill-photo and voice-note cards, request money, decline, pay a bill from a photo; Home money-request notice; Recipients messages button). Voice notes really record (MediaRecorder, RECORD_AUDIO) and play back. Missing vs iOS: typing indicator is a static dots row, real `chatpay` Connect client.
 6. **Real data**: replace the `Preview*Repository` classes with Connect clients over `proto/borderless/*/v1`. Needs a running backend and a real session; Play Integrity attestation was never tested.
 7. Checks never done: TalkBack pass, tablet widths, biometric lock and Savings confirm on a device with an enrolled fingerprint, the camera flow on a physical device (on the emulator `TakePicturePreview` killed the process and returned to Welcome, because state is not persisted across process death in this preview build).
 
@@ -117,7 +117,7 @@ Not exercised on screen: delete, the country sheet search, biometric enable and 
 3. **Chat** is the Compose port of the iOS support chat with a stub desk (`StubChatClient`); it is not connected to `chat/v1`.
 3. **Biometric unlock** is real (`BiometricPrompt`, strong class, locks when the app leaves the foreground) but is unverified on a device with an enrolled biometric. Unlock is app-level only; payment confirmation does not yet ask for it.
 4. **Apple/Google sign-in** is not built. Android's equivalent is Google sign-in through Credential Manager and needs a Google Cloud client ID.
-5. **Coming-soon destinations** (same as iOS where iOS says so): Terms, Privacy, Your data, the Home bell. Chat Pay threads and groups on the Recipients tab are not built.
+5. **Coming-soon destinations** (same as iOS where iOS says so): Terms, Privacy, Your data, the Home bell.
 6. **Polish and checks still to do:** large font scales, TalkBack pass on the new screens (rows expose their swipe actions as custom accessibility actions), tablet widths.
 7. **CI:** `.github/workflows/android-ci.yml` runs the generator checks, `buf generate`, unit tests and the debug build. It has never run (Actions is blocked) and the workflow itself is untested.
 

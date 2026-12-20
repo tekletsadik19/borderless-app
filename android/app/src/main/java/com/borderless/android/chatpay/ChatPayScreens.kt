@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -89,6 +91,7 @@ private sealed interface Page {
     data object NewGroup : Page
     data class Request(val recipientId: String, val person: String) : Page
     data class Decline(val request: ChatPayMessage.MoneyRequest, val recipientId: String) : Page
+    data class PayBill(val photo: ChatPayMessage.BillPhoto, val origin: ChatPayOrigin) : Page
 }
 
 /**
@@ -101,6 +104,7 @@ fun ChatPayFlow(
     repo: ChatPayRepository,
     recipients: List<Recipient>,
     transfers: List<TransferItem>,
+    bills: com.borderless.android.bills.BillPayRepository,
     start: ChatPayOrigin? = null,
     onSendTo: (Recipient) -> Unit,
     onOpenTransfer: (TransferItem) -> Unit,
@@ -127,11 +131,16 @@ fun ChatPayFlow(
                     onDecline = { req, rid -> stack.add(Page.Decline(req, rid)) },
                     onApprove = { req, rid -> model.respond(req, approve = true); recipients.firstOrNull { it.id == rid }?.let(onSendTo) },
                     onOpenTransfer = onOpenTransfer,
+                    onPayBill = { photo -> stack.add(Page.PayBill(photo, page.origin)) },
                 )
             }
             is Page.Request -> {
                 val model = remember(page) { ChatPayThreadModel(repo, ChatPayOrigin.Recipient(page.recipientId), scope) }
                 RequestMoneyPage(page.person, onBack = ::back) { amount, purpose -> model.requestMoney(amount, purpose); back() }
+            }
+            is Page.PayBill -> {
+                val model = remember(page) { ChatPayThreadModel(repo, page.origin, scope).also { it.load() } }
+                PayBillPage(page.photo, bills, onBack = ::back) { reference -> model.markBillPaid(page.photo, reference) }
             }
             is Page.Decline -> {
                 val model = remember(page) { ChatPayThreadModel(repo, ChatPayOrigin.Recipient(page.recipientId), scope) }
@@ -181,6 +190,8 @@ private fun preview(t: ChatPayThread): String {
         is ChatPayMessage.Text -> if (m.isMine) stringResource(R.string.you, m.body) else m.body
         is ChatPayMessage.TransferCard -> stringResource(R.string.transfer)
         is ChatPayMessage.MoneyRequest -> if (m.status == RequestStatus.Pending && !m.isMine) stringResource(R.string.asked_for, m.amount.formatted(locale)) else stringResource(R.string.money_request)
+        is ChatPayMessage.BillPhoto -> stringResource(R.string.bill_photo)
+        is ChatPayMessage.VoiceNote -> stringResource(R.string.voice_note)
         null -> stringResource(R.string.no_messages_yet)
     }
 }
@@ -239,10 +250,11 @@ private fun ThreadScreen(
     model: ChatPayThreadModel, transfers: List<TransferItem>, onBack: () -> Unit,
     onSend: (String) -> Unit, onRequest: (String, String) -> Unit,
     onDecline: (ChatPayMessage.MoneyRequest, String) -> Unit, onApprove: (ChatPayMessage.MoneyRequest, String) -> Unit,
-    onOpenTransfer: (TransferItem) -> Unit,
+    onOpenTransfer: (TransferItem) -> Unit, onPayBill: (ChatPayMessage.BillPhoto) -> Unit,
 ) {
     val c = BTheme.colors
     val s by model.state.collectAsState()
+    val voice = rememberVoiceState(model)
     val thread = s.thread
     val title = thread?.displayName.orEmpty()
     val rid = model.recipientId
@@ -278,6 +290,8 @@ private fun ThreadScreen(
                         is ChatPayMessage.Text -> TextBubble(m)
                         is ChatPayMessage.TransferCard -> TransferCardRow(m, transfers.firstOrNull { it.id == m.transferId }, title, onOpenTransfer)
                         is ChatPayMessage.MoneyRequest -> RequestCard(m, { if (rid != null) onDecline(m, rid) }, { if (rid != null) onApprove(m, rid) })
+                        is ChatPayMessage.BillPhoto -> BillCard(m, onPayBill)
+                        is ChatPayMessage.VoiceNote -> VoiceBubble(m, voice)
                     }
                 }
                 if (s.recipientIsTyping) item {
@@ -293,8 +307,9 @@ private fun ThreadScreen(
                 ActionChip(stringResource(R.string.send_money), PhIcon.paperPlaneTilt, prominent = true) { onSend(rid) }
                 ActionChip(stringResource(R.string.request_money), PhIcon.arrowUUpLeft) { onRequest(rid, title) }
             }
+            ActionChip(stringResource(R.string.bill_photo), PhIcon.fileText) { model.attachBillPhoto() }
         }
-        Composer(s.draft, s.canSend, model::setDraft, model::sendDraft)
+        Composer(s.draft, s.canSend, model::setDraft, model::sendDraft, voice)
     }
 }
 
@@ -311,8 +326,25 @@ private fun ActionChip(title: String, icon: PhIcon, prominent: Boolean = false, 
 }
 
 @Composable
-private fun Composer(draft: String, canSend: Boolean, onDraft: (String) -> Unit, onSend: () -> Unit) {
+private fun Composer(draft: String, canSend: Boolean, onDraft: (String) -> Unit, onSend: () -> Unit, voice: VoiceState) {
     val c = BTheme.colors
+    if (voice.recording) {
+        // Recording takes the composer's place: cancel, a live level meter and timer, and send.
+        Row(Modifier.fillMaxWidth().padding(BSpacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(c.surface).pressable(voice::cancel, Role.Button), contentAlignment = Alignment.Center) {
+                Ph(PhIcon.x, PhWeight.Bold, 18.dp, c.textPrimary, stringResource(R.string.cancel_recording))
+            }
+            Row(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(horizontal = BSpacing.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(c.danger))
+                Text(clock(voice.elapsedMs), style = bType(BTypography.callout).copy(fontFeatureSettings = "tnum"), color = c.textPrimary)
+                Bars(voice.live, c.danger, Modifier.weight(1f).height(24.dp))
+            }
+            Box(Modifier.size(44.dp).clip(CircleShape).background(c.accent).pressable(voice::send, Role.Button), contentAlignment = Alignment.Center) {
+                Ph(PhIcon.paperPlaneTilt, PhWeight.Fill, 20.dp, c.onAccent, stringResource(R.string.send_voice_note))
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(BSpacing.md), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
         Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(BRadius.md)).background(c.surface).padding(horizontal = BSpacing.sm, vertical = BSpacing.xs), contentAlignment = Alignment.CenterStart) {
             if (draft.isEmpty()) Text(stringResource(R.string.write_a_message), style = bType(BTypography.body), color = c.textSecondary)
@@ -322,11 +354,85 @@ private fun Composer(draft: String, canSend: Boolean, onDraft: (String) -> Unit,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
-        Box(
+        // With nothing typed the button is a microphone; with a draft it sends, like every chat app.
+        if (draft.isBlank()) Box(Modifier.size(44.dp).clip(CircleShape).background(c.accent).pressable(voice::start, Role.Button), contentAlignment = Alignment.Center) {
+            Ph(PhIcon.microphone, PhWeight.Fill, 20.dp, c.onAccent, stringResource(R.string.record_a_voice_note))
+        } else Box(
             Modifier.size(44.dp).clip(CircleShape).background(if (canSend) c.accent else c.textSecondary.copy(alpha = 0.4f)).let { if (canSend) it.pressable(onSend) else it },
             contentAlignment = Alignment.Center,
         ) { Ph(PhIcon.paperPlaneTilt, PhWeight.Fill, 20.dp, c.onAccent, stringResource(R.string.send_message)) }
     }
+}
+
+private fun clock(ms: Long): String { val s = (ms / 1000).toInt(); return "%d:%02d".format(s / 60, s % 60) }
+
+/** Loudness bars, drawn as rounded columns. */
+@Composable
+private fun Bars(values: List<Float>, tint: Color, modifier: Modifier = Modifier, played: Float = 1f) {
+    val c = BTheme.colors
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        values.forEachIndexed { i, v ->
+            val on = (i + 1).toFloat() / values.size.coerceAtLeast(1) <= played
+            Box(Modifier.width(3.dp).fillMaxHeightFraction(v.coerceIn(0.1f, 1f)).clip(CircleShape).background(if (on) tint else c.textSecondary.copy(alpha = 0.35f)))
+        }
+    }
+}
+
+private fun Modifier.fillMaxHeightFraction(f: Float) = this.then(Modifier.fillMaxHeight(f))
+
+/** Microphone permission, the recorder and the player for one open thread. */
+@Stable
+private class VoiceState(
+    val recorder: VoiceRecorder, val player: VoicePlayer, private val ask: () -> Unit, private val onFinished: (Recording) -> Unit,
+) {
+    var recording by mutableStateOf(false); private set
+    var elapsedMs by mutableStateOf(0L); private set
+    var live by mutableStateOf(emptyList<Float>()); private set
+    var playingId by mutableStateOf<String?>(null); private set
+    var progress by mutableStateOf(0f); private set
+    private val levels = mutableListOf<Int>()
+
+    /** Taps the microphone: asks for permission the first time, then starts recording. */
+    fun start() = ask()
+
+    fun begin() {
+        player.stop()
+        if (recorder.start()) { levels.clear(); live = emptyList(); elapsedMs = 0; recording = true }
+    }
+
+    fun tick() {
+        if (!recording) return
+        elapsedMs = recorder.elapsedMs
+        levels += recorder.sample()
+        live = Waveform.bars(levels.toList(), 24)
+    }
+
+    fun cancel() { recorder.cancel(); recording = false }
+    fun send() { recording = false; recorder.finish()?.let(onFinished) }
+
+    fun toggle(id: String, path: String) { player.toggle(id, path); sync() }
+    fun sync() { playingId = player.playingId; progress = player.progress() }
+}
+
+@Composable
+private fun rememberVoiceState(model: ChatPayThreadModel): VoiceState {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val holder = remember { arrayOfNulls<VoiceState>(1) }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> if (granted) holder[0]?.begin() }
+    val state = remember {
+        VoiceState(
+            VoiceRecorder(context), VoicePlayer(),
+            ask = {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) holder[0]?.begin()
+                else permission.launch(android.Manifest.permission.RECORD_AUDIO)
+            },
+            onFinished = { r -> model.attachVoiceNote(r.file.absolutePath, r.durationMs, r.waveform) },
+        ).also { holder[0] = it }
+    }
+    // About ten times a second while recording or playing: the timer, the level meter and the play position.
+    LaunchedEffect(state) { while (true) { state.tick(); state.sync(); kotlinx.coroutines.delay(100) } }
+    androidx.compose.runtime.DisposableEffect(state) { onDispose { state.recorder.cancel(); state.player.stop() } }
+    return state
 }
 
 @Composable
@@ -453,6 +559,108 @@ private fun RequestCard(r: ChatPayMessage.MoneyRequest, onDecline: () -> Unit, o
 }
 
 private fun Modifier.wrapCenter() = this.then(Modifier.padding(vertical = 10.dp))
+
+/** #39: tapping an unpaid bill of yours opens Pay this bill, which runs the same rules as Pay a Bill. */
+@Composable
+private fun BillCard(m: ChatPayMessage.BillPhoto, onPay: (ChatPayMessage.BillPhoto) -> Unit) {
+    val c = BTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val payable = m.isMine && m.status == BillPhotoStatus.Attached
+    FlatCard(m.isMine, onClick = if (payable) ({ onPay(m) }) else null) {
+        CardHeader(PhIcon.fileText, stringResource(R.string.bill_photo), timeText(m.sentAt, locale)) {
+            when (m.status) {
+                BillPhotoStatus.Attached -> Pill(stringResource(R.string.unpaid), c.textSecondary)
+                is BillPhotoStatus.Paid -> Pill(stringResource(R.string.paid_2), c.success)
+            }
+        }
+        Text(m.filename, style = bType(BTypography.headline), color = c.textPrimary, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val status = m.status
+            when (status) {
+                BillPhotoStatus.Attached -> Text(if (m.isMine) stringResource(R.string.tap_to_pay_this_bill) else stringResource(R.string.waiting_to_be_paid), style = bType(BTypography.callout), color = if (payable) c.accent else c.textSecondary, modifier = Modifier.weight(1f))
+                is BillPhotoStatus.Paid -> Text(stringResource(R.string.paid, status.reference), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            }
+            if (payable) Ph(PhIcon.caretRight, PhWeight.Bold, 11.dp, c.accent)
+        }
+    }
+}
+
+/** A voice note: play or pause, the bars it was recorded with (filled as it plays), and how long it runs. */
+@Composable
+private fun VoiceBubble(m: ChatPayMessage.VoiceNote, voice: VoiceState) {
+    val c = BTheme.colors
+    val playing = voice.playingId == m.id
+    val fg = if (m.isMine) c.onAccent else c.textPrimary
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.isMine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (!m.isMine && m.senderName != null) Text(m.senderName, style = bType(BTypography.caption), color = c.textSecondary, modifier = Modifier.padding(start = BSpacing.xs))
+        Row(
+            Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(BRadius.md)).background(if (m.isMine) c.accent else c.surface).padding(horizontal = BSpacing.sm, vertical = BSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.xs),
+        ) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(fg.copy(alpha = 0.16f)).pressable({ voice.toggle(m.id, m.filePath) }, Role.Button), contentAlignment = Alignment.Center) {
+                Ph(if (playing) PhIcon.pause else PhIcon.play, PhWeight.Fill, 16.dp, fg, if (playing) stringResource(R.string.pause_voice_note) else stringResource(R.string.play_voice_note))
+            }
+            Bars(m.waveform, fg, Modifier.width(132.dp).height(28.dp), played = if (playing) voice.progress else 1f)
+            Text(clock(m.durationMs), style = bType(BTypography.caption).copy(fontFeatureSettings = "tnum"), color = fg)
+        }
+    }
+}
+
+/** The bridge from a bill photo to a payment (#39 to #30): pick the biller, confirm the account name, pay. */
+@Composable
+private fun PayBillPage(photo: ChatPayMessage.BillPhoto, bills: com.borderless.android.bills.BillPayRepository, onBack: () -> Unit, onPaid: (String) -> Unit) {
+    val c = BTheme.colors
+    val scope = rememberCoroutineScope()
+    val locale = LocalConfiguration.current.locales[0]
+    var billers by remember { mutableStateOf(emptyList<com.borderless.android.bills.Biller>()) }
+    var biller by remember { mutableStateOf<com.borderless.android.bills.Biller?>(null) }
+    var reference by remember { mutableStateOf("") }
+    var confirmedName by remember { mutableStateOf<String?>(null) }
+    var amountText by remember { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var paid by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { billers = runCatching { bills.billers() }.getOrDefault(emptyList()) }
+    val birr = com.borderless.android.home.Money((amountText.toLongOrNull() ?: 0) * 100, "ETB")
+    val quote = remember(amountText) { bills.quote(birr, com.borderless.android.wallet.Currency.EUR) }
+    ServicePage(
+        title = stringResource(R.string.pay_this_bill), onBack = onBack, backIcon = PhIcon.caretLeft,
+        footer = {
+            val b = biller
+            val name = confirmedName
+            when {
+                paid -> PrimaryButton(stringResource(R.string.done), onClick = onBack)
+                b != null && name != null -> PrimaryButton(stringResource(R.string.pay, quote.pay.formatted(locale)), enabled = birr.minorUnits > 0 && !working, loading = working) {
+                    working = true; failed = false
+                    scope.launch {
+                        val receipt = runCatching { bills.pay(b, reference, name, quote, photo.id) }.getOrNull()
+                        working = false
+                        if (receipt != null) { paid = true; onPaid(receipt.reference) } else failed = true
+                    }
+                }
+                b != null -> PrimaryButton(stringResource(R.string.check_name), enabled = reference.filter(Char::isDigit).length >= 6 && !working, loading = working) {
+                    working = true; failed = false
+                    scope.launch { confirmedName = runCatching { bills.confirmName(b, reference) }.getOrNull(); failed = confirmedName == null; working = false }
+                }
+            }
+        },
+    ) {
+        val b = biller
+        if (paid) Row(horizontalArrangement = Arrangement.spacedBy(BSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Ph(PhIcon.check, PhWeight.Bold, 16.dp, c.success); Text(stringResource(R.string.paid_2), style = bType(BTypography.headline), color = c.success)
+        } else if (b != null) {
+            Text(b.name, style = bType(BTypography.headline), color = c.textPrimary)
+            val name = confirmedName
+            if (name != null) {
+                Text(stringResource(R.string.confirmed, name), style = bType(BTypography.callout), color = c.success)
+                ServiceAmountField("ETB", "0", amountText, { amountText = it.filter(Char::isDigit).take(7) })
+            } else ServiceField(b.referenceLabel, b.referenceLabel, reference, { reference = it.filter(Char::isDigit).take(16) }, keyboardType = KeyboardType.Number)
+            if (failed) Text(stringResource(R.string.we_couldn_t_do_that_check_the_details_an), style = bType(BTypography.callout), color = c.danger)
+        } else billers.forEach { item ->
+            Text(item.name, style = bType(BTypography.body), color = c.textPrimary, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).pressable({ biller = item }, Role.Button).padding(vertical = BSpacing.xs))
+        }
+    }
+}
 
 // MARK: Request money / decline
 
