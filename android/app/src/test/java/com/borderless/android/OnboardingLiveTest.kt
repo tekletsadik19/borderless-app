@@ -110,3 +110,27 @@ class OnboardingLiveTest {
         assertTrue(verifier.verify(a.attestationObject))
     }
 }
+
+class PhoneRulesTest {
+    private val dutchMobile = object : com.borderless.android.onboarding.PhoneRules {
+        override fun e164(country: com.borderless.android.onboarding.Country, digits: String) = if (digits.trimStart('0').matches(Regex("6\\d{8}"))) "+31${digits.trimStart('0')}" else null
+        override fun longEnoughToJudge(country: com.borderless.android.onboarding.Country, digits: String) = digits.trimStart('0').length >= 9
+    }
+
+    private fun flow() = OnboardingMvi(previewCompletion = true, phoneRules = dutchMobile)
+
+    @Test fun onlyARealNumberEnablesContinue() {
+        val m = flow()
+        m.dispatch(OnboardingAction.CreateAccount)
+        m.dispatch(OnboardingAction.PhoneChanged("0612345"))
+        assertTrue(!m.state.value.phoneValid && !m.state.value.phoneWrong)
+        m.dispatch(OnboardingAction.PhoneChanged("0212345678"))
+        assertTrue(!m.state.value.phoneValid && m.state.value.phoneWrong)
+        m.dispatch(OnboardingAction.SubmitPhone)
+        assertEquals(OnboardingStep.Phone, m.state.value.step)
+        m.dispatch(OnboardingAction.PhoneChanged("0612345678"))
+        assertTrue(m.state.value.phoneValid && !m.state.value.phoneWrong)
+        m.dispatch(OnboardingAction.SubmitPhone)
+        assertEquals(OnboardingStep.Otp, m.state.value.step)
+    }
+}

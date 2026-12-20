@@ -23,6 +23,7 @@ import com.borderless.android.home.PreviewHomeRepository
 import com.borderless.android.identity.AuthRepository
 import com.borderless.android.identity.ConnectIdentityClient
 import com.borderless.android.identity.SimulatedDeviceAttester
+import com.borderless.android.onboarding.LibPhoneRules
 import com.borderless.android.onboarding.RealOnboardingBackend
 import com.borderless.android.security.EncryptedSessionStore
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,7 +80,8 @@ class MainActivity : FragmentActivity() {
                     if (preview && BuildConfig.BACKEND_URL.startsWith("https://")) AuthRepository(ConnectIdentityClient(BuildConfig.BACKEND_URL), EncryptedSessionStore(this@MainActivity)) else null
                 }
                 val backend = remember { auth?.let { RealOnboardingBackend(it, SimulatedDeviceAttester()) { prefs.language.ordinal + 1 } } }
-                fun newOnboarding() = OnboardingMvi(previewCompletion = preview, backend = backend, scope = scope)
+                val phoneRules = remember { LibPhoneRules(this@MainActivity) }
+                fun newOnboarding() = OnboardingMvi(previewCompletion = preview, backend = backend, scope = scope, phoneRules = phoneRules)
                 var onboarding by remember { mutableStateOf(newOnboarding()) }
                 // A saved session that the server still accepts skips sign-in. Offline or refused, the person signs in as usual.
                 LaunchedEffect(auth) {

@@ -54,6 +54,10 @@ data class OnboardingUiState(
     val biometrics: Boolean = false,
     /** Preview builds only: set when the passcode is confirmed, until account creation is wired. */
     val completed: Boolean = false,
+    /** The digits are a real number for the chosen country. */
+    val phoneValid: Boolean = false,
+    /** Enough digits are typed and it still isn't a real number: say so. */
+    val phoneWrong: Boolean = false,
     /** A server call is in flight: the buttons wait and the digits don't take new input. */
     val busy: Boolean = false,
     /** Set once the account is signed in with a real backend. */
@@ -100,6 +104,7 @@ class OnboardingMvi(
     private val previewCompletion: Boolean = false,
     private val backend: OnboardingBackend? = null,
     private val scope: CoroutineScope? = null,
+    private val phoneRules: PhoneRules = LengthOnlyPhoneRules,
 ) {
     private val mutableState = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = mutableState.asStateFlow()
@@ -109,7 +114,12 @@ class OnboardingMvi(
     /** The server flow is on only when both a backend and somewhere to run it exist. */
     private val live get() = backend != null && scope != null
 
-    private fun e164(s: OnboardingUiState) = "+${s.country.dialCode}${s.phone.trimStart('0')}"
+    private fun e164(s: OnboardingUiState) = phoneRules.e164(s.country, s.phone) ?: "+${s.country.dialCode}${s.phone.trimStart('0')}"
+
+    private fun judged(s: OnboardingUiState): OnboardingUiState {
+        val valid = phoneRules.e164(s.country, s.phone) != null
+        return s.copy(phoneValid = valid, phoneWrong = !valid && s.phone.isNotEmpty() && phoneRules.longEnoughToJudge(s.country, s.phone))
+    }
 
     private fun failureText(f: IdentityFailure) = UiText(when (f) {
         IdentityFailure.InvalidCode -> R.string.that_code_isn_t_right_try_again
@@ -178,7 +188,7 @@ class OnboardingMvi(
         // A call is out: nothing else is taken until it answers, so a double tap can't send it twice.
         if (current.busy) return
         if (live) when {
-            action == OnboardingAction.SubmitPhone && current.phone.length in 6..12 -> return requestOtp(current)
+            action == OnboardingAction.SubmitPhone && current.phoneValid -> return requestOtp(current)
             action == OnboardingAction.SubmitOtp && current.otp.length == 6 -> return verifyOtp(current)
             action == OnboardingAction.ResendCode && current.step == OnboardingStep.Otp -> return requestOtp(current)
             action == OnboardingAction.SubmitConfirmation && current.pin.length == 6 && current.pin == current.confirmation -> return createAccount(current)
@@ -192,14 +202,14 @@ class OnboardingMvi(
             OnboardingAction.CreateAccount -> current.copy(step = OnboardingStep.Phone, logIn = false, error = null)
             OnboardingAction.LogIn -> current.copy(step = OnboardingStep.Phone, logIn = true, error = null)
 
-            is OnboardingAction.PhoneChanged -> current.copy(
-                phone = action.value.filter(Char::isDigit).take(12),
+            is OnboardingAction.PhoneChanged -> judged(current.copy(
+                phone = action.value.filter(Char::isDigit).take(15),
                 error = null,
-            )
+            ))
 
-            is OnboardingAction.SelectCountry -> current.copy(country = action.country)
+            is OnboardingAction.SelectCountry -> judged(current.copy(country = action.country))
 
-            OnboardingAction.SubmitPhone -> if (current.phone.length in 6..12) {
+            OnboardingAction.SubmitPhone -> if (current.phoneValid) {
                 current.copy(step = OnboardingStep.Otp, error = null)
             } else {
                 current.copy(error = UiText(R.string.enter_a_valid_phone_number))

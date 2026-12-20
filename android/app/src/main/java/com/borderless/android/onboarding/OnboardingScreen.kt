@@ -79,6 +79,7 @@ import com.borderless.android.design.NumberPad
 import com.borderless.android.design.OtpBoxes
 import com.borderless.android.design.PinDots
 import com.borderless.android.design.PrimaryButton
+import com.borderless.android.design.UiText
 import com.borderless.android.design.ScreenScaffold
 import com.borderless.android.design.SurfaceCard
 import com.borderless.android.design.bType
@@ -204,7 +205,7 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
                     stringResource(R.string.by_continuing_you_agree_to_our_terms_and),
                     style = bType(BTypography.caption), color = c.textSecondary, textAlign = TextAlign.Center,
                 )
-                PrimaryButton(stringResource(R.string.continue_action), enabled = state.phone.length in 6..12, loading = state.busy) { dispatch(OnboardingAction.SubmitPhone) }
+                PrimaryButton(stringResource(R.string.continue_action), enabled = state.phoneValid, loading = state.busy) { dispatch(OnboardingAction.SubmitPhone) }
             }
         },
     ) {
@@ -225,7 +226,7 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
                 // Number field: placeholder, tabular digits, red ring only on error (like iOS).
                 Box(
                     Modifier.weight(1f).height(BSize.field).clip(RoundedCornerShape(BRadius.md)).background(c.surface)
-                        .border(2.dp, if (state.error != null) c.danger else Color.Transparent, RoundedCornerShape(BRadius.md))
+                        .border(2.dp, if (state.error != null || state.phoneWrong) c.danger else Color.Transparent, RoundedCornerShape(BRadius.md))
                         .padding(horizontal = BSpacing.md),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -241,7 +242,7 @@ private fun Phone(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit
                     )
                 }
             }
-            ErrorLine(state.error)
+            ErrorLine(state.error ?: if (state.phoneWrong) UiText(R.string.enter_a_valid_phone_number) else null)
         }
     }
     if (showCountries) CountrySheet(state.country, onDismiss = { showCountries = false }) {
