@@ -80,6 +80,8 @@ private sealed interface SettingsSheet {
     data object Help : SettingsSheet
     data object Report : SettingsSheet
     data object RateWidget : SettingsSheet
+    data object Invite : SettingsSheet
+    data object Rewards : SettingsSheet
     data class ComingSoon(@StringRes val title: Int) : SettingsSheet
 }
 
@@ -148,6 +150,10 @@ fun SettingsScreen(
             SettingsRow(PhIcon.warningCircle, stringResource(R.string.report_a_problem)) { sheet = SettingsSheet.Report }
             SettingsRow(PhIcon.shieldCheck, stringResource(R.string.avoid_scams), isLast = true) { sheet = SettingsSheet.ScamTips }
         }
+        SettingsGroup(stringResource(R.string.rewards)) {
+            SettingsRow(PhIcon.users, stringResource(R.string.invite_friends)) { sheet = SettingsSheet.Invite }
+            SettingsRow(PhIcon.star, stringResource(R.string.rewards), isLast = true) { sheet = SettingsSheet.Rewards }
+        }
         SettingsGroup(stringResource(R.string.legal_and_data)) {
             SettingsRow(PhIcon.fileText, stringResource(R.string.terms_of_service)) { sheet = SettingsSheet.ComingSoon(R.string.terms_of_service) }
             SettingsRow(PhIcon.lock, stringResource(R.string.privacy_policy)) { sheet = SettingsSheet.ComingSoon(R.string.privacy_policy) }
@@ -186,6 +192,8 @@ fun SettingsScreen(
         SettingsSheet.Chat -> SupportChatDialog(close)
         SettingsSheet.Premium -> PremiumPage(prefs.premium, prefs::changePremium, close)
         SettingsSheet.Help -> com.borderless.android.help.HelpCenterFlow(close)
+        SettingsSheet.Invite -> com.borderless.android.rewards.InviteFriendsPage(remember { com.borderless.android.rewards.PreviewGrowthRepository() }, close)
+        SettingsSheet.Rewards -> com.borderless.android.rewards.RewardsPage(remember { com.borderless.android.rewards.PreviewGrowthRepository() }, close)
         SettingsSheet.RateWidget -> com.borderless.android.widget.RateWidgetGuide(close)
         SettingsSheet.Report -> com.borderless.android.help.ReportProblemPage(problemTransfers, null, support, close)
         is SettingsSheet.ComingSoon -> BPage(close, title = stringResource(s.title)) {

@@ -104,6 +104,7 @@
     <string name="earn_a_variable_rate_while_it_waits_take">Utuu eegaa jiruu gatii jijjiiramuu danda\'u argadhu. Yeroo kamiyyuu deebisii fudhadhu.</string>
     <string name="earn_while_it_waits">Utuu eegaa jiruu argadhu</string>
     <string name="earn_while_your_money_waits">Maallaqni kee utuu eegaa jiruu argadhu.</string>
+    <string name="earned">Kan argame</string>
     <string name="earned_this_month">Ji\'a kana keessatti argame</string>
     <string name="earns_a_variable_rate_while_it_waits">Utuu eegaa jiruu gatii jijjiiramuu danda\'u argata.</string>
     <string name="edit">Gulaali</string>
@@ -123,6 +124,7 @@
     <string name="fasika_is_coming">Faasikaan dhufaa jira</string>
     <string name="fee">Kaffaltii</string>
     <string name="first_name">Maqaa duraa</string>
+    <string name="first_transfer_done">Dabarsi jalqabaa xumurameera</string>
     <string name="for_example_mom">Fakkeenyaaf: Haadha</string>
     <string name="forgot_passcode">Koodii iccitii irraanfattanii?</string>
     <string name="free">Bilisa</string>
@@ -147,6 +149,8 @@
     <string name="in_your_balance">Herrega kee keessa: %1$s</string>
     <string name="informal_transfers_can_get_a_family_s_ac">Dabarsi seera hin qabne herrega maatii dhorkuu danda\'a. Appiin hayyama qabu ragaa fi karaa gargaarsaa ni qaba.</string>
     <string name="invite_family_and_friends_to_send_home_t">Maatii fi michoota karaa ifa ta\'een gara mana akka ergan affeeri.</string>
+    <string name="invite_friends">Michoota affeeri</string>
+    <string name="invited">Kan affeeraman</string>
     <string name="it_must_be_valid_and_issued_in_your_name">Kan hojiirra jiruu fi maqaa keetiin kenname ta\'uu qaba.</string>
     <string name="it_s_back_in_your_balance_savings_now_ho">Gara herrega keetii deebi\'eera. Qusannoon amma %1$s qaba.</string>
     <string name="it_stops_earning_from_now">Amma irraa kaasee argachuu dhaabata.</string>
@@ -160,6 +164,7 @@
     <string name="legal_and_data">Seeraa fi daataa</string>
     <string name="light">Ifaa</string>
     <string name="lld_left_to_assign">%1$d%2$s ramaduuf hafeera</string>
+    <string name="lld_more_friends_to_your_next_reward">Michoota %1$d dabalataa badhaasa itti aanuuf</string>
     <string name="lld_of_lld_sent">%1$d kan %2$d ergameera</string>
     <string name="lld_people">Namoota %1$d</string>
     <string name="lld_too_much">%1$d%2$s baay\'ee dha</string>
@@ -233,6 +238,7 @@
     <string name="resume">Itti fufi</string>
     <string name="review_split">Qoqqoodinsa sakatta\'i</string>
     <string name="review_your_transfer">Dabarsa kee ilaali</string>
+    <string name="rewards">Badhaasawwan</string>
     <string name="safety_check">Sakatta\'iinsa nageenyaa</string>
     <string name="save">Olkaa\'i</string>
     <string name="save_recipient">Simataa olkaa\'i</string>
@@ -259,6 +265,7 @@
     <string name="send_to">%1$s tti ergi</string>
     <string name="send_to_lld_people">Namoota %1$d tti ergi</string>
     <string name="sending_and_adding_money_are_paused">Erguu fi maallaqa dabaluun addaan cite.</string>
+    <string name="sending_home_for_the_holiday_invite_fami">Ayyaanaaf gara mana erguu? Maatii fi michoota illee affeeri.</string>
     <string name="sending_to">Gara %1$s ergaa jira</string>
     <string name="sent_this_month">Ji\'a kana kan ergame</string>
     <string name="sent_to">%1$s gara %2$s ergeera</string>
@@ -269,6 +276,7 @@
     <string name="show_every_day">Guyyaa hunda agarsiisi</string>
     <string name="sign_out">Ba\'i</string>
     <string name="sign_out_of_borderless">Borderless irraa ba\'aa?</string>
+    <string name="signed_up">Kan galmaa\'an</string>
     <string name="skip_next">Itti aanu darbi</string>
     <string name="something_went_wrong">Wanti tokko dogoggore</string>
     <string name="something_went_wrong_check_your_connecti">Rakkoon uumameera. Walqunnamtii kee mirkaneessiitii irra deebi\'ii yaali.</string>
@@ -386,6 +394,7 @@
     <string name="your_data">Daataa kee</string>
     <string name="your_euro_balance">Hambaa yuuroo kee</string>
     <string name="your_euro_balance_not_enough">Hambaa yuuroo kee (gahaa miti)</string>
+    <string name="your_invites">Affeerraawwan kee</string>
     <string name="your_money_is_being_paid_out_now">Maallaqni kee amma kaffalamaa jira.</string>
     <string name="your_money_is_on_its_way">Maallaqni kee karaarra jira.</string>
     <string name="your_new_passcode_must_be_different_from">Koodiin darbii haaraan kee kan ammaa irraa adda ta\'uu qaba.</string>

@@ -148,7 +148,6 @@ fun MainScreen(
     val cardRepo = remember { PreviewCardRepository(wallet) }
     var activityOpen by rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val inviteText = stringResource(R.string.invite_family_and_friends_to_send_home_t)
     var receiptId by rememberSaveable { mutableStateOf<String?>(null) }
     var reportId by rememberSaveable { mutableStateOf<String?>(null) }
     val support = remember { com.borderless.android.help.PreviewSupportRepository() }
@@ -158,6 +157,8 @@ fun MainScreen(
     var comingSoon by rememberSaveable { mutableStateOf<Int?>(null) }
     var recurringPrefillName by rememberSaveable { mutableStateOf<String?>(null) }
     var recurringPrefillEuros by rememberSaveable { mutableStateOf(0L) }
+    var inviteOpen by rememberSaveable { mutableStateOf(false) }
+    val growth = remember { com.borderless.android.rewards.PreviewGrowthRepository() }
     var widgetGuide by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(PreviewRecipientsRepository(), scope).also { it.load() } }
@@ -209,9 +210,7 @@ fun MainScreen(
                                 HomeAction.AllActivity -> activityOpen = true
                                 is HomeAction.OpenTransfer -> receiptId = action.id
                                 is HomeAction.OpenThread -> chatPayStart = "r:${action.recipientId}"
-                                HomeAction.Invite -> context.startActivity(android.content.Intent.createChooser(
-                                    android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                                        .putExtra(android.content.Intent.EXTRA_TEXT, inviteText), null))
+                                HomeAction.Invite -> inviteOpen = true
                                 HomeAction.SavingsAdd -> { savingsStart = 0; service = HomeService.Savings.name }
                                 is HomeAction.Service -> when (action.service) {
                                     HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills, HomeService.Savings -> service = action.service.name
@@ -318,6 +317,7 @@ fun MainScreen(
         HomeService.Card -> CardFlow(cardRepo, wallet) { service = null }
         else -> Unit
     }
+    if (inviteOpen) com.borderless.android.rewards.InviteFriendsPage(growth, { inviteOpen = false })
     if (widgetGuide) com.borderless.android.widget.RateWidgetGuide { widgetGuide = false }
     if (chatOpen) com.borderless.android.settings.SupportChatDialog { chatOpen = false }
     comingSoon?.let { title -> BPage({ comingSoon = null }, title = stringResource(title)) {

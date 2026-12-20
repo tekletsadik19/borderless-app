@@ -104,6 +104,7 @@
     <string name="earn_a_variable_rate_while_it_waits_take">ገንዘብዎ ሲጠብቅ ተለዋዋጭ ትርፍ ያግኙ። በማንኛውም ጊዜ መልሰው ይውሰዱት።</string>
     <string name="earn_while_it_waits">ገንዘብዎ ሲጠብቅ ያትርፉ</string>
     <string name="earn_while_your_money_waits">ገንዘብዎ ሲጠብቅ ያትርፉ።</string>
+    <string name="earned">የተገኘ</string>
     <string name="earned_this_month">በዚህ ወር የተገኘ</string>
     <string name="earns_a_variable_rate_while_it_waits">ሲጠብቅ ተለዋዋጭ ትርፍ ያገኛል።</string>
     <string name="edit">አርትዕ</string>
@@ -123,6 +124,7 @@
     <string name="fasika_is_coming">ፋሲካ እየመጣ ነው</string>
     <string name="fee">ክፍያ</string>
     <string name="first_name">ስም</string>
+    <string name="first_transfer_done">የመጀመሪያ ዝውውር ተጠናቋል</string>
     <string name="for_example_mom">ለምሳሌ፦ እማዬ</string>
     <string name="forgot_passcode">የይለፍ ኮድ ረሱ?</string>
     <string name="free">ነጻ</string>
@@ -147,6 +149,8 @@
     <string name="in_your_balance">በሂሳብዎ ውስጥ፦ %1$s</string>
     <string name="informal_transfers_can_get_a_family_s_ac">መደበኛ ያልሆኑ ዝውውሮች የቤተሰብን መለያ ሊያግዱ ይችላሉ። ፈቃድ ያላቸው መተግበሪያዎች ደረሰኝ እና እገዛ የሚገኝበት መንገድ ይይዛሉ።</string>
     <string name="invite_family_and_friends_to_send_home_t">ቤተሰብና ጓደኞችን በግልጽ መንገድ ወደ ቤት እንዲልኩ ይጋብዙ።</string>
+    <string name="invite_friends">ጓደኞችን ይጋብዙ</string>
+    <string name="invited">የተጋበዙ</string>
     <string name="it_must_be_valid_and_issued_in_your_name">ትክክለኛ እና በስምዎ የተሰጠ መሆን አለበት።</string>
     <string name="it_s_back_in_your_balance_savings_now_ho">ወደ ሂሳብዎ ተመልሷል። ቁጠባ አሁን %1$s ይዟል።</string>
     <string name="it_stops_earning_from_now">ከአሁን ጀምሮ መገኘቱን ያቆማል።</string>
@@ -160,6 +164,7 @@
     <string name="legal_and_data">ሕጋዊ እና ውሂብ</string>
     <string name="light">ብርሃን</string>
     <string name="lld_left_to_assign">%1$d%2$s ለመመደብ ቀርቷል</string>
+    <string name="lld_more_friends_to_your_next_reward">ለሚቀጥለው ሽልማትዎ %1$d ተጨማሪ ጓደኞች</string>
     <string name="lld_of_lld_sent">%1$d ከ%2$d ተልኳል</string>
     <string name="lld_people">%1$d ሰዎች</string>
     <string name="lld_too_much">%1$d%2$s ብዙ ነው</string>
@@ -233,6 +238,7 @@
     <string name="resume">ቀጥል</string>
     <string name="review_split">ክፍፍሉን ይገምግሙ</string>
     <string name="review_your_transfer">ዝውውርዎን ይመልከቱ</string>
+    <string name="rewards">ሽልማቶች</string>
     <string name="safety_check">የደህንነት ፍተሻ</string>
     <string name="save">አስቀምጥ</string>
     <string name="save_recipient">ተቀባይ አስቀምጥ</string>
@@ -259,6 +265,7 @@
     <string name="send_to">ወደ %1$s ላክ</string>
     <string name="send_to_lld_people">ወደ %1$d ሰዎች ላክ</string>
     <string name="sending_and_adding_money_are_paused">መላክ እና ገንዘብ መጨመር ቆሟል።</string>
+    <string name="sending_home_for_the_holiday_invite_fami">ለበዓል ወደ ቤት እየላኩ ነው? ቤተሰብና ጓደኞችንም ይጋብዙ።</string>
     <string name="sending_to">ወደ %1$s በመላክ ላይ</string>
     <string name="sent_this_month">በዚህ ወር የተላከ</string>
     <string name="sent_to">%1$s ወደ %2$s ላከ</string>
@@ -269,6 +276,7 @@
     <string name="show_every_day">ሁሉንም ቀናት አሳይ</string>
     <string name="sign_out">ውጣ</string>
     <string name="sign_out_of_borderless">ከBorderless ይውጡ?</string>
+    <string name="signed_up">የተመዘገቡ</string>
     <string name="skip_next">ቀጣዩን ዝለል</string>
     <string name="something_went_wrong">የሆነ ችግር ተፈጥሯል</string>
     <string name="something_went_wrong_check_your_connecti">የሆነ ችግር ተፈጥሯል። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።</string>
@@ -386,6 +394,7 @@
     <string name="your_data">ውሂብዎ</string>
     <string name="your_euro_balance">የዩሮ ቀሪ ሂሳብዎ</string>
     <string name="your_euro_balance_not_enough">የዩሮ ቀሪ ሂሳብዎ (በቂ አይደለም)</string>
+    <string name="your_invites">ግብዣዎችዎ</string>
     <string name="your_money_is_being_paid_out_now">ገንዘብዎ አሁን እየተከፈለ ነው።</string>
     <string name="your_money_is_on_its_way">ገንዘብዎ በመንገድ ላይ ነው።</string>
     <string name="your_new_passcode_must_be_different_from">አዲሱ የይለፍ ኮድዎ ከአሁኑ የተለየ መሆን አለበት።</string>

@@ -30,7 +30,7 @@ All of these use `services/ServicePage.kt` (`ServicePage`, `ServiceField`, `Serv
 
 ## Next steps (start here)
 
-1. **Home extras**: done, including the frozen-account notice. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the OS share sheet; iOS opens Rewards (not ported).
+1. **Home extras**: done, including the frozen-account notice. Live-transfer card, holiday campaign and invite promos are in `home/HomeBanners.kt` (preview data is unverified, so they only show once verified). The Invite promo opens the Invite friends page (code, terms, share chooser); Settings has the Rewards group (Invite friends, Rewards) on preview data.
 2. **Activity "See all"** (`ActivityViews.swift`: summary, grouped by month, receipt) and the transfer receipt.
 4. **Chat Pay** is ported in `chatpay/` (list, threads, groups, transfer and request cards, request money, decline; Home money-request notice; Recipients messages button). Missing vs iOS: bill photos and voice notes, typing indicator is a static dots row, real `chatpay` Connect client.
 6. **Real data**: replace the `Preview*Repository` classes with Connect clients over `proto/borderless/*/v1`. Needs a running backend and a real session; Play Integrity attestation was never tested.
