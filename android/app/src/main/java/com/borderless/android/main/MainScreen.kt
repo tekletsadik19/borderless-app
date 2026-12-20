@@ -214,6 +214,7 @@ fun MainScreen(
                                     balanceMinor = walletBalances[Currency.EUR] ?: 0,
                                     balances = walletBalances.mapKeys { it.key.code },
                                     sentBefore = d.transfers.map { it.recipientName }.toSet(),
+                                    onCreated = { t, r -> chatPay.postTransferCard(t.id, r.id) },
                                 )
                             }
                             // Tapped on Home or Recipients: skip the list and lock the rate for them.

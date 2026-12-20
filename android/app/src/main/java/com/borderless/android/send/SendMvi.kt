@@ -237,6 +237,8 @@ class SendMvi(
     sentBefore: Set<String> = emptySet(),
     preferred: Recipient? = null,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Best effort, after a transfer is created: Chat Pay posts a card into the thread (iOS `postTransferCard`). */
+    private val onCreated: suspend (Transfer, Recipient) -> Unit = { _, _ -> },
 ) {
     private val _state = MutableStateFlow(SendState(balanceMinor = balanceMinor, balances = balances, sentBefore = sentBefore, preferred = preferred))
     val state: StateFlow<SendState> = _state.asStateFlow()
@@ -252,7 +254,11 @@ class SendMvi(
             is SendEffect.FetchQuote -> scope.launch { send(SendAction.QuoteLoaded(attempt { repo.quote(e.send) }, e.seq)) }
             SendEffect.LoadRecipients -> scope.launch { send(SendAction.RecipientsLoaded(attempt { repo.recipients() })) }
             is SendEffect.LockRate -> scope.launch { send(SendAction.RateLocked(attempt { repo.lockRate(e.quoteId) }, now())) }
-            is SendEffect.Create -> scope.launch { send(SendAction.TransferCreated(attempt { repo.createTransfer(e.key, e.quote, e.recipient, e.purpose) })) }
+            is SendEffect.Create -> scope.launch {
+                val result = attempt { repo.createTransfer(e.key, e.quote, e.recipient, e.purpose) }
+                send(SendAction.TransferCreated(result))
+                result.getOrNull()?.let { runCatching { onCreated(it, e.recipient) } }
+            }
             is SendEffect.Cancel -> scope.launch { send(SendAction.TransferCancelled(attempt { repo.cancel(e.transfer) })) }
             is SendEffect.Track -> scope.launch { repo.track(e.transfer).catch { }.collect { send(SendAction.TransferUpdated(it)) } }
         }
