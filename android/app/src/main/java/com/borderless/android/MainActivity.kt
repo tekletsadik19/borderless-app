@@ -22,6 +22,8 @@ import com.borderless.android.design.BorderlessTheme
 import com.borderless.android.home.PreviewHomeRepository
 import com.borderless.android.identity.AuthRepository
 import com.borderless.android.recipients.ConnectRecipientsClient
+import com.borderless.android.shortcuts.AppShortcuts
+import com.borderless.android.shortcuts.ShortcutTarget
 import com.borderless.android.identity.ConnectIdentityClient
 import com.borderless.android.identity.SimulatedDeviceAttester
 import com.borderless.android.onboarding.LibPhoneRules
@@ -38,20 +40,20 @@ import com.borderless.android.settings.PreviewPasscodeRepository
 
 // FragmentActivity (still a ComponentActivity) so BiometricPrompt can attach to it.
 class MainActivity : FragmentActivity() {
-    /** The rate widget asks for Send; read from the launch intent and from a tap while already running. */
-    private var openSend by mutableStateOf(false)
+    /** A launcher shortcut or the rate widget asks for Send, Add money or a recipient; read from the launch intent and from a tap while already running. */
+    private var shortcut by mutableStateOf<ShortcutTarget?>(null)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openSend = intent.getBooleanExtra(com.borderless.android.widget.RateWidget.OPEN_SEND, false)
+        shortcut = AppShortcuts.from(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = AppPrefs(this)
-        if (savedInstanceState == null) openSend = intent.getBooleanExtra(com.borderless.android.widget.RateWidget.OPEN_SEND, false)
+        if (savedInstanceState == null) shortcut = AppShortcuts.from(intent)
         setContent {
             val dark = when (prefs.appearance) {
                 Appearance.System -> isSystemInDarkTheme()
@@ -96,9 +98,9 @@ class MainActivity : FragmentActivity() {
                         prefs = prefs,
                         profilePhone = state.displayPhone,
                         passcodes = remember { PreviewPasscodeRepository(state.pin) },
-                        openSend = openSend, onOpenSendHandled = { openSend = false },
+                        shortcut = shortcut, onShortcutHandled = { shortcut = null },
                         recipients = remember(auth) { auth?.let { ConnectRecipientsClient(BuildConfig.BACKEND_URL, token = { it.validAccessToken() }) } },
-                        onSignOut = { auth?.logout(); onboarding = newOnboarding() },
+                        onSignOut = { AppShortcuts.clear(this@MainActivity); auth?.logout(); onboarding = newOnboarding() },
                     )
                 } else OnboardingScreen(onboarding, prefs)
             }

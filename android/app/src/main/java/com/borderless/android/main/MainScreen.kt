@@ -109,9 +109,9 @@ fun MainScreen(
     onSignOut: () -> Unit,
     /** Where saved recipients live: the real service when signed in for real, the preview fixtures otherwise. */
     recipients: com.borderless.android.recipients.RecipientsRepository? = null,
-    /** The rate widget was tapped: go straight to Send (consumed once). */
-    openSend: Boolean = false,
-    onOpenSendHandled: () -> Unit = {},
+    /** A launcher shortcut or the rate widget asked for somewhere (consumed once). */
+    shortcut: com.borderless.android.shortcuts.ShortcutTarget? = null,
+    onShortcutHandled: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val loaded: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
@@ -178,7 +178,21 @@ fun MainScreen(
 
     fun openSend(id: String?) { preferredId = id; sendKey++; tab = Tab.Send }
 
-    LaunchedEffect(openSend, loaded != null) { if (openSend && loaded != null && !prefs.frozen) { openSend(null); onOpenSendHandled() } else if (openSend && prefs.frozen) onOpenSendHandled() }
+    // Waits for Home to load; a frozen (locked) app drops the request rather than skipping the lock.
+    LaunchedEffect(shortcut, loaded != null, saved.loaded) {
+        val target = shortcut ?: return@LaunchedEffect
+        if (prefs.frozen) { onShortcutHandled(); return@LaunchedEffect }
+        if (loaded == null) return@LaunchedEffect
+        when (target) {
+            com.borderless.android.shortcuts.ShortcutTarget.Send -> openSend(null)
+            com.borderless.android.shortcuts.ShortcutTarget.AddMoney -> addMoneyFor = (walletBalances.keys.firstOrNull() ?: Currency.EUR).code
+            is com.borderless.android.shortcuts.ShortcutTarget.SendTo -> { if (!saved.loaded) return@LaunchedEffect; openSend(target.recipientId) }
+        }
+        onShortcutHandled()
+    }
+    // The long-press menu on the app icon lists the people saved most recently.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(saved.recipients, saved.loaded) { if (saved.loaded) com.borderless.android.shortcuts.AppShortcuts.publish(appContext, saved.recipients) }
     // Once Home has settled, suggest the rate widget if it isn't on the Home Screen yet.
     LaunchedEffect(tab, loaded != null) {
         if (tab != Tab.Home || loaded == null) return@LaunchedEffect
