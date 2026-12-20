@@ -382,7 +382,7 @@ func newScreeningService(pool *pgxpool.Pool, vault *piivault.Vault, logger *slog
 	}
 	return &screening.Service{
 		Screener:   screener,
-		Store:      postgres.NewScreeningStore(pool),
+		Store:      store, // the vault-backed store: the plain one cannot seal evidence and fails every save
 		Audit:      clients.Audit{Client: audit},
 		Thresholds: thresholds,
 		Datasets: screening.Datasets{
