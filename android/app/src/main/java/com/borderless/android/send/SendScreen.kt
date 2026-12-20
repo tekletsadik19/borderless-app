@@ -302,7 +302,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
     ScreenScaffold(
         topBar = bar, title = stringResource(R.string.review_your_transfer),
         footer = {
-            PrimaryButton(if (s.isBusy) stringResource(R.string.sending) else if (s.purpose == null) stringResource(R.string.choose_why_you_re_sending) else stringResource(R.string.send_amount, q?.send?.formatted() ?: ""), enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
+            PrimaryButton(if (s.isBusy) stringResource(R.string.sending) else stringResource(R.string.send_amount, q?.send?.formatted() ?: ""), enabled = remaining > 0 && s.canConfirm && !s.isBusy) { send(SendAction.Confirm) }
         },
     ) {
         if (q == null || r == null) return@ScreenScaffold
@@ -313,7 +313,6 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
                 Text(q.receive.formatted(), style = bType(BTypography.display), color = c.textPrimary, maxLines = 1)
             }
             if (s.riskReasons.isNotEmpty()) RiskCard(s, r, { showTips = true }, send)
-            PurposeCard(s.purpose) { send(SendAction.PurposeSelected(it)) }
             Card {
                 DetailRow(stringResource(R.string.you_send), q.send.formatted(), emphasized = true)
                 DetailRow(stringResource(R.string.fee), q.fee.formatted())
@@ -322,6 +321,7 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
             }
             Card {
                 DetailRow(stringResource(R.string.to_label), "${r.resolvedName} · ${r.maskedAccount}")
+                PurposeRow(s.purpose) { send(SendAction.PurposeSelected(it)) }
                 DetailRow(stringResource(R.string.paying_with), stringResource(R.string.your_balance))
             }
             if (s.riskReasons.isEmpty()) {
@@ -337,53 +337,21 @@ private fun ReviewStep(s: SendState, send: (SendAction) -> Unit, bar: @Composabl
     }
 }
 
-/**
- * Why the money is going. Like a bank's "reason for transfer": one row on the review that shows the answer (or asks for it),
- * and opens a full-screen list of plain reasons with an example each. No silent default, because the answer is recorded.
- */
 @Composable
-private fun PurposeCard(purpose: TransferPurpose?, onPick: (TransferPurpose) -> Unit) {
+private fun PurposeRow(purpose: TransferPurpose?, onPick: (TransferPurpose) -> Unit) {
     val c = BTheme.colors
-    val shape = RoundedCornerShape(BRadius.md)
     var open by remember { mutableStateOf(false) }
-    if (open) PurposePage(purpose, onPick = { onPick(it); open = false }, onDismiss = { open = false })
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(c.surface)
-            .then(if (purpose == null) Modifier.border(1.5.dp, c.accent, shape) else Modifier)
-            .pressable({ open = true }, Role.Button).padding(BSpacing.md),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.reason_for_sending), style = bType(BTypography.caption), color = c.textSecondary)
-            Text(
-                if (purpose != null) stringResource(purpose.title) else stringResource(R.string.choose_a_reason),
-                style = bType(BTypography.headline), color = if (purpose != null) c.textPrimary else c.accent,
-            )
+    Box {
+        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).pressable({ open = true }, Role.DropdownList), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.why_are_you_sending), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.weight(1f))
+            if (purpose != null) Text(stringResource(purpose.title), style = bType(BTypography.callout), color = c.textPrimary)
+            else Text(stringResource(R.string.choose), style = bType(BTypography.callout, FontWeight.SemiBold), color = c.accent)
+            Spacer(Modifier.width(BSpacing.xxs))
+            Ph(PhIcon.caretDown, PhWeight.Bold, 10.dp, if (purpose == null) c.accent else c.textSecondary, null)
         }
-        Ph(PhIcon.caretRight, PhWeight.Bold, 16.dp, c.textSecondary)
-    }
-}
-
-@Composable
-private fun PurposePage(selected: TransferPurpose?, onPick: (TransferPurpose) -> Unit, onDismiss: () -> Unit) {
-    val c = BTheme.colors
-    BPage(onDismiss = onDismiss, title = stringResource(R.string.reason_for_sending)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BSpacing.md), verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
-            Text(stringResource(R.string.we_ask_this_for_every_transfer_it_helps), style = bType(BTypography.callout), color = c.textSecondary, modifier = Modifier.padding(bottom = BSpacing.xs))
+        DropdownMenu(open, { open = false }, containerColor = c.background, shadowElevation = 8.dp, tonalElevation = 0.dp) {
             TransferPurpose.entries.forEach { p ->
-                val shape = RoundedCornerShape(BRadius.md)
-                Row(
-                    Modifier.fillMaxWidth().clip(shape).background(c.surface)
-                        .then(if (p == selected) Modifier.border(1.5.dp, c.accent, shape) else Modifier)
-                        .pressable({ onPick(p) }, Role.RadioButton).padding(BSpacing.md),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BSpacing.sm),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(p.title), style = bType(BTypography.headline), color = c.textPrimary)
-                        Text(stringResource(p.example), style = bType(BTypography.caption), color = c.textSecondary)
-                    }
-                    if (p == selected) Ph(PhIcon.checkCircle, PhWeight.Fill, 22.dp, c.accent)
-                }
+                DropdownMenuItem(text = { Text(stringResource(p.title), style = bType(BTypography.body), color = c.textPrimary) }, onClick = { open = false; onPick(p) })
             }
         }
     }
