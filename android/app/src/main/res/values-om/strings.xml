@@ -156,6 +156,7 @@
     <string name="language">Afaan</string>
     <string name="last_name">Maqaa abbaa</string>
     <string name="last_sent">Dhumarratti kan ergame</string>
+    <string name="last_used">Dhumarratti kan fayyadame %1$s</string>
     <string name="legal_and_data">Seeraa fi daataa</string>
     <string name="light">Ifaa</string>
     <string name="lld_left_to_assign">%1$d%2$s ramaduuf hafeera</string>
@@ -221,6 +222,8 @@
     <string name="reference">Wabii</string>
     <string name="refund_to_your_balance">Hambaa keetti deebi\'a</string>
     <string name="refunded">Deebi\'eera</string>
+    <string name="remove_device">Meeshaa haqi</string>
+    <string name="remove_this_device">Meeshaan kun haqamu?</string>
     <string name="rename">Maqaa jijjiiri</string>
     <string name="repeat_this_transfer">Dabarsa kana irra deebi\'i</string>
     <string name="repeats">Ni irra deddeebi\'a</string>
@@ -323,6 +326,7 @@
     <string name="urgent_means_suspicious">Ariifachiisuun shakkisiisaa jechuudha</string>
     <string name="use_licensed_channels">Kanaalota hayyamaa fayyadami</string>
     <string name="use_your_name_exactly_as_it_appears_on_y">Maqaa kee akkuma waraqaa eenyummaa kee irra jiruutti fayyadami.</string>
+    <string name="using_now">Amma fayyadamaa jira</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">Yeroo baay\'ee hanga guyyaa tokkoo. Si beeksifna.</string>
     <string name="utilities">Tajaajiloota</string>
     <string name="variable_rate_as_of">Sadarkaa jijjiiramuu danda\'u, %1$s eegalee</string>

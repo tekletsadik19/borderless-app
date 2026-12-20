@@ -156,6 +156,7 @@
     <string name="language">ቋንቋ</string>
     <string name="last_name">ናይ ኣቦ ስም</string>
     <string name="last_sent">ናይ መወዳእታ ዝተላእከ</string>
+    <string name="last_used">ናይ መጨረሻ ዝተጠቀምካሉ %1$s</string>
     <string name="legal_and_data">ሕጋውን ዳታን</string>
     <string name="light">ብርሃን</string>
     <string name="lld_left_to_assign">%1$d%2$s ንምምዳብ ተሪፉ</string>
@@ -221,6 +222,8 @@
     <string name="reference">ምጥቃስ</string>
     <string name="refund_to_your_balance">ናብ ቀሪ ሒሳብኩም ምምላስ</string>
     <string name="refunded">ተመሊሱ</string>
+    <string name="remove_device">መሳርሒ ኣወግድ</string>
+    <string name="remove_this_device">እዚ መሳርሒ ይእለ?</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeat_this_transfer">እዚ ምሕላፍ ደግም</string>
     <string name="repeats">ይደጋገም</string>
@@ -323,6 +326,7 @@
     <string name="urgent_means_suspicious">ህጹጽ ማለት ጥርጣረ ማለት እዩ</string>
     <string name="use_licensed_channels">ፍቓድ ዘለዎም መስመራት ተጠቐሙ</string>
     <string name="use_your_name_exactly_as_it_appears_on_y">ስምካ ከምቲ ኣብ መንነትካ ዘሎ ተጠቐም።</string>
+    <string name="using_now">ሕጂ ኣብ ኣገልግሎት</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">ብዙሕ ግዜ ክሳብ ሓደ መዓልቲ። ነሓብረኩም።</string>
     <string name="utilities">ኣገልግሎታት</string>
     <string name="variable_rate_as_of">ተለዋዋጢ ምጣኔ፡ ካብ %1$s</string>

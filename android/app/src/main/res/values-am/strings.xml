@@ -156,6 +156,7 @@
     <string name="language">ቋንቋ</string>
     <string name="last_name">የአባት ስም</string>
     <string name="last_sent">መጨረሻ የተላከ</string>
+    <string name="last_used">መጨረሻ የተጠቀሙት %1$s</string>
     <string name="legal_and_data">ሕጋዊ እና ውሂብ</string>
     <string name="light">ብርሃን</string>
     <string name="lld_left_to_assign">%1$d%2$s ለመመደብ ቀርቷል</string>
@@ -221,6 +222,8 @@
     <string name="reference">ማጣቀሻ</string>
     <string name="refund_to_your_balance">ወደ ቀሪ ሂሳብዎ ተመላሽ</string>
     <string name="refunded">ተመልሷል</string>
+    <string name="remove_device">መሣሪያ አስወግድ</string>
+    <string name="remove_this_device">ይህ መሣሪያ ይወገድ?</string>
     <string name="rename">ስም ቀይር</string>
     <string name="repeat_this_transfer">ይህን ዝውውር ይድገሙ</string>
     <string name="repeats">ይደገማል</string>
@@ -323,6 +326,7 @@
     <string name="urgent_means_suspicious">አስቸኳይ ማለት አጠራጣሪ ማለት ነው</string>
     <string name="use_licensed_channels">ፈቃድ ያላቸውን መንገዶች ይጠቀሙ</string>
     <string name="use_your_name_exactly_as_it_appears_on_y">ስምዎን በመታወቂያዎ ላይ እንዳለ ይጠቀሙ።</string>
+    <string name="using_now">አሁን በጥቅም ላይ</string>
     <string name="usually_up_to_a_day_we_ll_notify_you">ብዙውን ጊዜ እስከ አንድ ቀን። እናሳውቅዎታለን።</string>
     <string name="utilities">አገልግሎቶች</string>
     <string name="variable_rate_as_of">ተለዋዋጭ ዋጋ፣ እስከ %1$s</string>

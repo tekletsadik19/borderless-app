@@ -177,7 +177,7 @@ fun SettingsScreen(
         SettingsSheet.Appearance -> AppearanceSheet(prefs, close)
         SettingsSheet.Notifications -> NotificationsSheet(prefs, close)
         SettingsSheet.ScamTips -> ScamTipsPage(close)
-        SettingsSheet.Devices -> DevicesSheet(close)
+        SettingsSheet.Devices -> TrustedDevicesPage(remember { PreviewTrustedDevicesRepository("${Build.MANUFACTURER} ${Build.MODEL}".trim().replaceFirstChar { it.uppercase() }) }, close)
         SettingsSheet.ChangePasscode -> ChangePasscodeSheet(passcodes, close)
         SettingsSheet.ConfirmFreeze -> BDialog(
             stringResource(R.string.freeze_your_account), stringResource(R.string.sending_and_adding_money_pause_until_you), stringResource(R.string.freeze_account), close, destructive = true,
@@ -283,19 +283,6 @@ fun ScamTipsPage(onDismiss: () -> Unit) {
                 if (i < scamTips.lastIndex) Box(Modifier.padding(start = 60.dp).fillMaxWidth().height(1.dp).background(c.separator))
             }
         }
-    }
-}
-
-@Composable
-private fun DevicesSheet(onDismiss: () -> Unit) {
-    val c = BTheme.colors
-    val name = remember { listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").replaceFirstChar { it.uppercase() } }
-    BPage(onDismiss, title = stringResource(R.string.trusted_devices)) {
-        Text(stringResource(R.string.only_phones_you_ve_signed_in_on_can_appr), style = bType(BTypography.body), color = c.textSecondary)
-        SettingsGroup(stringResource(R.string.signed_in)) {
-            SettingsRow(PhIcon.shieldCheck, name, stringResource(R.string.this_phone), isLast = true, showsChevron = false) {}
-        }
-        Text(stringResource(R.string.your_account_is_tied_to_a_key_kept_in_th), style = bType(BTypography.caption), color = c.textSecondary)
     }
 }
 
