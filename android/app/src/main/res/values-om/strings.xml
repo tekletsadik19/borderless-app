@@ -112,6 +112,7 @@
     <string name="enter_it_once_more_to_confirm">Mirkaneessuuf irra deebi\'ii galchi.</string>
     <string name="enter_the_code">Koodii galchi</string>
     <string name="enter_your_current_passcode">Koodii darbii amma qabdu galchi</string>
+    <string name="enter_your_passcode">Koodii iccitii kee galchi</string>
     <string name="enter_your_phone_number_we_ll_text_you_a">Lakkoofsa bilbilaa kee galchi. Koodii ergaadhaan sitti ergina.</string>
     <string name="every">%1$s hunda</string>
     <string name="every_fee_shown_before_you_pay_follow_ev">Kaffaltiin hundi osoo hin kaffalin dura ni mul\'ata. Dabarsa hundaa yeroo dhugaa hordofi.</string>
@@ -123,6 +124,7 @@
     <string name="fee">Kaffaltii</string>
     <string name="first_name">Maqaa duraa</string>
     <string name="for_example_mom">Fakkeenyaaf: Haadha</string>
+    <string name="forgot_passcode">Koodii iccitii irraanfattanii?</string>
     <string name="free">Bilisa</string>
     <string name="free_usually_within_seconds">Bilisa · yeroo baay\'ee sekondii keessatti</string>
     <string name="freeze_account">Herrega cufi</string>
@@ -256,6 +258,7 @@
     <string name="sending_to">Gara %1$s ergaa jira</string>
     <string name="sent_this_month">Ji\'a kana kan ergame</string>
     <string name="sent_to">%1$s gara %2$s ergeera</string>
+    <string name="set_a_new_passcode">Koodii iccitii haaraa qopheessi</string>
     <string name="settings">Qindaa\'ina</string>
     <string name="several_people_one_send">Namoota hedduu, ergaa tokko</string>
     <string name="show_balances">Hambaalee agarsiisi</string>
@@ -341,6 +344,7 @@
     <string name="we_sent_a_code_to">Koodii gara %1$s ergineerra.</string>
     <string name="we_show_the_name_on_the_account_if_it_is">Maqaa herrega irra jiru ni agarsiifna. Yoo nama eeggattu hin taane hin ergin.</string>
     <string name="welcome_back">Baga nagaan dhuftan</string>
+    <string name="welcome_back_enter_your_passcode_to_log">Baga nagaan dhuftan. Seenuuf koodii iccitii kee galchi.</string>
     <string name="what_do_you_call_them">Maal jettanii waamtu?</string>
     <string name="what_went_wrong">Maaltu dogoggore?</string>
     <string name="when_money_is_sent_delayed_or_delivered">Yeroo maallaqni ergamu, turu ykn ga\'u.</string>
@@ -380,6 +384,7 @@
     <string name="your_money_is_being_paid_out_now">Maallaqni kee amma kaffalamaa jira.</string>
     <string name="your_money_is_on_its_way">Maallaqni kee karaarra jira.</string>
     <string name="your_new_passcode_must_be_different_from">Koodiin darbii haaraan kee kan ammaa irraa adda ta\'uu qaba.</string>
+    <string name="your_old_passcode_will_stop_working_and">Koodiin iccitii durii hojjechuu dhaabata, meeshaalee kee kaan irraas ni ba\'ita.</string>
     <string name="your_photos_are_encrypted_and_only_used">Suuraaleen kee iccitiin kuufamaniiru, eenyummaa kee mirkaneessuuf qofa fayyadamu</string>
     <string name="your_savings_balance_is_now">Haalli qusannoo kee amma %1$s dha.</string>
 </resources>

@@ -160,4 +160,36 @@ class OnboardingAfterPasscodeTest {
         m.dispatch(com.borderless.android.onboarding.OnboardingAction.SubmitDetails(today))
         org.junit.Assert.assertEquals(com.borderless.android.onboarding.OnboardingStep.PersonalDetails, m.state.value.step)
     }
+
+    private fun OnboardingMvi.toOtp(logIn: Boolean) {
+        dispatch(if (logIn) OnboardingAction.LogIn else OnboardingAction.CreateAccount)
+        dispatch(OnboardingAction.PhoneChanged("911223344")); dispatch(OnboardingAction.SubmitPhone)
+        dispatch(OnboardingAction.OtpChanged("123456")); dispatch(OnboardingAction.SubmitOtp)
+    }
+
+    @Test fun `a returning user enters their passcode and a new one creates it`() {
+        val back = OnboardingMvi(previewCompletion = true).apply { toOtp(true) }
+        assertEquals(OnboardingStep.EnterPasscode, back.state.value.step)
+        back.dispatch(OnboardingAction.PinChanged("258025")); back.dispatch(OnboardingAction.SubmitEntry)
+        assertEquals(OnboardingStep.Biometrics, back.state.value.step)
+        assertEquals(OnboardingStep.CreatePasscode, OnboardingMvi(previewCompletion = true).apply { toOtp(false) }.state.value.step)
+    }
+
+    @Test fun `forgot passcode creates a new one and back returns to entering it`() {
+        val o = OnboardingMvi(previewCompletion = true).apply { toOtp(true) }
+        o.dispatch(OnboardingAction.ForgotPasscode)
+        assertEquals(OnboardingStep.CreatePasscode, o.state.value.step); assertTrue(o.state.value.resetting)
+        o.dispatch(OnboardingAction.Back)
+        assertEquals(OnboardingStep.EnterPasscode, o.state.value.step); assertFalse(o.state.value.resetting)
+        o.dispatch(OnboardingAction.ForgotPasscode)
+        o.dispatch(OnboardingAction.PinChanged("258025")); o.dispatch(OnboardingAction.ContinueToConfirmation)
+        o.dispatch(OnboardingAction.ConfirmationChanged("258025")); o.dispatch(OnboardingAction.SubmitConfirmation)
+        assertEquals(OnboardingStep.Biometrics, o.state.value.step)
+    }
+
+    @Test fun `a weak new passcode is refused and cleared`() {
+        val o = OnboardingMvi(previewCompletion = true).apply { toOtp(false) }
+        o.dispatch(OnboardingAction.PinChanged("123456")); o.dispatch(OnboardingAction.ContinueToConfirmation)
+        assertEquals(OnboardingStep.CreatePasscode, o.state.value.step); assertEquals("", o.state.value.pin); assertNotNull(o.state.value.error)
+    }
 }

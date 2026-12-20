@@ -6,7 +6,7 @@ import com.borderless.android.R
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class OnboardingStep { Welcome, Phone, Otp, CreatePasscode, ConfirmPasscode, PersonalDetails, Verification, Biometrics, Notifications }
+enum class OnboardingStep { Welcome, Phone, Otp, EnterPasscode, CreatePasscode, ConfirmPasscode, PersonalDetails, Verification, Biometrics, Notifications }
 
 enum class DateProblem { NotADate, NotAnAdult }
 
@@ -36,6 +36,8 @@ data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.Welcome,
     val country: Country = Country.deviceDefault,
     val logIn: Boolean = false,
+    /** "Forgot passcode?": a new one is created and the old one stops working (iOS `isResetting`). */
+    val resetting: Boolean = false,
     val phone: String = "",
     val otp: String = "",
     val pin: String = "",
@@ -61,6 +63,9 @@ sealed interface OnboardingAction {
     data object SubmitOtp : OnboardingAction
     data class PinChanged(val value: String) : OnboardingAction
     data object ContinueToConfirmation : OnboardingAction
+    /** A returning user typed all six digits of their passcode. */
+    data object SubmitEntry : OnboardingAction
+    data object ForgotPasscode : OnboardingAction
     data class ConfirmationChanged(val value: String) : OnboardingAction
     data object SubmitConfirmation : OnboardingAction
     /** Clears a wrong confirmation after its shake, keeping the error message visible. */
@@ -104,7 +109,8 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             )
 
             OnboardingAction.SubmitOtp -> if (current.otp.length == 6) {
-                current.copy(step = OnboardingStep.CreatePasscode, error = null)
+                // An existing account proves itself with its passcode; a new one makes a passcode (iOS `enterPasscodeFlow`).
+                current.copy(step = if (current.logIn) OnboardingStep.EnterPasscode else OnboardingStep.CreatePasscode, pin = "", confirmation = "", resetting = false, error = null)
             } else {
                 current.copy(error = UiText(R.string.enter_the_6_digit_code))
             }
@@ -115,7 +121,9 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
             )
 
             OnboardingAction.ContinueToConfirmation -> if (current.pin.length == 6) {
-                current.copy(step = OnboardingStep.ConfirmPasscode, error = null)
+                // Repeats and runs are refused up front, as on iOS.
+                if (com.borderless.android.settings.PasscodeRules.isWeak(current.pin)) current.copy(pin = "", error = UiText(R.string.that_passcode_is_too_easy_to_guess_don_t))
+                else current.copy(step = OnboardingStep.ConfirmPasscode, error = null)
             } else {
                 current.copy(error = UiText(R.string.choose_a_6_digit_passcode))
             }
@@ -132,14 +140,22 @@ class OnboardingMvi(private val previewCompletion: Boolean = false) {
                 else -> current.copy(error = UiText(R.string.identity_transport_is_ready_account_crea))
             }
 
+            // Preview builds have no account to check against, so a returning user is let in; the real client compares on the server.
+            OnboardingAction.SubmitEntry -> if (current.step == OnboardingStep.EnterPasscode && current.pin.length == 6 && previewCompletion) current.copy(step = OnboardingStep.Biometrics, error = null) else current
+
+            OnboardingAction.ForgotPasscode -> if (current.step == OnboardingStep.EnterPasscode) current.copy(step = OnboardingStep.CreatePasscode, resetting = true, pin = "", confirmation = "", error = null) else current
+
             OnboardingAction.ResetConfirmation -> current.copy(confirmation = "")
 
             OnboardingAction.Back -> when (current.step) {
                 OnboardingStep.Welcome -> current
                 OnboardingStep.Phone -> current.copy(step = OnboardingStep.Welcome, error = null)
                 OnboardingStep.Otp -> current.copy(step = OnboardingStep.Phone, error = null)
-                OnboardingStep.CreatePasscode -> current.copy(step = OnboardingStep.Otp, error = null)
-                OnboardingStep.ConfirmPasscode -> current.copy(step = OnboardingStep.CreatePasscode, error = null)
+                OnboardingStep.EnterPasscode -> current.copy(step = OnboardingStep.Otp, pin = "", error = null)
+                OnboardingStep.CreatePasscode ->
+                    if (current.resetting) current.copy(step = OnboardingStep.EnterPasscode, resetting = false, pin = "", error = null)
+                    else current.copy(step = OnboardingStep.Otp, error = null)
+                OnboardingStep.ConfirmPasscode -> current.copy(step = OnboardingStep.CreatePasscode, confirmation = "", error = null)
                 // Once the account exists there is no going back, as on iOS.
                 OnboardingStep.PersonalDetails, OnboardingStep.Verification, OnboardingStep.Biometrics, OnboardingStep.Notifications -> current
             }

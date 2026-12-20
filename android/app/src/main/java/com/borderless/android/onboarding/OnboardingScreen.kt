@@ -103,6 +103,7 @@ fun OnboardingScreen(model: OnboardingMvi, prefs: AppPrefs) {
             OnboardingStep.Welcome -> Welcome(prefs, dispatch)
             OnboardingStep.Phone -> Phone(state, dispatch)
             OnboardingStep.Otp -> Otp(state, dispatch)
+            OnboardingStep.EnterPasscode -> Passcode(state, dispatch, confirmation = false, entering = true)
             OnboardingStep.CreatePasscode -> Passcode(state, dispatch, confirmation = false)
             OnboardingStep.ConfirmPasscode -> Passcode(state, dispatch, confirmation = true)
             OnboardingStep.PersonalDetails -> PersonalDetails(state, dispatch)
@@ -315,14 +316,14 @@ private fun Otp(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit) 
 private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().height(BSize.field + 4.dp)
 
 @Composable
-private fun Passcode(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit, confirmation: Boolean) {
+private fun Passcode(state: OnboardingUiState, dispatch: (OnboardingAction) -> Unit, confirmation: Boolean, entering: Boolean = false) {
     val value = if (confirmation) state.confirmation else state.pin
     val change = { v: String -> dispatch(if (confirmation) OnboardingAction.ConfirmationChanged(v) else OnboardingAction.PinChanged(v)) }
     // The sixth digit moves on by itself, like iOS: no Continue button to hunt for.
     LaunchedEffect(value, confirmation) {
         if (value.length == 6) {
             delay(180)
-            if (confirmation) dispatch(OnboardingAction.SubmitConfirmation) else dispatch(OnboardingAction.ContinueToConfirmation)
+            if (confirmation) dispatch(OnboardingAction.SubmitConfirmation) else if (entering) dispatch(OnboardingAction.SubmitEntry) else dispatch(OnboardingAction.ContinueToConfirmation)
         }
     }
     LaunchedEffect(state.error, confirmation) {
@@ -333,13 +334,18 @@ private fun Passcode(state: OnboardingUiState, dispatch: (OnboardingAction) -> U
     }
     ScreenScaffold(
         onBack = { dispatch(OnboardingAction.Back) },
-        title = if (confirmation) stringResource(R.string.confirm_your_passcode) else stringResource(R.string.create_a_passcode),
-        subtitle = if (confirmation) stringResource(R.string.enter_it_once_more_to_confirm) else stringResource(R.string.you_ll_use_it_to_log_in_on_a_new_device),
+        title = if (confirmation) stringResource(R.string.confirm_your_passcode) else if (entering) stringResource(R.string.enter_your_passcode) else if (state.resetting) stringResource(R.string.set_a_new_passcode) else stringResource(R.string.create_a_passcode),
+        subtitle = if (confirmation) stringResource(R.string.enter_it_once_more_to_confirm) else if (entering) stringResource(R.string.welcome_back_enter_your_passcode_to_log)
+            else if (state.resetting) stringResource(R.string.your_old_passcode_will_stop_working_and) else stringResource(R.string.you_ll_use_it_to_log_in_on_a_new_device),
         footer = {
+          Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BSpacing.xs)) {
+            if (entering) Text(stringResource(R.string.forgot_passcode), style = bType(BTypography.headline), color = BTheme.colors.textPrimary,
+                modifier = Modifier.heightIn(min = 44.dp).pressable({ dispatch(OnboardingAction.ForgotPasscode) }).wrapContentHeight(Alignment.CenterVertically))
             NumberPad(
                 onDigit = { if (value.length < 6) change(value + it) },
                 onDelete = { change(value.dropLast(1)) },
             )
+          }
         },
     ) {
         // Dots sit in the middle of the free space above the keypad; the error line has reserved room.
