@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.borderless.android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.borderless.android"
@@ -13,6 +13,20 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    // Release signing comes from the environment so no key material is committed. Without it the release APK is unsigned.
+    //   BORDERLESS_KEYSTORE (path), BORDERLESS_KEYSTORE_PASSWORD, BORDERLESS_KEY_ALIAS, BORDERLESS_KEY_PASSWORD
+    val releaseKeystore = System.getenv("BORDERLESS_KEYSTORE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("BORDERLESS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BORDERLESS_KEY_ALIAS")
+                keyPassword = System.getenv("BORDERLESS_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -25,8 +39,12 @@ android {
             buildConfigField("String", "BACKEND_URL", "\"${backend.trimEnd('/')}\"")
         }
         release {
-            buildConfigField("String", "BACKEND_URL", "\"\"")
+            // The production HTTPS base URL, set at build time (-PborderlessBackendUrl or BORDERLESS_BACKEND_URL). Never a tunnel.
+            val backend = (project.findProperty("borderlessBackendUrl") as String?) ?: System.getenv("BORDERLESS_BACKEND_URL") ?: ""
+            buildConfigField("String", "BACKEND_URL", "\"${backend.trimEnd('/')}\"")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -40,12 +58,6 @@ android {
         kotlin.directories.add("../../proto/gen/kotlin")
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
-}
-
-// Local preview build only: the installed SDK currently stops at API 36 while
-// the resolved future Compose artifacts advertise API 37 metadata.
-tasks.matching { it.name == "checkDebugAarMetadata" }.configureEach {
-    enabled = false
 }
 
 dependencies {
