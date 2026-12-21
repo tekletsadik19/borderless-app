@@ -49,9 +49,16 @@ public protocol BillPayClient: Sendable {
     func billers() async throws -> [Biller]
     /// The name the biller has on file for `reference`, shown before anything is paid.
     func confirmName(biller: Biller, reference: String) async throws -> String
-    func quote(amount: Money, from currency: Currency) -> BillQuote
+    /// What the amount costs in the sender's currency, from the service (the client never computes a fee).
+    func quote(amount: Money, from currency: Currency) async throws -> BillQuote
+    /// True when the service takes the money from the wallet itself, so the app must not debit or refund it too.
+    var settlesWalletItself: Bool { get }
     /// Idempotent per `key`.
     func pay(biller: Biller, reference: String, confirmedName: String, quote: BillQuote, key: String) async throws -> BillReceipt
+}
+
+public extension BillPayClient {
+    var settlesWalletItself: Bool { false }
 }
 
 public actor StubBillPayClient: BillPayClient {
@@ -85,7 +92,7 @@ public actor StubBillPayClient: BillPayClient {
         return Self.names[index]
     }
 
-    public nonisolated func quote(amount: Money, from currency: Currency) -> BillQuote {
+    public func quote(amount: Money, from currency: Currency) async throws -> BillQuote {
         let base = Int64((Double(amount.minorUnits) / currency.etbRate).rounded(.up))
         let fee = Int64((Double(base) * Self.feeRate).rounded(.up))
         return BillQuote(amount: amount, fee: currency.money(fee), pay: currency.money(base + fee), rate: currency.etbRate)

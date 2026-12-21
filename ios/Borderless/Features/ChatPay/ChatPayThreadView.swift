@@ -464,6 +464,7 @@ private struct PayBillPhotoSheet: View {
     @State private var confirmedName: String?
     @State private var checking = false
     @State private var amountText = ""
+    @State private var quote: BillQuote?
     @State private var paid = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -479,13 +480,20 @@ private struct PayBillPhotoSheet: View {
                     Text("Confirmed: \(confirmedName)").bFont(.callout).foregroundStyle(BColor.success)
                     TextField("Amount in birr", text: $amountText).keyboardType(.numberPad).bFont(.body)
                         .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))
-                    PrimaryButton("Pay \(client.quote(amount: .etb((Int64(amountText) ?? 0) * 100), from: .eur).pay.formatted(in: locale))") {
+                    PrimaryButton(quote.map { "Pay \($0.pay.formatted(in: locale))" } ?? "Pay") {
                         Task {
-                            let quote = client.quote(amount: .etb((Int64(amountText) ?? 0) * 100), from: .eur)
+                            guard let quote else { return }
                             if await onPay(biller, reference, confirmedName, quote) != nil { paid = true }
                         }
                     }
-                    .disabled((Int64(amountText) ?? 0) <= 0)
+                    .disabled((Int64(amountText) ?? 0) <= 0 || quote == nil)
+                    .task(id: amountText) {
+                        quote = nil
+                        let birr = Int64(amountText) ?? 0
+                        guard birr > 0 else { return }
+                        try? await Task.sleep(for: .milliseconds(250))
+                        if !Task.isCancelled { quote = try? await client.quote(amount: .etb(birr * 100), from: .eur) }
+                    }
                 } else {
                     TextField(biller.referenceLabel, text: $reference).keyboardType(.numberPad).bFont(.body)
                         .padding(BSpacing.sm).background(BColor.surface, in: RoundedRectangle(cornerRadius: BRadius.md))

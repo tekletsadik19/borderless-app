@@ -8,8 +8,8 @@ final class BillPayTests: XCTestCase {
         BillPayViewModel(client: StubBillPayClient(gate: gate), wallet: StubWalletClient(gate: gate), flags: flags, balance: balance)
     }
 
-    func testQuoteShowsWhatTheSenderPaysInTheirCurrency() {
-        let quote = StubBillPayClient().quote(amount: .etb(1_650_000), from: .eur)
+    func testQuoteShowsWhatTheSenderPaysInTheirCurrency() async throws {
+        let quote = try await StubBillPayClient().quote(amount: .etb(1_650_000), from: .eur)
         XCTAssertEqual(quote.pay.currency, "EUR")
         XCTAssertEqual(quote.fee.minorUnits, 100)
         XCTAssertEqual(quote.pay.minorUnits, 10_100)
@@ -54,7 +54,7 @@ final class BillPayTests: XCTestCase {
         m.reference = "204518"
         await m.confirmReference()
         m.continueToAmount()
-        m.setAmount("3000")
+        m.setAmount("3000"); await m.settleQuote()
         XCTAssertTrue(m.canPay)
         await m.pay()
         guard case .receipt(let receipt) = m.phase else { return XCTFail("\(m.phase)") }
@@ -70,7 +70,7 @@ final class BillPayTests: XCTestCase {
         m.reference = "911234567"
         await m.confirmReference()
         m.continueToAmount()
-        m.setAmount("1000")
+        m.setAmount("1000"); await m.settleQuote()
         await m.pay()
         guard case .receipt(let receipt) = m.phase else { return XCTFail() }
         XCTAssertTrue(receipt.voucherCode?.hasPrefix("BL-") == true)
@@ -80,13 +80,13 @@ final class BillPayTests: XCTestCase {
         let poor = model(balance: 500)
         await poor.load()
         poor.choose(poor.billers[0]); poor.reference = "204518"
-        await poor.confirmReference(); poor.continueToAmount(); poor.setAmount("5000")
+        await poor.confirmReference(); poor.continueToAmount(); poor.setAmount("5000"); await poor.settleQuote()
         XCTAssertFalse(poor.canPay)
 
         let frozen = model(gate: AccountGate(frozen: true))
         await frozen.load()
         frozen.choose(frozen.billers[0]); frozen.reference = "204518"
-        await frozen.confirmReference(); frozen.continueToAmount(); frozen.setAmount("3000")
+        await frozen.confirmReference(); frozen.continueToAmount(); frozen.setAmount("3000"); await frozen.settleQuote()
         await frozen.pay()
         XCTAssertEqual(frozen.phase, .failed)
     }

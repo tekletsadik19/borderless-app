@@ -123,13 +123,12 @@ struct BillPayView: View {
     // MARK: 3. Amount
 
     private var amount: some View {
-        let quote = model.quote
         return ServicePage(title: "How much?", subtitle: "To \(model.confirmedName ?? "") · \(model.biller?.name ?? "")", backIcon: .caretLeft, onBack: model.back) {
             VStack(alignment: .leading, spacing: BSpacing.xs) {
                 ServiceAmountField(prefix: "ETB", prompt: "0", text: Binding(get: { model.amountText }, set: model.setAmount), maxDigits: 6)
                 Text("Amount in birr").bFont(.caption).foregroundStyle(BColor.textSecondary)
             }
-            if model.amount.minorUnits > 0 {
+            if model.amount.minorUnits > 0, let quote = model.quote {
                 VStack(spacing: BSpacing.sm) {
                     SummaryLine(title: "Bill amount", value: quote.amount.formatted(in: locale))
                     SummaryLine(title: "Fee", value: quote.fee.formatted(in: locale))
