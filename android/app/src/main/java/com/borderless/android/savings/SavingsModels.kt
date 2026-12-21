@@ -41,6 +41,8 @@ class SavingsException : Exception()
 
 /** Savings, in euro. Moves are idempotent per key (iOS `SavingsClient`). */
 interface SavingsRepository {
+    /** True when the service posts the wallet side of a move itself, so the app must not debit or refund the wallet too. */
+    val movesWalletItself: Boolean get() = false
     suspend fun overview(): SavingsOverview
     /** Moves [money] from the wallet into Savings. The caller takes it out of the wallet after Savings accepts. */
     suspend fun moveIn(money: Money, key: String): SavingsMoveResult
@@ -159,7 +161,7 @@ class SavingsModel(
         return try {
             val result = repo.moveIn(money, a.key)
             if (!result.settled) return fail(result.failure)
-            try { wallet.debit(money, "savings-in-${a.key}") } catch (e: CancellationException) { throw e } catch (_: Exception) {
+            if (!repo.movesWalletItself) try { wallet.debit(money, "savings-in-${a.key}") } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 // The wallet refused after Savings accepted: hand it straight back.
                 runCatching { repo.moveOut(money, "${a.key}-undo") }
                 attempt = null
@@ -179,7 +181,7 @@ class SavingsModel(
             val result = repo.moveOut(money, a.key)
             if (!result.settled) return fail(result.failure)
             // Idempotent per reference, so repeating this after a hiccup never double-credits.
-            runCatching { wallet.refund(money, "savings-out-${a.key}") }
+            if (!repo.movesWalletItself) runCatching { wallet.refund(money, "savings-out-${a.key}") }
             finish(); true
         } catch (e: CancellationException) { throw e } catch (_: Exception) { say(SavingsMessage.CouldNotReach) }
     }

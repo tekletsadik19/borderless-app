@@ -622,7 +622,11 @@ private fun PayBillPage(photo: ChatPayMessage.BillPhoto, bills: com.borderless.a
     var paid by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { billers = runCatching { bills.billers() }.getOrDefault(emptyList()) }
     val birr = com.borderless.android.home.Money((amountText.toLongOrNull() ?: 0) * 100, "ETB")
-    val quote = remember(amountText) { bills.quote(birr, com.borderless.android.wallet.Currency.EUR) }
+    val empty = com.borderless.android.bills.BillQuote(birr, com.borderless.android.home.Money(0, "EUR"), com.borderless.android.home.Money(0, "EUR"))
+    val quote by androidx.compose.runtime.produceState(empty, amountText) {
+        value = empty
+        if (birr.minorUnits > 0) { kotlinx.coroutines.delay(250); value = runCatching { bills.quote(birr, com.borderless.android.wallet.Currency.EUR) }.getOrDefault(empty) }
+    }
     ServicePage(
         title = stringResource(R.string.pay_this_bill), onBack = onBack, backIcon = PhIcon.caretLeft,
         footer = {

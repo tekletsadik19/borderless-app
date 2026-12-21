@@ -19,6 +19,9 @@ interface KycRepository {
     suspend fun start(document: KycDocument): String
     suspend fun upload(sessionId: String, photo: KycPhoto, bytes: ByteArray)
     suspend fun submit(sessionId: String): KycOutcome
+
+    /** The verification state the server holds, or null when this repository has none (the preview). */
+    suspend fun status(): com.borderless.android.settings.VerificationStatus? = null
 }
 
 class KycFailure : Exception()

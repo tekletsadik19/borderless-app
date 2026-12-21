@@ -87,7 +87,7 @@ import com.borderless.android.design.brandGlow
 import kotlinx.coroutines.delay
 
 @Composable
-fun OnboardingScreen(model: OnboardingMvi, prefs: AppPrefs) {
+fun OnboardingScreen(model: OnboardingMvi, prefs: AppPrefs, kyc: com.borderless.android.profile.KycRepository? = null) {
     val state by model.state.collectAsState()
     val dispatch = model::dispatch
     AnimatedContent(
@@ -110,7 +110,7 @@ fun OnboardingScreen(model: OnboardingMvi, prefs: AppPrefs) {
             OnboardingStep.PersonalDetails -> PersonalDetails(state, dispatch)
             OnboardingStep.Verification -> {
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
-                val model = remember { VerifyModel(PreviewKycRepository(), scope) }
+                val model = remember { VerifyModel(kyc ?: PreviewKycRepository(), scope) }
                 VerifyFlow(model, onClose = { dispatch(OnboardingAction.VerificationClosed) }, onFinished = {})
             }
             OnboardingStep.Biometrics -> Biometrics(prefs, dispatch)

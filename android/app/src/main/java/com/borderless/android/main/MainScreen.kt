@@ -1,5 +1,6 @@
 package com.borderless.android.main
 
+import kotlinx.coroutines.launch
 import com.borderless.android.R
 import com.borderless.android.home.HomeService
 import com.borderless.android.recurring.PreviewRecurringRepository
@@ -111,12 +112,33 @@ fun MainScreen(
     recipients: com.borderless.android.recipients.RecipientsRepository? = null,
     /** The ledger: the real service when signed in for real, a lived-in preview otherwise. */
     walletRepository: WalletRepository? = null,
+    /** Quotes and transfers: the real services when signed in for real, the preview fixtures otherwise. */
+    sendRepository: com.borderless.android.send.SendRepository? = null,
+    /** Identity checks: the real KYC service when signed in for real. */
+    kycRepository: com.borderless.android.profile.KycRepository? = null,
+    /** Savings: the real service when signed in for real. */
+    savingsRepository: com.borderless.android.savings.SavingsRepository? = null,
+    /** Bill pay, recurring sends, rate alerts and referrals: the real services when signed in for real. */
+    billPayRepository: com.borderless.android.bills.BillPayRepository? = null,
+    recurringRepository: com.borderless.android.recurring.RecurringRepository? = null,
+    rateAlertsRepository: com.borderless.android.rates.RateAlertsRepository? = null,
+    growthRepository: com.borderless.android.rewards.GrowthRepository? = null,
+    /** The signed-in account's devices. */
+    devicesRepository: com.borderless.android.settings.TrustedDevicesRepository? = null,
+    /**
+     * Signed in for real. Card, family pot, split, premium, support chat and Chat Pay have no service behind them yet,
+     * so they say "coming soon" rather than show made-up balances, people and replies.
+     */
+    live: Boolean = false,
     /** A launcher shortcut or the rate widget asked for somewhere (consumed once). */
     shortcut: com.borderless.android.shortcuts.ShortcutTarget? = null,
     onShortcutHandled: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    val loaded: HomeData? by produceState<HomeData?>(null, repository) { value = repository.load() }
+    // Home reloads when a send ends (a new transfer, a new balance); what is on screen stays until the answer arrives.
+    var homeReload by remember { mutableStateOf(0) }
+    var loaded by remember { mutableStateOf<HomeData?>(null) }
+    LaunchedEffect(repository, homeReload) { loaded = repository.load() }
     // The wallet is the source of truth for balances, so a top-up or conversion shows on Home straight away.
     val wallet = remember { walletRepository ?: PreviewWalletRepository() }
     LaunchedEffect(wallet) { (wallet as? ConnectWalletClient)?.refresh() }
@@ -138,17 +160,17 @@ fun MainScreen(
     var nameFirst by rememberSaveable { mutableStateOf<String?>(null) }
     var nameLast by rememberSaveable { mutableStateOf<String?>(null) }
     var statusName by rememberSaveable { mutableStateOf<String?>(null) }
-    val kyc = remember { PreviewKycRepository() }
+    val kyc = remember { kycRepository ?: PreviewKycRepository() }
     var service by rememberSaveable { mutableStateOf<String?>(null) }
-    val recurring = remember { PreviewRecurringRepository() }
-    val rateAlerts = remember { PreviewRateAlertsRepository() }
+    val recurring = remember { recurringRepository ?: PreviewRecurringRepository() }
+    val rateAlerts = remember { rateAlertsRepository ?: PreviewRateAlertsRepository() }
     val pot = remember { PreviewFamilyPotRepository() }
-    val savingsRepo = remember { PreviewSavingsRepository.demo() }
+    val savingsRepo = remember { savingsRepository ?: PreviewSavingsRepository.demo() }
     var savingsStart by rememberSaveable { mutableStateOf<Int?>(null) }
     var savingsOverview by remember { mutableStateOf<com.borderless.android.savings.SavingsOverview?>(null) }
     // Home hears Savings once, and again whenever a service page closes (a move changes the balance).
     LaunchedEffect(service) { if (service == null) savingsOverview = runCatching { savingsRepo.overview() }.getOrNull() }
-    val billRepo = remember { PreviewBillPayRepository() }
+    val billRepo = remember { billPayRepository ?: PreviewBillPayRepository() }
     val splitRepo = remember { PreviewSplitRepository() }
     val cardRepo = remember { PreviewCardRepository(wallet) }
     var activityOpen by rememberSaveable { mutableStateOf(false) }
@@ -163,15 +185,15 @@ fun MainScreen(
     var recurringPrefillName by rememberSaveable { mutableStateOf<String?>(null) }
     var recurringPrefillEuros by rememberSaveable { mutableStateOf(0L) }
     var inviteOpen by rememberSaveable { mutableStateOf(false) }
-    val growth = remember { com.borderless.android.rewards.PreviewGrowthRepository() }
+    val growth = remember { growthRepository ?: com.borderless.android.rewards.PreviewGrowthRepository() }
     var widgetGuide by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val store = remember { RecipientsStore(recipients ?: PreviewRecipientsRepository(), scope).also { it.load() } }
-    val sendRepo = remember { PreviewSendRepository(store.repository) }
+    val sendRepo = remember { sendRepository ?: PreviewSendRepository(store.repository) }
     val chatPay = remember { com.borderless.android.chatpay.PreviewChatPayRepository(store.repository) }
     var pendingRequest by remember { mutableStateOf<com.borderless.android.chatpay.PendingMoneyRequest?>(null) }
     // Home hears a money request once, and again whenever Chat Pay closes (an answer clears it).
-    LaunchedEffect(chatPayStart) { if (chatPayStart == null) pendingRequest = runCatching { chatPay.pendingRequests().firstOrNull() }.getOrNull() }
+    LaunchedEffect(chatPayStart) { if (chatPayStart == null && !live) pendingRequest = runCatching { chatPay.pendingRequests().firstOrNull() }.getOrNull() }
     val saved by store.state.collectAsState()
     val locked = rememberAppLock(prefs)
 
@@ -223,16 +245,17 @@ fun MainScreen(
                                 is HomeAction.AddMoney -> addMoneyFor = action.currency
                                 is HomeAction.Convert -> convertFrom = action.currency
                                 HomeAction.AddCurrency -> addingCurrency = true
-                                HomeAction.Help -> chatOpen = true
+                                HomeAction.Help -> if (live) comingSoon = R.string.chat_with_support else chatOpen = true
                                 HomeAction.Notifications -> comingSoon = R.string.notifications
                                 HomeAction.Verify -> profileOpen = true
                                 HomeAction.AllActivity -> activityOpen = true
                                 is HomeAction.OpenTransfer -> receiptId = action.id
-                                is HomeAction.OpenThread -> chatPayStart = "r:${action.recipientId}"
+                                is HomeAction.OpenThread -> if (live) comingSoon = R.string.messages else chatPayStart = "r:${action.recipientId}"
                                 HomeAction.Invite -> inviteOpen = true
                                 HomeAction.SavingsAdd -> { savingsStart = 0; service = HomeService.Savings.name }
                                 is HomeAction.Service -> when (action.service) {
-                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.FamilyPot, HomeService.Card, HomeService.Split, HomeService.Bills, HomeService.Savings -> service = action.service.name
+                                    HomeService.FamilyPot, HomeService.Card, HomeService.Split -> if (live) comingSoon = action.service.title else service = action.service.name
+                                    HomeService.Recurring, HomeService.RateAlerts, HomeService.Bills, HomeService.Savings -> service = action.service.name
                                     else -> comingSoon = action.service.title
                                 }
                             }
@@ -248,14 +271,14 @@ fun MainScreen(
                                     balanceMinor = walletBalances[Currency.EUR] ?: 0,
                                     balances = walletBalances.mapKeys { it.key.code },
                                     sentBefore = d.transfers.map { it.recipientName }.toSet(),
-                                    onCreated = { t, r -> chatPay.postTransferCard(t.id, r.id) },
+                                    onCreated = { t, r -> (wallet as? ConnectWalletClient)?.refresh(); homeReload++; chatPay.postTransferCard(t.id, r.id) },
                                 )
                             }
                             // Tapped on Home or Recipients: skip the list and lock the rate for them.
                             LaunchedEffect(preferredId) {
                                 preferredId?.let { id -> sendRepo.recipients().firstOrNull { it.id == id }?.let { mvi.send(SendAction.Prefer(it)) } }
                             }
-                            SendFlow(mvi) { sendKey++; tab = Tab.Home }
+                            SendFlow(mvi) { sendKey++; homeReload++; (wallet as? ConnectWalletClient)?.let { w -> scope.launch { w.refresh() } }; tab = Tab.Home }
                         }
                     }
                     Tab.Recipients -> RecipientsScreen(
@@ -263,11 +286,12 @@ fun MainScreen(
                         transfers = data?.transfers.orEmpty().map { RecipientTransfer(it.recipientName, it.send, dayLabel(it.createdAt), it.tone == TransferTone.Done) },
                         showAdd = showAddRecipient, onShowAdd = { showAddRecipient = it },
                         onSend = { openSend(it.id) },
-                        onMessages = { chatPayStart = "" },
+                        onMessages = { if (live) comingSoon = R.string.messages else chatPayStart = "" },
                     )
                     Tab.Settings -> SettingsScreen(
                         prefs, SettingsProfile(listOfNotNull(shownFirst, shownLast).joinToString(" ").ifBlank { stringResource(R.string.your_account) }, profilePhone, shownStatus), passcodes, onSignOut,
                         onOpenProfile = { profileOpen = true },
+                        devices = devicesRepository, live = live, onComingSoon = { comingSoon = it },
                         problemTransfers = data?.transfers.orEmpty().map { ProblemTransfer(it.id, "${it.recipientName}, ${it.send.formatted()}") },
                     )
                 }
@@ -315,8 +339,8 @@ fun MainScreen(
         TransferReceipt(
             t,
             onSendAgain = { activityOpen = false; openSend(saved.recipients.firstOrNull { it.displayName == t.recipientName }?.id) },
-            onTalk = { chatOpen = true },
-            onReport = { reportId = t.id },
+            onTalk = { if (live) comingSoon = R.string.chat_with_support else chatOpen = true },
+            onReport = { if (live) comingSoon = R.string.report_a_problem else reportId = t.id },
             onRepeat = { activityOpen = false; recurringPrefillName = t.recipientName; recurringPrefillEuros = t.send.minorUnits / 100; service = HomeService.Recurring.name },
             onDismiss = { receiptId = null },
         )

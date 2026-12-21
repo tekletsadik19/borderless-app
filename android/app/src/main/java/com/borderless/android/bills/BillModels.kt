@@ -31,7 +31,10 @@ interface BillPayRepository {
     suspend fun billers(): List<Biller>
     /** The name the biller has on file for [reference], shown before anything is paid. */
     suspend fun confirmName(biller: Biller, reference: String): String
-    fun quote(amount: Money, from: Currency): BillQuote
+    /** What the amount costs in the sender's currency, from the service (the client never computes a fee). */
+    suspend fun quote(amount: Money, from: Currency): BillQuote
+    /** True when the service takes the money from the wallet itself, so the app must not debit or refund it too. */
+    val movesWalletItself: Boolean get() = false
     /** Idempotent per [key]. */
     suspend fun pay(biller: Biller, reference: String, confirmedName: String, quote: BillQuote, key: String): BillReceipt
 }
@@ -70,7 +73,7 @@ class PreviewBillPayRepository(private val pause: Long = 400) : BillPayRepositor
         return names[digits.sumOf { it.digitToInt() } % names.size]
     }
 
-    override fun quote(amount: Money, from: Currency): BillQuote {
+    override suspend fun quote(amount: Money, from: Currency): BillQuote {
         val base = Math.ceil(amount.minorUnits / from.etbRate).toLong()
         val fee = Math.ceil(base * FEE_RATE).toLong()
         return BillQuote(amount, from.money(fee), from.money(base + fee))
@@ -102,6 +105,8 @@ data class BillState(
     val reference: String = "",
     val amountText: String = "",
     val receipt: BillReceipt? = null,
+    /** The server's price for [amount], once it has answered. */
+    val quote: BillQuote? = null,
 ) {
     val categories get() = BillCategory.entries.filter { c -> billers.any { it.category == c } }
     val visible get() = billers.filter { (category == null || it.category == category) && (search.isBlank() || it.name.contains(search.trim(), ignoreCase = true)) }
@@ -120,7 +125,18 @@ class BillPayModel(private val repo: BillPayRepository, private val wallet: Wall
     fun setSearch(text: String) = mutable.update { it.copy(search = text) }
     fun setCategory(c: BillCategory?) = mutable.update { it.copy(category = c) }
     fun setReference(text: String) = mutable.update { it.copy(reference = text.filter(Char::isDigit).take(20), confirmedName = null, referenceError = false) }
-    fun setAmount(text: String) = mutable.update { it.copy(amountText = text.filter(Char::isDigit).take(6)) }
+    private var quoting: kotlinx.coroutines.Job? = null
+    fun setAmount(text: String) {
+        mutable.update { it.copy(amountText = text.filter(Char::isDigit).take(6), quote = null) }
+        quoting?.cancel()
+        val amount = state.value.amount
+        if (amount.minorUnits <= 0) return
+        quoting = scope.launch {
+            kotlinx.coroutines.delay(250)
+            val q = try { repo.quote(amount, currency) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+            mutable.update { if (it.amount == amount) it.copy(quote = q) else it }
+        }
+    }
 
     fun choose(b: Biller) = mutable.update { it.copy(biller = b, reference = "", confirmedName = null, referenceError = false, phase = BillPhase.Reference) }
 
@@ -140,8 +156,9 @@ class BillPayModel(private val repo: BillPayRepository, private val wallet: Wall
 
     fun continueToAmount() = mutable.update { if (it.confirmedName != null) it.copy(phase = BillPhase.Amount) else it }
 
-    fun quote(s: BillState = state.value) = repo.quote(s.amount, currency)
-    fun canPay(s: BillState = state.value) = s.amount.minorUnits >= PreviewBillPayRepository.MINIMUM_BIRR && quote(s).pay.minorUnits <= balance
+    /** The server's quote for the amount typed, or an empty one while it is still on its way. */
+    fun quote(s: BillState = state.value) = s.quote ?: BillQuote(s.amount, currency.money(0), currency.money(0))
+    fun canPay(s: BillState = state.value) = s.amount.minorUnits >= PreviewBillPayRepository.MINIMUM_BIRR && s.quote != null && s.quote.pay.minorUnits <= balance
 
     fun pay() {
         val s = state.value
@@ -150,14 +167,14 @@ class BillPayModel(private val repo: BillPayRepository, private val wallet: Wall
         val quote = quote(s)
         mutable.update { it.copy(phase = BillPhase.Paying) }
         scope.launch {
-            try { wallet.debit(quote.pay, "bill-$key") } catch (e: CancellationException) { throw e } catch (_: Exception) {
+            if (!repo.movesWalletItself) try { wallet.debit(quote.pay, "bill-$key") } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 mutable.update { it.copy(message = BillMessage.CouldNotTake, phase = BillPhase.Failed) }; return@launch
             }
             try {
                 val receipt = repo.pay(biller, s.reference, name, quote, key)
                 mutable.update { it.copy(receipt = receipt, phase = BillPhase.Receipt) }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                runCatching { wallet.refund(quote.pay, "bill-$key-back") }
+                if (!repo.movesWalletItself) runCatching { wallet.refund(quote.pay, "bill-$key-back") }
                 key = UUID.randomUUID().toString()
                 mutable.update { it.copy(message = BillMessage.NotThrough, phase = BillPhase.Failed) }
             }

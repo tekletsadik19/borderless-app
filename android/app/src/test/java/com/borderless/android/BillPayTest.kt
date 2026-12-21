@@ -46,7 +46,7 @@ class BillPayTest {
     @Test fun `paying debits the quote once and gives a receipt`() = runTest {
         val wallet = PreviewWalletRepository(); val m = model(wallet); m.load(); advanceUntilIdle()
         m.choose(m.state.value.billers.first()); m.setReference("123456"); m.confirmReference(); advanceUntilIdle(); m.continueToAmount()
-        m.setAmount("1650"); val pay = m.quote().pay.minorUnits
+        m.setAmount("1650"); advanceUntilIdle(); val pay = m.quote().pay.minorUnits
         assertEquals(1_010L, pay)
         assertTrue(m.canPay()); m.pay(); advanceUntilIdle()
         assertEquals(BillPhase.Receipt, m.state.value.phase)
@@ -56,20 +56,20 @@ class BillPayTest {
     @Test fun `a gift voucher comes with a code`() = runTest {
         val m = model(PreviewWalletRepository()); m.load(); advanceUntilIdle()
         m.choose(m.state.value.billers.last()); m.setReference("0911223344"); m.confirmReference(); advanceUntilIdle(); m.continueToAmount()
-        m.setAmount("500"); m.pay(); advanceUntilIdle()
+        m.setAmount("500"); advanceUntilIdle(); m.pay(); advanceUntilIdle()
         assertTrue(m.state.value.receipt!!.voucherCode!!.startsWith("BL-"))
     }
 
     @Test fun `too small or too large an amount cannot be paid`() = runTest {
-        val m = model(PreviewWalletRepository(), balance = 200); m.setAmount("49"); assertFalse(m.canPay())
-        m.setAmount("500"); assertFalse(m.canPay())
+        val m = model(PreviewWalletRepository(), balance = 200); m.setAmount("49"); advanceUntilIdle(); assertFalse(m.canPay())
+        m.setAmount("500"); advanceUntilIdle(); assertFalse(m.canPay())
     }
 
     @Test fun `a refused payment puts the money back`() = runTest {
         val wallet = PreviewWalletRepository(); val repo = PreviewBillPayRepository(0).also { it.frozen = true }
         val m = model(wallet, repo); m.load(); advanceUntilIdle()
         m.choose(m.state.value.billers.first()); m.setReference("123456"); m.confirmReference(); advanceUntilIdle(); m.continueToAmount()
-        m.setAmount("1650"); m.pay(); advanceUntilIdle()
+        m.setAmount("1650"); advanceUntilIdle(); m.pay(); advanceUntilIdle()
         assertEquals(BillMessage.NotThrough, m.state.value.message)
         assertEquals(124_050L, wallet.balances.value[Currency.EUR])
     }

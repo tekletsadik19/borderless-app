@@ -36,6 +36,10 @@ data class DetailsDraft(val firstName: String = "", val lastName: String = "", v
         return if (born.plusYears(18).isAfter(today)) DateProblem.NotAnAdult else null
     }
 
+    fun stored(): com.borderless.android.profile.StoredDetails = com.borderless.android.profile.StoredDetails(
+        firstName.trim(), lastName.trim(), dateDigits.substring(4).toInt(), dateDigits.substring(2, 4).toInt(), dateDigits.substring(0, 2).toInt(), country.regionCode,
+    )
+
     fun isComplete(today: java.time.LocalDate) = firstName.isNotBlank() && lastName.isNotBlank() && birthDate() != null && dateProblem(today) == null
 }
 

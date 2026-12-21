@@ -99,7 +99,7 @@ fun InviteFriendsPage(repo: GrowthRepository, onDismiss: () -> Unit, campaign: H
                     Text(info.code, style = bType(BTypography.title).copy(fontFeatureSettings = "tnum"), color = c.textPrimary)
                 }
                 PrimaryButton(stringResource(R.string.share_invite), icon = PhIcon.paperPlaneTilt, style = com.borderless.android.design.ButtonStyle.Ink) {
-                    val text = info.message + "\n" + info.link
+                    val text = (info.message + "\n" + info.link).trim()
                     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                 }
             }

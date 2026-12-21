@@ -95,6 +95,11 @@ fun SettingsScreen(
     onOpenProfile: () -> Unit = {},
     problemTransfers: List<com.borderless.android.help.ProblemTransfer> = emptyList(),
     support: com.borderless.android.help.SupportRepository = remember { com.borderless.android.help.PreviewSupportRepository() },
+    /** The signed-in account's devices (real when signed in for real). */
+    devices: TrustedDevicesRepository? = null,
+    /** Signed in for real: features with no service behind them yet say so instead of showing made-up data. */
+    live: Boolean = false,
+    onComingSoon: (Int) -> Unit = {},
 ) {
     val c = BTheme.colors
     val context = LocalContext.current
@@ -114,7 +119,7 @@ fun SettingsScreen(
         Text(stringResource(R.string.settings), style = bType(BTypography.largeTitle), color = c.textPrimary, modifier = Modifier.padding(top = BSpacing.xs))
         ProfileHeader(profile.name, profile.phone, profile.verification, onOpenProfile)
 
-        SettingsGroup(stringResource(R.string.plan)) {
+        if (!live) SettingsGroup(stringResource(R.string.plan)) {
             SettingsRow(PhIcon.star, stringResource(R.string.borderless_premium), stringResource(if (prefs.premium) R.string.premium else R.string.free), isLast = true) { sheet = SettingsSheet.Premium }
         }
         SettingsGroup(stringResource(R.string.security)) {
@@ -145,9 +150,9 @@ fun SettingsScreen(
             SettingsToggleRow(PhIcon.eye, stringResource(R.string.hide_balances), prefs.hideBalances, subtitle = stringResource(R.string.show_instead_of_amounts_on_home), isLast = true, onChange = prefs::changeHideBalances)
         }
         SettingsGroup(stringResource(R.string.help_and_safety)) {
-            SettingsRow(PhIcon.users, stringResource(R.string.chat_with_support)) { sheet = SettingsSheet.Chat }
+            SettingsRow(PhIcon.users, stringResource(R.string.chat_with_support)) { if (live) onComingSoon(R.string.chat_with_support) else sheet = SettingsSheet.Chat }
             SettingsRow(PhIcon.fileText, stringResource(R.string.help_center)) { sheet = SettingsSheet.Help }
-            SettingsRow(PhIcon.warningCircle, stringResource(R.string.report_a_problem)) { sheet = SettingsSheet.Report }
+            SettingsRow(PhIcon.warningCircle, stringResource(R.string.report_a_problem)) { if (live) onComingSoon(R.string.report_a_problem) else sheet = SettingsSheet.Report }
             SettingsRow(PhIcon.shieldCheck, stringResource(R.string.avoid_scams), isLast = true) { sheet = SettingsSheet.ScamTips }
         }
         SettingsGroup(stringResource(R.string.rewards)) {
@@ -183,7 +188,7 @@ fun SettingsScreen(
         SettingsSheet.Appearance -> AppearanceSheet(prefs, close)
         SettingsSheet.Notifications -> NotificationsSheet(prefs, close)
         SettingsSheet.ScamTips -> ScamTipsPage(close)
-        SettingsSheet.Devices -> TrustedDevicesPage(remember { PreviewTrustedDevicesRepository("${Build.MANUFACTURER} ${Build.MODEL}".trim().replaceFirstChar { it.uppercase() }) }, close)
+        SettingsSheet.Devices -> TrustedDevicesPage(devices ?: remember { PreviewTrustedDevicesRepository("${Build.MANUFACTURER} ${Build.MODEL}".trim().replaceFirstChar { it.uppercase() }) }, close)
         SettingsSheet.ChangePasscode -> ChangePasscodeSheet(passcodes, close)
         SettingsSheet.ConfirmFreeze -> BDialog(
             stringResource(R.string.freeze_your_account), stringResource(R.string.sending_and_adding_money_pause_until_you), stringResource(R.string.freeze_account), close, destructive = true,
