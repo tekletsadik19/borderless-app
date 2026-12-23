@@ -1,0 +1,18 @@
+# Use with docker-compose.yml on the AWS VM:
+#   PUBLIC_HOST=<ip>.sslip.io docker compose --profile savings -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d --build
+services:
+  public-edge:
+    image: caddy:2-alpine
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set PUBLIC_HOST}
+    volumes:
+      - ./deploy/aws/Caddyfile.aws:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+      - "443:443"
+    # No depends_on on the optional services: Caddy resolves upstreams per request, so a stopped
+    # service just answers 502 until you start it (server.sh svc start <name>).
+    restart: unless-stopped
+volumes:
+  caddy-data:

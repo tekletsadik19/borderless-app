@@ -1,0 +1,32 @@
+# Public edge for the on-demand AWS server. {$PUBLIC_HOST} is "<elastic-ip-with-dashes>.sslip.io",
+# which resolves to the IP, so Caddy gets a free Let's Encrypt certificate with no domain.
+# Same routes as Caddyfile.demo: only the mobile-facing Connect services are reachable.
+{$PUBLIC_HOST} {
+    route {
+        @identity path /borderless.identity.v1.IdentityService/*
+        reverse_proxy @identity identity-auth:8081
+        @wallet path /borderless.wallet.v1.WalletService/*
+        reverse_proxy @wallet wallet:8081
+        @savings path /borderless.savings.v1.SavingsService/*
+        reverse_proxy @savings savings:8081
+        @quotes path /borderless.quotes.v1.QuotesService/*
+        reverse_proxy @quotes quotes-fx:8081
+        @transfers path /borderless.transfers.v1.TransfersService/*
+        reverse_proxy @transfers transfers:8081
+        @recipients path /borderless.recipients.v1.RecipientsService/*
+        reverse_proxy @recipients recipients:8081
+        @kyc path /borderless.kyc.v1.KycService/*
+        reverse_proxy @kyc compliance:8081
+        @scheduler path /borderless.scheduler.v1.SchedulerService/*
+        reverse_proxy @scheduler scheduler:8081
+        @billpay path /borderless.billpay.v1.BillPayService/*
+        reverse_proxy @billpay billpay:8081
+        @growth path /borderless.growth.v1.GrowthService/*
+        reverse_proxy @growth growth:8081
+        @chat path /borderless.chat.v1.ChatService/*
+        reverse_proxy @chat chat:8081
+        @websocket path /ws
+        reverse_proxy @websocket realtime-gateway:8081
+        respond 404
+    }
+}
