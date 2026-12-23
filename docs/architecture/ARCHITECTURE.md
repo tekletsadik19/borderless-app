@@ -23,11 +23,19 @@ Both platforms stay natively idiomatic — no shared cross-platform UI layer. Pa
 
 **Mobile↔backend transport**: **Connect (gRPC-Web-compatible)** via Connect-Swift / Connect-Kotlin, generated from the same `.proto` files used for service-to-service gRPC — avoids maintaining a second (REST/OpenAPI or GraphQL) contract that drifts from the internal one. REST kept only as an escape hatch for partner webhooks.
 
-**Auth**: short-lived JWT + rotating refresh token, refresh bound to device via App Attest (iOS) / Play Integrity (Android) — implements "device binding." Session freeze enforced backend-side via a revocation check on every request, not token TTL.
+**Auth**: short-lived JWT + rotating refresh token. Refresh sessions are bound
+to a non-exportable device key (App Attest/Keychain on iOS, Android Keystore /
+StrongBox on Android); App Attest and Play Integrity are server-verified
+integrity and risk signals layered on top, not the device-binding primitive.
+Session freeze is enforced backend-side via a revocation check on every
+request, not token TTL.
 
 **i18n (English, Amharic, Afaan Oromo, Tigrinya)**: per-language resource catalogs (iOS String Catalogs, Android `values-am/om/ti`) fed by **Lokalise** for community-translator workflows. Bundle **Noto Sans Ethiopic** on both platforms (don't assume system font coverage). No RTL needed. Design components for 20-40% text expansion (Amharic/Tigrinya) — verified via snapshot tests. Locale-aware ICU number/currency formatting (`am_ET`, `ti_ET`, `om_ET`).
 
-**Biometrics/security**: PIN hash verified server-side; Face ID/Touch ID → Keychain (iOS), BiometricPrompt → Keystore/StrongBox (Android). Device binding via App Attest / Play Integrity feeding the Identity/Auth + Audit backend services.
+**Biometrics/security**: PIN hash verified server-side; Face ID/Touch ID →
+Keychain (iOS), BiometricPrompt → Keystore/StrongBox (Android). The public
+device-key registration, rotation, and revocation are owned by Identity/Auth;
+App Attest / Play Integrity feed server-side integrity and fraud decisions.
 
 **Design system**: shared Figma token source exported to native SwiftUI (`BorderlessUI` package) and Compose (`BorderlessTheme` module) independently. Low-end-device-first: minimal heavy animation, skeleton loading states, CDN-served pre-resized images, conservative Android minSdk (API 26+).
 

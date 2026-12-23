@@ -2,9 +2,11 @@ package auth
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"fmt"
 	"time"
@@ -448,7 +450,7 @@ func (s *Service) LoginBiometric(ctx context.Context, deviceID, challengeID stri
 	if err != nil {
 		return Tokens{}, err
 	}
-	if !found || dev.RevokedAt != nil || !ed25519.Verify(dev.PublicKey, ch.Bytes, assertion) {
+	if !found || dev.RevokedAt != nil || !verifyDeviceAssertion(dev, ch.Bytes, assertion) {
 		return Tokens{}, ErrInvalidCredentials
 	}
 	user, found, err := s.Store.UserByID(ctx, dev.UserID)
@@ -465,6 +467,21 @@ func (s *Service) LoginBiometric(ctx context.Context, deviceID, challengeID stri
 		return Tokens{}, err
 	}
 	return s.openSession(ctx, user.ID, dev.ID)
+}
+
+func verifyDeviceAssertion(dev Device, challenge, assertion []byte) bool {
+	if dev.Platform == attest.PlatformAndroid {
+		key, err := x509.ParsePKIXPublicKey(dev.PublicKey)
+		pub, ok := key.(*ecdsa.PublicKey)
+		return err == nil && ok && pub.Curve.Params().Name == "P-256" &&
+			ecdsa.VerifyASN1(pub, sha256Sum(challenge), assertion)
+	}
+	return ed25519.Verify(ed25519.PublicKey(dev.PublicKey), challenge, assertion)
+}
+
+func sha256Sum(value []byte) []byte {
+	sum := sha256.Sum256(value)
+	return sum[:]
 }
 
 func (s *Service) openSession(ctx context.Context, userID, deviceID string) (Tokens, error) {

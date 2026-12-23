@@ -51,6 +51,11 @@ struct BorderlessApp: App {
     /// (`BorderlessAuthURL` / `-AUTH_BASE_URL`), else the in-memory stub.
     private static func makeIdentity() -> any IdentityClient {
         guard let url = backendURL(plistKey: "BorderlessAuthURL", defaultsKey: "AUTH_BASE_URL") else { return StubIdentityClient() }
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITEST_FRESH_DEVICE") {
+            return RealIdentityClient(client: ConnectTransport.client(baseURL: url), device: InMemoryDeviceIdentity())
+        }
+#endif
         return RealIdentityClient(client: ConnectTransport.client(baseURL: url))
     }
 
@@ -109,6 +114,28 @@ struct BorderlessApp: App {
         return RealKycClient(client: ConnectTransport.client(baseURL: url), token: { try await real.validAccessToken() })
     }
 
+    /// Bill pay, rewards and standing sends / rate alerts, each real when its URL is configured
+    /// (`BorderlessBillPayURL` / `-BILLPAY_BASE_URL`, `BorderlessGrowthURL` / `-GROWTH_BASE_URL`,
+    /// `BorderlessSchedulerURL` / `-SCHEDULER_BASE_URL`) and sign-in is real. Bill pay and the scheduler move the
+    /// real wallet's money, so they also need it (and the scheduler the real recipients and quotes).
+    private static func makeServices(identity: any IdentityClient, wallet: (any WalletClient)?, recipients: (any RecipientsClient)?, sending: Bool)
+        -> (bills: (any BillPayClient)?, growth: (any GrowthClient)?, scheduler: ((any RecipientsClient, any QuotesClient) -> any (RecurringClient & RateAlertsClient))?) {
+        guard let real = identity as? RealIdentityClient else { return (nil, nil, nil) }
+        let token: @Sendable () async throws -> String = { try await real.validAccessToken() }
+        let bills = wallet == nil ? nil : backendURL(plistKey: "BorderlessBillPayURL", defaultsKey: "BILLPAY_BASE_URL")
+            .map { RealBillPayClient(client: ConnectTransport.client(baseURL: $0), token: token) as any BillPayClient }
+        let growth = backendURL(plistKey: "BorderlessGrowthURL", defaultsKey: "GROWTH_BASE_URL")
+            .map { RealGrowthClient(client: ConnectTransport.client(baseURL: $0), token: token) as any GrowthClient }
+        var scheduler: ((any RecipientsClient, any QuotesClient) -> any (RecurringClient & RateAlertsClient))?
+        if sending, recipients != nil, let url = backendURL(plistKey: "BorderlessSchedulerURL", defaultsKey: "SCHEDULER_BASE_URL") {
+            scheduler = { recipients, quotes in
+                RealSchedulerClient(client: ConnectTransport.client(baseURL: url), recipients: recipients,
+                                    rate: { try await quotes.getQuote(send: .eur(10_000)).rate }, token: token)
+            }
+        }
+        return (bills, growth, scheduler)
+    }
+
     private static func makeApple() -> any AppleAuthorizer {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITEST_FAKE_APPLE") { return FakeAppleAuthorizer() }
@@ -133,8 +160,9 @@ struct BorderlessApp: App {
         let wallet = BorderlessApp.makeWallet(identity: identity, savings: savings)
         let recipients = BorderlessApp.makeRecipients(identity: identity)
         let sending = BorderlessApp.makeSending(identity: identity, wallet: wallet, recipients: recipients)
+        let services = BorderlessApp.makeServices(identity: identity, wallet: wallet, recipients: recipients, sending: sending != nil)
         let sendDependencies = SendDependencies.stubs(wallet: wallet, savings: savings, quotes: sending?.quotes, transfers: sending?.transfers,
-                                                      recipients: recipients)
+                                                      recipients: recipients, bills: services.bills, growth: services.growth, scheduler: services.scheduler)
         let model = AppModel(
             store: BorderlessApp.makeStore(),
             biometrics: LocalBiometricAuthenticator(),

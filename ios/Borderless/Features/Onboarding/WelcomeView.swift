@@ -124,15 +124,17 @@ private struct SampleQuoteCard: View {
         VStack(alignment: .leading, spacing: BSpacing.sm) {
             HStack(spacing: BSpacing.xs) {
                 FlagIcon(regionCode: "EU", size: 26)
-                Text("You send").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                Spacer()
+                Text("You send").bFont(.callout).foregroundStyle(BColor.textSecondary).lineLimit(2)
+                Spacer(minLength: BSpacing.xs)
                 Text(send.formatted(in: locale)).bFont(.headline).foregroundStyle(BColor.textPrimary).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5).layoutPriority(1)
             }
             HStack(spacing: BSpacing.xs) {
                 FlagIcon(regionCode: "ET", size: 26)
-                Text("They receive").bFont(.callout).foregroundStyle(BColor.textSecondary)
-                Spacer()
+                Text("They receive").bFont(.callout).foregroundStyle(BColor.textSecondary).lineLimit(2)
+                Spacer(minLength: BSpacing.xs)
                 Text(quote.receive.formatted(in: locale)).bFont(.title).foregroundStyle(BGradient.accent).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5).layoutPriority(1)
             }
             Text("Fee \(quote.fee.formatted(in: locale)) · Rate 1 EUR = \(StubQuotesClient.exchangeRate.formatted(.number.precision(.fractionLength(2)).locale(locale))) ETB")
                 .bFont(.caption).foregroundStyle(BColor.textSecondary)

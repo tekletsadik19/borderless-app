@@ -1,6 +1,7 @@
 # android
 
-**Status: not yet implemented.** No Gradle project exists yet.
+**Status: Phase 1 secure shell in progress.** The execution plan is in
+[`docs/android/ANDROID_EXECUTION_PLAN.md`](../docs/android/ANDROID_EXECUTION_PLAN.md).
 
 Native Android app (Kotlin/Jetpack Compose). See
 `docs/architecture/ARCHITECTURE.md` "Mobile Architecture" for the
@@ -19,6 +20,22 @@ android/
   core-ui/            # design system module (BorderlessTheme)
   core-network/       # Connect-Kotlin generated clients + wrappers
   fastlane/           # supply lane for Play Console
+```
+
+## Security rule
+
+Play Integrity is a server-verified risk signal; it is not device binding by
+itself. Device binding will use a non-exportable Android Keystore/StrongBox
+key registered with `identity-auth`. See the execution plan before adding
+authentication or money mutations.
+
+## Generate API clients
+
+The Android source set consumes generated Kotlin/Java protobuf code from
+`proto/gen/kotlin/` (ignored build output). From the repository root run:
+
+```sh
+./android/tools/generate-proto.sh
 ```
 
 ## Before starting

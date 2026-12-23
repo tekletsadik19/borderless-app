@@ -77,22 +77,41 @@ final class BillPayViewModel {
     func continueToAmount() { if confirmedName != nil { phase = .amount } }
 
     var amount: Money { .etb((Int64(amountText) ?? 0) * 100) }
-    var quote: BillQuote { client.quote(amount: amount, from: currency) }
+    /// The service's price for `amount`; nil until it answers, so nothing can be paid on a guess.
+    private(set) var quote: BillQuote?
+    private var quoteTask: Task<Void, Never>?
     var isVoucher: Bool { biller?.category == .voucher }
-    var canPay: Bool { amount.minorUnits >= StubBillPayClient.minimumBirr && quote.pay.minorUnits <= balance }
+    var canPay: Bool { amount.minorUnits >= StubBillPayClient.minimumBirr && quote.map { $0.amount == amount && $0.pay.minorUnits <= balance } == true }
 
-    func setAmount(_ text: String) { amountText = String(text.filter(\.isNumber).prefix(6)) }
+    func setAmount(_ text: String) {
+        amountText = String(text.filter(\.isNumber).prefix(6))
+        quoteTask?.cancel()
+        quote = nil
+        let wanted = amount
+        guard wanted.minorUnits > 0 else { return }
+        quoteTask = Task { [client, currency] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, let fresh = try? await client.quote(amount: wanted, from: currency), !Task.isCancelled else { return }
+            quote = fresh
+        }
+    }
+
+    /// Waits for the price of the amount just typed (tests, and `pay`).
+    func settleQuote() async { await quoteTask?.value }
 
     func pay() async {
-        guard let biller, let name = confirmedName, canPay else { return }
-        let quote = quote
+        await settleQuote()
+        guard let biller, let name = confirmedName, canPay, let quote else { return }
+        let serverSettles = client.settlesWalletItself
         phase = .paying
-        do { try await wallet.debit(quote.pay, reference: "bill-\(key)") } catch { message = String(localized: "We couldn't take that from your balance."); phase = .failed; return }
+        if !serverSettles {
+            do { try await wallet.debit(quote.pay, reference: "bill-\(key)") } catch { message = String(localized: "We couldn't take that from your balance."); phase = .failed; return }
+        }
         do {
             let receipt = try await client.pay(biller: biller, reference: reference, confirmedName: name, quote: quote, key: key)
             phase = .receipt(receipt)
         } catch {
-            try? await wallet.refund(quote.pay, reference: "bill-\(key)-back")
+            if !serverSettles { try? await wallet.refund(quote.pay, reference: "bill-\(key)-back") }
             message = String(localized: "The payment didn't go through. Your balance is unchanged.")
             key = UUID().uuidString
             phase = .failed

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="@color/widget_background" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Brand-blue glow from the top right (the welcome screen's backdrop), and a fainter one low on the left. -->
+    <item>
+        <shape>
+            <gradient android:centerX="100%" android:centerY="0%" android:endColor="@android:color/transparent" android:gradientRadius="300dp" android:startColor="@color/widget_glow" android:type="radial" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:centerX="0%" android:centerY="100%" android:endColor="@android:color/transparent" android:gradientRadius="170dp" android:startColor="@color/widget_glow_soft" android:type="radial" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+</layer-list>

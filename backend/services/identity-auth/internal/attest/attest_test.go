@@ -1,8 +1,12 @@
 package attest
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"testing"
@@ -22,6 +26,33 @@ func TestSimulatedVerifier_GenuineAttestation_Accepted(t *testing.T) {
 	sig := ed25519.Sign(priv, AttestedStatement(PlatformIOS, pubB64))
 
 	got, err := SimulatedVerifier{}.Verify(Attestation{Platform: PlatformIOS, Object: sig, PublicKey: pubB64})
+	if err != nil {
+		t.Fatalf("Verify() error = %v", err)
+	}
+	if base64.StdEncoding.EncodeToString(got) != pubB64 {
+		t.Fatal("Verify() returned a different public key than was submitted")
+	}
+}
+
+func TestSimulatedVerifier_AndroidP256AttestationAccepted(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pubB64 := base64.StdEncoding.EncodeToString(der)
+	digest := sha256.Sum256(AttestedStatement(PlatformAndroid, pubB64))
+	sig, err := ecdsa.SignASN1(rand.Reader, key, digest[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := SimulatedVerifier{}.Verify(Attestation{
+		Platform: PlatformAndroid, Object: sig, PublicKey: pubB64,
+	})
 	if err != nil {
 		t.Fatalf("Verify() error = %v", err)
 	}

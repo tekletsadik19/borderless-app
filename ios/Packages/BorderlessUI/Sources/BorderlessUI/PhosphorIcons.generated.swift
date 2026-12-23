@@ -4,6 +4,8 @@
 /// `design/icons/icons.json`, never by hand here.
 public enum PhIcon: String, CaseIterable, Sendable {
     case addressBook = "address-book"
+    case play = "play"
+    case pause = "pause"
     case piggyBank = "piggy-bank"
     case trendUp = "trend-up"
     case arrowUUpLeft = "arrow-u-up-left"
@@ -45,6 +47,10 @@ public enum PhIcon: String, CaseIterable, Sendable {
     case warning = "warning"
     case warningCircle = "warning-circle"
     case x = "x"
+    case eyeSlash = "eye-slash"
+    case receipt = "receipt"
+    case arrowDownLeft = "arrow-down-left"
+    case arrowUpRight = "arrow-up-right"
 }
 
 public enum PhWeight: String, Sendable {
@@ -55,6 +61,8 @@ extension PhIcon {
     /// Every icon with the weights that were vendored for it.
     static let available: [(icon: PhIcon, weights: [PhWeight])] = [
         (.addressBook, [.regular, .fill]),
+        (.play, [.fill]),
+        (.pause, [.fill]),
         (.piggyBank, [.regular, .fill]),
         (.trendUp, [.bold]),
         (.arrowUUpLeft, [.bold]),
@@ -96,6 +104,10 @@ extension PhIcon {
         (.warning, [.fill]),
         (.warningCircle, [.bold]),
         (.x, [.bold]),
+        (.eyeSlash, [.regular]),
+        (.receipt, [.regular, .fill]),
+        (.arrowDownLeft, [.bold]),
+        (.arrowUpRight, [.bold]),
     ]
 
     func assetName(_ weight: PhWeight) -> String { "ph-\(rawValue)-\(weight.rawValue)" }

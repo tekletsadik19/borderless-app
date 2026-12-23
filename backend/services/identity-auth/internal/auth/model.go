@@ -7,7 +7,6 @@ package auth
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"time"
 )
@@ -100,9 +99,11 @@ type Device struct {
 	UserID      string
 	Platform    string
 	DisplayName string
-	PublicKey   ed25519.PublicKey
-	LastSeenAt  time.Time
-	RevokedAt   *time.Time
+	// PublicKey is the encoded platform key: raw Ed25519 for iOS and DER
+	// SubjectPublicKeyInfo P-256 for Android. Platform selects verification.
+	PublicKey  []byte
+	LastSeenAt time.Time
+	RevokedAt  *time.Time
 }
 
 // Session is one login. Refresh tokens belong to a session, and

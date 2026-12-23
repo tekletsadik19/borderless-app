@@ -3,8 +3,10 @@
 package attest
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -29,7 +31,7 @@ type Attestation struct {
 
 // Verifier validates an Attestation and returns the device's public key.
 type Verifier interface {
-	Verify(a Attestation) (ed25519.PublicKey, error)
+	Verify(a Attestation) ([]byte, error)
 }
 
 // SimulatedVerifier stands in for Apple App Attest and Google Play
@@ -51,12 +53,27 @@ func AttestedStatement(platform, publicKeyB64 string) []byte {
 }
 
 // Verify implements Verifier.
-func (SimulatedVerifier) Verify(a Attestation) (ed25519.PublicKey, error) {
+func (SimulatedVerifier) Verify(a Attestation) ([]byte, error) {
 	if a.Platform != PlatformIOS && a.Platform != PlatformAndroid {
 		return nil, fmt.Errorf("%w: unknown platform", ErrInvalid)
 	}
 	raw, err := base64.StdEncoding.DecodeString(a.PublicKey)
-	if err != nil || len(raw) != ed25519.PublicKeySize {
+	if err != nil {
+		return nil, fmt.Errorf("%w: malformed public key", ErrInvalid)
+	}
+	if a.Platform == PlatformAndroid {
+		key, err := x509.ParsePKIXPublicKey(raw)
+		pub, ok := key.(*ecdsa.PublicKey)
+		if err != nil || !ok || pub.Curve.Params().Name != "P-256" {
+			return nil, fmt.Errorf("%w: malformed Android public key", ErrInvalid)
+		}
+		digest := sha256.Sum256(AttestedStatement(a.Platform, a.PublicKey))
+		if !ecdsa.VerifyASN1(pub, digest[:], a.Object) {
+			return nil, fmt.Errorf("%w: signature does not match key", ErrInvalid)
+		}
+		return raw, nil
+	}
+	if len(raw) != ed25519.PublicKeySize {
 		return nil, fmt.Errorf("%w: malformed public key", ErrInvalid)
 	}
 	pub := ed25519.PublicKey(raw)

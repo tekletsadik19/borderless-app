@@ -6,6 +6,11 @@ import SwiftUI
 /// gets the current OS chrome (including the floating glass bar on iOS 26).
 struct MainTabView: View {
     let model: AppModel
+
+    init(model: AppModel) {
+        self.model = model
+        _recurring = State(initialValue: RecurringViewModel(client: model.send.recurringClient))
+    }
     @State private var selection: Tab = {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-DEBUG_TAB_SETTINGS") { return .settings }
@@ -31,7 +36,7 @@ struct MainTabView: View {
         }
     }
     /// Kept for the session so schedules survive closing the sheet.
-    @State private var recurring = RecurringViewModel()
+    @State private var recurring: RecurringViewModel
     /// The one true freeze flag, owned by `AppModel` (see its doc comment).
     private var frozen: Bool { model.frozen }
     @State private var walletFlow: WalletFlow?
@@ -281,7 +286,7 @@ struct MainTabView: View {
                     Task { await handle(.addMoney(currency)) }
                 }
             case .invite:
-                InviteFriendsView(model: RewardsViewModel())
+                InviteFriendsView(model: RewardsViewModel(client: model.send.growthClient))
             case .frozen:
                 FrozenNoticeView().presentationDetents([.medium])
             case .activity:
@@ -309,7 +314,7 @@ struct MainTabView: View {
             case .bills:
                 BillPayView(model: BillPayViewModel(client: model.send.billsClient, wallet: model.send.walletClient, flags: flags, balance: model.send.state.balances.balance(in: .eur)))
             case .rateAlerts:
-                RateAlertsView()
+                RateAlertsView(model: RateAlertsViewModel(client: model.send.rateAlertsClient))
             case .savings:
                 SavingsView(model: savingsModel())
             case .savingsAdd(let euros):

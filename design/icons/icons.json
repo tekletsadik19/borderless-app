@@ -3,6 +3,8 @@
   "source": "https://github.com/phosphor-icons/core",
   "icons": {
     "address-book":        ["regular", "fill"],
+    "play":                ["fill"],
+    "pause":               ["fill"],
     "piggy-bank":          ["regular", "fill"],
     "trend-up":            ["bold"],
     "arrow-u-up-left":     ["bold"],
@@ -43,6 +45,10 @@
     "users":               ["regular", "fill"],
     "warning":             ["fill"],
     "warning-circle":      ["bold"],
-    "x":                   ["bold"]
+    "x":                   ["bold"],
+    "eye-slash":           ["regular"],
+    "receipt":             ["regular", "fill"],
+    "arrow-down-left":     ["bold"],
+    "arrow-up-right":      ["bold"]
   }
 }

@@ -16,6 +16,9 @@ struct SendDependencies {
     var card: any CardClient = StubCardClient(wallet: StubWalletClient())
     var membership: any MembershipClient = StubMembershipClient()
     var savings: any SavingsClient = StubSavingsClient.demo()
+    var growth: any GrowthClient = StubGrowthClient()
+    var recurring: any RecurringClient = StubRecurringClient()
+    var rateAlerts: any RateAlertsClient = StubRateAlertsClient()
 
     /// The simulator build starts with a lived-in account so every screen has
     /// something to show; `-EMPTY_STATE` starts a brand-new sender instead.
@@ -23,7 +26,7 @@ struct SendDependencies {
     /// the app talks to the real services; the other clients that spend from the
     /// wallet follow it. Real `quotes` and `transfers` only make sense together
     /// with the real `wallet`, which is what the transfer is paid from.
-    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments, wallet realWallet: (any WalletClient)? = nil, savings realSavings: (any SavingsClient)? = nil, quotes realQuotes: (any QuotesClient)? = nil, transfers realTransfers: ((any RecipientsClient) -> any TransfersClient)? = nil, recipients realRecipients: (any RecipientsClient)? = nil) -> SendDependencies {
+    static func stubs(arguments: [String] = ProcessInfo.processInfo.arguments, wallet realWallet: (any WalletClient)? = nil, savings realSavings: (any SavingsClient)? = nil, quotes realQuotes: (any QuotesClient)? = nil, transfers realTransfers: ((any RecipientsClient) -> any TransfersClient)? = nil, recipients realRecipients: (any RecipientsClient)? = nil, bills realBills: (any BillPayClient)? = nil, growth realGrowth: (any GrowthClient)? = nil, scheduler realScheduler: ((any RecipientsClient, any QuotesClient) -> any (RecurringClient & RateAlertsClient))? = nil) -> SendDependencies {
         let empty = arguments.contains("-EMPTY_STATE")
         let people = empty ? [] : StubRecipientsClient.demoRecipients
         // One gate for all of them: a freeze holds no matter which call is made.
@@ -43,20 +46,25 @@ struct SendDependencies {
         #endif
         let membershipGate = MembershipGate()
         let recipients: any RecipientsClient = realRecipients ?? StubRecipientsClient(seed: people)
+        let quotes: any QuotesClient = realQuotes ?? StubQuotesClient(membership: membershipGate)
+        let scheduler = realScheduler?(recipients, quotes)
         return SendDependencies(
-            quotes: realQuotes ?? StubQuotesClient(membership: membershipGate),
+            quotes: quotes,
             recipients: recipients,
             transfers: realTransfers?(recipients) ?? StubTransfersClient(seed: history, gate: gate),
             wallet: wallet,
             security: StubAccountSecurityClient(gate: gate),
             split: StubSplitClient(gate: gate),
             pot: StubFamilyPotClient(seed: empty ? nil : StubFamilyPotClient.demoPot(), gate: gate),
-            bills: StubBillPayClient(gate: gate),
+            bills: realBills ?? StubBillPayClient(gate: gate),
             chatPay: StubChatPayClient(recipients: chatPeople),
             card: StubCardClient(wallet: wallet),
             membership: StubMembershipClient(gate: membershipGate),
             // -DEBUG_SAVINGS_EMPTY: a funded wallet with nothing in Savings yet (the invitation card).
-            savings: realSavings ?? (empty || arguments.contains("-DEBUG_SAVINGS_EMPTY") ? StubSavingsClient(gate: gate) : StubSavingsClient.demo(gate: gate))
+            savings: realSavings ?? (empty || arguments.contains("-DEBUG_SAVINGS_EMPTY") ? StubSavingsClient(gate: gate) : StubSavingsClient.demo(gate: gate)),
+            growth: realGrowth ?? StubGrowthClient(),
+            recurring: scheduler ?? StubRecurringClient(),
+            rateAlerts: scheduler ?? StubRateAlertsClient()
         )
     }
 }
@@ -166,6 +174,9 @@ final class SendViewModel {
     var splitClient: any SplitClient { deps.split }
     var potClient: any FamilyPotClient { deps.pot }
     var billsClient: any BillPayClient { deps.bills }
+    var growthClient: any GrowthClient { deps.growth }
+    var recurringClient: any RecurringClient { deps.recurring }
+    var rateAlertsClient: any RateAlertsClient { deps.rateAlerts }
     var savingsClient: any SavingsClient { deps.savings }
     var chatPayClient: any ChatPayClient { deps.chatPay }
     var transfersClient: any TransfersClient { deps.transfers }

@@ -82,8 +82,8 @@ struct SettingsView: View {
             case .scamTips: ScamTipsView()
             case .device: TrustedDevicesView(client: model.securityClient)
             case .reportProblem: ReportProblemView(transfers: model.send.transfers)
-            case .invite: InviteFriendsView(model: RewardsViewModel())
-            case .rewards: RewardsView(model: RewardsViewModel())
+            case .invite: InviteFriendsView(model: RewardsViewModel(client: model.send.growthClient))
+            case .rewards: RewardsView(model: RewardsViewModel(client: model.send.growthClient))
             case .changePasscode: ChangePasscodeSheet(identity: model.identityClient) { self.sheet = nil }
             case .chat: ChatView(model: ChatViewModel())
             case .help: HelpCenterView().presentationDetents([.large])
